@@ -14,7 +14,7 @@ These limits hold even when they block a gate:
 
 - Test only in QEMU, containers, network namespaces and temporary folders. Never write to a real disk, USB stick or partition.
 - Never use `sudo`, and never change this computer's boot files, EFI variables, TPM, firewall, network or services.
-- Treat `~/VapourOS`, `~/vapour-gemini` and `~/vapour-worktrees` as read-only.
+- Treat `~/VapourOS-old`, `~/vapour-gemini` and `~/vapour-worktrees` as read-only.
 - Never commit or print a private key or token. Never publish a release; make local drafts only.
 - Use Tangled only. Push nothing to GitHub and add no GitHub remote until I say the ISO is ready for it.
 - Never bypass or mislead an anti-cheat.

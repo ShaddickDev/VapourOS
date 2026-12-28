@@ -8,13 +8,13 @@ The engineer reading this works through every stage in order without stopping to
 
 | Setting | Value |
 | --- | --- |
-| Repository | `shaddickdev.tngl.sh/vapouros` on Tangled, the one this file is in. Push to its `origin`, branch `main` |
+| Repository | `shaddickdev.tngl.sh/VapourOS` on Tangled, the one this file is in. Push to its `origin`, branch `main` |
 | GitHub | not used until the owner says the ISO is ready to release there |
 | Base | Arch Linux packages, x86-64 UEFI only |
 | Languages | Blood and Rust; Linux itself stays C |
 | Licence and spelling | MIT, British English |
 
-**Earlier code, optional.** An older VapourOS may be on this machine at `~/VapourOS`. Its best version is the local ref `github/main`, not the checked-out files; read it with `git -C ~/VapourOS archive github/main`. Unfinished work is in `~/vapour-worktrees`:
+**Earlier code, optional.** An older VapourOS may be on this machine at `~/VapourOS-old`. Its best version is the local ref `github/main`, not the checked-out files; read it with `git -C ~/VapourOS-old archive github/main`. Unfinished work is in `~/vapour-worktrees`:
 
 | Folder in `~/vapour-worktrees` | Contents |
 | --- | --- |
