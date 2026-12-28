@@ -8,4 +8,5 @@
 - Never commit keys, tokens or personal details. Keep the commit address set in this repository.
 - Never publish a release. Make local drafts only.
 - Blood does pure computation on trusted data. Rust does anything with privilege, secrets, untrusted input or firmware.
+- Every part follows the module contract in appendix S of the plan, and ships its skill and schema with its code.
 - No stubs, faked results or weakened tests. British English.

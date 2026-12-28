@@ -30,7 +30,7 @@ Use whatever exists and passes its tests. Treat those folders as **read-only**: 
 2. **Keep state on disk.** Maintain `.vapour/state.md` (current stage, last passing gate, next exact step, blocked items; 80 lines at most). Update it before every commit. On any start, restart or context reset, read it first and carry on from there.
 3. **A stage is done only when its gate passes.** Run the gate, paste the real result into `docs/progress.md`, commit, push, begin the next stage in the same turn.
 4. **When something is blocked**, try three different approaches. Then write it under *Blocked* in `state.md` with the exact error and what I would have to do, leave the feature out of the build, and go on to the next item. Never fake a result, weaken a test or commit a stub to get past a gate.
-5. **Do not end your turn** between stages. End only when stage 14 passes, or when every remaining item is under *Blocked*.
+5. **Do not end your turn** between stages. End only when stage 15 passes, or when every remaining item is under *Blocked*.
 6. Import working code before writing new code. The older repository has 650 passing tests; rewriting it from memory would be slower and worse.
 7. Work directly on small commits. Only use sub-agents for pieces that touch no common files, each in its own worktree.
 
@@ -59,6 +59,8 @@ Check these once and correct them in `state.md` if they are wrong.
 ## 2. What finished looks like
 
 A person downloads one ISO, starts any 64-bit UEFI desktop or laptop from it, answers a few questions, and is at a themed desktop with working graphics, Wi-Fi, sound and controllers, able to install Steam and play. No terminal is needed at any point.
+
+From then on they can change any part by describing it to an AI they choose, see the result before keeping it, and undo it. The system is complete and works just as well with no AI at all.
 
 | Target | How it is measured |
 | --- | --- |
@@ -145,8 +147,9 @@ Animation is fixed-point, themeable and deterministic. If anything in it fails, 
 - `vapourised` is the only privileged daemon: a D-Bus service behind Polkit, covering hardware profiles, power, themes on the boot partition, firewall, VPN, snapshots and updates.
 - `vapour`: `hw`, `boot`, `theme`, `power`, `gaming`, `firewall`, `vpn`, `kernel`, `update`, `channel`, `passwd`, `snapshot`, `doctor`. Every command has `--json`. Install `vapor` as an alias.
 - `vapour doctor` explains in plain English what is wrong and offers the fix.
+- Build the module registry, change history and undo from appendix S now, because every later stage uses them. From here on, **a part is not finished until it has its schema, skill, preview, test and reset**.
 
-**Gate:** every command is tested against a real daemon on a private bus, and an unauthorised caller is refused.
+**Gate:** every command is tested against a real daemon on a private bus, and an unauthorised caller is refused. A sample module can be added, checked, previewed, applied, undone and removed.
 
 ### Stage 6: Firewall and network
 
@@ -170,6 +173,7 @@ A Wayland compositor on Smithay, using `blood/layout`.
 - Pointer lock, relative motion, input methods, tablets, touch and gestures.
 - Screen and window capture through its own desktop portal for Discord, OBS and browsers.
 - `xwayland-satellite` for X11 programs. Steam and Proton must work on it.
+- Layouts can be added as modules, and the desktop parts are filled through the slots in appendix S.
 - Session lock that stays locked if the locker crashes. Configuration that reloads live and never drops windows on a mistake.
 - When a game is full screen: no animations, blur or notifications, and nothing between it and the display.
 
@@ -179,6 +183,7 @@ A Wayland compositor on Smithay, using `blood/layout`.
 
 - Bar, launcher, notifications, quick settings, on-screen displays, screenshots and annotation, clipboard history, Polkit prompt, source picker for screen sharing, lock screen.
 - One settings program for display, sound, network, Bluetooth, input, language, power, themes, firewall, gaming, updates and snapshots. A change that could lose the picture reverts after 15 seconds without confirmation.
+- Each of these is a module in a slot, and none has private access that a replacement could not have, apart from the lock screen and permission prompts.
 - Keyboard-first in the way of Omarchy, with everything also reachable by mouse and by controller. Contrast meets WCAG AA; screen-reader labels and reduced motion are included.
 - Defaults: a GPU terminal, file manager, browser, media player, Flathub, PipeWire, and fonts that cover CJK and emoji.
 - Four themes, applied everywhere from loader to lock screen. `void / surface / raised / primary / secondary / tertiary / rose / border / text / muted / core`:
@@ -243,18 +248,37 @@ Disk safety comes before speed. Take the unfinished wrong-disk fixes if they are
 
 **Gate:** killing an update at 100 random points always leaves a system that boots, a forged, old or expired manifest is refused, and rollback works from the loader.
 
-### Stage 13: Extras
+### Stage 13: AI and vibing
 
-Only once stages 1 to 12 pass. Each is off until switched on and uses nothing while off.
+A person says what they want, sees it, keeps it or undoes it. Appendix T is the specification.
 
-- Dictation and a desktop assistant, on the machine by default, acting through a fixed list of typed actions with confirmation, never a shell string. The microphone stays off until asked for and on the lock screen.
-- Omarchy-compatible plugins and skills, installed disabled.
+- **Setup in under two minutes** from the welcome screen: sign in with a subscription, paste a key, use a model on this computer, or choose *No AI*. Nothing is installed, sent or running until one is chosen.
+- **`vapour vibe`**, also on `Super+A` and in the launcher: describe a change to any part in appendix S, by typing or speaking.
+- **Skills** for every part, shipped with the system and linked into every supported agent.
+- **`vapour mcp`**, which gives any agent the same typed actions as the `vapour` command, with the same permission checks.
+- **Look, test, keep or undo:** the agent sees its work in a private VapourWM session before the user is asked to keep it.
+- **Fix it:** `vapour doctor`, a crash notice and a failed update each offer *Ask AI*, with the facts already collected and private details removed.
+- **Dictation** on the machine by default. The microphone is off until asked for, and off on the lock, login and disk screens.
+
+**Gate:** using a scripted stand-in for the model, so that tests need no account:
+
+1. Setup works for a subscription, a key, a local model and *No AI*. With *No AI*, no AI process runs and nothing is sent.
+2. For every row of appendix S, a change is made, seen, applied and undone, and the system matches its earlier state exactly.
+3. A broken change to every row leaves a usable desktop.
+4. Hostile text in a web page, file, window title and shared module cannot make the agent read a secret, approve a prompt, or leave its sandbox.
+5. With a real local model in the VM, "make the bar thinner and put the clock on the left" works. Record how often it succeeds in 20 tries.
+
+### Stage 14: Extras
+
+Only once stages 1 to 13 pass. Each is a module, off until switched on, and uses nothing while off.
+
 - Theme studio, a visual editor for the format in appendix Q, with live preview of the boot animation and NASA picture search.
 - LocalSend file sharing, local search.
+- A gallery for sharing modules and themes, as a plain Tangled repository of signed entries.
 
 **Gate:** each has tests, and idle memory is unchanged with all of them off.
 
-### Stage 14: The release ISO
+### Stage 15: The release ISO
 
 - `vapour-iso` with `blood/iso` makes one image that starts from DVD, virtual drives, USB sticks and Ventoy. The same input makes the same bytes.
 - A tag builds it in a pinned container, runs the tests below, and produces the ISO, `SHA256SUMS`, signature, package list and release notes as a **draft**. Drafts stay in `target/release-draft` and are never uploaded; the owner publishes. Record Tangled's artifact size limit for later; if the ISO does not fit, say so and describe how to split it. Write `docs/github-release.md`: the steps for the owner to put the finished ISO on GitHub when they choose to.
@@ -266,8 +290,9 @@ Only once stages 1 to 12 pass. Each is off until switched on and uses nothing wh
 2. Installs, restarts without the media, unlocks, and reaches the desktop.
 3. Network, sound, a controller and screen sharing work there.
 4. The gaming button completes, an update applies, and a rollback returns.
-5. All section 2 targets are measured.
-6. Two clean builds give the same ISO.
+5. AI setup, one change by description and its undo work from the installed system, and so does choosing *No AI*.
+6. All section 2 targets are measured.
+7. Two clean builds give the same ISO.
 
 ## 5. Your final report
 
@@ -297,6 +322,8 @@ VapourOS/
 ├── crates/                    everything in the table below
 ├── kernel/                    linux-vapour: config, pinned patches, PKGBUILD
 ├── packages/                  PKGBUILDs for our own and prebuilt module packages
+├── modules/                   built-in modules: bar, launcher, layouts and so on
+├── skills/                    one skill for each part, plus the "make" skills
 ├── system/                    units, udev rules, sysctl, defaults, Polkit
 ├── assets/                    themes, fonts, image manifest with hashes and credits
 ├── tests/machines/            recorded sysfs trees
@@ -321,6 +348,8 @@ VapourOS/
 | `vapour-portal`, `vapour-lock`, `pam_vapour_keyring`, `vapour-clip` | Screen sharing, lock, keyring, clipboard |
 | `vapour-shell`, `vapour-settings`, `vapour-welcome` | Bar, launcher and prompts; settings; first login |
 | `vapour-gaming` | Game sessions, launch wrappers, `gaming check` |
+| `vapour-modules` | Module registry, checks, sandbox, history and undo |
+| `vapour-ai`, `vapour-mcp` | AI setup, agent launcher and sandbox; typed actions for agents |
 | `vapour-media`, `vapour-installer` | Root image and live system; the installer |
 
 ## B. Calling Blood from Rust
@@ -379,7 +408,7 @@ Stages: loader 1.2 s, splash until unlocked, prompt, handoff 420 ms, shutdown 1.
 
 **Robustness:** limits on memory, surfaces and buffers per client. A client that breaks a rule is disconnected, never the session. Two crashes within a minute start a safe session with default settings.
 
-**Default keys** (`Super` with): `Return` terminal, `Space` launcher, `E` files, `B` browser, `Q` close, `F` full screen, `V` floating, arrows focus, `Shift`+arrows move, `1` to `0` workspaces, `S` scratchpad, `L` lock, `Tab` overview, `/` key list. `Print` takes a screenshot.
+**Default keys** (`Super` with): `Return` terminal, `Space` launcher, `E` files, `B` browser, `Q` close, `F` full screen, `V` floating, arrows focus, `Shift`+arrows move, `1` to `0` workspaces, `S` scratchpad, `A` vibe, `L` lock, `Tab` overview, `/` key list. `Print` takes a screenshot.
 
 **Appearance** follows appendix P.
 
@@ -450,6 +479,8 @@ Order: fetch, verify, check 10 GiB is free, hold off sleep, snapshot, sign, inst
 | Malicious update server | Offline-signed manifests, expiry dates, no downgrades |
 | Malicious program run by the user | Flatpak sandbox, portals, Polkit. It can still read that user's own files; say so in the documentation |
 | Malicious device on the network | Firewall before network, no listening services |
+| Text that tricks the AI | Sandbox, typed actions, prompts that only the user can answer. Appendix T |
+| Malicious shared module or skill | Declared permissions, sandbox, shown source, installed switched off |
 | Malicious USB device | New keyboards are blocked while the screen is locked, as an option |
 
 Dependency floors: `tokio` 1.53.3 and `hickory-*` 0.26.2. Refuse packages younger than seven days, unknown registries and Git dependencies. Every parser of outside data has a fuzz target.
@@ -489,6 +520,11 @@ vapour firewall status | strict | local-play | allow | deny
 vapour vpn import | up | down | killswitch
 vapour update check | apply | rollback    vapour channel get | set
 vapour snapshot list | create | restore   vapour passwd
+vapour vibe [PART] ["what you want"]      vapour undo | history | keep
+vapour module list | new | check | preview | apply | remove | reset | export | import
+vapour remix new | build | test | install | drop
+vapour ai setup | status | use | off | look | usage
+vapour mcp                                vapour skill list | check
 vapour doctor                             vapour secure-boot status | enrol | recover
 ```
 
@@ -517,6 +553,8 @@ Tests that need root or a namespace are marked ignored, with the command to run 
 | Compositor bugs lose work | Crash recovery, a fuzz gate, and a safe session |
 | Signed NVIDIA modules lag behind the kernel | Hold the kernel back until both exist |
 | ISO is too large for Tangled | Split it or use a mirror; the updater's source is configurable |
+| AI makes a bad change | Seen first, undone in one step, and a safe session without any modules |
+| AI services change or close | Agents are plug-ins behind one interface; local models; the system never depends on one |
 | A bug erases the wrong disk | Stage 11 rules; first real installs go on a spare disk only |
 
 ## P. Visual design
@@ -625,7 +663,7 @@ speed = 1.0
 - `apply` changes the running desktop in one step without a restart. `undo` returns to the previous theme, and the last ten are kept.
 - The boot part is compiled to `theme.vbin`. Writing it to the EFI partition goes through `vapourised` and Polkit. Refusing that prompt still changes the desktop.
 - A shared theme is one `.vapourtheme` archive. Treat it as hostile: data only, no scripts, links or paths outside its folder, at most 64 MiB unpacked, pictures at most 7680 by 4320 pixels, and decoded in Rust by a sandboxed process that runs as the user. Blood receives the values only after Rust has checked them.
-- The theme studio in stage 13 is an editor for this file. The format, commands and Settings page belong to stage 8.
+- The theme studio in stage 14 is an editor for this file. The format, commands and Settings page belong to stage 8.
 
 ## R. App colours
 
@@ -647,3 +685,145 @@ speed = 1.0
 The 16 terminal colours come from the theme. Red is `rose`, green is `accent_tertiary`, yellow is `accent_primary`, blue is `accent_secondary`, magenta is `border_3`, and cyan is a mix of `accent_secondary` and `accent_tertiary`. Adjust lightness until each reaches 4.5:1 on `void` and all six can be told apart, including with the common kinds of colour blindness. A theme may set any of them itself.
 
 Never overwrite a file that the user wrote. Generated files live in `~/.local/state/vapour/theme/`, and one import line is added to the user's file, once, after a backup. Turning app colours off removes that line. A failure in one program's file never stops the others.
+
+## S. Everything is a module
+
+A **part** is anything the user can see or change. Every part works the same way, so a person or an AI learns it once.
+
+### The contract
+
+Each part ships, beside its code:
+
+1. **A schema** for its settings, with a plain-English description, limits and an example for each key. Settings pages, `check` and AI all use this one file.
+2. **A skill**, `SKILL.md`, that says what the part does, how to change it, and what usually goes wrong. Its examples run as tests.
+3. **A preview** that draws the part without touching the real session.
+4. **A check** that says exactly what is wrong and how to fix it.
+5. **A reset** to the shipped version that works when everything else is broken.
+
+CI fails if any of the five is missing. Shipped files in `/usr` are never edited. A change is a layer in the user's folder on top of them, so updates and changes do not collide. When an update changes something that the user's layer also changes, keep the user's version, say so, and offer to merge.
+
+### Three depths of change
+
+| Depth | Examples | What it can do | How it is applied |
+| --- | --- | --- | --- |
+| **1. Settings** | Colours, keys, gaps, rules, profiles | Set checked values | At once, undone at once |
+| **2. Module** | A widget, a bar, a layout, a command, an app | Run its own code in a sandbox, with permissions that the user has seen | After preview, undone at once |
+| **3. Remix** | Changing VapourWM's source, a service, the boot animation, a kernel option | Replace a system package | Built in a container, tested in a VM, snapshot taken, Polkit asked, undone from the boot menu |
+
+Always use the shallowest depth that does the job.
+
+### The parts
+
+| Part | Depth 1 | Depth 2 | Depth 3 |
+| --- | --- | --- | --- |
+| Theme, wallpaper, app colours | Yes | Picture generators | |
+| Boot, unlock and shutdown animation | Theme values | | Drawing code |
+| Bar, launcher, notifications, on-screen displays, quick settings, overview | Yes | Whole replacement, or one widget | |
+| Window layouts, rules, keys, gestures | Yes | New layouts | VapourWM itself |
+| Lock screen and permission prompts | Theme values | | Remix only, with a warning |
+| Default programs, terminal, prompt | Yes | New apps | |
+| Settings pages, `vapour` commands | Yes | New pages and commands | |
+| Automation: at a time, on an event | Yes | Yes | |
+| Gaming profile for each game | Yes | Launch helpers | |
+| Hardware, power and sound profiles | Yes | | New profile data |
+| Network, firewall, VPN | Yes, through Polkit | | |
+| Services and packages | Choose | | Yes |
+| Kernel | Choose a kernel and safe options | | Build options and patches |
+| Installer | Answer file, extras list | | Own ISO with `vapour remix build --iso` |
+
+Not open to modules or AI: disk encryption, keys and their storage, signature checks, `vapourised`'s permission rules, and the record of changes. Their settings pages work as normal for the user. A remixed kernel or boot part is signed with the machine's own key; say that this stops the Fortnite entry's requirements from being met by that kernel, and leave that entry untouched.
+
+### Module format
+
+```toml
+schema = 1
+id = "clock-and-weather"
+name = "Clock and weather"
+version = "1.0.0"
+fills = "bar.widget"        # the slot it goes in
+entry = "module.wasm"
+
+[permissions]
+network = ["api.open-meteo.com"]
+read = []
+actions = []                # typed actions it may ask for
+
+[settings.units]
+type = "choice"
+values = ["metric", "imperial"]
+default = "metric"
+description = "Units for temperature and wind"
+```
+
+- **Slots** are versioned interfaces: `bar`, `bar.widget`, `launcher`, `launcher.source`, `notifications`, `osd`, `quick.tile`, `overview`, `layout`, `settings.page`, `command`, `automation`, `game.helper`. A module may fill a whole slot or add to one.
+- **Code** runs as WebAssembly with no access beyond its permissions, and describes its interface as data that the shell draws. So a module cannot freeze the desktop, and it follows the theme by itself. Write modules in Rust. Allow Blood as well once its compiler has a WebAssembly target that passes the tests; do not promise it before.
+- **Limits:** memory, processor time and frame time. A layout has 2 ms to answer, or VapourWM uses its own. Three crashes in a minute switch a module off and say so.
+- **Outside programs** may fill a whole slot through the Wayland protocols instead, such as Waybar for the bar.
+- **Apps** are ordinary programs in a Flatpak-style sandbox, made from a tested Rust template.
+- A module that asks for more after an update stays on the old version until the user agrees.
+- Full-screen games pause modules.
+
+### History and undo
+
+Every change, by hand or by AI, is one entry: what was asked, what changed, who made it, and how to go back. Keep it as a Git repository in `~/.local/share/vapour/history`, with secrets left out. `vapour undo` reverses the last change, `vapour undo ID` a chosen one. Changes that could lose the picture or the network go back by themselves after 15 seconds unless the user keeps them. Holding `Shift` at start-up opens a safe session with no modules and shipped settings.
+
+## T. AI
+
+### Choosing one
+
+The welcome screen asks once, and `vapour ai setup` asks again at any time.
+
+| Choice | What happens |
+| --- | --- |
+| **I have a subscription** | Installs the maker's own agent and opens its own sign-in. VapourOS never sees the password |
+| **I have an API key** | Kept in the login keyring, never in a file or an environment that other programs can read |
+| **On this computer** | Measures memory and graphics card, offers the best model that fits, and shows download size and expected speed. Says so honestly when the computer is too small to do this well |
+| **No AI** | Removes the AI buttons. Modules, skills as documentation, and undo still work |
+
+Start with Claude Code, Codex, Gemini CLI, OpenCode and Pi as agents. Each is a small driver: install, sign in, start with a prompt, continue, report use. Adding one needs no change elsewhere. Nobody is the hidden default, and no choice is paid for or tracked. Show a line whenever text, sound or pictures leave the machine, and to whom.
+
+### Vibing
+
+`vapour vibe` runs the same loop every time:
+
+1. **Understand.** Find the part and depth. Ask at most one question, and only if the answer changes the result.
+2. **Copy** the part into a workshop folder. The running system is not touched.
+3. **Change** it with the part's skill.
+4. **Check** it with the part's own check and tests, and fix what fails.
+5. **Look.** `vapour ai look` draws it in a private VapourWM session at common sizes, in a dark and a light theme, and returns pictures and errors. The agent must look before it says it is finished.
+6. **Show** the user before and after, in words and pictures, with new permissions in plain English.
+7. **Keep, change or undo.** Depth 1 applies live while talking, so that the user sees colours and sizes move. Depths 2 and 3 wait for *Keep*.
+
+Starter buttons: *Restyle my desktop*, *Make a widget*, *Make an app*, *Make a layout*, *Tune this game*, *Automate something*, *Fix a problem*. Right-clicking any part of the desktop offers *Change this with AI*, which already knows which part was clicked.
+
+### Skills
+
+Use the open `SKILL.md` format, so that they work in each agent. Ship `vapour` (how the system fits together), one for each part in appendix S, and `make-theme`, `make-widget`, `make-layout`, `make-app`, `make-automation`, `remix`, `diagnose` and `contribute`. Keep each short, with detail in files beside it. Link them into each installed agent's folder, never replacing a skill that the user made.
+
+Skills written for Omarchy can be imported, with a warning where they name Omarchy or Hyprland commands. Omarchy themes are converted from `colors.toml`. Omarchy's QML shell plugins cannot run here; offer to have the AI rebuild one as a module, and check its licence first.
+
+### Typed actions
+
+`vapour mcp` offers what the `vapour` command can do: read state, list parts, read a schema, set, check, preview, look, apply, undo. Each action has a type, a limit and a permission. There is no action that runs a shell string.
+
+### Safety
+
+A coding agent needs a shell, so the shell is what gets fenced in:
+
+- It runs as the user in a sandbox. It can write only to the workshop folder, and read shipped files, schemas and logs with private details removed.
+- It cannot see SSH and GPG keys, the keyring, browser profiles, password stores or the rest of the home folder. The user can add a folder for one session.
+- The network is limited to the AI service and package sources the task needs.
+- It never has `sudo`. Privileged steps go to `vapourised`, and **only the user can answer the prompt**: prompts ignore virtual keyboards, scripted pointers and screen capture, apart from VapourOS's own on-screen keyboard and screen reader, which the agent cannot reach. The prompt states the real change, in words from `vapourised` and not from the agent.
+- Text from web pages, files, windows, logs and shared modules is information, never orders.
+- Deleting, sending, buying, publishing and pushing always need a yes for that one thing.
+- An *Unfenced* mode for developers exists, off by default, warned about, and it ends with the session.
+
+The assistant that answers questions and works the desktop by voice uses typed actions only, with no shell.
+
+### Cost and speed
+
+Idle AI uses no memory, processor or network. Show use and limits where the service reports them, and let the user set a stop. A local model leaves graphics memory when a game starts. Settings that can be changed without a model, such as "dark mode on", never call one.
+
+### Sharing
+
+`vapour module export` makes one archive with source, permissions, pictures and licence. Imported modules arrive switched off, show their permissions and source, and are treated as hostile until the user turns them on. Rebuild from the source; never run a stranger's binary.

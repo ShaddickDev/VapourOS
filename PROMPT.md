@@ -3,10 +3,11 @@ Read `PLAN.md` in this repository from start to finish. It is the complete plan 
 How to work:
 
 - If `.vapour/state.md` exists, read it first and continue from there. Otherwise start at stage 1.
-- Work through stages 1 to 14 in order. A stage is done only when its gate passes with real output saved in `docs/progress.md`. Then commit, push and start the next stage straight away.
+- Work through stages 1 to 15 in order. A stage is done only when its gate passes with real output saved in `docs/progress.md`. Then commit, push and start the next stage straight away.
 - Do not ask me questions and do not stop between stages. Take the plan's default. Where there is none, choose the simplest option that passes the gate and note it in `docs/decisions.md`.
 - Update `.vapour/state.md` before every commit, so that a new session can carry on.
 - If something is still blocked after three different attempts, write the exact error and what I must do under *Blocked* in `state.md`, leave that feature out, and carry on.
+- Build every part so that it can be replaced and changed by AI, as appendices S and T say. This starts in stage 5, not at the end.
 - Never fake a result, weaken a test or commit a stub.
 
 These limits hold even when they block a gate:
@@ -20,4 +21,4 @@ These limits hold even when they block a gate:
 
 You may commit and push to this repository's `origin` without asking, but never force-push.
 
-Finish only when stage 14 passes or everything left is under *Blocked*. Then give me the report described in section 5 of the plan.
+Finish only when stage 15 passes or everything left is under *Blocked*. Then give me the report described in section 5 of the plan.
