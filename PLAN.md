@@ -14,15 +14,16 @@ The engineer reading this works through every stage in order without stopping to
 | Languages | Blood and Rust; Linux itself stays C |
 | Licence and spelling | MIT, British English |
 
-**Earlier code, optional.** An older VapourOS may be on this machine at `~/VapourOS-old`. Its best version is the local ref `github/main`, not the checked-out files; read it with `git -C ~/VapourOS-old archive github/main`. Unfinished work is in `~/vapour-worktrees`:
+**Earlier code, optional.** An older VapourOS may be on this machine at `~/VapourOS-old`. Its best version is the local ref `github/main`, not the checked-out files; read it with `git -C ~/VapourOS-old archive github/main`. Unfinished work is on these local branches of the same repository:
 
-| Folder in `~/vapour-worktrees` | Contents |
+| Branch | Contents |
 | --- | --- |
-| `release` | ISO writer in Blood and Rust, live installer image, signed update manifests |
-| `installer` | Fixes against choosing the wrong disk |
-| `boot` | Service wiring and a whole boot test in QEMU |
+| `saved/release` | ISO writer in Blood and Rust, live installer image, signed update manifests |
+| `saved/installer` | Fixes against choosing the wrong disk |
+| `saved/boot` | Service wiring and a whole boot test in QEMU |
+| `saved/compositor` | Limits that stop one program exhausting the compositor |
 
-Use whatever exists and passes its tests. Treat those folders as **read-only**: copy from them, never change, commit, stash or clean anything there. If none of it is reachable, build from this document alone.
+Each branch starts from an older version, so take its last commits and not the whole tree. Use whatever exists and passes its tests. Treat that repository as **read-only**: copy from it, never change, commit, stash, clean or switch branches there. If none of it is reachable, build from this document alone.
 
 ## 1. How to work without stopping
 
@@ -99,7 +100,7 @@ Rust rules: pinned stable toolchain, edition 2024, `--locked`, no `unwrap`, `exp
 
 - Check that `origin` accepts a push. If it does not, record that, keep committing locally, and retry at each stage.
 - Write `AGENTS.md` with sections 1 and 3 of this plan in short form, and a `CLAUDE.md` that contains `@AGENTS.md`.
-- Set up the layout in appendix A. Import from the older repository what is available: lints, crates, `blood/paint` and tests. Review each unfinished folder before taking from it; the `compositor` one has a deliberate test mutation in `software.rs` that must not come across.
+- Set up the layout in appendix A. Import from the older repository what is available: lints, crates, `blood/paint` and tests. Review each unfinished branch before taking from it. Never use `saved/compositor-test-mutation`, which breaks a limit on purpose.
 - The older compositor is called `vapour-wc`. Rename it `vapour-wm`, and its product name to **VapourWM**.
 - Write `.tangled/workflows/*.yml` for Spindle. Read <https://docs.tangled.org/spindles> first: workflows match on `when`, choose an `engine`, and list `steps`. Cover formatting, lints, tests, Blood check, lint and test, licences, advisories and the UEFI loader. Provide the same thing locally as `cargo xtask verify`, which is the gate if hosted CI is unavailable.
 
