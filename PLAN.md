@@ -55,7 +55,7 @@ Check these once and correct them in `state.md` if they are wrong.
 
 A person downloads one ISO, starts any 64-bit UEFI desktop or laptop from it, answers a few questions, and is at a themed desktop with working graphics, Wi-Fi, sound and controllers, able to install Steam and play. No terminal is needed at any point.
 
-From then on they can change any part by describing it to an AI they choose, see the result before keeping it, and undo it. The system is complete and works just as well with no AI at all.
+From then on they can change any part by describing it to an AI they choose, see the result before keeping it, and undo it. **AI runs through the whole desktop** for those who want it: in text boxes, search, files, sound, pictures and settings, and not only as an agent in a window. Appendix X is the design. The system is complete and works just as well with no AI at all.
 
 | Target | How it is measured |
 | --- | --- |
@@ -77,7 +77,7 @@ The line between them is simple: **the system is Rust. The environment that peop
 
 | Layer | Language | Parts |
 | --- | --- | --- |
-| **System**: everything that works without a screen | Rust only | Loader, disk unlocking, hardware scan and matching, `vapourised`, the `vapour` command, network, firewall, updates, snapshots, signing, ISO writer, installer engine, module registry, AI sandbox |
+| **System**: everything that works without a screen | Rust only | Loader, disk unlocking, hardware scan and matching, `vapourised`, the `vapour` command, network, firewall, updates, snapshots, signing, ISO writer, installer engine, module registry, `vapour-assist`, AI sandbox |
 | **Environment**: everything that is seen or arranged | Rust and Blood | VapourWC, shell, settings, lock screen, installer screens, themes, animation |
 
 **In the environment, Blood owns** pure computation on trusted data, built as static libraries with C exports and called from thin Rust wrappers:
@@ -163,7 +163,7 @@ No GRUB, Plymouth, login greeter or console text. Appendix U is the specificatio
 - `vapourised` is the only privileged daemon: a D-Bus service behind Polkit, covering hardware profiles, power, themes on the boot partition, firewall, VPN, snapshots and updates.
 - `vapour`: `hw`, `boot`, `theme`, `power`, `gaming`, `firewall`, `vpn`, `kernel`, `update`, `channel`, `passwd`, `snapshot`, `doctor`. Every command has `--json`. Install `vapor` as an alias.
 - `vapour doctor` explains in plain English what is wrong and offers the fix.
-- Build the module registry, change history and undo from appendix S now, because every later stage uses them. From here on, **a part is not finished until it has its schema, skill, preview, test and reset**.
+- Build the module registry, change history and undo from appendix S now, because every later stage uses them. From here on, **a part is not finished until it has its schema, skill, preview, check, reset and AI card**.
 
 **Gate:** every command whose part exists is tested against a real daemon on a private bus, and an unauthorised caller is refused. A sample module can be added, checked, previewed, applied, undone and removed. The hardware profiles from stage 3 are applied and undone.
 
@@ -209,6 +209,7 @@ It must have:
 - Layouts can be added as modules, and the desktop parts are filled through the slots in appendix S.
 - Session lock that stays locked if the locker crashes. Configuration that reloads live and never drops windows on a mistake.
 - When a game is full screen: no animations, blur or notifications, and nothing between it and the display.
+- The hooks that appendix X needs: the selection and focused program, given only when the person asks, and a list of windows and boxes that are never read. VapourWC enforces that list.
 
 **Gate:** protocol conformance tests pass, a client cannot crash it in a one-hour fuzz run, and input-to-frame latency for a full-screen client is within 1 ms of `gamescope` in the same VM. The boot recordings from stage 4 pass again with VapourWC in place of the stand-in.
 
@@ -216,6 +217,7 @@ It must have:
 
 - Bar, launcher, notifications, quick settings, on-screen displays, screenshots and annotation, clipboard history, Polkit prompt, source picker for screen sharing, lock screen.
 - One settings program for display, sound, network, Bluetooth, input, language, power, themes, firewall, gaming, updates and snapshots. A change that could lose the picture reverts after 15 seconds without confirmation.
+- Leave the places for AI that appendix X lists, such as extra launcher results, actions on a selection and the mark in the bar. They stay hidden until stage 13, and every part is finished and tested without them.
 - Each of these is a module in a slot, and none has private access that a replacement could not have, apart from the lock screen and permission prompts.
 - Keyboard-first in the way of Omarchy, with everything also reachable by mouse and by controller. Contrast meets WCAG AA; screen-reader labels and reduced motion are included.
 - Defaults: a GPU terminal, file manager, browser, media player, Flathub, PipeWire, and fonts that cover CJK and emoji.
@@ -285,32 +287,50 @@ Disk safety comes before speed. Prove these rules: identify a disk by serial num
 
 **Gate:** killing an update at 100 random points always leaves a system that boots, a forged, old or expired manifest is refused, and rollback works from the loader.
 
-### Stage 13: AI and vibing
+### Stage 13: AI throughout the desktop
 
-A person says what they want, sees it, keeps it or undoes it. Appendix T is the specification.
+First comes setup, then two halves, built in this order. **Everyday AI** helps with what the person is already doing, and appendix X is the specification. **Vibing** changes the system: a person says what they want, sees it, keeps it or undoes it, and appendix T is the specification.
+
+**Setup:**
 
 - **Setup in under two minutes** from the welcome screen: sign in with a subscription, paste a key, use a model on this computer, or choose *No AI*. Nothing is installed, sent or running until one is chosen.
+
+**Everyday AI:**
+
+- **`vapour-assist`**, the one way from everyday AI to a model, with its tasks, permissions and log, and the interface for apps.
+- **Text and selection:** `Super+I` in any text box, and actions on any selected text or part of the screen.
+- **Search:** files by name and full text without AI, and by meaning with it. Plain sentences in the launcher and Settings.
+- **Sound and sight:** dictation, on this computer by default, captions, reading aloud, text from pictures, descriptions for screen readers. The microphone is off until asked for, and always off on the lock and disk screens.
+- The remaining places in appendix X, each one a module.
+
+**Vibing:**
+
 - **`vapour vibe`**, also on `Super+A` and in the launcher: describe a change to any part in appendix S, by typing or speaking.
 - **Skills** for every part, shipped with the system and linked into every supported agent.
 - **`vapour mcp`**, which gives any agent the same typed actions as the `vapour` command, with the same permission checks.
 - **Look, test, keep or undo:** the agent sees its work in a private VapourWC session before the user is asked to keep it.
 - **Fix it:** `vapour doctor`, a crash notice and a failed update each offer *Ask AI*, with the facts already collected and private details removed.
-- **Dictation** on the machine by default. The microphone is off until asked for, and off on the lock, login and disk screens.
 
-**Gate:** using a scripted stand-in for the model, so that tests need no account:
+**Gate:** using a scripted stand-in for the model unless a check says otherwise, so that tests need no account:
 
 1. Setup works for a subscription, a key, a local model and *No AI*. With *No AI*, no AI process runs and nothing is sent.
 2. For every row of appendix S, a change is made, seen, applied and undone, and the system matches its earlier state exactly.
 3. A broken change to every row leaves a usable desktop.
 4. Hostile text in a web page, file, window title and shared module cannot make the agent read a secret, approve a prompt, or leave its sandbox.
 5. With a real local model in the VM, "make the bar thinner and put the clock on the left" works. Record how often it succeeds in 20 tries.
+6. Every place in appendix X works with AI, and its version without AI works with AI off.
+7. Sense and Help tasks have no way to act: hostile text in each kind of input changes nothing but the answer.
+8. Password boxes, the lock screen, prompts, private windows and excluded programs never reach `vapour-assist`.
+9. A network capture shows that nothing leaves the computer for a kind of data that was not allowed, and `vapour ai log` matches the capture.
+10. When a game starts, the models and `vapour-assist` end. When idle, neither is running.
+11. The test sets run with a real local model, and the scores and times are recorded. The VM has no graphics card for this, so speed on real hardware goes under *not tested*.
 
 ### Stage 14: Extras
 
 Only once stages 1 to 13 are finished. Each is a module, off until switched on, and uses nothing while off.
 
 - Theme studio, a visual editor for the format in appendix Q, with live preview of the boot animation and NASA picture search.
-- LocalSend file sharing, local search.
+- LocalSend file sharing.
 - A gallery for sharing modules and themes, as a plain Tangled repository of signed entries.
 
 **Gate:** each has tests, and idle memory is unchanged with all of them off.
@@ -327,7 +347,7 @@ Only once stages 1 to 13 are finished. Each is a module, off until switched on, 
 2. Installs, restarts without the media, unlocks, and reaches the desktop, in one animation. After enrolment, the same works with Secure Boot on, and the anti-cheat check passes.
 3. Network, sound, a controller and screen sharing work there.
 4. The gaming button completes, an update applies, and a rollback returns.
-5. AI setup, one change by description and its undo work from the installed system, and so does choosing *No AI*.
+5. AI setup, a rewrite in a text box, a search by meaning, one change by description and its undo work from the installed system, and so does choosing *No AI*.
 6. All section 2 targets are measured.
 7. Two clean builds give the same ISO.
 
@@ -404,6 +424,7 @@ VapourOS/
 | `vapour-shell`, `vapour-settings`, `vapour-welcome` | Bar, launcher and prompts; settings; first login |
 | `vapour-gaming` | Game sessions, launch wrappers, `gaming check` |
 | `vapour-modules` | Module registry, checks, sandbox, history and undo |
+| `vapour-assist` | Everyday AI: tasks, choice of model, permissions, log, interface for apps |
 | `vapour-ai`, `vapour-mcp` | AI setup, agent launcher and sandbox; typed actions for agents |
 | `vapour-media`, `vapour-installer` | Root image and live system; the installer |
 
@@ -517,7 +538,7 @@ Stages: loader 1.2 s, splash until unlocked, prompt, handoff 420 ms, shutdown 1.
 
 **Robustness:** limits on memory, surfaces and buffers per client. A client that breaks a rule is disconnected, never the session. Two crashes within a minute start a safe session with default settings.
 
-**Default keys** (`Super` with): `Return` terminal, `Space` launcher, `E` files, `B` browser, `Q` close, `F` full screen, `V` floating, arrows focus, `Shift`+arrows move, `1` to `0` workspaces, `S` scratchpad, `A` vibe, `L` lock, `Tab` overview, `/` key list. `Print` takes a screenshot.
+**Default keys** (`Super` with): `Return` terminal, `Space` launcher, `I` help with text or a selection, `E` files, `B` browser, `Q` close, `F` full screen, `V` floating, arrows focus, `Shift`+arrows move, `1` to `0` workspaces, `S` scratchpad, `A` vibe, `L` lock, `Tab` overview, `/` key list. `Print` takes a screenshot.
 
 **Appearance** follows appendix P.
 
@@ -596,7 +617,8 @@ Order: fetch, verify, check 10 GiB is free, hold off sleep, snapshot, sign, inst
 | Malicious update server | Offline-signed manifests, expiry dates, no downgrades |
 | Malicious program run by the user | Flatpak sandbox, portals, Polkit. It can still read that user's own files; say so in the documentation |
 | Malicious device on the network | Firewall before network, no listening services |
-| Text that tricks the AI | Sandbox, typed actions, prompts that only the user can answer. Appendix T |
+| Text that tricks the AI | Everyday AI has no tools at all. Agents have a sandbox, typed actions, and prompts that only the user can answer. Appendices T and X |
+| AI that sees too much | Context only when asked, no background recording, protected windows enforced by VapourWC, a log of what was sent. Appendix X |
 | Malicious shared module or skill | Declared permissions, sandbox, shown source, installed switched off |
 | Malicious USB device | New keyboards are blocked while the screen is locked, as an option |
 
@@ -640,7 +662,8 @@ vapour snapshot list | create | restore   vapour passwd
 vapour vibe [PART] ["what you want"]      vapour undo | history | keep
 vapour module list | new | check | preview | apply | remove | reset | export | import
 vapour remix new | build | test | install | drop
-vapour ai setup | status | use | off | look | usage
+vapour ai setup | status | use | off | look | usage | log | memory | permissions
+vapour ai do TASK [FILE]                  vapour find "what you remember"
 vapour mcp                                vapour skill list | check
 vapour doctor                             vapour secure-boot status | enrol | recover
 ```
@@ -657,6 +680,7 @@ vapour doctor                             vapour secure-boot status | enrol | re
 | Private D-Bus | `vapourised` and its permissions |
 | Kill at every step | Updates, PIN and password changes, signing |
 | QEMU with OVMF and `swtpm` | Boot, install, Secure Boot, rollback |
+| AI test sets | Each task in appendix X, for quality, speed and what must not happen |
 | Benchmarks | Every target in section 2, stored so that a slowdown of 5 % fails |
 
 **Second runs.** These checks use a stand-in first and are repeated with the real part:
@@ -685,6 +709,9 @@ Tests that need root or a namespace are marked ignored, with the command to run 
 | HDR and tearing need code that Smithay lacks | They come last in stage 7, each can be left out, and the desktop does not depend on them |
 | Signed NVIDIA modules lag behind the kernel | Hold the kernel back until both exist |
 | ISO is too large for Tangled | Split it or use a mirror; the updater's source is configurable |
+| AI gives a wrong answer that looks right | Marked as AI, linked to its source, test sets, and nothing is replaced without a choice |
+| AI everywhere becomes tiring | One switch, quiet defaults, and no feature that turns itself on |
+| Few computers can run good models | Measure first, offer only what works, and say what an API key would add |
 | AI makes a bad change | Seen first, undone in one step, and a safe session without any modules |
 | AI services change or close | Agents are plug-ins behind one interface; local models; the system never depends on one |
 | An Arch update breaks installed systems | Snapshots, holds in the manifest, and a daily test build |
@@ -832,8 +859,9 @@ Each part ships, beside its code:
 3. **A preview** that draws the part without touching the real session.
 4. **A check** that says exactly what is wrong and how to fix it.
 5. **A reset** to the shipped version that works when everything else is broken.
+6. **An AI card**, a short file that says what the part can share with AI, what must never be shared, and which tasks and typed actions suit it. *None* is a valid answer.
 
-CI fails if any of the five is missing. Shipped files in `/usr` are never edited. A change is a layer in the user's folder on top of them, so updates and changes do not collide. When an update changes something that the user's layer also changes, keep the user's version, say so, and offer to merge.
+CI fails if any of the six is missing. Shipped files in `/usr` are never edited. A change is a layer in the user's folder on top of them, so updates and changes do not collide. When an update changes something that the user's layer also changes, keep the user's version, say so, and offer to merge.
 
 ### Three depths of change
 
@@ -900,7 +928,9 @@ description = "Units for temperature and wind"
 
 Every change, by hand or by AI, is one entry: what was asked, what changed, who made it, and how to go back. Keep it as a Git repository in `~/.local/share/vapour/history`, with secrets left out. `vapour undo` reverses the last change, `vapour undo ID` a chosen one. Changes that could lose the picture or the network go back by themselves after 15 seconds unless the user keeps them. Holding `Shift` at start-up opens a safe session with no modules and shipped settings.
 
-## T. AI
+## T. AI that changes the system
+
+Everyday AI is in appendix X. The choices, safety rules and costs here apply to both.
 
 ### Choosing one
 
@@ -1148,3 +1178,103 @@ Learn from the source: the skill in the Blood toolchain first, then `blood guide
 ### Review
 
 Each change states what it does, how it was tested, and what was not. A change to `unsafe`, cryptography, disks, boot or permissions gets a second review by a fresh agent that sees only the change and this plan, and must try to break it.
+
+## X. AI throughout the desktop
+
+Appendix T covers AI that *changes* the system. This appendix covers AI that is simply *there* while someone works, plays, reads or listens. Most of it is not an agent: it takes something in, gives something back, and does nothing else.
+
+### Principles
+
+1. **In place.** Help appears where the person already is: in the text box, launcher, file, picture or notification. Nobody has to copy something into a chat window.
+2. **The ordinary way always works, and never waits.** Typing in the launcher finds programs at once; AI results join below when ready and never move what is already shown. Every feature has a version without AI, or is hidden.
+3. **Suggest, do not impose.** Nothing is replaced, sent, moved or deleted without a choice. A suggestion is one key to take, one to dismiss, and it learns to stay away.
+4. **On this computer first.** Data leaves only when the person has allowed that kind of data to go to that service.
+5. **Honest.** AI output is marked as such, links to what it was made from, and says when it is unsure.
+6. **Quiet.** No mascot, no pop-up offering help, no feature that switches itself on after an update.
+
+### Three kinds
+
+| Kind | What it may do | Examples |
+| --- | --- | --- |
+| **Sense** | Turn one form into another. No tools, no network of its own | Dictation, captions, reading aloud, text in pictures, search by meaning |
+| **Help** | Answer or draft from what it was given. No tools; only its text comes back | Rewrite, translate, summarise, explain, suggest a name |
+| **Act** | Change something, through typed actions and the rules of appendix T | "Make the bar thinner", "join this Wi-Fi", `vapour vibe` |
+
+A feature belongs to exactly one kind. **Sense and Help can never act.** So a hostile web page that is summarised can at worst produce a bad summary. Moving from Help to Act is always a separate step that the person takes.
+
+### Where it appears
+
+| Place | With AI | Without AI |
+| --- | --- | --- |
+| Any text box | `Super+I`: rewrite, shorten, correct, translate, continue, or say what is wanted. The result is shown beside the original before it replaces it | Spelling check |
+| Any selected text or part of the screen | Explain, translate, summarise, copy text from a picture, find similar | Copy, search the web |
+| Launcher | Plain sentences: "the invoice from Anna last week", "18 % of 240 in euros", "turn on night light" | Programs, files by name, sums, settings |
+| Files | Search by meaning, suggested names and folders, a short summary in the preview | Names, dates, full text |
+| Pictures | Search by content, descriptions for screen readers, remove a background | Folders and dates |
+| Notifications | Group and shorten long threads, and mark what looks urgent. The original is one key away, and nothing is hidden | Grouped by program |
+| Clipboard history | Search by meaning, change format, such as a table to CSV | Plain search |
+| Terminal | Explain an error, turn a sentence into a command that is placed on the line and **never run** | Shell history |
+| Sound and video | Live captions and translation for anything that plays, noise removal for the microphone | Volume and devices |
+| Settings | Find by intent: "text is too small" opens the text scale | Search by name |
+| Windows and workspaces | Suggest a layout for what is open, name workspaces, return to "what I was doing on Tuesday" | Rules and saved layouts |
+| Accessibility | Describe the screen, simplify text, control by voice | Screen reader, magnifier, keyboard |
+| Problems | Say in plain words what failed and what to try | `vapour doctor` |
+| Gaming | Before and after play: explain a crash, suggest graphics settings from measurements. **During a game, nothing** | `vapour gaming check` |
+
+Apps get the same through one interface, `org.vapouros.Assist1`, so that they do not each need their own key and model. An app states the task and gives the data. It cannot see other apps' data, choose where the data goes, or reach a model without the person's permission.
+
+### How it fits together
+
+```text
+text box, launcher, files, apps ──> vapour-assist ──> model on this computer
+                                     │  checks permission      or
+                                     │  picks a model     the chosen service
+                                     └─ removes known private details, records what was sent
+```
+
+- **`vapour-assist`** is a user service in Rust, started on demand and gone when idle. Everyday AI has no other way to a model; agents for Act tasks use their own, inside the sandbox of appendix T. It accepts **tasks**, not free prompts: `rewrite`, `translate`, `summarise`, `explain`, `describe`, `transcribe`, `speak`, `read-image`, `embed`, `find`, `suggest`. Each has a typed input, a typed output, a size limit, a time limit and a test set.
+- **Context is given, not taken.** VapourWC tells it the focused program and the selection only at the moment the person asks. There is no background recording of the screen, keys or microphone, and no feature may add one.
+- **Features that keep running** are captions, microphone noise removal, notification summaries and the search index. Each is off until the person switches it on, shows the mark in the bar while it works, and keeps nothing beyond its result.
+- **Memory** is a list of facts that the person can read, edit and delete in Settings. It starts empty, stays on this computer, and only grows when they say so.
+- **Search by meaning** keeps its index on the encrypted disk, for folders that the person chose. It is built only on mains power while the computer is idle. Password stores, keys, private browser windows and files marked private are never included. Deleting a file deletes its entry.
+- **Models** run in a separate process without network or access to files, as model files are data from outside. List the runtime in `docs/memory-safety.md`. Pin each model by hash and record its licence. Choose them by measuring the test sets on real machines, and keep the choice in one data file, not in code.
+
+### Choosing where a task runs
+
+| Order | Runs on | Used when |
+| --- | --- | --- |
+| 1 | Plain code | A rule can do it: sums, dates, names, known settings |
+| 2 | A small model on this computer | The hardware meets the time target for that task |
+| 3 | A larger model on this computer | The person installed one, and it fits beside what is running |
+| 4 | The service whose API key the person added | They allowed this kind of data to go there |
+| 5 | Not offered | None of these; say what would make it available |
+
+**A subscription is not a general key.** The makers' sign-ins are for their own agents, so those serve `vapour vibe` and other Act tasks, through the maker's own program and within its terms. Sense and Help use a model on this computer or an API key. The setup screen says this plainly, so that nobody expects otherwise.
+
+### Permission without nagging
+
+After choosing AI in the welcome screen, features that answer a request and run on this computer are on. Data for a service is allowed once for each kind: *text I select*, *pictures I select*, *speech*, *files I open with it*, *notifications*. All can be changed on one page, with a switch for everything.
+
+- A small mark in the bar shows when a model is working, and a different one when something leaves the computer.
+- `vapour ai log` lists what was sent, where, when and by which feature. It holds no content unless the person asks for that.
+- Password boxes, the lock screen, permission prompts, private windows and programs that the person excludes are never read. VapourWC enforces this, not the assistant.
+- On a computer with several accounts, each has its own choice, memory and index.
+
+### Speed and use of the computer
+
+| Measure | Target, on a computer that setup recommends for it |
+| --- | --- |
+| Launcher results without AI | 50 ms, never delayed by AI |
+| First words of a rewrite or answer, model already loaded | 500 ms |
+| The same, model not loaded | 3 s, with the wait shown |
+| Captions behind speech | 1 s |
+| Memory when idle | None: the service and model have ended |
+
+Publish the measured figures. Setup measures the computer and leaves out what would be too slow, with the reason. Use a neural processor where a maintained driver exists. On battery, prefer smaller models and stop the index. **When a game starts, models leave graphics memory and `vapour-assist` stops**, so there is no overlay, screen reading or input from AI while an anti-cheat is running.
+
+### Quality
+
+- Each task has a set of at least 50 examples with a clear pass or fail, in at least three languages, one of them not in Latin script. A new model or prompt must not score lower.
+- Test for what must *not* happen too: invented facts in a summary, lost numbers and names in a rewrite, obeying orders found inside the text.
+- Prompts live in files beside the task, with versions, and are reviewed like code.
+- Do not offer a feature that fails its test set on a given model. Hide it there.

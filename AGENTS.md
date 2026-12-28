@@ -18,13 +18,13 @@
 | 4 Boot animation | B, C disk, D boot and PINs, L keyboards, U animation, V unlocking |
 | 5 `vapourised` and `vapour` | F, H daemon, J security, M commands, S modules |
 | 6 Firewall and network | H, J, M |
-| 7 VapourWC | B, D, E compositor, P looks, S slots, and `docs/research/wayland.md` |
-| 8 Shell and settings | D lock screen, L, P, Q themes, R app colours, S |
+| 7 VapourWC | B, D, E compositor, P looks, S slots, X hooks for AI, and `docs/research/wayland.md` |
+| 8 Shell and settings | D lock screen, L, P, Q themes, R app colours, S, X places for AI |
 | 9 Gaming | F, G game session, V |
 | 10 Secure Boot | C, D, V |
 | 11 Installer | C, D, K timing, L, V keys |
 | 12 Updates | C, D, I updates |
-| 13 AI | J, M, S, T |
+| 13 AI | J, M, S, T AI that changes the system, X AI throughout the desktop |
 | 14 Extras | Q, S |
 | 15 Release ISO | I, V, and sections 2, 5 and 6 |
 
@@ -49,6 +49,7 @@ Leave the work so that a different agent, knowing nothing of your session, can c
 - Never publish a release. Make local drafts only.
 - The system is Rust only. The desktop environment is Rust and Blood: Blood does pure computation on trusted data (`paint`, `layout`, `theme`), and Rust does everything else.
 - Niri, `cosmic-comp` and Jay are GPL-3.0. Never copy or translate their code into this MIT project.
-- Every part follows the module contract in appendix S of the plan, and ships its skill and schema with its code.
+- Every part follows the module contract in appendix S of the plan, and ships its skill, schema and AI card with its code.
+- Everything works without AI. Everyday AI goes only through `vapour-assist`, never acts, and never reads the screen, keys or microphone unasked.
 - Appendix W of the plan sets the code and memory-safety standard. Never sign, change or rename files from the recognised boot path, and never work round an anti-cheat.
 - No stubs, faked results or weakened tests. British English.

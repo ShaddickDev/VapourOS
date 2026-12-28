@@ -10,6 +10,7 @@ What it is meant to be:
 - graphics, Wi-Fi, controllers and laptops set up by themselves
 - its own Wayland compositor, VapourWC, in Rust on Smithay with its own window manager, and a tuned kernel, `linux-vapour`
 - Steam, GE-Proton and `umu-launcher` from one button
+- AI throughout the desktop, in text, search, files, sound and settings, private by default and entirely optional
 - every part swappable, and changed by describing what you want to an AI of your choice, or none
 - one painted animation from boot to desktop, drawn in Blood
 - a default boot built to meet the published requirements of Easy Anti-Cheat for Linux
