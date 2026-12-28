@@ -55,6 +55,8 @@ Check these once and correct them in `state.md` if they are wrong.
 
 A person downloads one ISO, starts any 64-bit UEFI desktop or laptop from it, answers a few questions, and is at a themed desktop with working graphics, Wi-Fi, sound and controllers, able to install Steam and play. No terminal is needed at any point.
 
+**The look is one living painting** that runs from the first moment of starting, through unlocking, the desktop and the lock screen, to shutdown and back through a restart. Appendix Y is the design.
+
 From then on they can change any part by describing it to an AI they choose, see the result before keeping it, and undo it. **AI runs through the whole desktop** for those who want it: in text boxes, search, files, sound, pictures and settings, and not only as an agent in a window. Appendix X is the design. The system is complete and works just as well with no AI at all.
 
 | Target | How it is measured |
@@ -82,7 +84,7 @@ The line between them is simple: **the system is Rust. The environment that peop
 
 **In the environment, Blood owns** pure computation on trusted data, built as static libraries with C exports and called from thin Rust wrappers:
 
-- `blood/paint`: every boot, unlock, restart and shutdown animation frame drawn from Linux
+- `blood/paint`: the painted scenes: every frame of starting, unlocking, restarting and shutting down, and the desktop's picture until the graphics card takes over
 - `blood/layout`: VapourWC's tiling, floating, scrolling and snapping geometry, window-rule matching, and animation curves
 - `blood/theme`: palettes, contrast checks and theme compilation
 
@@ -141,6 +143,7 @@ Also build the first **test image** here with `vapour-media`: a small root, an i
 No GRUB, Plymouth, login greeter or console text. Appendix U is the specification.
 
 - One Blood painter, `blood/paint`, draws every frame in every place: loader, initramfs, desktop, shutdown and restart.
+- What it paints is the theme's scene, from appendix Y: Galaxy, Organic, Monet or Turner. All four are built here.
 - Two boot paths look the same to the user: the **recognised path**, which anti-cheat accepts and which is the default where the hardware allows, and the **own path**, with `vapour-loader` and `linux-vapour`. Appendix V explains why there are two.
 - `vapour-splashd` in the initramfs starts from the firmware's own logo, carries the animation through the graphics driver's start, asks for the PIN or passphrase inside the picture, and hands the live screen to VapourWC.
 - The unlock prompt and the lock screen are one design, drawn by the same painter. Unlocking the disk also signs in, so with one account the PIN is typed once and the desktop opens. With several, each person then unlocks their own account.
@@ -155,7 +158,7 @@ No GRUB, Plymouth, login greeter or console text. Appendix U is the specificatio
 2. A recording in QEMU of each path shows no black frame, no text and no jump between any two frames from the first painted one to the stand-in desktop.
 3. The PIN and the passphrase work with a US, UK, French and German keyboard. A PIN also works from the number pad, and with the French number row without `Shift`.
 4. The kernel-keeping restart keeps the picture moving throughout, and the disk stays unlocked.
-5. A full restart ends and begins on matching frames.
+5. A full restart ends and begins on matching frames, with the same scene, seed and time, on both paths. All four scenes pass this and check 2.
 6. Damaging the theme, the painter and the default kernel each still leads to a working boot. Stage 10 adds the TPM state.
 
 ### Stage 5: `vapourised` and the `vapour` command
@@ -194,7 +197,7 @@ Read appendix E and [docs/research/wayland.md](docs/research/wayland.md) first. 
 
 1. **A window on a nested screen:** `xdg_shell`, keyboard and pointer, running inside another desktop. Study `smallvil`, then `anvil`.
 2. **The window manager:** `vapour-wm` and `blood/layout`, with tests that need no display.
-3. **A real screen in QEMU:** DRM, libinput, libseat, the frame loop, hotplug, and the handover from the boot animation.
+3. **A real screen in QEMU:** DRM, libinput, libseat, the frame loop, hotplug, `vapour-display` from appendix Z, and the handover from the painted scene.
 4. **A usable desktop:** layer shell, session lock, clipboard, input methods, capture, fractional scaling, `xwayland-satellite`.
 5. **Games:** explicit sync, direct scanout, VRR and 10-bit, then tearing.
 6. **HDR and colour management**, last, as Smithay has neither. If it is blocked, leave it out by the rule in section 1 and finish the stage.
@@ -216,6 +219,9 @@ It must have:
 ### Stage 8: Desktop shell and settings
 
 - Bar, launcher, notifications, quick settings, on-screen displays, screenshots and annotation, clipboard history, Polkit prompt, source picker for screen sharing, lock screen.
+- **The toolkit is Slint**, used as appendix P says. Build `vapour-ui`, which joins it to Wayland, before any part of the shell.
+- **`vapour-scene`**, the living painting behind the desktop, and the material rules in appendix Y.
+- The display page and panel from appendix Z.
 - One settings program for display, sound, network, Bluetooth, input, language, power, themes, firewall, gaming, updates and snapshots. A change that could lose the picture reverts after 15 seconds without confirmation.
 - Leave the places for AI that appendix X lists, such as extra launcher results, actions on a selection and the mark in the bar. They stay hidden until stage 13, and every part is finished and tested without them.
 - Each of these is a module in a slot, and none has private access that a replacement could not have, apart from the lock screen and permission prompts.
@@ -226,10 +232,10 @@ It must have:
   - **organic**: `050d0a 0b1a14 132920 6ee7a8 f2c96b 4ecdc4 f27c85 98f5c4 eefaf3 9ec2b0 c97a32`
   - **monet**: `070917 0f152e 192246 66e6ff c08cff 7cf5d4 ff7aa8 8bb8ff eef5ff a2b4d9 8d6cff`
   - **turner**: `0f0708 1c0e11 2b161b ffa857 ff6b7a ffd28a ff5468 ff8766 fff4ec d4aba3 c83e2b`
-- Wallpapers are public-domain NASA photographs, pinned by ID and hash and credited.
+- The wallpaper of each theme is its painted scene. Public-domain NASA photographs, pinned by ID and hash and credited, can be chosen instead.
 - Build the look in appendix P, custom themes in appendix Q and app colours in appendix R. These are requirements, not suggestions; do not invent a different style.
 
-**Gate:** screenshots of every surface in every theme are reviewed by you for clipping, contrast and alignment. The whole desktop can be used by keyboard alone in a scripted test. A copied theme can be edited, checked, applied, undone, exported and imported, and hostile theme archives are refused. A GTK 4, GTK 3 and Qt 6 program and the terminal all change colour with the theme, and files the user wrote survive.
+**Gate:** screenshots of every surface in every theme are reviewed by you for clipping, contrast and alignment. The first frame of `vapour-scene` matches the painter's last one, nothing is drawn behind a full-screen program, and the contrast check passes at 20 moments of each scene. The screen reader reads every surface, and right-to-left layouts are mirrored. The whole desktop can be used by keyboard alone in a scripted test. A copied theme can be edited, checked, applied, undone, exported and imported, and hostile theme archives are refused. A GTK 4, GTK 3 and Qt 6 program and the terminal all change colour with the theme, and files the user wrote survive.
 
 ### Stage 9: Gaming
 
@@ -278,14 +284,15 @@ Disk safety comes before speed. Prove these rules: identify a disk by serial num
 
 **Gate:** in QEMU, an install finishes and boots with a TPM and PIN and with a passphrase alone, on NVMe, SATA and virtio, in three languages including one non-Latin, and beside an existing system. Nothing but the EFI partition can be read from the disk without unlocking it, and no answer file can turn encryption off. Swapping disks between choice and write is refused. Pulling power at 20 random moments never damages another disk. The measured time is in the table of section 2.
 
-### Stage 12: Updates and recovery
+### Stage 12: Updates, recovery and the USB creator
 
 - `vapour update` reads a manifest signed with Ed25519, downloads only what changed, takes a Btrfs snapshot, writes to the spare kernel slot, and restarts only when needed. A failed boot goes back by itself.
 - Channels `stable`, `rc` and `edge`. Expired manifests are reported, so nobody can hide an update silently. Arch packages update through the same snapshot and signing path.
 - The update source is configurable: Tangled by default. A second source, such as GitHub Releases, can be switched on later without a code change, and is off now.
+- `vapour-usb`, the USB creator, from appendix Z. It shares the signature checks of the updater and the disk rules of the installer.
 - A recovery entry can roll back, repair the boot partition, reset a forgotten setting and collect logs without the network.
 
-**Gate:** killing an update at 100 random points always leaves a system that boots, a forged, old or expired manifest is refused, and rollback works from the loader.
+**Gate:** killing an update at 100 random points always leaves a system that boots, a forged, old or expired manifest is refused, and rollback works from the loader. In QEMU, the USB creator writes a virtual stick that boots, refuses every disk of the running system, and notices a changed byte when reading back.
 
 ### Stage 13: AI throughout the desktop
 
@@ -329,7 +336,20 @@ First comes setup, then two halves, built in this order. **Everyday AI** helps w
 
 Only once stages 1 to 13 are finished. Each is a module, off until switched on, and uses nothing while off.
 
-- Theme studio, a visual editor for the format in appendix Q, with live preview of the boot animation and NASA picture search.
+| Extra | What it does |
+| --- | --- |
+| Theme studio | A visual editor for appendix Q and the scenes of appendix Y, with a preview of the whole sequence and NASA picture search |
+| Photograph to painting | Turns a picture into strokes for a scene, on this computer |
+| Deep-space pictures | Opens FITS and OpenEXR files from telescopes such as JWST, with AgX tone curves, as wallpaper. Rust decoders in the sandbox of appendix W |
+| Video walls | Screens in a grid as one desktop, with allowance for the frames between them, a test pattern, and window edges that avoid the joins |
+| Shared canvas | One large surface across all screens, moved like a map |
+| Sound of the scene | Quiet sounds that belong to each painting, made by a new `blood/sound` library. Silent at start-up unless asked |
+| Workbench | One window for code, terminals, logs and AI, in Slint |
+| Performance overlay | Frame times, graphics card and temperature, for people who make themes and modules |
+| Large local models | Models bigger than graphics memory, read from a fast disk, if a maintained runtime can do it |
+| Remote desktop | Reach this computer from another, through the portal, with a visible mark while it is on |
+| Couch extras | Controller themes and a large-text shell for television |
+
 - LocalSend file sharing.
 - A gallery for sharing modules and themes, as a plain Tangled repository of signed entries.
 
@@ -421,6 +441,10 @@ VapourOS/
 | `vapour-wc` | VapourWC, the compositor: Smithay, protocols, input and rendering |
 | `vapour-wm` | VapourWC's window manager: windows, workspaces, focus and rules, with no I/O |
 | `vapour-portal`, `vapour-lock`, `pam_vapour_keyring`, `vapour-clip` | Screen sharing, lock, keyring, clipboard |
+| `vapour-ui` | Joins Slint to Wayland: layer shell, scaling, input methods, screen readers, mirrored layouts |
+| `vapour-scene` | The living painting behind the desktop |
+| `vapour-display` | Screens: modes, scale, arrangement, brightness, profiles |
+| `vapour-usb` | The USB creator and its small privileged helper |
 | `vapour-shell`, `vapour-settings`, `vapour-welcome` | Bar, launcher and prompts; settings; first login |
 | `vapour-gaming` | Game sessions, launch wrappers, `gaming check` |
 | `vapour-modules` | Module registry, checks, sandbox, history and undo |
@@ -460,7 +484,7 @@ When installing beside another system, add up the real size of every kernel and 
 6. `vapour-splashd` continues from the saved position using atomic modesetting, draws the passphrase prompt, and wipes the secret as soon as the disk is open.
 7. `vapour-splashd` closes its framebuffer without clearing the screen, and VapourWC takes over with the same mode.
 8. The TPM binding needs a PIN and follows the policy in appendix V. A recovery key always exists and is shown once during installation.
-9. `vapour-shutdown` is a static program that runs from the initramfs after the root is unmounted. On restart it writes the one-shot variable `VapourRestartState`, which the loader reads and deletes.
+9. `vapour-shutdown` is a static program that runs from the initramfs after the root is unmounted. On restart it writes the one-shot variable `VapourRestartState`, with the scene, seed, moment and light. The loader reads and deletes it on the own path, and `vapour-splashd` on the recognised path.
 
 `kexec` is never used.
 
@@ -506,7 +530,7 @@ mix(a, b, u)   = (a·(65536 − u) + b·u + 32768) >> 16
 bevelled box   = max(dx, dy, ((dx + dy + c)·181) >> 8), with dx = |x| − half width, dy = |y| − half height
 ```
 
-Stages: loader 1.2 s, splash until unlocked, prompt, handoff 420 ms, shutdown 1.8 s, restart loop. The default picture is a slow spiral of three colours round a glowing core. Shutdown draws the arms in, pulses once, shrinks to a point and ends in true black. `theme.vbin` is versioned, has a checksum, is at most 256 KiB, and its decoder is fuzzed.
+Stages: loader 1.2 s, splash until unlocked, prompt, handoff 420 ms, shutdown 1.8 s, restart loop. The picture is the theme's scene from appendix Y; the default is a slow painted spiral of three colours round a glowing core. Shutdown draws the scene in, pulses once, shrinks to a point and ends in true black. `theme.vbin` is versioned, has a checksum, is at most 256 KiB, and its decoder is fuzzed.
 
 ## E. VapourWC
 
@@ -654,7 +678,8 @@ If memory is too small to hold the image, stream it and show the true estimate. 
 vapour hw scan | explain | apply          vapour gaming on | off | check [anticheat]
 vapour boot list | default | next         vapour kernel list | set | verify | sign
 vapour theme list | new | check | preview | apply | undo | export | import
-vapour power get | set
+vapour power get | set                    vapour usb list | write | verify
+vapour display list | mode | scale | arrange | brightness | profile
 vapour firewall status | strict | local-play | allow | deny
 vapour vpn import | up | down | killswitch
 vapour update check | apply | rollback    vapour channel get | set
@@ -679,7 +704,8 @@ vapour doctor                             vapour secure-boot status | enrol | re
 | Network namespaces | Firewall, VPN, DNS |
 | Private D-Bus | `vapourised` and its permissions |
 | Kill at every step | Updates, PIN and password changes, signing |
-| QEMU with OVMF and `swtpm` | Boot, install, Secure Boot, rollback |
+| QEMU with OVMF and `swtpm` | Boot, install, Secure Boot, rollback, USB creator |
+| Recorded EDID data | Displays |
 | AI test sets | Each task in appendix X, for quality, speed and what must not happen |
 | Benchmarks | Every target in section 2, stored so that a slowdown of 5 % fails |
 
@@ -706,6 +732,8 @@ Tests that need root or a namespace are marked ignored, with the command to run 
 | Blood stops building for the loader | The own path falls back to a still picture; the recognised path does not depend on it |
 | 20 seconds is missed | Publish the measured time; the slowest step is named by the timing table |
 | Compositor bugs lose work | Crash recovery, a fuzz gate, and a safe session |
+| Slint does not suit a shell | `vapour-ui` is built and tested first; Iced through `libcosmic` is the way back |
+| A painted scene costs too much power | Still on battery, nothing behind full-screen programs, measured in the benchmarks |
 | HDR and tearing need code that Smithay lacks | They come last in stage 7, each can be left out, and the desktop does not depend on them |
 | Signed NVIDIA modules lag behind the kernel | Hold the kernel back until both exist |
 | ISO is too large for Tangled | Split it or use a mirror; the updater's source is configurable |
@@ -762,6 +790,17 @@ All sizes are logical pixels and follow the display scale.
 
 Jost Medium for the interface, JetBrains Mono for terminals and code, Noto for other scripts, and Noto Color Emoji. Sizes are 12, 14, 16, 20, 28 and 40, with 14 as the base. Clocks and meters use equal-width digits, so that they do not jitter. The text scale setting runs from 80 % to 200 % without clipping.
 
+### The toolkit
+
+**Slint draws every surface of the shell**, Settings, the welcome screen, the installer and our apps. The lock screen is the one exception: like the unlock prompt, it is drawn by `blood/paint`, with its own small AccessKit tree, so that the two are the same and little code runs there. One toolkit, so that everything looks, reads aloud and is tested the same way. The comparison is in [docs/research/desktop.md](docs/research/desktop.md).
+
+- **Version:** the newest 1.x, pinned, with the FemtoVG renderer on `wgpu`, and the software renderer where there is no graphics card. Do not use its Skia or Qt parts, which are C++.
+- **`vapour-ui` fills what it lacks.** Slint has no layer shell and no mirrored layouts. Write a platform for it on `smithay-client-toolkit`, with popups, fractional scale, input methods, and the AccessKit tree sent to screen readers. Do this first and test it alone, as every surface depends on it. Do not use `layer-shika`, which is AGPL.
+- **Live editing:** the Slint interpreter loads a changed surface in the preview session, which is how `vapour vibe` shows a change without a build. Shipped surfaces are compiled.
+- **Modules** never touch Slint. They describe their interface as data, and the shell draws it with our widgets.
+- **Licence:** use Slint under GPL-3.0. Our source files stay MIT, and the finished programs that contain Slint are distributed under GPL-3.0, with their source. VapourWC, `vapourised` and everything else without Slint stay MIT. State this in `LICENSE-NOTES.md` and in *About*.
+- If `vapour-ui` cannot pass its tests after three attempts, use Iced through `libcosmic`, which already has layer shell, and record why.
+
 ### Movement
 
 | Change | Time |
@@ -770,7 +809,7 @@ Jost Medium for the interface, JetBrains Mono for terminals and code, Noto for o
 | Windows, panels, workspaces | 260 ms |
 | Theme change, handoff from boot | 420 ms |
 
-All use the `smoothstep` curve and can be interrupted without a jump. Reduced motion replaces movement with a fade of 100 ms or less, and stills the boot spiral. Nothing animates behind a full-screen game.
+All use the `smoothstep` curve and can be interrupted without a jump. Reduced motion replaces movement with a fade of 100 ms or less, and stills the painted scene. Nothing animates behind a full-screen game.
 
 ## Q. Custom themes
 
@@ -813,15 +852,19 @@ short = 150
 medium = 260
 long = 420
 
-[boot]
-picture = "spiral"
+[scene]                     # one painting, from starting to shutdown
+scene = "galaxy"            # or "organic", "monet", "turner"
+seed = 7
+stroke = "dust"             # or "thread", "dab", "wash"
+density = 1.0
 speed = 1.0
+follow_time_of_day = true
 ```
 
 - `vapour theme new | check | preview | apply | undo | export | import`, with the same choices in Settings.
 - `check` names the line and the fix. Unknown keys, contrast failures and sizes outside the allowed range are errors. `apply` refuses a theme that fails, so nobody can lock themselves out with unreadable text.
 - `apply` changes the running desktop in one step without a restart. `undo` returns to the previous theme, and the last ten are kept.
-- The boot part is compiled to `theme.vbin`. Writing it to the EFI partition goes through `vapourised` and Polkit. Refusing that prompt still changes the desktop.
+- The scene is compiled to `theme.vbin`. Writing it to the EFI partition goes through `vapourised` and Polkit. Refusing that prompt still changes the desktop.
 - A shared theme is one `.vapourtheme` archive. Treat it as hostile: data only, no scripts, links or paths outside its folder, at most 64 MiB unpacked, pictures at most 7680 by 4320 pixels, and decoded in Rust by a sandboxed process that runs as the user. Blood receives the values only after Rust has checked them.
 - The theme studio in stage 14 is an editor for this file. The format, commands and Settings page belong to stage 8.
 
@@ -969,6 +1012,8 @@ Skills written for Omarchy can be imported, with a warning where they name Omarc
 
 `vapour mcp` offers what the `vapour` command can do: read state, list parts, read a schema, set, check, preview, look, apply, undo. Each action has a type, a limit and a permission. There is no action that runs a shell string.
 
+**Agents read structure, not pictures.** For a window that the person has given to an agent, offer its accessibility tree, through AT-SPI, and VapourWC's own list of windows and layout. It is quicker, cheaper and more exact than screenshots. Pictures are for surfaces without such a tree. While an agent acts in the real session, show a mark at the screen's edge and what it is doing, and let any key press by the person stop it. Work that needs no real window runs in the private session instead.
+
 ### Safety
 
 A coding agent needs a shell, so the shell is what gets fenced in:
@@ -1003,7 +1048,7 @@ Plymouth is C, has its own theme language, draws with its own code, and knows no
 | Timeline, themes, easing | Blood | The same |
 | Screens, keyboard, passphrase, TPM, EFI variables | Rust | Privileges, secrets and data from outside |
 
-The painter is a function of `(theme, moment, size)` and keeps no state. Any program that knows the moment can draw the right frame, and so continue where another stopped.
+This appendix says how the screen is handed from one program to the next. Appendix Y says what is painted. The painter is a function of `(theme, moment, size)` and keeps no state. Any program that knows the moment can draw the right frame, and so continue where another stopped.
 
 ### Blood in the firmware
 
@@ -1027,12 +1072,12 @@ It was linked for Linux to compare it, and compiled but not yet started as firmw
 | --- | --- | --- |
 | Firmware | The maker's logo | Not ours. Never change it: replacing firmware logos has been a security hole |
 | Boot manager, recognised path | Nobody; the logo stays | `systemd-boot` with its menu hidden, no mode change, `Space` for the menu |
-| Boot manager, own path | `vapour-loader` | The logo dissolves into the first arms of the spiral |
+| Boot manager, own path | `vapour-loader` | The logo dissolves into the first strokes of the scene |
 | Kernel start | Nobody; the last picture stays | Quiet kernel, no console, target under 1 s |
-| Initramfs | `vapour-splashd` | Takes the picture on screen, or the logo from `/sys/firmware/acpi/bgrt`, and grows the spiral out of it |
-| Unlocking | `vapour-splashd` | The spiral slows and draws in; the prompt forms in its centre. A wrong PIN or passphrase shakes it; the right one releases it |
-| System start | `vapour-splashd` | The arms open with real progress, not a pretend bar |
-| Desktop | VapourWC | The same frame, then the wallpaper forms out of the core and the bar slides in |
+| Initramfs | `vapour-splashd` | Takes the picture on screen, or the logo from `/sys/firmware/acpi/bgrt`, and grows the scene out of it |
+| Unlocking | `vapour-splashd` | The scene slows and draws in; the prompt forms in its centre. A wrong PIN or passphrase shakes it; the right one releases it |
+| System start | `vapour-splashd` | The scene opens with real progress, not a pretend bar |
+| Desktop | VapourWC, then `vapour-scene` | The same frame, then fine detail fills in and the bar slides in. The scene stays as the wallpaper |
 
 The logo comes from the firmware, so treat it as untrusted: decode it in Rust, in a process without privileges, with a size limit.
 
@@ -1142,6 +1187,7 @@ Never pretend to be another distribution or kernel, change the anti-cheat or its
 ### Memory safety
 
 - All new code is Rust or Blood. Keep `docs/memory-safety.md`: each C or C++ part we ship, why, what it is exposed to, how it is fenced in, and what would replace it. This follows the [advice of CISA and the NSA](https://www.cisa.gov/resources-tools/resources/memory-safe-languages-reducing-vulnerabilities-modern-software-development).
+- No first-party C, C++, Python, JavaScript, QML, GLSL or HLSL. CI refuses those files outside `kernel/` and `vendor/`. Shaders are WGSL. Generated C from `wasm2c` is never committed.
 - Everything that reads data from outside is Rust: files, network, firmware, devices and other programs.
 - Decoders of pictures, sound, fonts and archives run in a process without network, privileges or access to files.
 - Services use `systemd` sandboxing, Landlock and system-call filters. CI fails if a service's exposure grows.
@@ -1278,3 +1324,113 @@ Publish the measured figures. Setup measures the computer and leaves out what wo
 - Test for what must *not* happen too: invented facts in a summary, lost numbers and names in a rewrite, obeying orders found inside the text.
 - Prompts live in files beside the task, with versions, and are reviewed like code.
 - Do not offer a feature that fails its test set on a given model. Hide it there.
+
+## Y. Painted scenes and materials
+
+### One painting, never put away
+
+A theme is a **living painting**, and the computer is always somewhere inside it. The painting begins at the firmware's logo, is the unlock screen, becomes the desktop's wallpaper, dims behind the lock screen, draws in at shutdown, and carries on from the same point after a restart. There is no separate boot theme, lock theme or wallpaper to match up.
+
+| Scene | What is painted | Palette | How it wakes | How it rests |
+| --- | --- | --- | --- | --- |
+| **Galaxy** (default) | A spiral of coloured dust round a glowing core, with drifting stars | `galaxy` | The logo dissolves into the first arms | The arms draw in to one point of light |
+| **Organic** | Mist, moss and glowing threads that fold into each other | `organic` | Threads grow out from the logo | They curl up like a fern |
+| **Monet** | Water, lilies and evening light in short dabs of colour | `monet` | Dabs gather into a pond | Ripples run inwards until it is still |
+| **Turner** | Storm, sea and a low sun in broad washes | `turner` | The sun breaks through cloud | It sets, leaving a line of light |
+
+These are original paintings in the spirit of those subjects. Do not copy a photograph or a particular work.
+
+### The whole sequence
+
+| Moment | What the painting does |
+| --- | --- |
+| Firmware logo | Not ours. The first strokes begin from its shape and colours |
+| Loader and kernel | The scene wakes: few, large strokes |
+| Unlocking | The scene draws back and leaves a calm centre for the prompt. A wrong PIN disturbs it; the right one lets it go |
+| System start | Strokes are added with real progress |
+| Desktop | Fine detail fills in over 420 ms, then the bar and windows arrive on top |
+| In use | Slow movement, following the time of day where the scene has a sun or moon |
+| Changing theme | One painting is painted over by the other, stroke by stroke, in 420 ms |
+| Lock and wake from sleep | The scene dims and leaves the same calm centre |
+| Restarting a part, or everything but the kernel | The painting never stops |
+| Full restart | It draws in to its last point of light, the firmware shows its logo, and the same scene wakes from that point, with the same seed and time |
+| Shutdown | It draws in and ends in true black |
+| Update, recovery and installer | The same scene behind their text |
+
+The dark seconds in the middle of a full restart belong to the firmware, as appendix U explains.
+
+### How one painting works at every stage
+
+1. **A scene is a list of strokes, not a film.** `blood/theme` compiles it to `theme.vbin`: a seed, a palette, and up to 3,000 strokes with a place, size, angle, colour and the times at which each one moves. That fits the 256 KiB limit.
+2. **`blood/paint` draws the strokes** as a function of scene, moment and size, on the processor, with whole numbers. It serves everything up to the desktop, and everything after it. If a full-size frame takes longer than 16 ms, draw at a half or a third of the size with a fixed smoothing step, chosen by a measurement at the start.
+3. **`vapour-scene` takes over on the desktop.** It is a small Rust program on a background layer surface, with `wgpu` and WGSL shaders, and draws the *same strokes* with canvas texture, soft edges and light. VapourWC shows the painter's frame until the first frame of `vapour-scene` is ready; that frame must match it, and the detail then grows in.
+4. **Without a graphics card**, after a crash, or with effects off, the painter's picture simply stays.
+5. **Restart:** `vapour-shutdown` saves scene, seed, moment and light in `VapourRestartState`. The first program able to read it does so and deletes it: the loader on the own path, `vapour-splashd` on the recognised path.
+
+`vapour-scene` has no privileges, no network, and cannot see windows. If it stops, the picture stays and nothing else is affected.
+
+### When it moves
+
+| State | Scene | Interface |
+| --- | --- | --- |
+| Mains power, in use | Up to 60 frames a second, less when nothing calls for it | Everything on |
+| Battery | 15 frames a second for a short time after a change, then still | Less blur |
+| Full-screen game or video | **Nothing is drawn** | Hidden |
+| Hot, or low battery | Still | Solid surfaces, short fades |
+| Idle | Very slow and dimmed, then screens off | Clock moves a little, to protect OLED screens |
+| Reduced motion | A still painting with slow changes of light | Fades only |
+
+Movement is slow and never needed to understand anything. No flash is faster than three times a second. Covered parts of the scene are not drawn.
+
+### Reading over a painting
+
+1. **Glass is for chrome only:** bars, panels, menus and the launcher. Text to read, code and long settings sit on solid surfaces.
+2. **Check the worst pixel.** Contrast is tested against the brightest and darkest blurred point of the scene at 20 moments, not against its average. Text needs 4.5:1; large text and icons need 3:1.
+3. **Dim behind glass.** Over a bright scene, put a dark layer of about 35 % behind the glass, and more if the check asks for it.
+4. **Never by shine alone.** Every control has an edge, a shape and a label.
+5. **Five looks from the first day:** normal, clearest glass, most frosted glass, no transparency, and high contrast.
+
+Work out palettes in OKLCH, so that equal steps look equal, and keep the exact contrast check, as OKLCH lightness is not the same measure. AgX tone curves are used when turning bright space photographs into wallpaper, so that highlights fade to white instead of neon.
+
+### Making your own
+
+The theme format in appendix Q covers scenes: choose a scene, seed, stroke style, speed, density and light. A photograph can be turned into strokes on this computer. Public-domain NASA photographs remain as ordinary wallpapers, with the painted scene still used for starting and stopping. The theme studio and `vapour vibe` edit the same file, and preview the full sequence from logo to desktop and back.
+
+## Z. Displays and the USB creator
+
+### Displays
+
+`vapour-display` is a Rust library inside VapourWC, with a page in Settings and a small panel in quick settings. No other display tool is needed. It is about screens; it is not a login manager.
+
+- **Right at the first start.** Read EDID and DisplayID in Rust, as untrusted data with a fuzz target. Use the panel's own resolution and the highest refresh rate that passes an atomic test. If the link then fails, step down.
+- **Scale from real size.** Work out pixels per inch and suggest the nearest clean scale: 1, 1.25, 1.6, 2, 3.2 or 4, or any step of 1/120. Ignore sizes that are plainly false, which some screens report.
+- **Text size is separate** from scale.
+- **Brightness:** `/sys/class/backlight` for built-in panels, DDC/CI over I2C for monitors. Both go through `vapourised`, with a limit on how often it writes, as some monitors store each change.
+- **Refresh rate, VRR, HDR, rotation and mirroring,** shown only where the hardware has them.
+- **Arrangement:** a picture of the screens at their true relative size, dragged with snapping. No overlaps, no gaps that trap the pointer, and re-packed when a scale changes.
+- **Remembered** for each set of connected screens, by maker, model and serial number, so that docking restores everything. Screens without a serial number are told apart by connector.
+- **15 seconds to confirm**, then the last good arrangement returns by itself. Every change is one atomic commit.
+
+`vapour display list | mode | scale | arrange | brightness | profile` does the same.
+
+**Tests:** recorded EDID data from at least 40 screens, including broken ones. Property tests that arrangements never overlap or fall apart. Hotplug and rollback in QEMU.
+
+### USB creator
+
+`vapour-usb` makes a VapourOS USB stick from any VapourOS computer, with a window or by command.
+
+1. **Release image.** Download or open an ISO, check its signature and hash, write it.
+2. **This version.** The same, for the version that is running. Themes and settings can be added as an exported archive that the person has seen. **A running system is never copied as it is**, as it holds keys, accounts and the machine's identity.
+3. **Keep my files.** An optional third partition for a portable system. It is LUKS2 with a passphrase of at least 12 characters, never a PIN, as a stick moves between computers and has no TPM of its own.
+
+**Not the wrong disk.** The rules of stage 11 apply, and also:
+
+- List only devices on the USB bus. Never one that holds any part of the running system, swap or an unlocked volume. There is no override.
+- Show maker, model, size and what is on it. The person types the device's name to confirm.
+- The window has no privileges. A small helper behind Polkit gets the chosen device's serial number and size, opens it once, checks again, and writes only through that handle.
+- Write, flush, then **read everything back and compare** before saying that it is ready.
+- AI may show progress. It can never start a write.
+
+The write path is a state machine: chosen, checked, unmounted, writing, verifying, ready or failed safe. Model it in tests, with power loss at each step.
+
+**Tests** use a virtual USB disk in QEMU only. Agents never write to a real stick.

@@ -12,7 +12,7 @@ What it is meant to be:
 - Steam, GE-Proton and `umu-launcher` from one button
 - AI throughout the desktop, in text, search, files, sound and settings, private by default and entirely optional
 - every part swappable, and changed by describing what you want to an AI of your choice, or none
-- one painted animation from boot to desktop, drawn in Blood
+- one living painting from boot to desktop, lock screen, shutdown and back through a restart, drawn in Blood
 - a default boot built to meet the published requirements of Easy Anti-Cheat for Linux
 - LUKS disk encryption that is always on, opened with a PIN, with one lock screen and no login greeter
 - a firewall and Secure Boot support
