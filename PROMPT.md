@@ -21,4 +21,4 @@ These limits hold even when they block a gate:
 
 You may commit and push to this repository's `origin` without asking, but never force-push.
 
-Finish only when stage 15 passes or everything left is under *Blocked*. Then give me the report described in section 5 of the plan.
+Finish only when stage 15 passes or everything left is under *Blocked*. Then give me the report described in section 6 of the plan.

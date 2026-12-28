@@ -33,7 +33,9 @@ Each branch starts from an older version, so take its last commits and not the w
 4. **When something is blocked**, try three different approaches. Then write it under *Blocked* in `state.md` with the exact error and what I would have to do, leave the feature out of the build, and go on to the next item. Never fake a result, weaken a test or commit a stub to get past a gate.
 5. **Do not end your turn** between stages. End only when stage 15 passes, or when every remaining item is under *Blocked*.
 6. Import working code before writing new code. The older repository has 650 passing tests; rewriting it from memory would be slower and worse.
-7. Work directly on small commits. Only use sub-agents for pieces that touch no common files, each in its own worktree.
+7. **A gate never waits for a later stage.** Where it needs a part that does not exist yet, use the small stand-in that the stage names, and run that check again with the real part when it is built. The table in appendix N lists these second runs. A stage is not reopened for anything else.
+8. Where a stage says that earlier ones must pass, an item under *Blocked* counts as finished.
+9. Work directly on small commits. Only use sub-agents for pieces that touch no common files, each in its own worktree.
 
 ### Hard safety limits
 
@@ -117,11 +119,13 @@ Rust rules: pinned stable toolchain, edition 2024, `--locked`, no `unwrap`, `exp
 - Signed out-of-tree modules as prebuilt packages: NVIDIA open, `xone` or `xpadneo`, and any Wi-Fi driver that mainline lacks. No DKMS on users' machines. These load only with `linux-vapour`. The recognised kernel accepts only its maker's modules, so when a device needs one of ours, say so and let the user choose.
 - Always install Arch's `linux-lts` as a fallback entry.
 
-**Gate:** both kernels boot in QEMU to a shell, an unsigned module is refused, and `sched_ext` loads a scheduler.
+Also build the first **test image** here with `vapour-media`: a small root, an initramfs and a boot partition, from pinned packages. Every later stage adds to this one image and tests in it. By stage 11 it is the image that the installer writes, so there is never a second, different system.
+
+**Gate:** the test image builds from pinned packages, both kernels boot in QEMU to a shell, an unsigned module is refused, and `sched_ext` loads a scheduler.
 
 ### Stage 3: Hardware, set up by itself
 
-`vapour-hwscan` runs in under one second, in the live system and again on every boot, and applies profiles through `vapourised`.
+`vapour-hwscan` runs in under one second, in the live system and again on every boot, and applies profiles through `vapourised`. Until stage 5 has built that, `vapour-hwscan --plan` prints what it would change, and the gate tests the plan.
 
 - **CPU:** vendor, instruction level, hybrid cores, X3D cache. Sets microcode, `amd-pstate-epp` or `intel_pstate`, and a `sched_ext` scheduler to match.
 - **GPU:** AMD with RADV, Intel with ANV, NVIDIA open modules for Turing and newer, and NVK or the legacy driver for older cards. Hybrid laptops render the desktop on the integrated GPU and games on the discrete one, which sleeps when idle.
@@ -139,17 +143,20 @@ No GRUB, Plymouth, login greeter or console text. Appendix U is the specificatio
 - One Blood painter, `blood/paint`, draws every frame in every place: loader, initramfs, desktop, shutdown and restart.
 - Two boot paths look the same to the user: the **recognised path**, which anti-cheat accepts and which is the default where the hardware allows, and the **own path**, with `vapour-loader` and `linux-vapour`. Appendix V explains why there are two.
 - `vapour-splashd` in the initramfs starts from the firmware's own logo, carries the animation through the graphics driver's start, asks for the passphrase or PIN inside the picture, and hands the live screen to VapourWM.
+- Unlocking the disk also signs in, so nobody types two passwords. Without disk encryption, or with more than one account, the same animation ends at VapourWM's lock screen instead of an open desktop. Appendix D has the rules.
 - Three kinds of restart, using the lightest that will do: restart a part, restart everything but the kernel, or restart the machine.
 - If anything in the picture fails, the machine still boots, and shows a plain prompt.
+- VapourWM does not exist yet. Write `vapour-kms --stand-in-desktop`, a test program of a few hundred lines that takes the screen by the same steps and draws the same frames. It never ships.
+- Test the recognised path here with Secure Boot off. Stage 10 repeats it with Secure Boot on.
 
 **Gate:**
 
 1. The painter gives the same pixels as native code, WebAssembly and firmware code, at every size, for every frame of the default timeline.
-2. A recording in QEMU of each path shows no black frame, no text and no jump between any two frames from the first painted one to the desktop.
+2. A recording in QEMU of each path shows no black frame, no text and no jump between any two frames from the first painted one to the stand-in desktop.
 3. The passphrase works with a US, UK, French and German keyboard.
 4. The kernel-keeping restart keeps the picture moving throughout, and the disk stays unlocked.
 5. A full restart ends and begins on matching frames.
-6. Damaging the theme, the painter, the default kernel and the TPM state each still leads to a working boot.
+6. Damaging the theme, the painter and the default kernel each still leads to a working boot. Stage 10 adds the TPM state.
 
 ### Stage 5: `vapourised` and the `vapour` command
 
@@ -158,7 +165,7 @@ No GRUB, Plymouth, login greeter or console text. Appendix U is the specificatio
 - `vapour doctor` explains in plain English what is wrong and offers the fix.
 - Build the module registry, change history and undo from appendix S now, because every later stage uses them. From here on, **a part is not finished until it has its schema, skill, preview, test and reset**.
 
-**Gate:** every command is tested against a real daemon on a private bus, and an unauthorised caller is refused. A sample module can be added, checked, previewed, applied, undone and removed.
+**Gate:** every command whose part exists is tested against a real daemon on a private bus, and an unauthorised caller is refused. A sample module can be added, checked, previewed, applied, undone and removed. The hardware profiles from stage 3 are applied and undone.
 
 ### Stage 6: Firewall and network
 
@@ -186,7 +193,7 @@ A Wayland compositor on Smithay, using `blood/layout`.
 - Session lock that stays locked if the locker crashes. Configuration that reloads live and never drops windows on a mistake.
 - When a game is full screen: no animations, blur or notifications, and nothing between it and the display.
 
-**Gate:** protocol conformance tests pass, a client cannot crash it in a one-hour fuzz run, and input-to-frame latency for a full-screen client is within 1 ms of `gamescope` in the same VM.
+**Gate:** protocol conformance tests pass, a client cannot crash it in a one-hour fuzz run, and input-to-frame latency for a full-screen client is within 1 ms of `gamescope` in the same VM. The boot recordings from stage 4 pass again with VapourWM in place of the stand-in.
 
 ### Stage 8: Desktop shell and settings
 
@@ -213,7 +220,7 @@ A Wayland compositor on Smithay, using `blood/layout`.
 - Shader cache on disk with its own Btrfs subvolume, a couch mode that starts Steam Big Picture in `gamescope`, and controller navigation for the shell.
 - `vapour gaming check` says what works on this machine and why something does not.
 
-**Gate:** in a VM, Steam starts and logs in to its sign-in screen, a free Vulkan test program runs under GE-Proton through `umu`, a virtual controller drives it, and all settings are restored after the program is killed.
+**Gate:** in a VM, Steam starts and reaches its sign-in screen, a free Vulkan test program runs under GE-Proton through `umu`, a virtual controller drives it, and all settings are restored after the program is killed. The VM may draw with the processor, as this proves that the parts work together and not that they are fast. Speed on real graphics cards goes under *not tested*, with a script for me to run.
 
 ### Stage 10: Secure Boot and anti-cheat as standard
 
@@ -233,6 +240,7 @@ Appendix V is the specification.
 3. A changed kernel, an unsigned module and a file signed by a removed key are all refused.
 4. No tool of ours ever signs or alters a file from the recognised path, including during updates.
 5. The disk unlocks by TPM and PIN on both paths, and a changed initramfs makes it ask for the recovery passphrase with a warning.
+6. Damaged TPM state still leads to a working boot, a changed kernel option on the recognised path makes the TPM refuse the key, and the stage 4 recordings pass again with Secure Boot on.
 
 Fortnite itself needs an Epic account and a real computer. List it under *not tested* with steps for me to try.
 
@@ -282,7 +290,7 @@ A person says what they want, sees it, keeps it or undoes it. Appendix T is the 
 
 ### Stage 14: Extras
 
-Only once stages 1 to 13 pass. Each is a module, off until switched on, and uses nothing while off.
+Only once stages 1 to 13 are finished. Each is a module, off until switched on, and uses nothing while off.
 
 - Theme studio, a visual editor for the format in appendix Q, with live preview of the boot animation and NASA picture search.
 - LocalSend file sharing, local search.
@@ -306,7 +314,22 @@ Only once stages 1 to 13 pass. Each is a module, off until switched on, and uses
 6. All section 2 targets are measured.
 7. Two clean builds give the same ISO.
 
-## 5. Your final report
+## 5. What only I can do
+
+No agent can do these. None holds up the build: carry on, and list what is still open in the final report. Prepare the text, files or steps for each, so that my part is short.
+
+| Task | Needed for | Without it |
+| --- | --- | --- |
+| Ask CachyOS if the ISO may include its signed kernel and boot manager | Stage 10, before any release | The installer downloads them from CachyOS during setup instead |
+| Make the release signing key, offline, and keep a second copy somewhere safe | Any public release | Only test images with throwaway keys |
+| Try the ISO on a spare disk: one AMD, one Intel and one NVIDIA computer, one of them a laptop | Any public release | Say *tested in virtual machines only* on the download page |
+| Start Fortnite on real hardware with an Epic account | Any claim about Fortnite | Say *meets the published requirements, not tested in the game* |
+| Write to Epic about our own kernel key | Anti-cheat on `linux-vapour` | The recognised path stays the default |
+| Legal organisation, code-signing certificate and shim review | An ISO that starts with Secure Boot on | The guide explains switching it off to install |
+| Choose where the ISO is hosted, and say when GitHub may be used | Any public release | Local drafts only |
+| Check that the name *VapourOS* is free to use, as others may have similar names | Any public release | Risk of a forced change later. Keep the name in one constant for each language |
+
+## 6. Your final report
 
 Give me, in this order, in under 500 words:
 
@@ -382,7 +405,7 @@ VapourOS/
 
 Btrfs subvolumes: `@`, `@home`, `@log`, `@cache`, `@games`, `@snapshots`. Compression is off for `@games`. Swap is zram; a swap file is made only if the user asks for hibernation, which Secure Boot lockdown rules out. Root and home partitions use the Discoverable Partitions types, so systemd finds them.
 
-When installing beside another system, reuse its EFI partition only if at least 600 MiB is free; otherwise make a second one. Never resize another system's partition without a second, separate confirmation.
+When installing beside another system, add up the real size of every kernel and initramfs for this computer, including the spare slots, and reuse its EFI partition only if twice that is free. Otherwise make a second one. A Windows EFI partition is often 100 to 300 MiB, so expect the second one to be normal. Never resize another system's partition without a second, separate confirmation.
 
 ## D. Boot and handoff
 
@@ -391,12 +414,24 @@ When installing beside another system, reuse its EFI partition only if at least 
 3. It writes the volatile EFI variable `VapourBootState` with the theme and animation position, and the systemd boot loader variables.
 4. Each entry has a tries-left counter in its file name. The loader lowers it; a healthy desktop session clears it. At zero the entry is passed over.
 5. The kernel command line starts with `quiet loglevel=3 vt.global_cursor_default=0 systemd.show_status=auto lockdown=integrity`.
-6. `vapour-splashd` continues from the saved position using atomic modesetting, draws the passphrase prompt, and puts the secret in the kernel keyring for a few seconds only. `pam_vapour_keyring` uses it once to open the login keyring, then revokes and wipes it.
+6. `vapour-splashd` continues from the saved position using atomic modesetting, draws the passphrase prompt, and wipes the secret as soon as the disk is open.
 7. `vapour-splashd` closes its framebuffer without clearing the screen, and VapourWM takes over with the same mode.
 8. The TPM binding needs a PIN and follows the policy in appendix V. A recovery passphrase always exists and is shown once during installation.
 9. `vapour-shutdown` is a static program that runs from the initramfs after the root is unmounted. On restart it writes the one-shot variable `VapourRestartState`, which the loader reads and deletes.
 
 `kexec` is never used.
+
+**Signing in**
+
+| Computer | What happens after the animation |
+| --- | --- |
+| Encrypted disk, one account | The desktop opens. The passphrase or PIN was the sign-in |
+| Encrypted disk, several accounts | The lock screen, with a list of accounts |
+| No encryption | The lock screen, always. Automatic sign-in can be switched on, with a warning that anyone holding the computer can read it |
+
+A TPM PIN is not the account's password, so it cannot open the login keyring. Where the desktop opens by itself, the keyring opens with a random key instead, kept on the encrypted disk where only root can read it, and handed over once by `pam_vapour_keyring`. Everywhere else, the account's password opens it as usual. Changing the PIN, the passphrase or the account password must never lose the keyring; test each.
+
+**Options for the kernel.** On both paths, add the options in appendix V's table to those in step 5: `module.sig_enforce=1`, `iommu.passthrough=0`, `intel_iommu=on` on Intel, and an `lsm=` list that includes `bpf`. On the recognised path the options are in a text file that no signature covers. So switch off the `systemd-boot` editor, and include the options in the TPM policy, so that changing them makes the TPM refuse the key.
 
 This list describes the own path. The recognised path starts at step 5 with `systemd-boot`, and shares everything from there.
 
@@ -484,6 +519,14 @@ GE-Proton comes from its official releases, checked against the published SHA-51
 
 Order: fetch, verify, check 10 GiB is free, hold off sleep, snapshot, sign, install into the spare slot, journal, switch, restart if needed, confirm health, clear the counter. Older versions are refused unless the user rolls back. Keep the last five snapshots and the last two kernels. Installing with `pacman` directly still works, and an ALPM hook takes the snapshot and signs.
 
+**Arch moves every day, and we do not control it.**
+
+- Build images from one dated copy of the Arch repositories, from the Arch Linux Archive, with the date and every package hash in a lock file. The CachyOS packages are kept with their hashes too. Without this, no two builds can match.
+- Installed systems use the normal Arch mirrors. The signed manifest can list packages to hold back, with the reason and an end date, when an update is known to break VapourOS. Show holds to the user, who can override them. Never hold back a security fix without saying so.
+- Always update everything together, as Arch does not support partial updates.
+- CI builds and boots an image from that day's Arch once a day, or `cargo xtask tomorrow` does so locally, to find breakage before users do.
+- The Arch User Repository is off by default, since anyone can publish there. Switching it on explains this once, and each package's build file is shown before it runs.
+
 ## J. Security model
 
 | Threat | Answer |
@@ -497,7 +540,7 @@ Order: fetch, verify, check 10 GiB is free, hold off sleep, snapshot, sign, inst
 | Malicious shared module or skill | Declared permissions, sandbox, shown source, installed switched off |
 | Malicious USB device | New keyboards are blocked while the screen is locked, as an option |
 
-Dependency floors: `tokio` 1.53.3 and `hickory-*` 0.26.2. Refuse packages younger than seven days, unknown registries and Git dependencies. Every parser of outside data has a fuzz target.
+Dependency floors: `tokio` 1.53.3 and `hickory-*` 0.26.2. Refuse packages younger than seven days, unless the new version fixes a published weakness. Refuse unknown registries and Git dependencies, with one exception: **Smithay**, as its releases trail what compositors need, and Niri pins a commit too. Pin the full commit, list it in `deny.toml` with the reason, read the changes at each update, and return to a release when one has what we use. Every parser of outside data has a fuzz target.
 
 ## K. Installer timing budget
 
@@ -555,6 +598,17 @@ vapour doctor                             vapour secure-boot status | enrol | re
 | QEMU with OVMF and `swtpm` | Boot, install, Secure Boot, rollback |
 | Benchmarks | Every target in section 2, stored so that a slowdown of 5 % fails |
 
+**Second runs.** These checks use a stand-in first and are repeated with the real part:
+
+| Check | First | Again |
+| --- | --- | --- |
+| Hardware profiles are applied and undone | Stage 3, as a printed plan | Stage 5 |
+| Animation to the desktop | Stage 4, stand-in desktop | Stage 7 with VapourWM, stage 10 with Secure Boot |
+| Damaged TPM state still boots | | Stage 10 |
+| Commands for parts not yet built | | The stage that builds the part |
+| Lock screen after an unencrypted start | Stage 7, plain lock | Stage 8 |
+| Everything, from the ISO | | Stage 15 |
+
 Tests that need root or a namespace are marked ignored, with the command to run them at the top of the file.
 
 ## O. Risks
@@ -571,6 +625,7 @@ Tests that need root or a namespace are marked ignored, with the command to run 
 | ISO is too large for Tangled | Split it or use a mirror; the updater's source is configurable |
 | AI makes a bad change | Seen first, undone in one step, and a safe session without any modules |
 | AI services change or close | Agents are plug-ins behind one interface; local models; the system never depends on one |
+| An Arch update breaks installed systems | Snapshots, holds in the manifest, and a daily test build |
 | A bug erases the wrong disk | Stage 11 rules; first real installs go on a spare disk only |
 
 ## P. Visual design
@@ -1005,6 +1060,7 @@ Never pretend to be another distribution or kernel, change the anti-cheat or its
 - Latest stable, pinned, edition 2024. Update it within two weeks of a release.
 - Deny: `unsafe_op_in_unsafe_fn`, `missing_safety_doc`, `undocumented_unsafe_blocks`, `multiple_unsafe_ops_per_block`, `unwrap_used`, `expect_used`, `panic`, `indexing_slicing`, `arithmetic_side_effects`, `as_conversions`, `await_holding_lock`, `let_underscore_must_use`. An exception uses `#[expect]` with a reason.
 - `#![forbid(unsafe_code)]` unless a crate is on a short list. Each on that list has one `sys` module that holds all its `unsafe`, with a safe interface. CI prints the count, and an increase needs a written reason.
+- Shipped code builds with the pinned stable compiler. Miri, the sanitisers and `cargo-fuzz` need a nightly one, so pin one by date for tests alone. Nothing built with it ships.
 - Run Miri on every crate with `unsafe` that it can run, address and thread sanitisers on the rest, `loom` on code with its own locking, and `cargo-fuzz` on every decoder. Prove small critical functions with Kani where it is practical.
 - Types that make wrong states impossible: a checked disk differs from an unchecked one, a verified manifest from a received one, a secret from a string.
 - Follow the [Rust API Guidelines](https://rust-lang.github.io/api-guidelines/). Use the draft [Safety-Critical Rust guidelines](https://github.com/Safety-Critical-Rust-Consortium/safety-critical-rust-coding-guidelines) as a checklist for the loader, `vapourised`, installer and signing. They are unfinished, so do not claim to comply.
