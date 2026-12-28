@@ -18,7 +18,7 @@
 | 4 Boot animation | B, C disk, D boot and PINs, L keyboards, U animation, V unlocking |
 | 5 `vapourised` and `vapour` | F, H daemon, J security, M commands, S modules |
 | 6 Firewall and network | H, J, M |
-| 7 VapourWM | B, D, E compositor, P looks, S slots, and `docs/research/wayland.md` |
+| 7 VapourWC | B, D, E compositor, P looks, S slots, and `docs/research/wayland.md` |
 | 8 Shell and settings | D lock screen, L, P, Q themes, R app colours, S |
 | 9 Gaming | F, G game session, V |
 | 10 Secure Boot | C, D, V |

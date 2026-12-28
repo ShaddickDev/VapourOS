@@ -1,4 +1,4 @@
-# Wayland research for VapourWM and the desktop
+# Wayland research for VapourWC and the desktop
 
 Read on 28 December 2026 from source code and official pages. Omarchy was read as installed, version 4.6.3. The plan holds the decisions; this file holds the reasons. Check anything marked *reported* before relying on it.
 
@@ -99,4 +99,4 @@ Omarchy is Hyprland, one Quickshell process for the whole desktop, and several h
 
 The descriptions of Garuda, ArchRiot and KooL come from [It's FOSS](https://itsfoss.com/hyprland-distros/), not from their code. HyDE was only seen in search results.
 
-**What none of them offers:** a compositor, shell and system designed together. They join separate projects, and much of their code smooths over the joins. That is the reason to build VapourWM, and also its cost.
+**What none of them offers:** a compositor, shell and system designed together. They join separate projects, and much of their code smooths over the joins. That is the reason to build VapourWC, and also its cost.

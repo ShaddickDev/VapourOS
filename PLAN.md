@@ -78,12 +78,12 @@ The line between them is simple: **the system is Rust. The environment that peop
 | Layer | Language | Parts |
 | --- | --- | --- |
 | **System**: everything that works without a screen | Rust only | Loader, disk unlocking, hardware scan and matching, `vapourised`, the `vapour` command, network, firewall, updates, snapshots, signing, ISO writer, installer engine, module registry, AI sandbox |
-| **Environment**: everything that is seen or arranged | Rust and Blood | VapourWM, shell, settings, lock screen, installer screens, themes, animation |
+| **Environment**: everything that is seen or arranged | Rust and Blood | VapourWC, shell, settings, lock screen, installer screens, themes, animation |
 
 **In the environment, Blood owns** pure computation on trusted data, built as static libraries with C exports and called from thin Rust wrappers:
 
 - `blood/paint`: every boot, unlock, restart and shutdown animation frame drawn from Linux
-- `blood/layout`: VapourWM's tiling, floating, scrolling and snapping geometry, window-rule matching, and animation curves
+- `blood/layout`: VapourWC's tiling, floating, scrolling and snapping geometry, window-rule matching, and animation curves
 - `blood/theme`: palettes, contrast checks and theme compilation
 
 **In the environment, Rust owns** the rest: Wayland protocols, input, rendering, windows, focus, and anything with privilege, secrets or outside data.
@@ -142,11 +142,11 @@ No GRUB, Plymouth, login greeter or console text. Appendix U is the specificatio
 
 - One Blood painter, `blood/paint`, draws every frame in every place: loader, initramfs, desktop, shutdown and restart.
 - Two boot paths look the same to the user: the **recognised path**, which anti-cheat accepts and which is the default where the hardware allows, and the **own path**, with `vapour-loader` and `linux-vapour`. Appendix V explains why there are two.
-- `vapour-splashd` in the initramfs starts from the firmware's own logo, carries the animation through the graphics driver's start, asks for the PIN or passphrase inside the picture, and hands the live screen to VapourWM.
+- `vapour-splashd` in the initramfs starts from the firmware's own logo, carries the animation through the graphics driver's start, asks for the PIN or passphrase inside the picture, and hands the live screen to VapourWC.
 - The unlock prompt and the lock screen are one design, drawn by the same painter. Unlocking the disk also signs in, so with one account the PIN is typed once and the desktop opens. With several, each person then unlocks their own account.
 - Three kinds of restart, using the lightest that will do: restart a part, restart everything but the kernel, or restart the machine.
 - If anything in the picture fails, the machine still boots, and shows a plain prompt.
-- VapourWM does not exist yet. Write `vapour-kms --stand-in-desktop`, a test program of a few hundred lines that takes the screen by the same steps and draws the same frames. It never ships.
+- VapourWC does not exist yet. Write `vapour-kms --stand-in-desktop`, a test program of a few hundred lines that takes the screen by the same steps and draws the same frames. It never ships.
 - Test the recognised path here with Secure Boot off. Stage 10 repeats it with Secure Boot on.
 
 **Gate:**
@@ -180,12 +180,12 @@ Add two switches: **Strict**, which closes 22, 80 and 443 as few desktops serve 
 
 **Gate:** network-namespace tests prove each rule allows and blocks what it should on both IP versions, including after a restart of the service.
 
-### Stage 7: VapourWM
+### Stage 7: VapourWC
 
 A Wayland compositor in Rust on Smithay, using `blood/layout`. Read appendix E and [docs/research/wayland.md](docs/research/wayland.md) first. Build it in this order, and keep each step working and tested before the next:
 
 1. **A window on a nested screen:** `xdg_shell`, keyboard and pointer, running inside another desktop. Study `smallvil`, then `anvil`.
-2. **The core:** `vapour-wm-core` and `blood/layout`, with tests that need no display.
+2. **The core:** `vapour-wc-core` and `blood/layout`, with tests that need no display.
 3. **A real screen in QEMU:** DRM, libinput, libseat, the frame loop, hotplug, and the handover from the boot animation.
 4. **A usable desktop:** layer shell, session lock, clipboard, input methods, capture, fractional scaling, `xwayland-satellite`.
 5. **Games:** explicit sync, direct scanout, VRR and 10-bit, then tearing.
@@ -202,7 +202,7 @@ It must have:
 - Session lock that stays locked if the locker crashes. Configuration that reloads live and never drops windows on a mistake.
 - When a game is full screen: no animations, blur or notifications, and nothing between it and the display.
 
-**Gate:** protocol conformance tests pass, a client cannot crash it in a one-hour fuzz run, and input-to-frame latency for a full-screen client is within 1 ms of `gamescope` in the same VM. The boot recordings from stage 4 pass again with VapourWM in place of the stand-in.
+**Gate:** protocol conformance tests pass, a client cannot crash it in a one-hour fuzz run, and input-to-frame latency for a full-screen client is within 1 ms of `gamescope` in the same VM. The boot recordings from stage 4 pass again with VapourWC in place of the stand-in.
 
 ### Stage 8: Desktop shell and settings
 
@@ -285,7 +285,7 @@ A person says what they want, sees it, keeps it or undoes it. Appendix T is the 
 - **`vapour vibe`**, also on `Super+A` and in the launcher: describe a change to any part in appendix S, by typing or speaking.
 - **Skills** for every part, shipped with the system and linked into every supported agent.
 - **`vapour mcp`**, which gives any agent the same typed actions as the `vapour` command, with the same permission checks.
-- **Look, test, keep or undo:** the agent sees its work in a private VapourWM session before the user is asked to keep it.
+- **Look, test, keep or undo:** the agent sees its work in a private VapourWC session before the user is asked to keep it.
 - **Fix it:** `vapour doctor`, a crash notice and a failed update each offer *Ask AI*, with the facts already collected and private details removed.
 - **Dictation** on the machine by default. The microphone is off until asked for, and off on the lock, login and disk screens.
 
@@ -390,7 +390,7 @@ VapourOS/
 | `vapour-net`, `vapour-fw`, `vapour-vpn`, `vapour-dns` | Network, firewall, WireGuard, DNS |
 | `vapour-snap`, `vapour-release` | Btrfs snapshots; signed update manifests |
 | `vapourised`, `vapour-cli` | Privileged daemon; the `vapour` command |
-| `vapour-wm-core`, `vapour-wm` | VapourWM's state; its protocols, input and rendering |
+| `vapour-wc-core`, `vapour-wc` | VapourWC's state; its protocols, input and rendering |
 | `vapour-portal`, `vapour-lock`, `pam_vapour_keyring`, `vapour-clip` | Screen sharing, lock, keyring, clipboard |
 | `vapour-shell`, `vapour-settings`, `vapour-welcome` | Bar, launcher and prompts; settings; first login |
 | `vapour-gaming` | Game sessions, launch wrappers, `gaming check` |
@@ -428,7 +428,7 @@ When installing beside another system, add up the real size of every kernel and 
 4. Each entry has a tries-left counter in its file name. The loader lowers it; a healthy desktop session clears it. At zero the entry is passed over.
 5. The kernel command line starts with `quiet loglevel=3 vt.global_cursor_default=0 systemd.show_status=auto lockdown=integrity`.
 6. `vapour-splashd` continues from the saved position using atomic modesetting, draws the passphrase prompt, and wipes the secret as soon as the disk is open.
-7. `vapour-splashd` closes its framebuffer without clearing the screen, and VapourWM takes over with the same mode.
+7. `vapour-splashd` closes its framebuffer without clearing the screen, and VapourWC takes over with the same mode.
 8. The TPM binding needs a PIN and follows the policy in appendix V. A recovery key always exists and is shown once during installation.
 9. `vapour-shutdown` is a static program that runs from the initramfs after the root is unmounted. On restart it writes the one-shot variable `VapourRestartState`, which the loader reads and deletes.
 
@@ -478,7 +478,7 @@ bevelled box   = max(dx, dy, ((dx + dy + c)·181) >> 8), with dx = |x| − half 
 
 Stages: loader 1.2 s, splash until unlocked, prompt, handoff 420 ms, shutdown 1.8 s, restart loop. The default picture is a slow spiral of three colours round a glowing core. Shutdown draws the arms in, pulses once, shrinks to a point and ends in true black. `theme.vbin` is versioned, has a checksum, is at most 256 KiB, and its decoder is fuzzed.
 
-## E. VapourWM
+## E. VapourWC
 
 **Protocols:** `xdg_shell`, `xdg_decoration`, `xdg_activation_v1`, `layer_shell`, `viewporter`, `fractional_scale_v1`, `linux_dmabuf`, `linux_drm_syncobj_v1`, `presentation_time`, `tearing_control_v1`, `content_type_v1`, `color_management_v1`, `pointer_constraints`, `relative_pointer`, `pointer_gestures`, `cursor_shape_v1`, `tablet_v2`, `text_input_v3`, `input_method_v2`, `virtual_keyboard_v1`, `primary_selection`, `ext_data_control_v1`, `ext_session_lock_v1`, `ext_idle_notify_v1`, `idle_inhibit`, `ext_foreign_toplevel_list_v1`, `ext_image_capture_source_v1`, `ext_image_copy_capture_v1`, `output_management`, and DRM lease for VR headsets.
 
@@ -502,9 +502,9 @@ Stages: loader 1.2 s, splash until unlocked, prompt, handoff 420 ms, shutdown 1.
 
 **Session start.** Give systemd and D-Bus the session's variables before starting anything else, then the shell. Slow helpers wait for the first frame. `xwayland-satellite` starts with the first X11 program and is restarted if it dies.
 
-**Separate programs.** VapourWM, the shell, the lock screen and the permission prompt are four processes, so that none takes another down. While the shell restarts, VapourWM keeps a still picture of the bar and panels until the new ones are ready.
+**Separate programs.** VapourWC, the shell, the lock screen and the permission prompt are four processes, so that none takes another down. While the shell restarts, VapourWC keeps a still picture of the bar and panels until the new ones are ready.
 
-**Structure:** `vapour-wm-core` holds windows, workspaces and focus with no I/O, so it is tested without a display. `blood/layout` receives numbers and returns rectangles. If it refuses, VapourWM falls back to a plain floating position.
+**Structure:** `vapour-wc-core` holds windows, workspaces and focus with no I/O, so it is tested without a display. `blood/layout` receives numbers and returns rectangles. If it refuses, VapourWC falls back to a plain floating position.
 
 **Robustness:** limits on memory, surfaces and buffers per client. A client that breaks a rule is disconnected, never the session. Two crashes within a minute start a safe session with default settings.
 
@@ -512,7 +512,7 @@ Stages: loader 1.2 s, splash until unlocked, prompt, handoff 420 ms, shutdown 1.
 
 **Appearance** follows appendix P.
 
-**Settings** live in `~/.config/vapour/wm.toml`. Unknown keys are refused with the line number, and the previous settings stay in use.
+**Settings** live in `~/.config/vapour/wc.toml`. Unknown keys are refused with the line number, and the previous settings stay in use.
 
 ## F. Hardware profiles
 
@@ -538,7 +538,7 @@ A profile is data: what it matches, the packages it needs, the modules, module o
 
 1. Ask `vapourised` for a game session, which is tied to the process and ends with it.
 2. Choose the GPU, then set governor, GPU profile, scheduler and core preference.
-3. Inhibit sleep and notifications. Let VapourWM use direct scanout, VRR and tearing as the user prefers.
+3. Inhibit sleep and notifications. Let VapourWC use direct scanout, VRR and tearing as the user prefers.
 4. Start through `gamescope` only when upscaling, HDR or a fixed refresh rate asks for it.
 5. Undo everything at the end. If the daemon dies, its own restart undoes it.
 
@@ -641,7 +641,7 @@ vapour doctor                             vapour secure-boot status | enrol | re
 | Kind | Used for |
 | --- | --- |
 | Unit and property tests | Maths, layouts, parsers, matching |
-| VapourWM with test clients in one process, no display | Windows, focus, layouts, lock, animation at set times |
+| VapourWC with test clients in one process, no display | Windows, focus, layouts, lock, animation at set times |
 | Fuzzing | Theme files, manifests, answer files, EFI variables, Wayland requests |
 | Comparison | Blood and Rust painters give the same pixels |
 | Network namespaces | Firewall, VPN, DNS |
@@ -655,7 +655,7 @@ vapour doctor                             vapour secure-boot status | enrol | re
 | Check | First | Again |
 | --- | --- | --- |
 | Hardware profiles are applied and undone | Stage 3, as a printed plan | Stage 5 |
-| Animation to the desktop | Stage 4, stand-in desktop | Stage 7 with VapourWM, stage 10 with Secure Boot |
+| Animation to the desktop | Stage 4, stand-in desktop | Stage 7 with VapourWC, stage 10 with Secure Boot |
 | Damaged TPM state still boots | | Stage 10 |
 | Commands for parts not yet built | | The stage that builds the part |
 | Lock screen: PIN, wrong tries, several accounts, and that no PIN opens another account | Stage 7, plain lock | Stage 8 |
@@ -703,7 +703,7 @@ A theme has eleven colours: `void`, `surface`, `surface_elevated`, `accent_prima
 
 - **Active window:** a 2 px border blending `accent_primary`, `accent_secondary` and `border_3` round the edge, with a soft glow.
 - **Inactive window:** a 1 px hairline in `surface_elevated`. The content does not move when focus changes.
-- **Corners:** bevelled, drawn with the formula in appendix D, on frames that VapourWM draws. Windows that draw their own frame keep it and get only the border.
+- **Corners:** bevelled, drawn with the formula in appendix D, on frames that VapourWC draws. Windows that draw their own frame keep it and get only the border.
 - **Buttons:** close `×`, minimise `−` and maximise `□`, as round 13 px buttons, or 14 px as an option. The click area is at least 24 px. They sit on the right by default, and can move to the left. Symbols are always visible, not only on hover.
 - **Tiled windows:** no title bar unless asked for; the border shows focus.
 - **Full screen:** no border, glow, corner or blur.
@@ -832,7 +832,7 @@ CI fails if any of the five is missing. Shipped files in `/usr` are never edited
 | --- | --- | --- | --- |
 | **1. Settings** | Colours, keys, gaps, rules, profiles | Set checked values | At once, undone at once |
 | **2. Module** | A widget, a bar, a layout, a command, an app | Run its own code in a sandbox, with permissions that the user has seen | After preview, undone at once |
-| **3. Remix** | Changing VapourWM's source, a service, the boot animation, a kernel option | Replace a system package | Built in a container, tested in a VM, snapshot taken, Polkit asked, undone from the boot menu |
+| **3. Remix** | Changing VapourWC's source, a service, the boot animation, a kernel option | Replace a system package | Built in a container, tested in a VM, snapshot taken, Polkit asked, undone from the boot menu |
 
 Always use the shallowest depth that does the job.
 
@@ -843,7 +843,7 @@ Always use the shallowest depth that does the job.
 | Theme, wallpaper, app colours | Yes | Picture generators | |
 | Boot, unlock and shutdown animation | Theme values | | Drawing code |
 | Bar, launcher, notifications, on-screen displays, quick settings, overview | Yes | Whole replacement, or one widget | |
-| Window layouts, rules, keys, gestures | Yes | New layouts | VapourWM itself |
+| Window layouts, rules, keys, gestures | Yes | New layouts | VapourWC itself |
 | Lock screen and permission prompts | Theme values | | Remix only, with a warning |
 | Default programs, terminal, prompt | Yes | New apps | |
 | Settings pages, `vapour` commands | Yes | New pages and commands | |
@@ -881,7 +881,7 @@ description = "Units for temperature and wind"
 
 - **Slots** are versioned interfaces: `bar`, `bar.widget`, `launcher`, `launcher.source`, `notifications`, `osd`, `quick.tile`, `overview`, `layout`, `settings.page`, `command`, `automation`, `game.helper`. A module may fill a whole slot or add to one.
 - **Code** runs as WebAssembly with no access beyond its permissions, and describes its interface as data that the shell draws. So a module cannot freeze the desktop, and it follows the theme by itself. Write modules in Rust or Blood. Blood 0.0.25 builds small, self-contained WebAssembly with `--emit cdylib --target wasm32-unknown-unknown`.
-- **Limits:** memory, processor time and frame time. A layout has 2 ms to answer, or VapourWM uses its own. Three crashes in a minute switch a module off and say so.
+- **Limits:** memory, processor time and frame time. A layout has 2 ms to answer, or VapourWC uses its own. Three crashes in a minute switch a module off and say so.
 - **Outside programs** may fill a whole slot through the Wayland protocols instead, such as Waybar for the bar.
 - **Apps** are ordinary programs in a Flatpak-style sandbox, made from a tested Rust template.
 - A module that asks for more after an update stays on the old version until the user agrees.
@@ -914,7 +914,7 @@ Start with Claude Code, Codex, Gemini CLI, OpenCode and Pi as agents. Each is a 
 2. **Copy** the part into a workshop folder. The running system is not touched.
 3. **Change** it with the part's skill.
 4. **Check** it with the part's own check and tests, and fix what fails.
-5. **Look.** `vapour ai look` draws it in a private VapourWM session at common sizes, in a dark and a light theme, and returns pictures and errors. The agent must look before it says it is finished.
+5. **Look.** `vapour ai look` draws it in a private VapourWC session at common sizes, in a dark and a light theme, and returns pictures and errors. The agent must look before it says it is finished.
 6. **Show** the user before and after, in words and pictures, with new permissions in plain English.
 7. **Keep, change or undo.** Depth 1 applies live while talking, so that the user sees colours and sizes move. Depths 2 and 3 wait for *Keep*.
 
@@ -993,7 +993,7 @@ It was linked for Linux to compare it, and compiled but not yet started as firmw
 | Initramfs | `vapour-splashd` | Takes the picture on screen, or the logo from `/sys/firmware/acpi/bgrt`, and grows the spiral out of it |
 | Unlocking | `vapour-splashd` | The spiral slows and draws in; the prompt forms in its centre. A wrong PIN or passphrase shakes it; the right one releases it |
 | System start | `vapour-splashd` | The arms open with real progress, not a pretend bar |
-| Desktop | VapourWM | The same frame, then the wallpaper forms out of the core and the bar slides in |
+| Desktop | VapourWC | The same frame, then the wallpaper forms out of the core and the bar slides in |
 
 The logo comes from the firmware, so treat it as untrusted: decode it in Rust, in a process without privileges, with a size limit.
 
@@ -1005,8 +1005,8 @@ Never delay the boot for the picture. If the desktop is ready early, the ending 
 2. `vapour-splashd` starts on the firmware's framebuffer. When the real driver's card appears, it draws the current moment there first, then lets the old one go. It must cope with cards that appear late, vanish or change number.
 3. Take over the running mode. Ask for a change of mode only if the driver refuses, and test it with `DRM_MODE_ATOMIC_TEST_ONLY` before.
 4. When a mode change cannot be avoided, as with some NVIDIA cards and monitors, plan it for the darkest moment of the animation. A blink of the monitor then falls between two almost black pictures.
-5. For the desktop: VapourWM opens the screens and prepares its first frame while the splash still moves. It says *ready*; the splash gives up control and keeps its picture; VapourWM shows the frame for that very moment and says *shown*; the splash closes its framebuffer with `DRM_IOCTL_MODE_CLOSEFB`, which leaves the screen alone, and ends.
-6. Both use one clock, `CLOCK_BOOTTIME`, and one timeline in `/run/vapour/boot`. If VapourWM is not ready within 10 s, the splash offers the recovery screen.
+5. For the desktop: VapourWC opens the screens and prepares its first frame while the splash still moves. It says *ready*; the splash gives up control and keeps its picture; VapourWC shows the frame for that very moment and says *shown*; the splash closes its framebuffer with `DRM_IOCTL_MODE_CLOSEFB`, which leaves the screen alone, and ends.
+6. Both use one clock, `CLOCK_BOOTTIME`, and one timeline in `/run/vapour/boot`. If VapourWC is not ready within 10 s, the splash offers the recovery screen.
 
 Several monitors each get the same picture at their own size. Rotated and scaled laptop panels are drawn the right way up.
 
@@ -1014,11 +1014,11 @@ Several monitors each get the same picture at their own size. Rotated and scaled
 
 | What changed | What happens | What the user sees |
 | --- | --- | --- |
-| A module, the shell, a service | That part restarts. VapourWM can restart and keep programs that support it | Nothing |
+| A module, the shell, a service | That part restarts. VapourWC can restart and keep programs that support it | Nothing |
 | Most updates | `systemctl soft-reboot`: everything but the kernel starts afresh. The disk stays unlocked and measured boot stays true | One unbroken animation, target under 5 s |
 | Kernel, graphics driver, firmware, boot files | Full restart | The animation draws in to the core, the firmware shows its logo, and the animation grows out from the same point |
 
-For the middle row, `vapour-splashd` survives by the documented settings: `SurviveFinalKillSignal=yes`, `IgnoreOnIsolate=yes`, `DefaultDependencies=no`, and the listed conflicts. It takes the screen back from VapourWM by the same steps in reverse. It must run from memory and not from the old root, and must be a new copy after an update to itself. Choose the row by comparing what an update changed with what is running, and never keep a kernel that has a security fix waiting without telling the user.
+For the middle row, `vapour-splashd` survives by the documented settings: `SurviveFinalKillSignal=yes`, `IgnoreOnIsolate=yes`, `DefaultDependencies=no`, and the listed conflicts. It takes the screen back from VapourWC by the same steps in reverse. It must run from memory and not from the old root, and must be a new copy after an update to itself. Choose the row by comparing what an update changed with what is running, and never keep a kernel that has a security fix waiting without telling the user.
 
 **A full restart cannot be unbroken.** The firmware resets the graphics card, and the screen is dark for some seconds that no operating system controls. The usual trick, `kexec`, skips the firmware but is forbidden by Epic's rules and by lockdown, as it would let a changed kernel start unmeasured. So make the break look meant: end on a single glowing point, and begin from it. Use the full restart only when it is needed.
 
