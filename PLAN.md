@@ -119,11 +119,12 @@ Rust rules: pinned stable toolchain, edition 2024, `--locked`, no `unwrap`, `exp
 - Two builds: `x86-64-v3` and baseline `x86-64`. The installer picks by CPU.
 - Security settings: module signatures enforced, `lockdown=integrity`, BPF LSM, IOMMU on without passthrough, `kexec` off.
 - Signed out-of-tree modules as prebuilt packages: NVIDIA open, `xone` or `xpadneo`, and any Wi-Fi driver that mainline lacks. No DKMS on users' machines. These load only with `linux-vapour`. The recognised kernel accepts only its maker's modules, so when a device needs one of ours, say so and let the user choose.
+- **`linux-vapour` is always signed by VapourOS**, both the kernel and every module, as *How `linux-vapour` is signed* in appendix V says. No build of it is ever packaged unsigned, test builds included; those use a throwaway key whose name contains `TEST`.
 - Always install Arch's `linux-lts` as a fallback entry.
 
 Also build the first **test image** here with `vapour-media`: a small root, an initramfs and a boot partition, from pinned packages. Every later stage adds to this one image and tests in it. By stage 11 it is the image that the installer writes, so there is never a second, different system.
 
-**Gate:** the test image builds from pinned packages, both kernels boot in QEMU to a shell, an unsigned module is refused, and `sched_ext` loads a scheduler.
+**Gate:** the test image builds from pinned packages, both kernels boot in QEMU to a shell, an unsigned module and one signed by another key are refused, and `sched_ext` loads a scheduler. `sbverify` accepts the signature on both builds of `linux-vapour`, and packaging fails when a signature is missing or a byte has changed.
 
 ### Stage 3: Hardware, set up by itself
 
@@ -253,7 +254,8 @@ Appendix V is the specification.
 
 - **Ready for anti-cheat by default.** On hardware with TPM 2.0 and an IOMMU, the normal boot meets every requirement in Epic's list. The user does not have to restart into something else to play.
 - That needs a kernel and boot manager signed by a key that Epic recognises. Until VapourOS has one, the default boot uses CachyOS's signed `systemd-boot` and `linux-cachyos-eac`, unmodified. `linux-vapour` is one choice away.
-- The machine's own keys sign everything else. Never use Machine Owner Keys, as Epic refuses a machine with an unknown one.
+- `linux-vapour` carries the VapourOS signature, which `vapour-sign` checks before the machine's own key signs the finished boot image.
+- The machine's own keys sign everything else that starts from the boot partition, apart from the recognised path. Never use Machine Owner Keys, as Epic refuses a machine with an unknown one.
 - `vapour secure-boot enrol` guides the user through the one visit to the firmware settings that nobody can automate, and carries on by itself afterwards.
 - `vapour gaming check anticheat` tests each requirement and explains each failure with its fix. It reports facts. It never says that a game will certainly run.
 - Prepare, for me to send, the request for our own key and the shim review.
@@ -262,7 +264,7 @@ Appendix V is the specification.
 
 1. Enrolment works from Setup Mode and from an existing setup, and keeps Microsoft's certificates.
 2. The default boot passes our check for all eight requirements, and each one switched off in turn is reported correctly.
-3. A changed kernel, an unsigned module and a file signed by a removed key are all refused.
+3. A changed kernel, an unsigned module and a file signed by a removed key are all refused. `vapour-sign` refuses to wrap a `linux-vapour` without a valid VapourOS signature, one signed by a `TEST` key on a release system, and one on the list of withdrawn kernels.
 4. No tool of ours ever signs or alters a file from the recognised path, including during updates.
 5. The disk unlocks by TPM and PIN on both paths, and a changed initramfs makes it ask for the recovery key with a warning. After too many wrong PINs the TPM locks, the prompt says for how long, and the recovery key still works.
 6. Damaged TPM state still leads to a working boot, a changed kernel option on the recognised path makes the TPM refuse the key, and the stage 4 recordings pass again with Secure Boot on.
@@ -379,6 +381,7 @@ No agent can do these. None holds up the build: carry on, and list what is still
 | --- | --- | --- |
 | Ask CachyOS if the ISO may include its signed kernel and boot manager | Stage 10, before any release | The installer downloads them from CachyOS during setup instead |
 | Make the release signing key, offline, and keep a second copy somewhere safe | Any public release | Only test images with throwaway keys |
+| Make the two `linux-vapour` keys, for the kernel and its modules, in a hardware security module or token, and sign each release of the kernel | Any public release | Only `TEST` signed kernels, in test images |
 | Try the ISO on a spare disk: one AMD, one Intel and one NVIDIA computer, one of them a laptop | Any public release | Say *tested in virtual machines only* on the download page |
 | Start Fortnite on real hardware with an Epic account | Any claim about Fortnite | Say *meets the published requirements, not tested in the game* |
 | Write to Epic about our own kernel key | Anti-cheat on `linux-vapour` | The recognised path stays the default |
@@ -1136,7 +1139,7 @@ The rules sit in one versioned data file, so that a change needs no new code. Fa
 | | Recognised path | Own path |
 | --- | --- | --- |
 | Boot manager | `systemd-boot`, signed by CachyOS | `vapour-loader`, signed by the machine's key |
-| Kernel | `linux-cachyos-eac`, signed by CachyOS | `linux-vapour`, signed by the machine's key |
+| Kernel | `linux-cachyos-eac`, signed by CachyOS | `linux-vapour`, signed by VapourOS, inside a boot image signed by the machine's key |
 | Initramfs | Ours, measured by the TPM | Ours, inside the signed image |
 | Default when | TPM 2.0, IOMMU, keys enrolled | Anything else, or by choice |
 | Costs | No hibernation, no DKMS, no undervolting, no modules of ours | Anti-cheat games refuse to start |
@@ -1166,12 +1169,37 @@ Refuse to enrol on a Steam Deck, where it can leave the device unable to start.
 - Use a `systemd-pcrlock` policy that allows exactly the known versions of both paths, renewed before each update switches. A plain binding to PCR 7 is too weak, because any program signed by any enrolled key would satisfy it.
 - The initramfs of the recognised path is measured but not signed. If someone changes it, the TPM refuses the key. So that a false prompt cannot ask for the PIN or passphrase unnoticed, the user chooses a small picture during setup, which only the TPM can release. **No picture means do not type.** The prompt says this in words too.
 
+### How `linux-vapour` is signed
+
+There are two signatures, because they prove two things: that the kernel is ours, and that this computer accepts it.
+
+| What | Signed by | When | Checked by |
+| --- | --- | --- | --- |
+| Kernel image | **VapourOS kernel key** | At release | `vapour-sign`, before each boot image is made |
+| Kernel modules, ours and the prebuilt drivers | **VapourOS module key**, whose certificate is built into the kernel | At release | The kernel itself, with `module.sig_enforce=1` |
+| Package | Package signing key | At release | `pacman` |
+| Boot image: kernel, initramfs and options | This machine's own key | At installation and each update | The firmware, through Secure Boot |
+
+The boot image must be signed on the computer, as the initramfs and options are made there. The VapourOS signature on the kernel inside is kept.
+
+1. **Build** twice in clean containers, with only the public module certificate given to the build. Never let the kernel make its own key. The two unsigned results must be the same bytes.
+2. **Sign** apart from the build. Print the hash and version, and I sign on the machine that holds the keys, with a time stamp. The private keys never reach CI, an agent, the repository or a user's computer.
+3. **Check** the signed files before they are packaged: removing the signature must give back the built bytes. Publish the certificates and hashes in `docs/keys/`.
+4. **Withdraw** a kernel with a serious hole by adding it to a signed list that updates bring. `vapour-sign` then refuses to build a boot image from it, once a fixed kernel has started properly.
+5. **Replace a key** by building the new certificate into a kernel that is still signed by the old key, and shipping that first. Write the steps for a lost and for a stolen key before the first release.
+
+Do not add the VapourOS certificate to the firmware's keys yet. The machine's signature already covers the kernel, and a further trusted key would only be a further risk. That changes if Epic accepts our key.
+
+A kernel remixed by the user is not `linux-vapour`: it has another name and only the machine's signature.
+
+`vapour kernel verify` shows who signed the running kernel and its modules, and Settings shows the same. **This signature does not by itself satisfy anti-cheat.** Epic must recognise the key first, as follows.
+
 ### A key of our own
 
 The aim is one path: `linux-vapour`, recognised everywhere. In order:
 
-1. A signing key in a hardware security module, with a published certificate and a written policy on who can sign what. Never in CI secrets.
-2. Kernels and modules that anyone can rebuild to the same bytes, built away from any one person's computer.
+1. The kernel and module keys above, in a hardware security module, with published certificates and a written policy on who can sign what.
+2. Kernels and modules that anyone can rebuild to the same bytes, before signing, built away from any one person's computer.
 3. A public record of security updates kept for some months.
 4. A request to `linux-gaming@epicgames.com`. Epic invites maintainers to write, and plans to accept proposals for its key list in public.
 5. A `shim` signed by Microsoft, so that the ISO starts with Secure Boot on. The review asks for a legal organisation, a code-signing certificate, two security contacts with PGP keys, shim 16.1, revocation data (SBAT) in each part, and a second stage it knows: GRUB or `systemd-boot`. So use `systemd-boot` there, not `vapour-loader`.

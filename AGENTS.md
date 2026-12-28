@@ -13,7 +13,7 @@
 | --- | --- |
 | Every stage | N tests, W code standards |
 | 1 Repository and CI | A layout, B Blood from Rust |
-| 2 Kernel | D kernel options, I pinned Arch packages, V what Epic checks |
+| 2 Kernel | D kernel options, I pinned Arch packages, V signing and what Epic checks |
 | 3 Hardware | F profiles |
 | 4 Boot animation | B, C disk, D boot and PINs, L keyboards, U animation, V unlocking, Y painted scenes |
 | 5 `vapourised` and `vapour` | F, H daemon, J security, M commands, S modules |
@@ -54,4 +54,5 @@ Leave the work so that a different agent, knowing nothing of your session, can c
 - The base is Arch Linux. Do not bring in Nix, a read-only root image or a login greeter.
 - Everything works without AI. Everyday AI goes only through `vapour-assist`, never acts, and never reads the screen, keys or microphone unasked.
 - Appendix W of the plan sets the code and memory-safety standard. Never sign, change or rename files from the recognised boot path, and never work round an anti-cheat.
+- `linux-vapour` and its modules are always signed. Use only throwaway `TEST` keys: never make, ask for or handle the real ones.
 - No stubs, faked results or weakened tests. British English.

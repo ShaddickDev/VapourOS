@@ -28,3 +28,8 @@ Rejected: drawing all of VapourWC with `wgpu`, as Smithay has no such renderer. 
 28 December 2026, planning
 Chosen: Blood owns painting, layouts and themes, as the owner decided. Rust owns everything else.
 Rejected: layouts in Rust with Blood only checking them, and Blood for the search index and AI tools, as both read data from outside.
+
+## `linux-vapour` is signed by VapourOS
+28 December 2026, planning
+Chosen: VapourOS signs the kernel and its modules at release, and each computer signs the boot image around them. The owner's decision.
+Rejected: only the machine's key, as it does not show where a kernel came from. Signing in CI, as the key could be stolen. Adding our certificate to the firmware now, as nothing needs it yet.
