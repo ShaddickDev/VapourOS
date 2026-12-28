@@ -11,6 +11,8 @@ What it is meant to be:
 - its own compositor, VapourWM, and a tuned kernel, `linux-vapour`
 - Steam, GE-Proton and `umu-launcher` from one button
 - every part swappable, and changed by describing what you want to an AI of your choice, or none
+- one painted animation from boot to desktop, drawn in Blood
+- a default boot built to meet the published requirements of Easy Anti-Cheat for Linux
 - disk encryption, a firewall and Secure Boot support
 
 [PLAN.md](PLAN.md) is the complete plan. [PROMPT.md](PROMPT.md) starts a coding agent on it.

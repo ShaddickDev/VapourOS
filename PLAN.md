@@ -68,7 +68,8 @@ From then on they can change any part by describing it to an AI they choose, see
 | **Install in 20 seconds or less** | From pressing *Install* to *Remove the media*, encryption on, NVMe that writes 3 GB/s, 16 GB of memory. Measure in QEMU on a memory-backed disk, and print a time for each step |
 | Slower hardware | No fixed promise. SATA SSD and USB 2.0 times are measured and published honestly |
 | Boot to desktop | 8 seconds or less after the firmware, without the passphrase wait |
-| Black frames from loader to desktop | None in the QEMU screen recording |
+| Picture from first painted frame to desktop | One animation with no black frame, text or jump in the QEMU recording. On real machines, a graphics driver may still blank a monitor once; appendix U hides it |
+| Anti-cheat | Every requirement that Epic publishes is met by the default boot on hardware that has the parts for it |
 | Idle memory at the desktop | 900 MB or less |
 | Root image, compressed | 1.6 GB or less |
 
@@ -88,9 +89,11 @@ Both are first-class. Blood is not optional here: every build and CI job install
 
 **Rust owns** everything that touches privilege, secrets, cryptography, untrusted input, the kernel or firmware: the UEFI loader, disk unlocking, installer engine, `vapourised`, firewall, updater, signing, and VapourWM's protocol and rendering code.
 
-The reason, so that you do not reverse it: Blood is pre-alpha, has no UEFI or `no_std` target, its cryptography is unaudited, and its ownership checker still accepts some unsafe programs. The loader therefore paints with Rust from the same constants, and a test compares its pixels with Blood's.
+The reason, so that you do not reverse it: Blood is pre-alpha, has no UEFI or `no_std` target, its cryptography is unaudited, and its ownership checker still accepts some unsafe programs. Blood can still paint inside the loader, by way of WebAssembly: appendix U shows how, and that it was tried.
 
 **Linux itself stays C.** `linux-vapour` is a configured, patched and signed Linux kernel, not a rewrite.
+
+Appendix W sets the standard for code quality and memory safety.
 
 Rust rules: pinned stable toolchain, edition 2024, `--locked`, no `unwrap`, `expect`, `panic!`, `todo!` or unchecked indexing, a `// SAFETY:` line on every `unsafe` block, secrets in `Zeroizing`, external programs started with argument lists and never a shell string, a timeout on every IPC and network call. Shell is allowed only in `PKGBUILD`, ALPM hooks and CI. Errors carry `VAPOUR-E####` codes: 1xxx toolchain, 2xxx boot, 3xxx kernel, hardware and security, 4xxx desktop, 5xxx release.
 
@@ -108,10 +111,10 @@ Rust rules: pinned stable toolchain, edition 2024, `--locked`, no `unwrap`, `exp
 
 ### Stage 2: The kernel, `linux-vapour`
 
-- Base on the current CachyOS stable patch set, version and hash pinned. Clang ThinLTO, 1000 Hz, full preemption, BORE or EEVDF with `sched_ext`, `ntsync`, HDR and VRR support, `simpledrm` and deferred console takeover.
+- Base on the current CachyOS stable patch set, version and hash pinned. Clang ThinLTO, 1000 Hz, full preemption, BORE or EEVDF with `sched_ext`, `ntsync`, HDR and VRR support, the firmware framebuffer driver (`efidrm`, or `simpledrm` in kernels that still have it), and deferred console takeover.
 - Two builds: `x86-64-v3` and baseline `x86-64`. The installer picks by CPU.
 - Security settings: module signatures enforced, `lockdown=integrity`, BPF LSM, IOMMU on without passthrough, `kexec` off.
-- Signed out-of-tree modules as prebuilt packages: NVIDIA open, `xone` or `xpadneo`, and any Wi-Fi driver that mainline lacks. No DKMS on users' machines.
+- Signed out-of-tree modules as prebuilt packages: NVIDIA open, `xone` or `xpadneo`, and any Wi-Fi driver that mainline lacks. No DKMS on users' machines. These load only with `linux-vapour`. The recognised kernel accepts only its maker's modules, so when a device needs one of ours, say so and let the user choose.
 - Always install Arch's `linux-lts` as a fallback entry.
 
 **Gate:** both kernels boot in QEMU to a shell, an unsigned module is refused, and `sched_ext` loads a scheduler.
@@ -129,19 +132,24 @@ Rust rules: pinned stable toolchain, edition 2024, `--locked`, no `unwrap`, `exp
 
 **Gate:** recorded sysfs trees for at least 25 real machine types give the expected profile in tests, a full scan takes under one second, and QEMU finds its GPU, network and USB controller.
 
-### Stage 4: Boot chain and animation
+### Stage 4: One painted animation, from boot to desktop
 
-One unbroken picture from firmware to desktop, with no GRUB, Plymouth or login greeter:
+No GRUB, Plymouth, login greeter or console text. Appendix U is the specification.
 
-1. `vapour-loader`, a Rust UEFI program: paints the first frames, lists kernels and snapshots, keys `1` to `9`, and counts failed boots to fall back by itself.
-2. A unified kernel image with `simpledrm`.
-3. `vapour-splashd` in the initramfs: carries on the animation through DRM/KMS, asks for the disk passphrase or TPM PIN, and unlocks the login keyring.
-4. VapourWM adopts the last frame and fades to the desktop.
-5. `vapour-shutdown`: a collapse on power-off, and a loop on restart that the loader resumes.
+- One Blood painter, `blood/paint`, draws every frame in every place: loader, initramfs, desktop, shutdown and restart.
+- Two boot paths look the same to the user: the **recognised path**, which anti-cheat accepts and which is the default where the hardware allows, and the **own path**, with `vapour-loader` and `linux-vapour`. Appendix V explains why there are two.
+- `vapour-splashd` in the initramfs starts from the firmware's own logo, carries the animation through the graphics driver's start, asks for the passphrase or PIN inside the picture, and hands the live screen to VapourWM.
+- Three kinds of restart, using the lightest that will do: restart a part, restart everything but the kernel, or restart the machine.
+- If anything in the picture fails, the machine still boots, and shows a plain prompt.
 
-Animation is fixed-point, themeable and deterministic. If anything in it fails, the machine still boots.
+**Gate:**
 
-**Gate:** a QEMU test types the passphrase and reaches the desktop; a recording shows no black frame; damaging the theme file, the default kernel and the TPM state each still leads to a working boot.
+1. The painter gives the same pixels as native code, WebAssembly and firmware code, at every size, for every frame of the default timeline.
+2. A recording in QEMU of each path shows no black frame, no text and no jump between any two frames from the first painted one to the desktop.
+3. The passphrase works with a US, UK, French and German keyboard.
+4. The kernel-keeping restart keeps the picture moving throughout, and the disk stays unlocked.
+5. A full restart ends and begins on matching frames.
+6. Damaging the theme, the painter, the default kernel and the TPM state each still leads to a working boot.
 
 ### Stage 5: `vapourised` and the `vapour` command
 
@@ -207,23 +215,26 @@ A Wayland compositor on Smithay, using `blood/layout`.
 
 **Gate:** in a VM, Steam starts and logs in to its sign-in screen, a free Vulkan test program runs under GE-Proton through `umu`, a virtual controller drives it, and all settings are restored after the program is killed.
 
-### Stage 10: Secure Boot and Fortnite
+### Stage 10: Secure Boot and anti-cheat as standard
 
-Two separate things. Keep them separate in code, documentation and the interface.
+Appendix V is the specification.
 
-**Secure Boot with the machine's own keys.** The installer offers to make keys, sign the loader, kernels and modules, and enrol them in Setup Mode. It always keeps Microsoft's certificates enrolled, because removing them can stop graphics cards and some machines from starting. The private key is encrypted and readable by root only. Every update signs before it switches. A recovery key and clear instructions are saved first.
+- **Ready for anti-cheat by default.** On hardware with TPM 2.0 and an IOMMU, the normal boot meets every requirement in Epic's list. The user does not have to restart into something else to play.
+- That needs a kernel and boot manager signed by a key that Epic recognises. Until VapourOS has one, the default boot uses CachyOS's signed `systemd-boot` and `linux-cachyos-eac`, unmodified. `linux-vapour` is one choice away.
+- The machine's own keys sign everything else. Never use Machine Owner Keys, as Epic refuses a machine with an unknown one.
+- `vapour secure-boot enrol` guides the user through the one visit to the firmware settings that nobody can automate, and carries on by itself afterwards.
+- `vapour gaming check anticheat` tests each requirement and explains each failure with its fix. It reports facts. It never says that a game will certainly run.
+- Prepare, for me to send, the request for our own key and the shim review.
 
-**Fortnite.** Epic's Linux beta, opened in December 2026, needs Secure Boot, TPM 2.0, measured boot, IOMMU, `lockdown=integrity`, the BPF LSM, `kexec` off, and a kernel and modules **signed by a key that Epic recognises**. Self-made keys and custom kernels are refused. So:
+**Gate:** in QEMU with Secure Boot and `swtpm`:
 
-- Meet every technical requirement in `linux-vapour` anyway.
-- Provide a second boot entry, **VapourOS (Fortnite)**, made only from a recognised distribution's unmodified signed boot loader, kernel and NVIDIA modules, with the same root and home. At the time of writing Epic had tested Bazzite, CachyOS, Fedora, Omarchy and Ubuntu. Read Epic's current requirements, choose the one that fits an Arch base, and respect its licence and redistribution terms.
-- `vapour-loader` is not signed by a recognised key, so it must not be in that chain. It sets the firmware's `BootNext` and restarts into the entry.
-- `vapour gaming check fortnite` reports each requirement as met or not met. It never claims that Fortnite will run.
-- Write `docs/epic-key-request.md`: what Epic asks of distribution maintainers, what VapourOS must have first (a key in a hardware security module, a reproducible build, a published certificate, a reviewed shim), and a letter ready for me to send.
+1. Enrolment works from Setup Mode and from an existing setup, and keeps Microsoft's certificates.
+2. The default boot passes our check for all eight requirements, and each one switched off in turn is reported correctly.
+3. A changed kernel, an unsigned module and a file signed by a removed key are all refused.
+4. No tool of ours ever signs or alters a file from the recognised path, including during updates.
+5. The disk unlocks by TPM and PIN on both paths, and a changed initramfs makes it ask for the recovery passphrase with a warning.
 
-If no recognised kernel can be shipped or accepted, record it under *Blocked* and hide the entry. Do not look for a way round it.
-
-**Gate:** in QEMU with Secure Boot and `swtpm`, enrolment works, a tampered kernel and an unsigned module are refused, an update still boots, and the check command is right for a machine that passes and one that fails each requirement.
+Fortnite itself needs an Epic account and a real computer. List it under *not tested* with steps for me to try.
 
 ### Stage 11: The installer
 
@@ -287,8 +298,8 @@ Only once stages 1 to 13 pass. Each is a module, off until switched on, and uses
 
 **Final gate, on the ISO itself, in QEMU:**
 
-1. Starts as a USB disk and as a DVD, with Secure Boot off and on, with 4 GB of memory.
-2. Installs, restarts without the media, unlocks, and reaches the desktop.
+1. Starts as a USB disk and as a DVD with Secure Boot off and 4 GB of memory. With Secure Boot on, it starts too once our `shim` is signed; until then the guide explains the step.
+2. Installs, restarts without the media, unlocks, and reaches the desktop, in one animation. After enrolment, the same works with Secure Boot on, and the anti-cheat check passes.
 3. Network, sound, a controller and screen sharing work there.
 4. The gaming button completes, an update applies, and a rollback returns.
 5. AI setup, one change by description and its undo work from the installed system, and so does choosing *No AI*.
@@ -366,7 +377,7 @@ VapourOS/
 
 | Partition | Size | Contents |
 | --- | --- | --- |
-| EFI system partition, FAT32 | 2 GiB | Loader, two kernel slots, LTS fallback, Fortnite entry, `theme.vbin` |
+| EFI system partition, FAT32 | 2 GiB | Recognised boot path, own loader, two kernel slots, LTS fallback, `theme.vbin` |
 | Root | the rest | LUKS2 with Argon2id, then Btrfs with `zstd:1` |
 
 Btrfs subvolumes: `@`, `@home`, `@log`, `@cache`, `@games`, `@snapshots`. Compression is off for `@games`. Swap is zram; a swap file is made only if the user asks for hibernation, which Secure Boot lockdown rules out. Root and home partitions use the Discoverable Partitions types, so systemd finds them.
@@ -382,10 +393,12 @@ When installing beside another system, reuse its EFI partition only if at least 
 5. The kernel command line starts with `quiet loglevel=3 vt.global_cursor_default=0 systemd.show_status=auto lockdown=integrity`.
 6. `vapour-splashd` continues from the saved position using atomic modesetting, draws the passphrase prompt, and puts the secret in the kernel keyring for a few seconds only. `pam_vapour_keyring` uses it once to open the login keyring, then revokes and wipes it.
 7. `vapour-splashd` closes its framebuffer without clearing the screen, and VapourWM takes over with the same mode.
-8. The TPM binding uses PCR 7 and 11 with a PIN. A recovery passphrase always exists and is shown once during installation.
+8. The TPM binding needs a PIN and follows the policy in appendix V. A recovery passphrase always exists and is shown once during installation.
 9. `vapour-shutdown` is a static program that runs from the initramfs after the root is unmounted. On restart it writes the one-shot variable `VapourRestartState`, which the loader reads and deletes.
 
 `kexec` is never used.
+
+This list describes the own path. The recognised path starts at step 5 with `systemd-boot`, and shares everything from there.
 
 ### Animation
 
@@ -497,7 +510,7 @@ For the 20-second target, encryption on, with the image already in memory:
 | Decompress and write the image | 9.0 s |
 | Grow the file system, new UUID, subvolumes | 1.0 s |
 | Identity, accounts, locale, keyboard, fstab | 1.5 s |
-| Kernel images, loader, firmware entry | 2.0 s |
+| Kernel images, both boot paths, firmware entries | 2.0 s |
 | Flush and read back boot files | 2.0 s |
 | Spare | 1.0 s |
 
@@ -513,7 +526,7 @@ If memory is too small to hold the image, stream it and show the true estimate. 
 ## M. Commands
 
 ```text
-vapour hw scan | explain | apply          vapour gaming on | off | check [fortnite]
+vapour hw scan | explain | apply          vapour gaming on | off | check [anticheat]
 vapour boot list | default | next         vapour kernel list | set | verify | sign
 vapour theme list | new | check | preview | apply | undo | export | import
 vapour power get | set
@@ -549,7 +562,9 @@ Tests that need root or a namespace are marked ignored, with the command to run 
 | Risk | Plan |
 | --- | --- |
 | Blood changes or miscompiles | Pinned version; compare against known answers; keep each library small enough to rewrite |
-| Epic does not accept a key | Separate entry on a recognised kernel, or hidden. Never promised |
+| Epic changes its rules or key list | The check reads the rules from one data file; our own key request; never promised |
+| CachyOS stops or delays its signed kernel | Keep the last working version, tell the user, and support a second recognised source |
+| Blood stops building for the loader | The own path falls back to a still picture; the recognised path does not depend on it |
 | 20 seconds is missed | Publish the measured time; the slowest step is named by the timing table |
 | Compositor bugs lose work | Crash recovery, a fuzz gate, and a safe session |
 | Signed NVIDIA modules lag behind the kernel | Hold the kernel back until both exist |
@@ -732,7 +747,7 @@ Always use the shallowest depth that does the job.
 | Kernel | Choose a kernel and safe options | | Build options and patches |
 | Installer | Answer file, extras list | | Own ISO with `vapour remix build --iso` |
 
-Not open to modules or AI: disk encryption, keys and their storage, signature checks, `vapourised`'s permission rules, and the record of changes. Their settings pages work as normal for the user. A remixed kernel or boot part is signed with the machine's own key; say that this stops the Fortnite entry's requirements from being met by that kernel, and leave that entry untouched.
+Not open to modules or AI: disk encryption, keys and their storage, signature checks, `vapourised`'s permission rules, and the record of changes. Their settings pages work as normal for the user. A remixed kernel or boot part is signed with the machine's own key; say that anti-cheat games will refuse that kernel, and leave the recognised path untouched.
 
 ### Module format
 
@@ -757,7 +772,7 @@ description = "Units for temperature and wind"
 ```
 
 - **Slots** are versioned interfaces: `bar`, `bar.widget`, `launcher`, `launcher.source`, `notifications`, `osd`, `quick.tile`, `overview`, `layout`, `settings.page`, `command`, `automation`, `game.helper`. A module may fill a whole slot or add to one.
-- **Code** runs as WebAssembly with no access beyond its permissions, and describes its interface as data that the shell draws. So a module cannot freeze the desktop, and it follows the theme by itself. Write modules in Rust. Allow Blood as well once its compiler has a WebAssembly target that passes the tests; do not promise it before.
+- **Code** runs as WebAssembly with no access beyond its permissions, and describes its interface as data that the shell draws. So a module cannot freeze the desktop, and it follows the theme by itself. Write modules in Rust or Blood. Blood 0.0.25 builds small, self-contained WebAssembly with `--emit cdylib --target wasm32-unknown-unknown`.
 - **Limits:** memory, processor time and frame time. A layout has 2 ms to answer, or VapourWM uses its own. Three crashes in a minute switch a module off and say so.
 - **Outside programs** may fill a whole slot through the Wayland protocols instead, such as Waybar for the bar.
 - **Apps** are ordinary programs in a Flatpak-style sandbox, made from a tested Rust template.
@@ -828,3 +843,190 @@ Idle AI uses no memory, processor or network. Show use and limits where the serv
 ### Sharing
 
 `vapour module export` makes one archive with source, permissions, pictures and licence. Imported modules arrive switched off, show their permissions and source, and are treated as hostile until the user turns them on. Rebuild from the source; never run a stranger's binary.
+
+## U. One painted animation
+
+### Why not Plymouth
+
+Plymouth is C, has its own theme language, draws with its own code, and knows nothing of the desktop that follows. The picture therefore stops and another begins. Here, one painter and one clock run through the whole sequence, so there is nothing to hand over but the screen.
+
+| Part | Language | Why |
+| --- | --- | --- |
+| Drawing a frame | Blood | Pure arithmetic on whole numbers. The same input gives the same pixels everywhere |
+| Timeline, themes, easing | Blood | The same |
+| Screens, keyboard, passphrase, TPM, EFI variables | Rust | Privileges, secrets and data from outside |
+
+The painter is a function of `(theme, moment, size)` and keeps no state. Any program that knows the moment can draw the right frame, and so continue where another stopped.
+
+### Blood in the firmware
+
+Blood 0.0.25 has no firmware target. It does build freestanding WebAssembly, which was used for a trial on 28 December 2026:
+
+1. `blood build paint --emit cdylib --target wasm32-unknown-unknown` gave an 8 KB file with **no imports**.
+2. `wasm2c` turned it into C, and `clang --target=x86_64-unknown-uefi` into a 21 KB object. Only nine small support functions were missing, about 30 lines.
+3. The translated code and the native library drew the same 144 frames at six sizes up to 3840 by 2160. **Every pixel matched.** A 4K frame took 12.1 ms against 11.5 ms.
+
+It was linked for Linux to compare it, and compiled but not yet started as firmware. Do that first in this stage. Then:
+
+- Make the translation a build step with pinned tools, and never edit or commit its output. It is generated code, not a C part of the project.
+- Keep the bounds checks. The painter can reach only its own memory, even inside the loader.
+- Write the support functions in Rust. A trap must return to the loader, which then shows a still picture and boots.
+- Redraw only the square that moves, so that 4K holds 60 frames a second.
+- If the trial fails in real firmware, use the painter's numbers in a Rust version, compared pixel by pixel.
+
+### The sequence
+
+| Moment | Who draws | Picture |
+| --- | --- | --- |
+| Firmware | The maker's logo | Not ours. Never change it: replacing firmware logos has been a security hole |
+| Boot manager, recognised path | Nobody; the logo stays | `systemd-boot` with its menu hidden, no mode change, `Space` for the menu |
+| Boot manager, own path | `vapour-loader` | The logo dissolves into the first arms of the spiral |
+| Kernel start | Nobody; the last picture stays | Quiet kernel, no console, target under 1 s |
+| Initramfs | `vapour-splashd` | Takes the picture on screen, or the logo from `/sys/firmware/acpi/bgrt`, and grows the spiral out of it |
+| Unlocking | `vapour-splashd` | The spiral slows and draws in; the prompt forms in its centre. A wrong passphrase shakes it; the right one releases it |
+| System start | `vapour-splashd` | The arms open with real progress, not a pretend bar |
+| Desktop | VapourWM | The same frame, then the wallpaper forms out of the core and the bar slides in |
+
+The logo comes from the firmware, so treat it as untrusted: decode it in Rust, in a process without privileges, with a size limit.
+
+Never delay the boot for the picture. If the desktop is ready early, the ending shortens, and it can be shortened from any moment without a jump.
+
+### Handing over the screen
+
+1. Load the real graphics driver in the initramfs, chosen by the hardware scan, so that the change of driver happens early and once.
+2. `vapour-splashd` starts on the firmware's framebuffer. When the real driver's card appears, it draws the current moment there first, then lets the old one go. It must cope with cards that appear late, vanish or change number.
+3. Take over the running mode. Ask for a change of mode only if the driver refuses, and test it with `DRM_MODE_ATOMIC_TEST_ONLY` before.
+4. When a mode change cannot be avoided, as with some NVIDIA cards and monitors, plan it for the darkest moment of the animation. A blink of the monitor then falls between two almost black pictures.
+5. For the desktop: VapourWM opens the screens and prepares its first frame while the splash still moves. It says *ready*; the splash gives up control and keeps its picture; VapourWM shows the frame for that very moment and says *shown*; the splash closes its framebuffer with `DRM_IOCTL_MODE_CLOSEFB`, which leaves the screen alone, and ends.
+6. Both use one clock, `CLOCK_BOOTTIME`, and one timeline in `/run/vapour/boot`. If VapourWM is not ready within 10 s, the splash offers the recovery screen.
+
+Several monitors each get the same picture at their own size. Rotated and scaled laptop panels are drawn the right way up.
+
+### Restarting without a break
+
+| What changed | What happens | What the user sees |
+| --- | --- | --- |
+| A module, the shell, a service | That part restarts. VapourWM can restart and keep programs that support it | Nothing |
+| Most updates | `systemctl soft-reboot`: everything but the kernel starts afresh. The disk stays unlocked and measured boot stays true | One unbroken animation, target under 5 s |
+| Kernel, graphics driver, firmware, boot files | Full restart | The animation draws in to the core, the firmware shows its logo, and the animation grows out from the same point |
+
+For the middle row, `vapour-splashd` survives by the documented settings: `SurviveFinalKillSignal=yes`, `IgnoreOnIsolate=yes`, `DefaultDependencies=no`, and the listed conflicts. It takes the screen back from VapourWM by the same steps in reverse. It must run from memory and not from the old root, and must be a new copy after an update to itself. Choose the row by comparing what an update changed with what is running, and never keep a kernel that has a security fix waiting without telling the user.
+
+**A full restart cannot be unbroken.** The firmware resets the graphics card, and the screen is dark for some seconds that no operating system controls. The usual trick, `kexec`, skips the firmware but is forbidden by Epic's rules and by lockdown, as it would let a changed kernel start unmeasured. So make the break look meant: end on a single glowing point, and begin from it. Use the full restart only when it is needed.
+
+If the kernel crashes, show the kernel's own panic screen with its code. Do not hide it behind the animation.
+
+### Accessibility
+
+Reduced motion shows a still picture with a slow change of brightness. No flash is faster than three times a second. The prompt has a high-contrast form, a visible keyboard layout, Caps Lock state, and an option to beep. `Esc` shows plain messages at any time.
+
+## V. Secure Boot and anti-cheat
+
+Facts here were read on 28 December 2026 from [Epic's requirements](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2), the [CachyOS guide](https://wiki.cachyos.org/configuration/easy_anti_cheat/), the [shim review rules](https://github.com/rhboot/shim-review) and [Microsoft's 2023 certificate guidance](https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/linux-distribution-guidance-handling-2023keys). Epic says that it will change its list, so read them again before starting stage 10.
+
+### What Epic checks
+
+| Requirement | How VapourOS meets it | How `check` tests it |
+| --- | --- | --- |
+| Kernel and modules signed by a well-known key | `linux-cachyos-eac` and its module packages; `module.sig_enforce=1` | Signature of the running kernel, and of each loaded module |
+| TPM 2.0 | Hardware | `/sys/class/tpm`, version and SHA-256 bank |
+| Secure Boot, with only well-known keys used to boot | Recognised path; no Machine Owner Keys | EFI variables, and the measured record of what verified the boot |
+| Measured boot | `systemd-boot` measures what it starts | Event log has entries for PCR 4, 9, 11 and 12 as that path should make |
+| IOMMU on, passthrough off | `iommu.passthrough=0`, and `intel_iommu=on` for Intel | Active groups and default domain type |
+| Lockdown in integrity mode | `lockdown=integrity` | `/sys/kernel/security/lockdown` |
+| `kexec` off | `kernel.kexec_load_disabled=1`, set early | The same setting |
+| BPF security module active | `lsm=` includes `bpf` | `/sys/kernel/security/lsm` |
+
+The rules sit in one versioned data file, so that a change needs no new code. Failing the check does not get an account banned, by Epic's own statement; the game shows a message.
+
+### The two paths
+
+| | Recognised path | Own path |
+| --- | --- | --- |
+| Boot manager | `systemd-boot`, signed by CachyOS | `vapour-loader`, signed by the machine's key |
+| Kernel | `linux-cachyos-eac`, signed by CachyOS | `linux-vapour`, signed by the machine's key |
+| Initramfs | Ours, measured by the TPM | Ours, inside the signed image |
+| Default when | TPM 2.0, IOMMU, keys enrolled | Anything else, or by choice |
+| Costs | No hibernation, no DKMS, no undervolting, no modules of ours | Anti-cheat games refuse to start |
+
+Why not only the recognised path? A tuned kernel of our own, the painted boot manager, and computers without these parts all need the other. Why not only ours? No anti-cheat game would start. Both share the root, home, settings, initramfs and animation.
+
+- Install the CachyOS packages from its own repository with its signing key pinned. Do not repackage, rename or sign them again. Ask CachyOS before the ISO ships them, and credit it. Follow each licence, above all for the older NVIDIA driver.
+- `vapour-sign` keeps a list of files that it must never touch, and an update checks their signatures before and after.
+- `linux-cachyos-eac` can be older than our kernel. Show both versions. If it falls behind on a security fix, say so.
+- Path and kernel are chosen in Settings, or with `vapour boot next own`. This uses the firmware's `BootOrder` and `BootNext`; neither boot manager starts the other.
+- Both paths count failed boots and fall back.
+
+### Keys
+
+1. **Make** a platform key, a key exchange key and a signing key for this machine only, unless the user already has them, in which case use those.
+2. **Enrol** them together with Microsoft's 2011 and 2023 certificates, the Option ROM certificate, the firmware's own, and the CachyOS certificate. Read the state first, save the old variables, and add nothing twice. Some ASUS and Gigabyte boards refuse to start when the firmware's own keys are enrolled again, so leave those out there.
+3. **Never** use Machine Owner Keys or `shim` on an installed system. Epic trusts custom keys in the signature database for other boot entries, but refuses any unknown Machine Owner Key.
+4. **Protect** the signing key. It stays on the encrypted disk, readable by root alone, and is bound to the TPM. It protects against changes made while the computer is off. It cannot protect against someone who already has root, so say that.
+5. **Update** Microsoft's certificates and revocations through `fwupd`. New signatures by Microsoft use only the 2023 certificate since June 2026, so a computer without it needs that update.
+6. **Warn first** where Windows is installed: changing keys can make BitLocker ask for its recovery key. Require the user to confirm that they have it.
+
+Refuse to enrol on a Steam Deck, where it can leave the device unable to start.
+
+### Unlocking the disk
+
+- TPM with a PIN, and a recovery passphrase that always works.
+- Use a `systemd-pcrlock` policy that allows exactly the known versions of both paths, renewed before each update switches. A plain binding to PCR 7 is too weak, because any program signed by any enrolled key would satisfy it.
+- The initramfs of the recognised path is measured but not signed. If someone changes it, the TPM refuses the key. So that a false prompt cannot ask for the passphrase unnoticed, the user chooses a small picture during setup, which only the TPM can release. **No picture means do not type.** The prompt says this in words too.
+
+### A key of our own
+
+The aim is one path: `linux-vapour`, recognised everywhere. In order:
+
+1. A signing key in a hardware security module, with a published certificate and a written policy on who can sign what. Never in CI secrets.
+2. Kernels and modules that anyone can rebuild to the same bytes, built away from any one person's computer.
+3. A public record of security updates kept for some months.
+4. A request to `linux-gaming@epicgames.com`. Epic invites maintainers to write, and plans to accept proposals for its key list in public.
+5. A `shim` signed by Microsoft, so that the ISO starts with Secure Boot on. The review asks for a legal organisation, a code-signing certificate, two security contacts with PGP keys, shim 16.1, revocation data (SBAT) in each part, and a second stage it knows: GRUB or `systemd-boot`. So use `systemd-boot` there, not `vapour-loader`.
+
+Write everything for these steps in `docs/keys/`, and leave sending, paying and signing to me. **Until step 5 is done, the ISO starts only with Secure Boot off.** The boot guide and the download page must say so, and installing turns it back on.
+
+### Never
+
+Never pretend to be another distribution or kernel, change the anti-cheat or its answers, hide a failed requirement, or help anyone to do so.
+
+## W. Code standards
+
+### Memory safety
+
+- All new code is Rust or Blood. Keep `docs/memory-safety.md`: each C or C++ part we ship, why, what it is exposed to, how it is fenced in, and what would replace it. This follows the [advice of CISA and the NSA](https://www.cisa.gov/resources-tools/resources/memory-safe-languages-reducing-vulnerabilities-modern-software-development).
+- Everything that reads data from outside is Rust: files, network, firmware, devices and other programs.
+- Decoders of pictures, sound, fonts and archives run in a process without network, privileges or access to files.
+- Services use `systemd` sandboxing, Landlock and system-call filters. CI fails if a service's exposure grows.
+- Build with control-flow protection, full RELRO, stack protection for C, and position-independent code.
+
+### Rust
+
+- Latest stable, pinned, edition 2024. Update it within two weeks of a release.
+- Deny: `unsafe_op_in_unsafe_fn`, `missing_safety_doc`, `undocumented_unsafe_blocks`, `multiple_unsafe_ops_per_block`, `unwrap_used`, `expect_used`, `panic`, `indexing_slicing`, `arithmetic_side_effects`, `as_conversions`, `await_holding_lock`, `let_underscore_must_use`. An exception uses `#[expect]` with a reason.
+- `#![forbid(unsafe_code)]` unless a crate is on a short list. Each on that list has one `sys` module that holds all its `unsafe`, with a safe interface. CI prints the count, and an increase needs a written reason.
+- Run Miri on every crate with `unsafe` that it can run, address and thread sanitisers on the rest, `loom` on code with its own locking, and `cargo-fuzz` on every decoder. Prove small critical functions with Kani where it is practical.
+- Types that make wrong states impossible: a checked disk differs from an unchecked one, a verified manifest from a received one, a secret from a string.
+- Follow the [Rust API Guidelines](https://rust-lang.github.io/api-guidelines/). Use the draft [Safety-Critical Rust guidelines](https://github.com/Safety-Critical-Rust-Consortium/safety-critical-rust-coding-guidelines) as a checklist for the loader, `vapourised`, installer and signing. They are unfinished, so do not claim to comply.
+
+### Blood
+
+- Pinned toolchain, checked by hash. Update it as a change of its own, with every known answer compared.
+- `blood check` and `blood lint` clean, and `blood test` with `--seeds`, `--fuzz` and `--guard`. Test the libraries with `--asan` and `--ubsan`.
+- `requires` and `ensures` on every exported function, checked numbers everywhere, and `@overflow(wrap)` only where wrapping is the intention.
+- `@budget(max_heap_allocs: 0)` in tests of the painter and layouts. Neither may allocate per frame.
+- No system services, no files, no network and no C calls from Blood libraries. No secrets. No keys from outside in a plain `Map`, which can be made slow on purpose.
+- Every exported function is compared with a simple Rust version on random input. The Rust version lives in the tests.
+- Speed is kept by `blood bench` with a limit in CI.
+
+Learn from the source: the skill in the Blood toolchain first, then `blood guide`. [Bloodletter](https://blood.fondasi.dev/) is a free course with 84 exercises checked by the real compiler, good for practice. It is a separate project and can be behind. For Rust, start from [rust-lang.org/learn](https://rust-lang.org/learn/): the Book, the Reference, the Edition Guide, and the Rustonomicon before any `unsafe`.
+
+### Supply chain
+
+- Lock files everywhere, `cargo deny`, `cargo audit`, and `cargo vet` for anything in the loader, installer, signing or `vapourised`.
+- Release files come with a list of parts (CycloneDX), build provenance and signatures, and rebuild to the same bytes.
+- `SECURITY.md` gives a private way to report problems, and a time by which we answer. EU rules on reporting exploited weaknesses have applied to commercial makers since September 2026. A free project that earns nothing is mostly outside them; if VapourOS is ever sold, I must take advice first.
+
+### Review
+
+Each change states what it does, how it was tested, and what was not. A change to `unsafe`, cryptography, disks, boot or permissions gets a second review by a fresh agent that sees only the change and this plan, and must try to break it.
