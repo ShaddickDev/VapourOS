@@ -14,16 +14,7 @@ The engineer reading this works through every stage in order without stopping to
 | Languages | Blood and Rust; Linux itself stays C |
 | Licence and spelling | MIT, British English |
 
-**Earlier code, optional.** An older VapourOS may be on this machine at `~/VapourOS-old`. Its best version is the local ref `github/main`, not the checked-out files; read it with `git -C ~/VapourOS-old archive github/main`. Unfinished work is on these local branches of the same repository:
-
-| Branch | Contents |
-| --- | --- |
-| `saved/release` | ISO writer in Blood and Rust, live installer image, signed update manifests |
-| `saved/installer` | Fixes against choosing the wrong disk |
-| `saved/boot` | Service wiring and a whole boot test in QEMU |
-| `saved/compositor` | Limits that stop one program exhausting the compositor |
-
-Each branch starts from an older version, so take its last commits and not the whole tree. Use whatever exists and passes its tests. Treat that repository as **read-only**: copy from it, never change, commit, stash, clean or switch branches there. If none of it is reachable, build from this document alone.
+**Earlier code is not used.** Build everything from this document alone. Do not look for, copy from or change any older VapourOS code that may be on this machine.
 
 ## 1. How to work without stopping
 
@@ -32,7 +23,7 @@ Each branch starts from an older version, so take its last commits and not the w
 3. **A stage is done only when its gate passes.** Run the gate, paste the real result into `docs/progress.md`, commit, push, begin the next stage in the same turn.
 4. **When something is blocked**, try three different approaches. Then write it under *Blocked* in `state.md` with the exact error and what I would have to do, leave the feature out of the build, and go on to the next item. Never fake a result, weaken a test or commit a stub to get past a gate.
 5. **Do not end your turn** between stages. End only when stage 15 passes, or when every remaining item is under *Blocked*.
-6. Import working code before writing new code. The older repository has 650 passing tests; rewriting it from memory would be slower and worse.
+6. Write the code new, from this document. Prefer a well-kept library that meets appendix W to writing the same thing again.
 7. **A gate never waits for a later stage.** Where it needs a part that does not exist yet, use the small stand-in that the stage names, and run that check again with the real part when it is built. The table in appendix N lists these second runs. A stage is not reopened for anything else.
 8. Where a stage says that earlier ones must pass, an item under *Blocked* counts as finished.
 9. Work directly on small commits. Only use sub-agents for pieces that touch no common files, each in its own worktree.
@@ -53,11 +44,12 @@ These hold even when they block a gate. This computer is my daily machine.
 
 Check these once and correct them in `state.md` if they are wrong.
 
-- 15 GB of memory, 20 threads. Set `CARGO_BUILD_JOBS=8`; do not run two large builds together.
+- 15 GB of memory, 12 threads. Set `CARGO_BUILD_JOBS=8`; do not run two large builds together.
 - `/tmp` is a small memory disk. Put images, logs and VM files in `target/tmp`.
 - Rootless `podman`, QEMU with KVM, OVMF, `swtpm`, `clang` and `xorriso` work. There is no `pacstrap` on the host; use a pinned `archlinux:base-devel` container with `--privileged` and a named volume.
 - In a rootless container `pacstrap` cannot mount `/dev`. Change its `chroot_setup` to `unshare_setup` inside the container only.
 - Blood 0.0.25 may already be unpacked at `~/.cache/vapour-blood/0.0.25`. Otherwise download `blood-0.0.25-linux-x86_64.tar.gz` from <https://github.com/anomalyco/blood/releases/tag/v0.0.25> and check its SHA-256: `0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84`. Put it on `PATH`, and read `share/skill/SKILL.md` and `share/skill/references/traps.md` in it before writing Blood.
+- `wasm2c`, needed in stage 4, is part of WABT and is not installed. Download `wabt-1.0.42-linux-x64.tar.gz` from <https://github.com/WebAssembly/wabt/releases/tag/1.0.42>, check its SHA-256: `84895407a6bbb80e918f33b16b2fb2206021c150b6bc9ff6f761263a745ab131`, and unpack it under `~/.cache/vapour-wabt/1.0.42`. The trial in appendix U did not record its version, so repeat the pixel comparison with this one.
 
 ## 2. What finished looks like
 
@@ -107,11 +99,10 @@ Rust rules: pinned stable toolchain, edition 2024, `--locked`, no `unwrap`, `exp
 
 - Check that `origin` accepts a push. If it does not, record that, keep committing locally, and retry at each stage.
 - Write `AGENTS.md` with sections 1 and 3 of this plan in short form, and a `CLAUDE.md` that contains `@AGENTS.md`.
-- Set up the layout in appendix A. Import from the older repository what is available: lints, crates, `blood/paint` and tests. Review each unfinished branch before taking from it. Never use `saved/compositor-test-mutation`, which breaks a limit on purpose.
-- The older compositor is called `vapour-wc`. Rename it `vapour-wm`, and its product name to **VapourWM**.
+- Set up the layout in appendix A: the workspace, the lints in appendix W, and a first small crate and Blood library, each with a test, so that every check has something real to run on.
 - Write `.tangled/workflows/*.yml` for Spindle. Read <https://docs.tangled.org/spindles> first: workflows match on `when`, choose an `engine`, and list `steps`. Cover formatting, lints, tests, Blood check, lint and test, licences, advisories and the UEFI loader. Provide the same thing locally as `cargo xtask verify`, which is the gate if hosted CI is unavailable.
 
-**Gate:** `cargo xtask verify` passes from a clean clone, and no imported test is missing or weakened.
+**Gate:** `cargo xtask verify` passes from a clean clone, and fails when a test, a lint or the Blood check is broken on purpose.
 
 ### Stage 2: The kernel, `linux-vapour`
 
@@ -145,7 +136,7 @@ No GRUB, Plymouth, login greeter or console text. Appendix U is the specificatio
 - One Blood painter, `blood/paint`, draws every frame in every place: loader, initramfs, desktop, shutdown and restart.
 - Two boot paths look the same to the user: the **recognised path**, which anti-cheat accepts and which is the default where the hardware allows, and the **own path**, with `vapour-loader` and `linux-vapour`. Appendix V explains why there are two.
 - `vapour-splashd` in the initramfs starts from the firmware's own logo, carries the animation through the graphics driver's start, asks for the PIN or passphrase inside the picture, and hands the live screen to VapourWM.
-- The unlock prompt and the lock screen are one design, drawn by the same painter. Unlocking the disk also signs in, so the PIN is typed once and the desktop opens.
+- The unlock prompt and the lock screen are one design, drawn by the same painter. Unlocking the disk also signs in, so with one account the PIN is typed once and the desktop opens. With several, each person then unlocks their own account.
 - Three kinds of restart, using the lightest that will do: restart a part, restart everything but the kernel, or restart the machine.
 - If anything in the picture fails, the machine still boots, and shows a plain prompt.
 - VapourWM does not exist yet. Write `vapour-kms --stand-in-desktop`, a test program of a few hundred lines that takes the screen by the same steps and draws the same frames. It never ships.
@@ -257,7 +248,7 @@ Design for speed: do everything possible before the user presses *Install*.
 - Slow, optional work, such as Steam and language packs, happens after the first login, in the background, with progress shown.
 - Offer to install beside another system. Never select a disk by default.
 
-Disk safety comes before speed. Take the unfinished wrong-disk fixes if they are available, and prove these rules either way: identify a disk by serial number and size as well as its path, check again immediately before the first write, refuse the installation media and mounted disks, and require the disk's name to be confirmed.
+Disk safety comes before speed. Prove these rules: identify a disk by serial number and size as well as its path, check again immediately before the first write, refuse the installation media and mounted disks, and require the disk's name to be confirmed.
 
 **Gate:** in QEMU, an install finishes and boots with a TPM and PIN and with a passphrase alone, on NVMe, SATA and virtio, in three languages including one non-Latin, and beside an existing system. Nothing but the EFI partition can be read from the disk without unlocking it, and no answer file can turn encryption off. Swapping disks between choice and write is refused. Pulling power at 20 random moments never damages another disk. The measured time is in the table of section 2.
 
@@ -265,7 +256,7 @@ Disk safety comes before speed. Take the unfinished wrong-disk fixes if they are
 
 - `vapour update` reads a manifest signed with Ed25519, downloads only what changed, takes a Btrfs snapshot, writes to the spare kernel slot, and restarts only when needed. A failed boot goes back by itself.
 - Channels `stable`, `rc` and `edge`. Expired manifests are reported, so nobody can hide an update silently. Arch packages update through the same snapshot and signing path.
-- The update source is configurable: Tangled by default. A second source, such as GitHub Releases, can be switched on later without a code change, and is off now. Reuse `vapour-release` from the older code if it is available.
+- The update source is configurable: Tangled by default. A second source, such as GitHub Releases, can be switched on later without a code change, and is off now.
 - A recovery entry can roll back, repair the boot partition, reset a forgotten setting and collect logs without the network.
 
 **Gate:** killing an update at 100 random points always leaves a system that boots, a forged, old or expired manifest is refused, and rollback works from the loader.
@@ -431,23 +422,25 @@ There is no greeter, and no display manager is installed. The person meets one s
 
 | Computer | At start-up | Afterwards |
 | --- | --- | --- |
-| TPM 2.0, one account | PIN | The desktop opens |
-| TPM 2.0, several accounts | PIN | The lock screen, with a list of accounts |
+| TPM 2.0, one account | Start-up PIN | The desktop opens |
+| TPM 2.0, several accounts | Start-up PIN, shared by everyone who uses the computer | The lock screen, with a list of accounts. Each takes its own PIN or password |
 | No TPM 2.0 | Passphrase | The same as above |
 
-The lock screen appears after `Super+L`, when idle, and always before sleep. It takes the PIN on every computer, or the account's password.
+The lock screen appears after `Super+L`, when idle, and always before sleep. It takes that account's own lock-screen PIN on every computer, or the account's password.
 
 **The PIN**
 
 - At least four digits, up to 64. Suggest six. Refuse repeated digits, runs such as `1234`, and the most common choices. Letters are allowed as an option.
-- One PIN for the disk and the lock screen. `vapour passwd` changes both in one journalled step, so that they can never differ after a power cut.
+- There are two kinds. The **start-up PIN** belongs to the computer and opens the disk. A **lock-screen PIN** belongs to one account and opens only that account's session. No PIN ever opens another account.
+- **With one account** and a TPM 2.0, they are the same PIN, so there is only one to remember. `vapour passwd` changes both in one journalled step, so that they can never differ after a power cut.
+- **With several accounts** they must differ, as everyone knows the start-up PIN. Adding the second account asks an administrator for a new start-up PIN before the account can be used. From then on, only an administrator can change the start-up PIN, `vapour passwd` changes only the user's own lock-screen PIN, and a PIN of one kind that matches one of the other is refused.
 - **At start-up it is safe because the TPM counts wrong tries** and then locks itself for a time. Never store it, or anything made from it, outside the TPM and the encrypted disk. Read the TPM's real limits, say in Settings how long guessing every PIN would take, and advise more digits where that is under a year. Do not change the limits of a TPM that Windows also uses.
-- **Without TPM 2.0 a PIN must never open the disk**, as a copied disk could be tried against all 10,000 four-digit PINs in minutes to hours. The installer explains this and asks for a passphrase of at least 12 characters. The PIN still works on the lock screen.
-- At the lock screen, five wrong tries bring a wait that doubles each time, and ten require the password. The count survives a restart. Checking happens in a small privileged helper, against an Argon2id hash that only root can read.
+- **Without TPM 2.0 a PIN must never open the disk**, as a copied disk could be tried against all 10,000 four-digit PINs in minutes to hours. The installer explains this and asks for a passphrase of at least 12 characters. The lock-screen PIN still works, on the lock screen only.
+- At the lock screen, five wrong tries bring a wait that doubles each time, and ten require the password. Each account has its own count, which survives a restart. Checking happens in a small privileged helper, against an Argon2id hash that only root can read.
 - A PIN is for someone at the computer. It is never accepted over the network, for `sudo`, or for administrator prompts; those take the account's password.
 - It is typed on the number row, the number pad, a touch pad on the screen, or a controller.
 
-**If the PIN is forgotten,** the recovery key opens the disk, then asks for a new PIN. It is made at random during installation, never chosen, and shown with a QR code. The user must type back part of it to go on. It is not saved on the computer or sent anywhere. Without the PIN, passphrase and recovery key, nobody can recover the files, and the installer says so.
+**If the PIN is forgotten,** the recovery key opens the disk, then asks for a new start-up PIN. A forgotten lock-screen PIN is replaced with the account's password instead. The recovery key is made at random during installation, never chosen, and shown with a QR code. The user must type back part of it to go on. It is not saved on the computer or sent anywhere. Without the PIN, passphrase and recovery key, nobody can recover the files, and the installer says so.
 
 A PIN is not the account's password, so it cannot open the login keyring by itself. Each account's keyring opens with a random key instead, kept on the encrypted disk where only root can read it. `pam_vapour_keyring` hands it over once, after that account has been let in by PIN, passphrase or password. Changing any of them must never lose the keyring; test each.
 
@@ -626,7 +619,7 @@ vapour doctor                             vapour secure-boot status | enrol | re
 | Animation to the desktop | Stage 4, stand-in desktop | Stage 7 with VapourWM, stage 10 with Secure Boot |
 | Damaged TPM state still boots | | Stage 10 |
 | Commands for parts not yet built | | The stage that builds the part |
-| Lock screen: PIN, wrong tries, several accounts | Stage 7, plain lock | Stage 8 |
+| Lock screen: PIN, wrong tries, several accounts, and that no PIN opens another account | Stage 7, plain lock | Stage 8 |
 | Everything, from the ISO | | Stage 15 |
 
 Tests that need root or a namespace are marked ignored, with the command to run them at the top of the file.
@@ -1045,7 +1038,7 @@ Refuse to enrol on a Steam Deck, where it can leave the device unable to start.
 
 ### Unlocking the disk
 
-- TPM with a PIN of at least four digits, and a recovery key that always works.
+- TPM with a start-up PIN of at least four digits, and a recovery key that always works.
 - Use a `systemd-pcrlock` policy that allows exactly the known versions of both paths, renewed before each update switches. A plain binding to PCR 7 is too weak, because any program signed by any enrolled key would satisfy it.
 - The initramfs of the recognised path is measured but not signed. If someone changes it, the TPM refuses the key. So that a false prompt cannot ask for the PIN or passphrase unnoticed, the user chooses a small picture during setup, which only the TPM can release. **No picture means do not type.** The prompt says this in words too.
 
