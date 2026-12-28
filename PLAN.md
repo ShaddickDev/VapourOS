@@ -98,7 +98,7 @@ Rust rules: pinned stable toolchain, edition 2024, `--locked`, no `unwrap`, `exp
 ### Stage 1: Repository and CI
 
 - Check that `origin` accepts a push. If it does not, record that, keep committing locally, and retry at each stage.
-- Write `AGENTS.md` with sections 1 and 3 of this plan in short form, and a `CLAUDE.md` that contains `@AGENTS.md`.
+- `AGENTS.md` is already the short form of this plan and says which appendices each stage needs. Add the real build and test commands to it once they exist, and keep it true. `CLAUDE.md` and `GEMINI.md` only point to it.
 - Set up the layout in appendix A: the workspace, the lints in appendix W, and a first small crate and Blood library, each with a test, so that every check has something real to run on.
 - Write `.tangled/workflows/*.yml` for Spindle. Read <https://docs.tangled.org/spindles> first: workflows match on `when`, choose an `engine`, and list `steps`. Cover formatting, lints, tests, Blood check, lint and test, licences, advisories and the UEFI loader. Provide the same thing locally as `cargo xtask verify`, which is the gate if hosted CI is unavailable.
 
@@ -342,7 +342,7 @@ The stages say what to build and how to prove it. These appendices say how the p
 
 ```text
 VapourOS/
-├── PLAN.md  AGENTS.md  README.md  LICENSE
+├── PLAN.md  PROMPT.md  AGENTS.md  CLAUDE.md  GEMINI.md  README.md  LICENSE
 ├── Cargo.toml  Cargo.lock  rust-toolchain.toml  deny.toml  taplo.toml
 ├── .tangled/workflows/        CI
 ├── .vapour/state.md           where the build has got to

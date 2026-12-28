@@ -1,10 +1,49 @@
 # Rules for coding agents
 
-`PLAN.md` is the source of truth. If `.vapour/state.md` exists, read it first: it says where the build has got to.
+`PLAN.md` is the source of truth. These rules are the short form.
+
+## Start here
+
+1. Run `git pull --rebase` and `git status -sb`. If there are changes you did not make, leave them alone and say so.
+2. Read `.vapour/state.md`. It says whether the build has started, where it has got to and the next exact step.
+3. Do what the owner asked. **Start or continue the stages only when the owner says to build**, for example by giving you `PROMPT.md`. Questions and changes to the plan are not a request to build.
+4. To build, read sections 0 to 3 of `PLAN.md`, your stage in section 4, and its appendices from the table below. In the very first building session, read the whole plan.
+
+| Stage | Appendices |
+| --- | --- |
+| Every stage | N tests, W code standards |
+| 1 Repository and CI | A layout, B Blood from Rust |
+| 2 Kernel | D kernel options, I pinned Arch packages, V what Epic checks |
+| 3 Hardware | B, F profiles |
+| 4 Boot animation | B, C disk, D boot and PINs, L keyboards, U animation, V unlocking |
+| 5 `vapourised` and `vapour` | F, H daemon, J security, M commands, S modules |
+| 6 Firewall and network | H, J, M |
+| 7 VapourWM | B, D, E compositor, P looks, S slots |
+| 8 Shell and settings | D lock screen, L, P, Q themes, R app colours, S |
+| 9 Gaming | F, G game session, V |
+| 10 Secure Boot | C, D, V |
+| 11 Installer | C, D, K timing, L, V keys |
+| 12 Updates | C, D, I updates |
+| 13 AI | J, M, S, T |
+| 14 Extras | Q, S |
+| 15 Release ISO | I, V, and sections 2, 5 and 6 |
+
+From stage 5 on, every part also follows appendix S. Find an appendix with `grep -n '^## ' PLAN.md`.
+
+## Before you stop
+
+Leave the work so that a different agent, knowing nothing of your session, can carry on:
+
+- When building, update `.vapour/state.md`: stage, last passing gate, next exact step, blocked items. Name files and commands, not intentions.
+- Put gate results in `docs/progress.md` and choices in `docs/decisions.md`.
+- Commit and push. Say what you did not test.
+
+## Rules
 
 - Work through the plan's stages in order. A stage is done only when its gate passes with real output.
 - **Push automatically.** After each finished change, commit it and run `git push origin main` in the same turn, without asking. Check first that no key, token or personal detail is in it. If the push is refused because `origin` is ahead, run `git pull --rebase` and push once more. If it still fails, say so plainly; never leave it unsaid that work is only local.
 - Tangled only: push to `origin`, never force-push. Push nothing to GitHub until the owner says the ISO is ready.
+- One agent at a time works on `main`. Any others use their own worktree and touch no common files.
 - Test only in QEMU, containers, network namespaces and temporary folders. Never write to a real disk or change this computer's settings. Never use `sudo`.
 - Never commit keys, tokens or personal details. Keep the commit address set in this repository.
 - Never publish a release. Make local drafts only.
