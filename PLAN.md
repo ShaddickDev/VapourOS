@@ -77,6 +77,8 @@ From then on they can change any part by describing it to an AI they choose, see
 
 20 seconds covers writing the disk. It does not cover typing, firmware start-up or downloading games. If a target is missed, publish the real figure and the slowest step. Do not change what is measured.
 
+**Encryption is always on.** VapourOS has no unencrypted install. A PIN of at least four digits opens the computer, and there is a lock screen but never a login greeter. Appendix D has the rules.
+
 ## 3. Blood and Rust
 
 Both are first-class. Blood is not optional here: every build and CI job installs the pinned toolchain.
@@ -142,8 +144,8 @@ No GRUB, Plymouth, login greeter or console text. Appendix U is the specificatio
 
 - One Blood painter, `blood/paint`, draws every frame in every place: loader, initramfs, desktop, shutdown and restart.
 - Two boot paths look the same to the user: the **recognised path**, which anti-cheat accepts and which is the default where the hardware allows, and the **own path**, with `vapour-loader` and `linux-vapour`. Appendix V explains why there are two.
-- `vapour-splashd` in the initramfs starts from the firmware's own logo, carries the animation through the graphics driver's start, asks for the passphrase or PIN inside the picture, and hands the live screen to VapourWM.
-- Unlocking the disk also signs in, so nobody types two passwords. Without disk encryption, or with more than one account, the same animation ends at VapourWM's lock screen instead of an open desktop. Appendix D has the rules.
+- `vapour-splashd` in the initramfs starts from the firmware's own logo, carries the animation through the graphics driver's start, asks for the PIN or passphrase inside the picture, and hands the live screen to VapourWM.
+- The unlock prompt and the lock screen are one design, drawn by the same painter. Unlocking the disk also signs in, so the PIN is typed once and the desktop opens.
 - Three kinds of restart, using the lightest that will do: restart a part, restart everything but the kernel, or restart the machine.
 - If anything in the picture fails, the machine still boots, and shows a plain prompt.
 - VapourWM does not exist yet. Write `vapour-kms --stand-in-desktop`, a test program of a few hundred lines that takes the screen by the same steps and draws the same frames. It never ships.
@@ -153,7 +155,7 @@ No GRUB, Plymouth, login greeter or console text. Appendix U is the specificatio
 
 1. The painter gives the same pixels as native code, WebAssembly and firmware code, at every size, for every frame of the default timeline.
 2. A recording in QEMU of each path shows no black frame, no text and no jump between any two frames from the first painted one to the stand-in desktop.
-3. The passphrase works with a US, UK, French and German keyboard.
+3. The PIN and the passphrase work with a US, UK, French and German keyboard. A PIN also works from the number pad, and with the French number row without `Shift`.
 4. The kernel-keeping restart keeps the picture moving throughout, and the disk stays unlocked.
 5. A full restart ends and begins on matching frames.
 6. Damaging the theme, the painter and the default kernel each still leads to a working boot. Stage 10 adds the TPM state.
@@ -239,7 +241,7 @@ Appendix V is the specification.
 2. The default boot passes our check for all eight requirements, and each one switched off in turn is reported correctly.
 3. A changed kernel, an unsigned module and a file signed by a removed key are all refused.
 4. No tool of ours ever signs or alters a file from the recognised path, including during updates.
-5. The disk unlocks by TPM and PIN on both paths, and a changed initramfs makes it ask for the recovery passphrase with a warning.
+5. The disk unlocks by TPM and PIN on both paths, and a changed initramfs makes it ask for the recovery key with a warning. After too many wrong PINs the TPM locks, the prompt says for how long, and the recovery key still works.
 6. Damaged TPM state still leads to a working boot, a changed kernel option on the recognised path makes the TPM refuse the key, and the stage 4 recordings pass again with Secure Boot on.
 
 Fortnite itself needs an Epic account and a real computer. List it under *not tested* with steps for me to try.
@@ -249,7 +251,7 @@ Fortnite itself needs an Epic account and a real computer. List it under *not te
 Design for speed: do everything possible before the user presses *Install*.
 
 - The image is checked and read into memory while the user answers questions. Disk encryption is benchmarked at the same time.
-- Screens: **language** first, chosen from a list written in each language, then **keyboard** with a box to try it in, region, time zone and formats, Wi-Fi, name and password, disk, encryption, extras, summary. Region and keyboard are guessed from the language, and always editable. Complex scripts and input methods work in the installer.
+- Screens: **language** first, chosen from a list written in each language, then **keyboard** with a box to try it in, region, time zone and formats, Wi-Fi, name, password and PIN, disk, recovery key, extras, summary. Encryption is stated, not offered as a choice. Region and keyboard are guessed from the language, and always editable. Complex scripts and input methods work in the installer.
 - Works with keyboard, mouse, touch and controller. Unattended installation from an answer file.
 - The write itself: partition, LUKS2, then stream the prebuilt Btrfs image with parallel decompression, large aligned writes and direct I/O, skipping empty blocks. Then set identity, fstab, locale and boot entries. No package manager runs.
 - Slow, optional work, such as Steam and language packs, happens after the first login, in the background, with progress shown.
@@ -257,7 +259,7 @@ Design for speed: do everything possible before the user presses *Install*.
 
 Disk safety comes before speed. Take the unfinished wrong-disk fixes if they are available, and prove these rules either way: identify a disk by serial number and size as well as its path, check again immediately before the first write, refuse the installation media and mounted disks, and require the disk's name to be confirmed.
 
-**Gate:** in QEMU, an install finishes and boots for encrypted and plain disks, NVMe, SATA and virtio, three languages including one non-Latin, and beside an existing system. Swapping disks between choice and write is refused. Pulling power at 20 random moments never damages another disk. The measured time is in the table of section 2.
+**Gate:** in QEMU, an install finishes and boots with a TPM and PIN and with a passphrase alone, on NVMe, SATA and virtio, in three languages including one non-Latin, and beside an existing system. Nothing but the EFI partition can be read from the disk without unlocking it, and no answer file can turn encryption off. Swapping disks between choice and write is refused. Pulling power at 20 random moments never damages another disk. The measured time is in the table of section 2.
 
 ### Stage 12: Updates and recovery
 
@@ -401,7 +403,9 @@ VapourOS/
 | Partition | Size | Contents |
 | --- | --- | --- |
 | EFI system partition, FAT32 | 2 GiB | Recognised boot path, own loader, two kernel slots, LTS fallback, `theme.vbin` |
-| Root | the rest | LUKS2 with Argon2id, then Btrfs with `zstd:1` |
+| Root | the rest | LUKS2, always; Argon2id for every passphrase; then Btrfs with `zstd:1` |
+
+**What is not encrypted.** The computer's firmware can read only a plain FAT32 partition, so the EFI partition cannot be inside LUKS on any system. It holds the boot managers, kernels, initramfs and theme, and never a personal file, key or password. It is protected against changes instead: Secure Boot refuses altered signed files, and the TPM refuses the disk key when anything else in it has changed.
 
 Btrfs subvolumes: `@`, `@home`, `@log`, `@cache`, `@games`, `@snapshots`. Compression is off for `@games`. Swap is zram; a swap file is made only if the user asks for hibernation, which Secure Boot lockdown rules out. Root and home partitions use the Discoverable Partitions types, so systemd finds them.
 
@@ -416,20 +420,36 @@ When installing beside another system, add up the real size of every kernel and 
 5. The kernel command line starts with `quiet loglevel=3 vt.global_cursor_default=0 systemd.show_status=auto lockdown=integrity`.
 6. `vapour-splashd` continues from the saved position using atomic modesetting, draws the passphrase prompt, and wipes the secret as soon as the disk is open.
 7. `vapour-splashd` closes its framebuffer without clearing the screen, and VapourWM takes over with the same mode.
-8. The TPM binding needs a PIN and follows the policy in appendix V. A recovery passphrase always exists and is shown once during installation.
+8. The TPM binding needs a PIN and follows the policy in appendix V. A recovery key always exists and is shown once during installation.
 9. `vapour-shutdown` is a static program that runs from the initramfs after the root is unmounted. On restart it writes the one-shot variable `VapourRestartState`, which the loader reads and deletes.
 
 `kexec` is never used.
 
 **Signing in**
 
-| Computer | What happens after the animation |
-| --- | --- |
-| Encrypted disk, one account | The desktop opens. The passphrase or PIN was the sign-in |
-| Encrypted disk, several accounts | The lock screen, with a list of accounts |
-| No encryption | The lock screen, always. Automatic sign-in can be switched on, with a warning that anyone holding the computer can read it |
+There is no greeter, and no display manager is installed. The person meets one screen in two places: at start-up it unlocks the disk, and later it is the lock screen.
 
-A TPM PIN is not the account's password, so it cannot open the login keyring. Where the desktop opens by itself, the keyring opens with a random key instead, kept on the encrypted disk where only root can read it, and handed over once by `pam_vapour_keyring`. Everywhere else, the account's password opens it as usual. Changing the PIN, the passphrase or the account password must never lose the keyring; test each.
+| Computer | At start-up | Afterwards |
+| --- | --- | --- |
+| TPM 2.0, one account | PIN | The desktop opens |
+| TPM 2.0, several accounts | PIN | The lock screen, with a list of accounts |
+| No TPM 2.0 | Passphrase | The same as above |
+
+The lock screen appears after `Super+L`, when idle, and always before sleep. It takes the PIN on every computer, or the account's password.
+
+**The PIN**
+
+- At least four digits, up to 64. Suggest six. Refuse repeated digits, runs such as `1234`, and the most common choices. Letters are allowed as an option.
+- One PIN for the disk and the lock screen. `vapour passwd` changes both in one journalled step, so that they can never differ after a power cut.
+- **At start-up it is safe because the TPM counts wrong tries** and then locks itself for a time. Never store it, or anything made from it, outside the TPM and the encrypted disk. Read the TPM's real limits, say in Settings how long guessing every PIN would take, and advise more digits where that is under a year. Do not change the limits of a TPM that Windows also uses.
+- **Without TPM 2.0 a PIN must never open the disk**, as a copied disk could be tried against all 10,000 four-digit PINs in minutes to hours. The installer explains this and asks for a passphrase of at least 12 characters. The PIN still works on the lock screen.
+- At the lock screen, five wrong tries bring a wait that doubles each time, and ten require the password. The count survives a restart. Checking happens in a small privileged helper, against an Argon2id hash that only root can read.
+- A PIN is for someone at the computer. It is never accepted over the network, for `sudo`, or for administrator prompts; those take the account's password.
+- It is typed on the number row, the number pad, a touch pad on the screen, or a controller.
+
+**If the PIN is forgotten,** the recovery key opens the disk, then asks for a new PIN. It is made at random during installation, never chosen, and shown with a QR code. The user must type back part of it to go on. It is not saved on the computer or sent anywhere. Without the PIN, passphrase and recovery key, nobody can recover the files, and the installer says so.
+
+A PIN is not the account's password, so it cannot open the login keyring by itself. Each account's keyring opens with a random key instead, kept on the encrypted disk where only root can read it. `pam_vapour_keyring` hands it over once, after that account has been let in by PIN, passphrase or password. Changing any of them must never lose the keyring; test each.
 
 **Options for the kernel.** On both paths, add the options in appendix V's table to those in step 5: `module.sig_enforce=1`, `iommu.passthrough=0`, `intel_iommu=on` on Intel, and an `lsm=` list that includes `bpf`. On the recognised path the options are in a text file that no signature covers. So switch off the `systemd-boot` editor, and include the options in the TPM policy, so that changing them makes the TPM refuse the key.
 
@@ -531,7 +551,7 @@ Order: fetch, verify, check 10 GiB is free, hold off sleep, snapshot, sign, inst
 
 | Threat | Answer |
 | --- | --- |
-| Stolen computer | Disk encryption, TPM with PIN, lock before sleep |
+| Stolen computer | Disk encryption that cannot be left out, TPM with PIN, lock before sleep. A computer that is asleep still holds its disk key in memory, so advise turning it off when travelling |
 | Tampered boot files | Secure Boot, signed kernel images, measured boot |
 | Malicious update server | Offline-signed manifests, expiry dates, no downgrades |
 | Malicious program run by the user | Flatpak sandbox, portals, Polkit. It can still read that user's own files; say so in the documentation |
@@ -564,7 +584,7 @@ If memory is too small to hold the image, stream it and show the true estimate. 
 - The live system carries every glibc locale name, all console and XKB layouts, and fonts for Latin, Cyrillic, Greek, Arabic, Hebrew, Devanagari, Thai and CJK.
 - Our own text is translated through Fluent files. Start with English, French, German, Spanish, Portuguese, Italian, Polish, Ukrainian, Japanese, Korean and Simplified Chinese. Mark machine translations as unreviewed. Missing text falls back to English.
 - Right-to-left layouts are mirrored. Chinese, Japanese and Korean install `fcitx5` with a suitable engine, set up already.
-- The disk passphrase uses the chosen keyboard at boot. Warn when it contains characters that are hard to type there.
+- A PIN counts the number keys as digits on every layout. The disk passphrase uses the chosen keyboard at boot. Warn when it contains characters that are hard to type there.
 
 ## M. Commands
 
@@ -594,7 +614,7 @@ vapour doctor                             vapour secure-boot status | enrol | re
 | Comparison | Blood and Rust painters give the same pixels |
 | Network namespaces | Firewall, VPN, DNS |
 | Private D-Bus | `vapourised` and its permissions |
-| Kill at every step | Updates, password changes, signing |
+| Kill at every step | Updates, PIN and password changes, signing |
 | QEMU with OVMF and `swtpm` | Boot, install, Secure Boot, rollback |
 | Benchmarks | Every target in section 2, stored so that a slowdown of 5 % fails |
 
@@ -606,7 +626,7 @@ vapour doctor                             vapour secure-boot status | enrol | re
 | Animation to the desktop | Stage 4, stand-in desktop | Stage 7 with VapourWM, stage 10 with Secure Boot |
 | Damaged TPM state still boots | | Stage 10 |
 | Commands for parts not yet built | | The stage that builds the part |
-| Lock screen after an unencrypted start | Stage 7, plain lock | Stage 8 |
+| Lock screen: PIN, wrong tries, several accounts | Stage 7, plain lock | Stage 8 |
 | Everything, from the ISO | | Stage 15 |
 
 Tests that need root or a namespace are marked ignored, with the command to run them at the top of the file.
@@ -938,7 +958,7 @@ It was linked for Linux to compare it, and compiled but not yet started as firmw
 | Boot manager, own path | `vapour-loader` | The logo dissolves into the first arms of the spiral |
 | Kernel start | Nobody; the last picture stays | Quiet kernel, no console, target under 1 s |
 | Initramfs | `vapour-splashd` | Takes the picture on screen, or the logo from `/sys/firmware/acpi/bgrt`, and grows the spiral out of it |
-| Unlocking | `vapour-splashd` | The spiral slows and draws in; the prompt forms in its centre. A wrong passphrase shakes it; the right one releases it |
+| Unlocking | `vapour-splashd` | The spiral slows and draws in; the prompt forms in its centre. A wrong PIN or passphrase shakes it; the right one releases it |
 | System start | `vapour-splashd` | The arms open with real progress, not a pretend bar |
 | Desktop | VapourWM | The same frame, then the wallpaper forms out of the core and the bar slides in |
 
@@ -1025,9 +1045,9 @@ Refuse to enrol on a Steam Deck, where it can leave the device unable to start.
 
 ### Unlocking the disk
 
-- TPM with a PIN, and a recovery passphrase that always works.
+- TPM with a PIN of at least four digits, and a recovery key that always works.
 - Use a `systemd-pcrlock` policy that allows exactly the known versions of both paths, renewed before each update switches. A plain binding to PCR 7 is too weak, because any program signed by any enrolled key would satisfy it.
-- The initramfs of the recognised path is measured but not signed. If someone changes it, the TPM refuses the key. So that a false prompt cannot ask for the passphrase unnoticed, the user chooses a small picture during setup, which only the TPM can release. **No picture means do not type.** The prompt says this in words too.
+- The initramfs of the recognised path is measured but not signed. If someone changes it, the TPM refuses the key. So that a false prompt cannot ask for the PIN or passphrase unnoticed, the user chooses a small picture during setup, which only the TPM can release. **No picture means do not type.** The prompt says this in words too.
 
 ### A key of our own
 
