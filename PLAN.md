@@ -187,8 +187,9 @@ A Wayland compositor on Smithay, using `blood/layout`.
   - **monet**: `070917 0f152e 192246 66e6ff c08cff 7cf5d4 ff7aa8 8bb8ff eef5ff a2b4d9 8d6cff`
   - **turner**: `0f0708 1c0e11 2b161b ffa857 ff6b7a ffd28a ff5468 ff8766 fff4ec d4aba3 c83e2b`
 - Wallpapers are public-domain NASA photographs, pinned by ID and hash and credited.
+- Build the look in appendix P, custom themes in appendix Q and app colours in appendix R. These are requirements, not suggestions; do not invent a different style.
 
-**Gate:** screenshots of every surface in every theme are reviewed by you for clipping, contrast and alignment, and the whole desktop can be used by keyboard alone in a scripted test.
+**Gate:** screenshots of every surface in every theme are reviewed by you for clipping, contrast and alignment. The whole desktop can be used by keyboard alone in a scripted test. A copied theme can be edited, checked, applied, undone, exported and imported, and hostile theme archives are refused. A GTK 4, GTK 3 and Qt 6 program and the terminal all change colour with the theme, and files the user wrote survive.
 
 ### Stage 9: Gaming
 
@@ -248,7 +249,7 @@ Only once stages 1 to 12 pass. Each is off until switched on and uses nothing wh
 
 - Dictation and a desktop assistant, on the machine by default, acting through a fixed list of typed actions with confirmation, never a shell string. The microphone stays off until asked for and on the lock screen.
 - Omarchy-compatible plugins and skills, installed disabled.
-- Theme studio with live preview of the boot animation and NASA picture search.
+- Theme studio, a visual editor for the format in appendix Q, with live preview of the boot animation and NASA picture search.
 - LocalSend file sharing, local search.
 
 **Gate:** each has tests, and idle memory is unchanged with all of them off.
@@ -380,6 +381,8 @@ Stages: loader 1.2 s, splash until unlocked, prompt, handoff 420 ms, shutdown 1.
 
 **Default keys** (`Super` with): `Return` terminal, `Space` launcher, `E` files, `B` browser, `Q` close, `F` full screen, `V` floating, arrows focus, `Shift`+arrows move, `1` to `0` workspaces, `S` scratchpad, `L` lock, `Tab` overview, `/` key list. `Print` takes a screenshot.
 
+**Appearance** follows appendix P.
+
 **Settings** live in `~/.config/vapour/wm.toml`. Unknown keys are refused with the line number, and the previous settings stay in use.
 
 ## F. Hardware profiles
@@ -480,7 +483,8 @@ If memory is too small to hold the image, stream it and show the true estimate. 
 ```text
 vapour hw scan | explain | apply          vapour gaming on | off | check [fortnite]
 vapour boot list | default | next         vapour kernel list | set | verify | sign
-vapour theme list | check | apply         vapour power get | set
+vapour theme list | new | check | preview | apply | undo | export | import
+vapour power get | set
 vapour firewall status | strict | local-play | allow | deny
 vapour vpn import | up | down | killswitch
 vapour update check | apply | rollback    vapour channel get | set
@@ -514,3 +518,132 @@ Tests that need root or a namespace are marked ignored, with the command to run 
 | Signed NVIDIA modules lag behind the kernel | Hold the kernel back until both exist |
 | ISO is too large for Tangled | Split it or use a mirror; the updater's source is configurable |
 | A bug erases the wrong disk | Stage 11 rules; first real installs go on a spare disk only |
+
+## P. Visual design
+
+`vapour-theme-core` holds these values once. Every surface reads them from there; no other file repeats a colour or a size.
+
+### Colours and surfaces
+
+A theme has eleven colours: `void`, `surface`, `surface_elevated`, `accent_primary`, `accent_secondary`, `accent_tertiary`, `rose`, `border_3`, `text`, `text_muted` and `core_tint`. Stage 8 lists them in this order, under shorter names.
+
+| Level | Used for | Look |
+| --- | --- | --- |
+| `void` | Desktop behind everything, boot and lock screens | Solid, or the wallpaper with a slight darkening |
+| `surface` | Bar, panels, menus, window frames | Frosted glass, called `waterglass` |
+| `surface_elevated` | Cards, dialogs, notifications, inputs | Solid enough to read over any wallpaper |
+
+`waterglass` is a blur of size 8 in 3 passes, with vibrancy 0.28, under a tint of `surface`. It becomes solid `surface` when there is no GPU, when transparency is turned off, and in the power saver profile. Contrast is checked against the worst wallpaper behind the glass, not only against the tint. Body text needs 4.5:1; large text, icons and focus rings need 3:1.
+
+`rose` means danger or an error, never decoration. Colour is never the only sign of a state.
+
+### Windows
+
+- **Active window:** a 2 px border blending `accent_primary`, `accent_secondary` and `border_3` round the edge, with a soft glow.
+- **Inactive window:** a 1 px hairline in `surface_elevated`. The content does not move when focus changes.
+- **Corners:** bevelled, drawn with the formula in appendix D, on frames that VapourWM draws. Windows that draw their own frame keep it and get only the border.
+- **Buttons:** close `×`, minimise `−` and maximise `□`, as round 13 px buttons, or 14 px as an option. The click area is at least 24 px. They sit on the right by default, and can move to the left. Symbols are always visible, not only on hover.
+- **Tiled windows:** no title bar unless asked for; the border shows focus.
+- **Full screen:** no border, glow, corner or blur.
+
+### Sizes
+
+All sizes are logical pixels and follow the display scale.
+
+| Item | Value |
+| --- | --- |
+| Spacing | 4, 8, 12, 16 or 24 |
+| Window corner | 12 |
+| Card and menu corner | 10 |
+| Input and button corner | 8 |
+| Badges and window buttons | Fully round |
+| Gap between tiled windows | 8, and 12 at the screen edge |
+| Bar height | 32 |
+
+### Text
+
+Jost Medium for the interface, JetBrains Mono for terminals and code, Noto for other scripts, and Noto Color Emoji. Sizes are 12, 14, 16, 20, 28 and 40, with 14 as the base. Clocks and meters use equal-width digits, so that they do not jitter. The text scale setting runs from 80 % to 200 % without clipping.
+
+### Movement
+
+| Change | Time |
+| --- | --- |
+| Hover, press, focus | 150 ms |
+| Windows, panels, workspaces | 260 ms |
+| Theme change, handoff from boot | 420 ms |
+
+All use the `smoothstep` curve and can be interrupted without a jump. Reduced motion replaces movement with a fade of 100 ms or less, and stills the boot spiral. Nothing animates behind a full-screen game.
+
+## Q. Custom themes
+
+A theme is a folder, `~/.config/vapour/themes/NAME/`, holding `theme.toml` and its pictures. The four built-in themes use the same format, so that copying one is the way to begin.
+
+```toml
+schema = 1
+name = "Ember"
+extends = "galaxy"          # anything left out comes from here
+
+[colours]                   # `colors` is also accepted
+void = "#050611"
+accent_primary = "#ffd79e"
+
+[window]
+border = 2
+corner = 12
+bevel = 4
+buttons = "right"           # or "left"
+button_size = 13
+
+[glass]
+enabled = true
+size = 8
+passes = 3
+vibrancy = 0.28
+
+[text]
+interface = "Jost"
+mono = "JetBrains Mono"
+scale = 1.0
+
+[wallpaper]
+file = "wallpaper.webp"
+fit = "cover"
+credit = "NASA"
+
+[motion]
+short = 150
+medium = 260
+long = 420
+
+[boot]
+picture = "spiral"
+speed = 1.0
+```
+
+- `vapour theme new | check | preview | apply | undo | export | import`, with the same choices in Settings.
+- `check` names the line and the fix. Unknown keys, contrast failures and sizes outside the allowed range are errors. `apply` refuses a theme that fails, so nobody can lock themselves out with unreadable text.
+- `apply` changes the running desktop in one step without a restart. `undo` returns to the previous theme, and the last ten are kept.
+- The boot part is compiled to `theme.vbin`. Writing it to the EFI partition goes through `vapourised` and Polkit. Refusing that prompt still changes the desktop.
+- A shared theme is one `.vapourtheme` archive. Treat it as hostile: data only, no scripts, links or paths outside its folder, at most 64 MiB unpacked, pictures at most 7680 by 4320 pixels, and decoded in Rust by a sandboxed process that runs as the user. Blood receives the values only after Rust has checked them.
+- The theme studio in stage 13 is an editor for this file. The format, commands and Settings page belong to stage 8.
+
+## R. App colours
+
+`vapour-theme` writes the theme for other programs each time it changes:
+
+| Program | How |
+| --- | --- |
+| Everything that asks the desktop portal | Dark or light preference, accent colour, contrast and reduced motion |
+| GTK 4 and libadwaita | Named colours in a generated CSS file, imported by the user's `gtk.css` |
+| GTK 3 | The same, with a matching dark or light base theme |
+| Qt 6 and Qt 5 | A generated colour scheme through the Qt platform theme |
+| Terminal | A generated colour file that the terminal's own settings import, reloaded live |
+| Shell prompt, `bat`, `btop`, Neovim | The terminal's 16 colours, so that they follow by themselves |
+| Browser | Dark preference and accent through the portal; no forced page colours |
+| Flatpak programs | The portal, and read-only access to the generated GTK files. Say in Settings that some will not follow fully |
+| X11 programs | Cursor, scale and font through XSETTINGS |
+| Steam and games | Left alone |
+
+The 16 terminal colours come from the theme. Red is `rose`, green is `accent_tertiary`, yellow is `accent_primary`, blue is `accent_secondary`, magenta is `border_3`, and cyan is a mix of `accent_secondary` and `accent_tertiary`. Adjust lightness until each reaches 4.5:1 on `void` and all six can be told apart, including with the common kinds of colour blindness. A theme may set any of them itself.
+
+Never overwrite a file that the user wrote. Generated files live in `~/.local/state/vapour/theme/`, and one import line is added to the user's file, once, after a backup. Turning app colours off removes that line. A failure in one program's file never stops the others.
