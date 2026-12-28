@@ -14,11 +14,11 @@
 | Every stage | N tests, W code standards |
 | 1 Repository and CI | A layout, B Blood from Rust |
 | 2 Kernel | D kernel options, I pinned Arch packages, V what Epic checks |
-| 3 Hardware | B, F profiles |
+| 3 Hardware | F profiles |
 | 4 Boot animation | B, C disk, D boot and PINs, L keyboards, U animation, V unlocking |
 | 5 `vapourised` and `vapour` | F, H daemon, J security, M commands, S modules |
 | 6 Firewall and network | H, J, M |
-| 7 VapourWM | B, D, E compositor, P looks, S slots |
+| 7 VapourWM | B, D, E compositor, P looks, S slots, and `docs/research/wayland.md` |
 | 8 Shell and settings | D lock screen, L, P, Q themes, R app colours, S |
 | 9 Gaming | F, G game session, V |
 | 10 Secure Boot | C, D, V |
@@ -47,7 +47,8 @@ Leave the work so that a different agent, knowing nothing of your session, can c
 - Test only in QEMU, containers, network namespaces and temporary folders. Never write to a real disk or change this computer's settings. Never use `sudo`.
 - Never commit keys, tokens or personal details. Keep the commit address set in this repository.
 - Never publish a release. Make local drafts only.
-- Blood does pure computation on trusted data. Rust does anything with privilege, secrets, untrusted input or firmware.
+- The system is Rust only. The desktop environment is Rust and Blood: Blood does pure computation on trusted data (`paint`, `layout`, `theme`), and Rust does everything else.
+- Niri, `cosmic-comp` and Jay are GPL-3.0. Never copy or translate their code into this MIT project.
 - Every part follows the module contract in appendix S of the plan, and ships its skill and schema with its code.
 - Appendix W of the plan sets the code and memory-safety standard. Never sign, change or rename files from the recognised boot path, and never work round an anti-cheat.
 - No stubs, faked results or weakened tests. British English.

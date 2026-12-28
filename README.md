@@ -1,6 +1,6 @@
 # VapourOS
 
-A gaming-first desktop Linux distribution, written in [Blood](https://blood-lang.org) and Rust on an Arch Linux base.
+A gaming-first desktop Linux distribution on an Arch Linux base. The system is written in Rust, and the desktop environment in Rust and [Blood](https://blood-lang.org).
 
 **Status: planning.** Nothing here can be installed yet.
 
@@ -8,7 +8,7 @@ What it is meant to be:
 
 - a disk install in 20 seconds on a fast NVMe drive
 - graphics, Wi-Fi, controllers and laptops set up by themselves
-- its own compositor, VapourWM, and a tuned kernel, `linux-vapour`
+- its own Wayland compositor in Rust, VapourWM, and a tuned kernel, `linux-vapour`
 - Steam, GE-Proton and `umu-launcher` from one button
 - every part swappable, and changed by describing what you want to an AI of your choice, or none
 - one painted animation from boot to desktop, drawn in Blood

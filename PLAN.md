@@ -11,7 +11,7 @@ The engineer reading this works through every stage in order without stopping to
 | Repository | `shaddickdev.tngl.sh/VapourOS` on Tangled, the one this file is in. Push to its `origin`, branch `main` |
 | GitHub | not used until the owner says the ISO is ready to release there |
 | Base | Arch Linux packages, x86-64 UEFI only |
-| Languages | Blood and Rust; Linux itself stays C |
+| Languages | Rust for the system; Rust and Blood for the desktop environment; Linux itself stays C |
 | Licence and spelling | MIT, British English |
 
 **Earlier code is not used.** Build everything from this document alone. Do not look for, copy from or change any older VapourOS code that may be on this machine.
@@ -73,17 +73,24 @@ From then on they can change any part by describing it to an AI they choose, see
 
 ## 3. Blood and Rust
 
-Both are first-class. Blood is not optional here: every build and CI job installs the pinned toolchain.
+The line between them is simple: **the system is Rust. The environment that people see is Rust and Blood.**
 
-**Blood owns** pure computation on trusted data, built as static libraries with C exports and called from thin Rust wrappers:
+| Layer | Language | Parts |
+| --- | --- | --- |
+| **System**: everything that works without a screen | Rust only | Loader, disk unlocking, hardware scan and matching, `vapourised`, the `vapour` command, network, firewall, updates, snapshots, signing, ISO writer, installer engine, module registry, AI sandbox |
+| **Environment**: everything that is seen or arranged | Rust and Blood | VapourWM, shell, settings, lock screen, installer screens, themes, animation |
+
+**In the environment, Blood owns** pure computation on trusted data, built as static libraries with C exports and called from thin Rust wrappers:
 
 - `blood/paint`: every boot, unlock, restart and shutdown animation frame drawn from Linux
-- `blood/iso`: ISO 9660, El Torito, GPT and FAT32 layout
 - `blood/layout`: VapourWM's tiling, floating, scrolling and snapping geometry, window-rule matching, and animation curves
-- `blood/hw`: matching scanned PCI and USB IDs to driver profiles
 - `blood/theme`: palettes, contrast checks and theme compilation
 
-**Rust owns** everything that touches privilege, secrets, cryptography, untrusted input, the kernel or firmware: the UEFI loader, disk unlocking, installer engine, `vapourised`, firewall, updater, signing, and VapourWM's protocol and rendering code.
+**In the environment, Rust owns** the rest: Wayland protocols, input, rendering, windows, focus, and anything with privilege, secrets or outside data.
+
+The painter is the one place where Blood runs before the desktop. It only draws pixels there: Rust programs own the screen, the keyboard and the secret, and the boot works without it. No system part may need Blood in order to work.
+
+Blood is not optional in the environment: every build and CI job installs the pinned toolchain.
 
 The reason, so that you do not reverse it: Blood is pre-alpha, has no UEFI or `no_std` target, its cryptography is unaudited, and its ownership checker still accepts some unsafe programs. Blood can still paint inside the loader, by way of WebAssembly: appendix U shows how, and that it was tried.
 
@@ -118,7 +125,7 @@ Also build the first **test image** here with `vapour-media`: a small root, an i
 
 ### Stage 3: Hardware, set up by itself
 
-`vapour-hwscan` runs in under one second, in the live system and again on every boot, and applies profiles through `vapourised`. Until stage 5 has built that, `vapour-hwscan --plan` prints what it would change, and the gate tests the plan.
+`vapour-hwscan` reads `sysfs`, never wakes a sleeping graphics card, runs in under one second, in the live system and again on every boot, and applies profiles through `vapourised`. Until stage 5 has built that, `vapour-hwscan --plan` prints what it would change, and the gate tests the plan.
 
 - **CPU:** vendor, instruction level, hybrid cores, X3D cache. Sets microcode, `amd-pstate-epp` or `intel_pstate`, and a `sched_ext` scheduler to match.
 - **GPU:** AMD with RADV, Intel with ANV, NVIDIA open modules for Turing and newer, and NVK or the legacy driver for older cards. Hybrid laptops render the desktop on the integrated GPU and games on the discrete one, which sleeps when idle.
@@ -175,7 +182,16 @@ Add two switches: **Strict**, which closes 22, 80 and 443 as few desktops serve 
 
 ### Stage 7: VapourWM
 
-A Wayland compositor on Smithay, using `blood/layout`.
+A Wayland compositor in Rust on Smithay, using `blood/layout`. Read appendix E and [docs/research/wayland.md](docs/research/wayland.md) first. Build it in this order, and keep each step working and tested before the next:
+
+1. **A window on a nested screen:** `xdg_shell`, keyboard and pointer, running inside another desktop. Study `smallvil`, then `anvil`.
+2. **The core:** `vapour-wm-core` and `blood/layout`, with tests that need no display.
+3. **A real screen in QEMU:** DRM, libinput, libseat, the frame loop, hotplug, and the handover from the boot animation.
+4. **A usable desktop:** layer shell, session lock, clipboard, input methods, capture, fractional scaling, `xwayland-satellite`.
+5. **Games:** explicit sync, direct scanout, VRR and 10-bit, then tearing.
+6. **HDR and colour management**, last, as Smithay has neither. If it is blocked, leave it out by the rule in section 1 and finish the stage.
+
+It must have:
 
 - Tiling, floating, monocle and scrolling layouts per workspace, scratchpad, window rules, picture in picture.
 - Explicit sync, direct scanout, tearing for games that ask, VRR, HDR and 10-bit, fractional scaling, per-output refresh rates, hotplug.
@@ -293,7 +309,7 @@ Only once stages 1 to 13 are finished. Each is a module, off until switched on, 
 
 ### Stage 15: The release ISO
 
-- `vapour-iso` with `blood/iso` makes one image that starts from DVD, virtual drives, USB sticks and Ventoy. The same input makes the same bytes.
+- `vapour-iso`, in Rust, makes one image that starts from DVD, virtual drives, USB sticks and Ventoy. The same input makes the same bytes.
 - A tag builds it in a pinned container, runs the tests below, and produces the ISO, `SHA256SUMS`, signature, package list and release notes as a **draft**. Drafts stay in `target/release-draft` and are never uploaded; the owner publishes. Record Tangled's artifact size limit for later; if the ISO does not fit, say so and describe how to split it. Write `docs/github-release.md`: the steps for the owner to put the finished ISO on GitHub when they choose to.
 - Write a user guide, a hardware support list built from tests rather than hopes, a security overview, and a build guide.
 
@@ -346,9 +362,10 @@ VapourOS/
 ├── Cargo.toml  Cargo.lock  rust-toolchain.toml  deny.toml  taplo.toml
 ├── .tangled/workflows/        CI
 ├── .vapour/state.md           where the build has got to
-├── blood/                     paint  layout  hw  theme  iso
+├── blood/                     paint  layout  theme
 ├── crates/                    everything in the table below
 ├── kernel/                    linux-vapour: config, pinned patches, PKGBUILD
+├── vendor/                    patched copy of Smithay, only if needed
 ├── packages/                  PKGBUILDs for our own and prebuilt module packages
 ├── modules/                   built-in modules: bar, launcher, layouts and so on
 ├── skills/                    one skill for each part, plus the "make" skills
@@ -357,7 +374,7 @@ VapourOS/
 ├── tests/machines/            recorded sysfs trees
 ├── tests/vm/                  QEMU tests
 ├── xtask/                     verify, vm, iso, bench
-└── docs/                      decisions, progress, hardware, security, guides
+└── docs/                      research, decisions, progress, hardware, security, guides
 ```
 
 | Crate | Job |
@@ -365,10 +382,11 @@ VapourOS/
 | `vapour-theme-core` | Palettes, fixed-point maths, animation, `theme.vbin`. `no_std`, no floating point |
 | `vapour-boot-core` | Boot menu, kernel ordering, bitmap text. `no_std` |
 | `vapour-loader` | UEFI loader. Outside the workspace, as it has its own target |
-| `vapour-paint`, `vapour-layout`, `vapour-hwmatch`, `vapour-theme`, `vapour-iso` | Rust wrappers for the five Blood libraries |
+| `vapour-paint`, `vapour-layout`, `vapour-theme` | Rust wrappers for the three Blood libraries |
+| `vapour-iso` | ISO 9660, El Torito, GPT and FAT32 layout and writing |
 | `vapour-ukify`, `vapour-sign`, `vapour-initramfs`, `vapour-tpm` | Kernel images, Secure Boot signing, initramfs, TPM |
 | `vapour-kms`, `vapour-splashd`, `vapour-shutdown` | Drawing without a compositor |
-| `vapour-hwscan` | Reads hardware; `vapour-hwmatch` decides |
+| `vapour-hwscan`, `vapour-hwmatch` | Reads hardware; matches PCI and USB IDs to driver profiles |
 | `vapour-net`, `vapour-fw`, `vapour-vpn`, `vapour-dns` | Network, firewall, WireGuard, DNS |
 | `vapour-snap`, `vapour-release` | Btrfs snapshots; signed update manifests |
 | `vapourised`, `vapour-cli` | Privileged daemon; the `vapour` command |
@@ -466,6 +484,26 @@ Stages: loader 1.2 s, splash until unlocked, prompt, handoff 420 ms, shutdown 1.
 
 **Rendering:** redraw only what changed, once per refresh, as late as is safe. Try direct scanout first, then overlay planes, then composition. On hybrid laptops, copy between GPUs only when scanout is impossible.
 
+**Smithay** is pinned to one commit. Start from `907cdaa774f9d7d62a2767a4de98bd4c6780df12`, which Niri also uses, unless a newer one is needed. At that commit it lacks `tearing_control_v1`, asynchronous page flips, `color_management_v1`, HDR and `output_management`, so write these ourselves. Where Smithay itself must change, keep a copy of the pinned commit in `vendor/smithay` with our changes as numbered patch files, as few as possible. Send nothing upstream: its policy strongly advises against AI-written contributions.
+
+**Licences.** Niri, `cosmic-comp` and Jay are GPL-3.0 and VapourOS is MIT. Learn from their documents and behaviour. Never copy or translate their code. Smithay's examples are MIT and may be adapted, with their notice.
+
+**Behaviour**
+
+- The focused window never moves by itself. In the scrolling layout, a new window does not resize others.
+- An action takes effect at once, and its animation follows. Input goes to the final place without waiting.
+- An effect that is off costs nothing. An effect that is always on never prevents direct scanout.
+
+**Frame loop.** Each screen is idle, queued, or waiting for the display. When a redraw changes nothing, a timer stands in for the display, so that programs still get at most one frame callback per refresh. All animation uses one clock that stays the same during one event, is set to the moment the frame will be seen, and is set by hand in tests. A slow screen must not hold up another.
+
+**Tearing** is used only for a full-screen game that asks. At the first failed asynchronous flip, that screen goes back to normal flips until the next start, and `vapour gaming check` says so. It also says whether direct scanout is active and, if not, why.
+
+**Finding games.** Use `content_type_v1`, window classes such as `steam_app_123`, and `SteamGameId` in the process, as most games run through Xwayland and never declare themselves. Browsers and terminals inherit that variable, so leave them out. While a game has focus, the touchpad works during typing, an idle cursor hides, and the screen stays on.
+
+**Session start.** Give systemd and D-Bus the session's variables before starting anything else, then the shell. Slow helpers wait for the first frame. `xwayland-satellite` starts with the first X11 program and is restarted if it dies.
+
+**Separate programs.** VapourWM, the shell, the lock screen and the permission prompt are four processes, so that none takes another down. While the shell restarts, VapourWM keeps a still picture of the bar and panels until the new ones are ready.
+
 **Structure:** `vapour-wm-core` holds windows, workspaces and focus with no I/O, so it is tested without a display. `blood/layout` receives numbers and returns rectangles. If it refuses, VapourWM falls back to a plain floating position.
 
 **Robustness:** limits on memory, surfaces and buffers per client. A client that breaks a rule is disconnected, never the session. Two crashes within a minute start a safe session with default settings.
@@ -478,7 +516,7 @@ Stages: loader 1.2 s, splash until unlocked, prompt, handoff 420 ms, shutdown 1.
 
 ## F. Hardware profiles
 
-A profile is data: what it matches, the packages it needs, the modules, module options, kernel options, udev rules and environment. `blood/hw` returns the best matches; `vapourised` applies them. Specific matches beat general ones, and every choice can be explained by `vapour hw explain`.
+A profile is data: what it matches, the packages it needs, the modules, module options, kernel options, udev rules and environment. `vapour-hwmatch` returns the best matches; `vapourised` applies them. Specific matches beat general ones, and every choice can be explained by `vapour hw explain`.
 
 | Found | Result |
 | --- | --- |
@@ -603,6 +641,7 @@ vapour doctor                             vapour secure-boot status | enrol | re
 | Kind | Used for |
 | --- | --- |
 | Unit and property tests | Maths, layouts, parsers, matching |
+| VapourWM with test clients in one process, no display | Windows, focus, layouts, lock, animation at set times |
 | Fuzzing | Theme files, manifests, answer files, EFI variables, Wayland requests |
 | Comparison | Blood and Rust painters give the same pixels |
 | Network namespaces | Firewall, VPN, DNS |
@@ -634,6 +673,7 @@ Tests that need root or a namespace are marked ignored, with the command to run 
 | Blood stops building for the loader | The own path falls back to a still picture; the recognised path does not depend on it |
 | 20 seconds is missed | Publish the measured time; the slowest step is named by the timing table |
 | Compositor bugs lose work | Crash recovery, a fuzz gate, and a safe session |
+| HDR and tearing need code that Smithay lacks | They come last in stage 7, each can be left out, and the desktop does not depend on them |
 | Signed NVIDIA modules lag behind the kernel | Hold the kernel back until both exist |
 | ISO is too large for Tangled | Split it or use a mirror; the updater's source is configurable |
 | AI makes a bad change | Seen first, undone in one step, and a safe session without any modules |
