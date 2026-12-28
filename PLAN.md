@@ -1,0 +1,514 @@
+# VapourOS: the complete plan
+
+**VapourOS** is a gaming-first desktop Linux distribution in **Blood and Rust**. This document takes it from an empty repository to an ISO that installs and boots. It is the single source of truth: the first part says what to build, in which order and how to prove it, and the second part is the technical specification.
+
+The engineer reading this works through every stage in order without stopping to ask questions. "I" and "me" mean the owner.
+
+## 0. Settings
+
+| Setting | Value |
+| --- | --- |
+| Repository | the one this file is in; push to its `origin` |
+| Base | Arch Linux packages, x86-64 UEFI only |
+| Languages | Blood and Rust; Linux itself stays C |
+| Licence and spelling | MIT, British English |
+
+**Earlier code, optional.** An older VapourOS is public at <https://github.com/ShaddickDev/VapourOS> and may also be on this machine at `~/VapourOS`, with unfinished work in `~/vapour-worktrees`:
+
+| Folder in `~/vapour-worktrees` | Contents |
+| --- | --- |
+| `release` | ISO writer in Blood and Rust, live installer image, signed update manifests |
+| `installer` | Fixes against choosing the wrong disk |
+| `boot` | Service wiring and a whole boot test in QEMU |
+
+Use whatever exists and passes its tests. Treat those folders as **read-only**: copy from them, never change, commit, stash or clean anything there. If none of it is reachable, build from this document alone.
+
+## 1. How to work without stopping
+
+1. **Never ask me a question.** Take the default given here. If there is none, choose the simplest option that meets the stage's gate and record it in `docs/decisions.md`.
+2. **Keep state on disk.** Maintain `.vapour/state.md` (current stage, last passing gate, next exact step, blocked items; 80 lines at most). Update it before every commit. On any start, restart or context reset, read it first and carry on from there.
+3. **A stage is done only when its gate passes.** Run the gate, paste the real result into `docs/progress.md`, commit, push, begin the next stage in the same turn.
+4. **When something is blocked**, try three different approaches. Then write it under *Blocked* in `state.md` with the exact error and what I would have to do, leave the feature out of the build, and go on to the next item. Never fake a result, weaken a test or commit a stub to get past a gate.
+5. **Do not end your turn** between stages. End only when stage 14 passes, or when every remaining item is under *Blocked*.
+6. Import working code before writing new code. The older repository has 650 passing tests; rewriting it from memory would be slower and worse.
+7. Work directly on small commits. Only use sub-agents for pieces that touch no common files, each in its own worktree.
+
+### Hard safety limits
+
+These hold even when they block a gate. This computer is my daily machine.
+
+- Test only in QEMU, containers, network namespaces and temporary directories. Never open a real disk, USB stick or partition for writing.
+- Never use `sudo`, `pkexec` or `su`. Never write to the host's `/boot`, `/etc`, `/sys`, EFI variables, TPM, firewall, network or systemd units.
+- Never commit, print or upload a private key or token. Generate test keys inside the test. The real release and Secure Boot keys are made by me, offline.
+- Never publish a release. Build artifacts and drafts only.
+- Never spoof, patch or bypass an anti-cheat, and never misreport a kernel, key or machine state to one.
+- Download only from official upstreams, and pin every download by version and SHA-256.
+
+### Facts about this machine
+
+Check these once and correct them in `state.md` if they are wrong.
+
+- 15 GB of memory, 20 threads. Set `CARGO_BUILD_JOBS=8`; do not run two large builds together.
+- `/tmp` is a small memory disk. Put images, logs and VM files in `target/tmp`.
+- Rootless `podman`, QEMU with KVM, OVMF, `swtpm`, `clang` and `xorriso` work. There is no `pacstrap` on the host; use a pinned `archlinux:base-devel` container with `--privileged` and a named volume.
+- In a rootless container `pacstrap` cannot mount `/dev`. Change its `chroot_setup` to `unshare_setup` inside the container only.
+- Blood 0.0.25 may already be unpacked at `~/.cache/vapour-blood/0.0.25`. Otherwise download `blood-0.0.25-linux-x86_64.tar.gz` from <https://github.com/anomalyco/blood/releases/tag/v0.0.25> and check its SHA-256: `0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84`. Put it on `PATH`, and read `share/skill/SKILL.md` and `share/skill/references/traps.md` in it before writing Blood.
+
+## 2. What finished looks like
+
+A person downloads one ISO, starts any 64-bit UEFI desktop or laptop from it, answers a few questions, and is at a themed desktop with working graphics, Wi-Fi, sound and controllers, able to install Steam and play. No terminal is needed at any point.
+
+| Target | How it is measured |
+| --- | --- |
+| **Install in 20 seconds or less** | From pressing *Install* to *Remove the media*, encryption on, NVMe that writes 3 GB/s, 16 GB of memory. Measure in QEMU on a memory-backed disk, and print a time for each step |
+| Slower hardware | No fixed promise. SATA SSD and USB 2.0 times are measured and published honestly |
+| Boot to desktop | 8 seconds or less after the firmware, without the passphrase wait |
+| Black frames from loader to desktop | None in the QEMU screen recording |
+| Idle memory at the desktop | 900 MB or less |
+| Root image, compressed | 1.6 GB or less |
+
+20 seconds covers writing the disk. It does not cover typing, firmware start-up or downloading games. If a target is missed, publish the real figure and the slowest step. Do not change what is measured.
+
+## 3. Blood and Rust
+
+Both are first-class. Blood is not optional here: every build and CI job installs the pinned toolchain.
+
+**Blood owns** pure computation on trusted data, built as static libraries with C exports and called from thin Rust wrappers:
+
+- `blood/paint`: every boot, unlock, restart and shutdown animation frame drawn from Linux
+- `blood/iso`: ISO 9660, El Torito, GPT and FAT32 layout
+- `blood/layout`: VapourWM's tiling, floating, scrolling and snapping geometry, window-rule matching, and animation curves
+- `blood/hw`: matching scanned PCI and USB IDs to driver profiles
+- `blood/theme`: palettes, contrast checks and theme compilation
+
+**Rust owns** everything that touches privilege, secrets, cryptography, untrusted input, the kernel or firmware: the UEFI loader, disk unlocking, installer engine, `vapourised`, firewall, updater, signing, and VapourWM's protocol and rendering code.
+
+The reason, so that you do not reverse it: Blood is pre-alpha, has no UEFI or `no_std` target, its cryptography is unaudited, and its ownership checker still accepts some unsafe programs. The loader therefore paints with Rust from the same constants, and a test compares its pixels with Blood's.
+
+**Linux itself stays C.** `linux-vapour` is a configured, patched and signed Linux kernel, not a rewrite.
+
+Rust rules: pinned stable toolchain, edition 2024, `--locked`, no `unwrap`, `expect`, `panic!`, `todo!` or unchecked indexing, a `// SAFETY:` line on every `unsafe` block, secrets in `Zeroizing`, external programs started with argument lists and never a shell string, a timeout on every IPC and network call. Shell is allowed only in `PKGBUILD`, ALPM hooks and CI. Errors carry `VAPOUR-E####` codes: 1xxx toolchain, 2xxx boot, 3xxx kernel, hardware and security, 4xxx desktop, 5xxx release.
+
+## 4. Stages
+
+### Stage 1: Repository and CI
+
+- Check that `origin` accepts a push. If it does not, record that, keep committing locally, and retry at each stage.
+- Write `AGENTS.md` with sections 1 and 3 of this plan in short form, and a `CLAUDE.md` that contains `@AGENTS.md`.
+- Set up the layout in appendix A. Import from the older repository what is available: lints, crates, `blood/paint` and tests. Review each unfinished folder before taking from it; the `compositor` one has a deliberate test mutation in `software.rs` that must not come across.
+- The older compositor is called `vapour-wc`. Rename it `vapour-wm`, and its product name to **VapourWM**.
+- Write `.tangled/workflows/*.yml` for Spindle. Read <https://docs.tangled.org/spindles> first: workflows match on `when`, choose an `engine`, and list `steps`. Cover formatting, lints, tests, Blood check, lint and test, licences, advisories and the UEFI loader. Provide the same thing locally as `cargo xtask verify`, which is the gate if hosted CI is unavailable.
+
+**Gate:** `cargo xtask verify` passes from a clean clone, and no imported test is missing or weakened.
+
+### Stage 2: The kernel, `linux-vapour`
+
+- Base on the current CachyOS stable patch set, version and hash pinned. Clang ThinLTO, 1000 Hz, full preemption, BORE or EEVDF with `sched_ext`, `ntsync`, HDR and VRR support, `simpledrm` and deferred console takeover.
+- Two builds: `x86-64-v3` and baseline `x86-64`. The installer picks by CPU.
+- Security settings: module signatures enforced, `lockdown=integrity`, BPF LSM, IOMMU on without passthrough, `kexec` off.
+- Signed out-of-tree modules as prebuilt packages: NVIDIA open, `xone` or `xpadneo`, and any Wi-Fi driver that mainline lacks. No DKMS on users' machines.
+- Always install Arch's `linux-lts` as a fallback entry.
+
+**Gate:** both kernels boot in QEMU to a shell, an unsigned module is refused, and `sched_ext` loads a scheduler.
+
+### Stage 3: Hardware, set up by itself
+
+`vapour-hwscan` runs in under one second, in the live system and again on every boot, and applies profiles through `vapourised`.
+
+- **CPU:** vendor, instruction level, hybrid cores, X3D cache. Sets microcode, `amd-pstate-epp` or `intel_pstate`, and a `sched_ext` scheduler to match.
+- **GPU:** AMD with RADV, Intel with ANV, NVIDIA open modules for Turing and newer, and NVK or the legacy driver for older cards. Hybrid laptops render the desktop on the integrated GPU and games on the discrete one, which sleeps when idle.
+- **Desktop or laptop:** decided from chassis type, battery and lid. Laptops get power saving, lid and suspend handling, battery charge limits where supported, brightness and touchpad gestures. Desktops get the performance profile and no idle suspend by default.
+- **Wi-Fi:** internal and USB, working in the installer without a cable. Ship `linux-firmware`, mainline `mt76`, `rtw88`, `rtw89`, `ath` and `iwlwifi`, and `usb_modeswitch` rules for dongles that first appear as a CD drive. Name the chip on screen when it is unsupported.
+- **Controllers:** Xbox, DualShock, DualSense, Switch Pro, 8BitDo and Steam controllers by USB, Bluetooth and dongle, with udev rules, rumble and battery level.
+- **Peripherals:** `libinput` profiles, high polling-rate mice, tablets, webcams, printers, Bluetooth audio, firmware updates through `fwupd`.
+
+**Gate:** recorded sysfs trees for at least 25 real machine types give the expected profile in tests, a full scan takes under one second, and QEMU finds its GPU, network and USB controller.
+
+### Stage 4: Boot chain and animation
+
+One unbroken picture from firmware to desktop, with no GRUB, Plymouth or login greeter:
+
+1. `vapour-loader`, a Rust UEFI program: paints the first frames, lists kernels and snapshots, keys `1` to `9`, and counts failed boots to fall back by itself.
+2. A unified kernel image with `simpledrm`.
+3. `vapour-splashd` in the initramfs: carries on the animation through DRM/KMS, asks for the disk passphrase or TPM PIN, and unlocks the login keyring.
+4. VapourWM adopts the last frame and fades to the desktop.
+5. `vapour-shutdown`: a collapse on power-off, and a loop on restart that the loader resumes.
+
+Animation is fixed-point, themeable and deterministic. If anything in it fails, the machine still boots.
+
+**Gate:** a QEMU test types the passphrase and reaches the desktop; a recording shows no black frame; damaging the theme file, the default kernel and the TPM state each still leads to a working boot.
+
+### Stage 5: `vapourised` and the `vapour` command
+
+- `vapourised` is the only privileged daemon: a D-Bus service behind Polkit, covering hardware profiles, power, themes on the boot partition, firewall, VPN, snapshots and updates.
+- `vapour`: `hw`, `boot`, `theme`, `power`, `gaming`, `firewall`, `vpn`, `kernel`, `update`, `channel`, `passwd`, `snapshot`, `doctor`. Every command has `--json`. Install `vapor` as an alias.
+- `vapour doctor` explains in plain English what is wrong and offers the fix.
+
+**Gate:** every command is tested against a real daemon on a private bus, and an unauthorised caller is refused.
+
+### Stage 6: Firewall and network
+
+Defaults follow Chris Titus Tech's linutil baseline, written as native `nftables` through `vapour-fw`:
+
+- deny incoming, allow outgoing, allow replies and loopback
+- limit `22/tcp`, refusing an address after 6 new connections in 30 seconds
+- allow `80/tcp` and `443/tcp`
+- the same for IPv4 and IPv6, active before the network comes up
+
+Add two switches: **Strict**, which closes 22, 80 and 443 as few desktops serve anything, and **Local play**, which opens Steam Remote Play and LAN discovery on private networks only. No SSH server runs by default. Include WireGuard import with a kill switch, and encrypted DNS as an option.
+
+**Gate:** network-namespace tests prove each rule allows and blocks what it should on both IP versions, including after a restart of the service.
+
+### Stage 7: VapourWM
+
+A Wayland compositor on Smithay, using `blood/layout`.
+
+- Tiling, floating, monocle and scrolling layouts per workspace, scratchpad, window rules, picture in picture.
+- Explicit sync, direct scanout, tearing for games that ask, VRR, HDR and 10-bit, fractional scaling, per-output refresh rates, hotplug.
+- Pointer lock, relative motion, input methods, tablets, touch and gestures.
+- Screen and window capture through its own desktop portal for Discord, OBS and browsers.
+- `xwayland-satellite` for X11 programs. Steam and Proton must work on it.
+- Session lock that stays locked if the locker crashes. Configuration that reloads live and never drops windows on a mistake.
+- When a game is full screen: no animations, blur or notifications, and nothing between it and the display.
+
+**Gate:** protocol conformance tests pass, a client cannot crash it in a one-hour fuzz run, and input-to-frame latency for a full-screen client is within 1 ms of `gamescope` in the same VM.
+
+### Stage 8: Desktop shell and settings
+
+- Bar, launcher, notifications, quick settings, on-screen displays, screenshots and annotation, clipboard history, Polkit prompt, source picker for screen sharing, lock screen.
+- One settings program for display, sound, network, Bluetooth, input, language, power, themes, firewall, gaming, updates and snapshots. A change that could lose the picture reverts after 15 seconds without confirmation.
+- Keyboard-first in the way of Omarchy, with everything also reachable by mouse and by controller. Contrast meets WCAG AA; screen-reader labels and reduced motion are included.
+- Defaults: a GPU terminal, file manager, browser, media player, Flathub, PipeWire, and fonts that cover CJK and emoji.
+- Four themes, applied everywhere from loader to lock screen. `void / surface / raised / primary / secondary / tertiary / rose / border / text / muted / core`:
+  - **galaxy** (default): `050611 0d1126 151b3a ffd79e 96b6ff 74e0d8 ff7294 c49bff f4f6ff a8b2d8 d94e34`
+  - **organic**: `050d0a 0b1a14 132920 6ee7a8 f2c96b 4ecdc4 f27c85 98f5c4 eefaf3 9ec2b0 c97a32`
+  - **monet**: `070917 0f152e 192246 66e6ff c08cff 7cf5d4 ff7aa8 8bb8ff eef5ff a2b4d9 8d6cff`
+  - **turner**: `0f0708 1c0e11 2b161b ffa857 ff6b7a ffd28a ff5468 ff8766 fff4ec d4aba3 c83e2b`
+- Wallpapers are public-domain NASA photographs, pinned by ID and hash and credited.
+
+**Gate:** screenshots of every surface in every theme are reviewed by you for clipping, contrast and alignment, and the whole desktop can be used by keyboard alone in a scripted test.
+
+### Stage 9: Gaming
+
+- **One button installs the lot**, offered in the welcome screen: Steam, GE-Proton (GloriousEggroll), `umu-launcher`, Heroic for Epic and GOG, Lutris, `gamescope`, MangoHud, `gamemode`, `vkBasalt`, and 32-bit graphics libraries. GE-Proton is kept up to date and set as Steam's default.
+- `vapour gaming on` runs automatically with a game: performance governor, GPU power profile, `sched_ext` gaming scheduler, no idle or sleep, notifications off. All of it is undone when the game ends or crashes.
+- Sensible kernel settings in the manner of CachyOS and Nobara: `vm.max_map_count`, `ntsync`, split-lock mitigation, zram with zstd, I/O schedulers per device type, higher file limits. Document the reason for each, and drop any that a benchmark here does not support.
+- Shader cache on disk with its own Btrfs subvolume, a couch mode that starts Steam Big Picture in `gamescope`, and controller navigation for the shell.
+- `vapour gaming check` says what works on this machine and why something does not.
+
+**Gate:** in a VM, Steam starts and logs in to its sign-in screen, a free Vulkan test program runs under GE-Proton through `umu`, a virtual controller drives it, and all settings are restored after the program is killed.
+
+### Stage 10: Secure Boot and Fortnite
+
+Two separate things. Keep them separate in code, documentation and the interface.
+
+**Secure Boot with the machine's own keys.** The installer offers to make keys, sign the loader, kernels and modules, and enrol them in Setup Mode. It always keeps Microsoft's certificates enrolled, because removing them can stop graphics cards and some machines from starting. The private key is encrypted and readable by root only. Every update signs before it switches. A recovery key and clear instructions are saved first.
+
+**Fortnite.** Epic's Linux beta, opened in December 2026, needs Secure Boot, TPM 2.0, measured boot, IOMMU, `lockdown=integrity`, the BPF LSM, `kexec` off, and a kernel and modules **signed by a key that Epic recognises**. Self-made keys and custom kernels are refused. So:
+
+- Meet every technical requirement in `linux-vapour` anyway.
+- Provide a second boot entry, **VapourOS (Fortnite)**, made only from a recognised distribution's unmodified signed boot loader, kernel and NVIDIA modules, with the same root and home. At the time of writing Epic had tested Bazzite, CachyOS, Fedora, Omarchy and Ubuntu. Read Epic's current requirements, choose the one that fits an Arch base, and respect its licence and redistribution terms.
+- `vapour-loader` is not signed by a recognised key, so it must not be in that chain. It sets the firmware's `BootNext` and restarts into the entry.
+- `vapour gaming check fortnite` reports each requirement as met or not met. It never claims that Fortnite will run.
+- Write `docs/epic-key-request.md`: what Epic asks of distribution maintainers, what VapourOS must have first (a key in a hardware security module, a reproducible build, a published certificate, a reviewed shim), and a letter ready for me to send.
+
+If no recognised kernel can be shipped or accepted, record it under *Blocked* and hide the entry. Do not look for a way round it.
+
+**Gate:** in QEMU with Secure Boot and `swtpm`, enrolment works, a tampered kernel and an unsigned module are refused, an update still boots, and the check command is right for a machine that passes and one that fails each requirement.
+
+### Stage 11: The installer
+
+Design for speed: do everything possible before the user presses *Install*.
+
+- The image is checked and read into memory while the user answers questions. Disk encryption is benchmarked at the same time.
+- Screens: **language** first, chosen from a list written in each language, then **keyboard** with a box to try it in, region, time zone and formats, Wi-Fi, name and password, disk, encryption, extras, summary. Region and keyboard are guessed from the language, and always editable. Complex scripts and input methods work in the installer.
+- Works with keyboard, mouse, touch and controller. Unattended installation from an answer file.
+- The write itself: partition, LUKS2, then stream the prebuilt Btrfs image with parallel decompression, large aligned writes and direct I/O, skipping empty blocks. Then set identity, fstab, locale and boot entries. No package manager runs.
+- Slow, optional work, such as Steam and language packs, happens after the first login, in the background, with progress shown.
+- Offer to install beside another system. Never select a disk by default.
+
+Disk safety comes before speed. Take the unfinished wrong-disk fixes if they are available, and prove these rules either way: identify a disk by serial number and size as well as its path, check again immediately before the first write, refuse the installation media and mounted disks, and require the disk's name to be confirmed.
+
+**Gate:** in QEMU, an install finishes and boots for encrypted and plain disks, NVMe, SATA and virtio, three languages including one non-Latin, and beside an existing system. Swapping disks between choice and write is refused. Pulling power at 20 random moments never damages another disk. The measured time is in the table of section 2.
+
+### Stage 12: Updates and recovery
+
+- `vapour update` reads a manifest signed with Ed25519, downloads only what changed, takes a Btrfs snapshot, writes to the spare kernel slot, and restarts only when needed. A failed boot goes back by itself.
+- Channels `stable`, `rc` and `edge`. Expired manifests are reported, so nobody can hide an update silently. Arch packages update through the same snapshot and signing path.
+- The update source is configurable: Tangled first, with a mirror as fallback. Reuse `vapour-release` from the older code if it is available.
+- A recovery entry can roll back, repair the boot partition, reset a forgotten setting and collect logs without the network.
+
+**Gate:** killing an update at 100 random points always leaves a system that boots, a forged, old or expired manifest is refused, and rollback works from the loader.
+
+### Stage 13: Extras
+
+Only once stages 1 to 12 pass. Each is off until switched on and uses nothing while off.
+
+- Dictation and a desktop assistant, on the machine by default, acting through a fixed list of typed actions with confirmation, never a shell string. The microphone stays off until asked for and on the lock screen.
+- Omarchy-compatible plugins and skills, installed disabled.
+- Theme studio with live preview of the boot animation and NASA picture search.
+- LocalSend file sharing, local search.
+
+**Gate:** each has tests, and idle memory is unchanged with all of them off.
+
+### Stage 14: The release ISO
+
+- `vapour-iso` with `blood/iso` makes one image that starts from DVD, virtual drives, USB sticks and Ventoy. The same input makes the same bytes.
+- A tag builds it in a pinned container, runs the tests below, and produces the ISO, `SHA256SUMS`, signature, package list and release notes as a **draft**. Check Tangled's artifact size limit first; if the ISO does not fit, split it, or keep it out of the draft and say so.
+- Write a user guide, a hardware support list built from tests rather than hopes, a security overview, and a build guide.
+
+**Final gate, on the ISO itself, in QEMU:**
+
+1. Starts as a USB disk and as a DVD, with Secure Boot off and on, with 4 GB of memory.
+2. Installs, restarts without the media, unlocks, and reaches the desktop.
+3. Network, sound, a controller and screen sharing work there.
+4. The gaming button completes, an update applies, and a rollback returns.
+5. All section 2 targets are measured.
+6. Two clean builds give the same ISO.
+
+## 5. Your final report
+
+Give me, in this order, in under 500 words:
+
+1. Where the ISO is, its hash, and the command to try it in QEMU.
+2. The section 2 table with measured figures.
+3. What is under *Blocked*, and exactly what I need to do for each.
+4. What has not been tested on real hardware. Say plainly that VapourOS should first go on a spare disk.
+5. The three weakest parts of the system.
+
+---
+
+# Technical specification
+
+The stages say what to build and how to prove it. These appendices say how the parts fit together. Follow them unless a gate proves one wrong; then change it and record why in `docs/decisions.md`.
+
+## A. Repository layout
+
+```text
+VapourOS/
+├── PLAN.md  AGENTS.md  README.md  LICENSE
+├── Cargo.toml  Cargo.lock  rust-toolchain.toml  deny.toml  taplo.toml
+├── .tangled/workflows/        CI
+├── .vapour/state.md           where the build has got to
+├── blood/                     paint  layout  hw  theme  iso
+├── crates/                    everything in the table below
+├── kernel/                    linux-vapour: config, pinned patches, PKGBUILD
+├── packages/                  PKGBUILDs for our own and prebuilt module packages
+├── system/                    units, udev rules, sysctl, defaults, Polkit
+├── assets/                    themes, fonts, image manifest with hashes and credits
+├── tests/machines/            recorded sysfs trees
+├── tests/vm/                  QEMU tests
+├── xtask/                     verify, vm, iso, bench
+└── docs/                      decisions, progress, hardware, security, guides
+```
+
+| Crate | Job |
+| --- | --- |
+| `vapour-theme-core` | Palettes, fixed-point maths, animation, `theme.vbin`. `no_std`, no floating point |
+| `vapour-boot-core` | Boot menu, kernel ordering, bitmap text. `no_std` |
+| `vapour-loader` | UEFI loader. Outside the workspace, as it has its own target |
+| `vapour-paint`, `vapour-layout`, `vapour-hwmatch`, `vapour-theme`, `vapour-iso` | Rust wrappers for the five Blood libraries |
+| `vapour-ukify`, `vapour-sign`, `vapour-initramfs`, `vapour-tpm` | Kernel images, Secure Boot signing, initramfs, TPM |
+| `vapour-kms`, `vapour-splashd`, `vapour-shutdown` | Drawing without a compositor |
+| `vapour-hwscan` | Reads hardware; `vapour-hwmatch` decides |
+| `vapour-net`, `vapour-fw`, `vapour-vpn`, `vapour-dns` | Network, firewall, WireGuard, DNS |
+| `vapour-snap`, `vapour-release` | Btrfs snapshots; signed update manifests |
+| `vapourised`, `vapour-cli` | Privileged daemon; the `vapour` command |
+| `vapour-wm-core`, `vapour-wm` | VapourWM's state; its protocols, input and rendering |
+| `vapour-portal`, `vapour-lock`, `pam_vapour_keyring`, `vapour-clip` | Screen sharing, lock, keyring, clipboard |
+| `vapour-shell`, `vapour-settings`, `vapour-welcome` | Bar, launcher and prompts; settings; first login |
+| `vapour-gaming` | Game sessions, launch wrappers, `gaming check` |
+| `vapour-media`, `vapour-installer` | Root image and live system; the installer |
+
+## B. Calling Blood from Rust
+
+- Each `blood/NAME` has a `package.blood` that pins the toolchain, an `export.blood` with the C functions, and tests beside the code.
+- `build.rs` runs `blood build NAME --emit staticlib` with `BLOOD_CPU=generic`, so the result runs on any x86-64.
+- Exports take plain numbers and slices only. They return `1` when done and `0` when they refuse the input; a trap also gives `0`. The Rust wrapper turns `0` into an error or a safe fallback, never a crash.
+- Buffers belong to Rust. Blood never keeps a pointer after the call.
+- Validate sizes on both sides. Test each wrapper with wrong lengths, zeros and the largest values.
+- Finish with `blood check`, `blood lint` and `blood test`. Read Blood's trap list first; the language changes between versions.
+
+## C. Disk layout
+
+| Partition | Size | Contents |
+| --- | --- | --- |
+| EFI system partition, FAT32 | 2 GiB | Loader, two kernel slots, LTS fallback, Fortnite entry, `theme.vbin` |
+| Root | the rest | LUKS2 with Argon2id, then Btrfs with `zstd:1` |
+
+Btrfs subvolumes: `@`, `@home`, `@log`, `@cache`, `@games`, `@snapshots`. Compression is off for `@games`. Swap is zram; a swap file is made only if the user asks for hibernation, which Secure Boot lockdown rules out. Root and home partitions use the Discoverable Partitions types, so systemd finds them.
+
+When installing beside another system, reuse its EFI partition only if at least 600 MiB is free; otherwise make a second one. Never resize another system's partition without a second, separate confirmation.
+
+## D. Boot and handoff
+
+1. The loader reads `\EFI\vapour\theme.vbin`, checks it, and uses the built-in galaxy theme if it is missing or damaged. It never changes the screen mode when the firmware is already at native resolution.
+2. It lists `\EFI\Linux\*.efi`, newest first, with snapshots and fallbacks last. Keys: `1` to `9` start an entry, `Space` or `Esc` pauses, `R` restarts, `P` powers off, `F` opens the firmware settings.
+3. It writes the volatile EFI variable `VapourBootState` with the theme and animation position, and the systemd boot loader variables.
+4. Each entry has a tries-left counter in its file name. The loader lowers it; a healthy desktop session clears it. At zero the entry is passed over.
+5. The kernel command line starts with `quiet loglevel=3 vt.global_cursor_default=0 systemd.show_status=auto lockdown=integrity`.
+6. `vapour-splashd` continues from the saved position using atomic modesetting, draws the passphrase prompt, and puts the secret in the kernel keyring for a few seconds only. `pam_vapour_keyring` uses it once to open the login keyring, then revokes and wipes it.
+7. `vapour-splashd` closes its framebuffer without clearing the screen, and VapourWM takes over with the same mode.
+8. The TPM binding uses PCR 7 and 11 with a PIN. A recovery passphrase always exists and is shown once during installation.
+9. `vapour-shutdown` is a static program that runs from the initramfs after the root is unmounted. On restart it writes the one-shot variable `VapourRestartState`, which the loader reads and deletes.
+
+`kexec` is never used.
+
+### Animation
+
+All values are integers: Q16.16 for time and mixing, Q8.8 for positions, 16-bit turns for angles.
+
+```text
+smoothstep(t)  = (3·t² − 2·t³), t clamped to 0..65536, shifting right by 16 after each product
+mix(a, b, u)   = (a·(65536 − u) + b·u + 32768) >> 16
+bevelled box   = max(dx, dy, ((dx + dy + c)·181) >> 8), with dx = |x| − half width, dy = |y| − half height
+```
+
+Stages: loader 1.2 s, splash until unlocked, prompt, handoff 420 ms, shutdown 1.8 s, restart loop. The default picture is a slow spiral of three colours round a glowing core. Shutdown draws the arms in, pulses once, shrinks to a point and ends in true black. `theme.vbin` is versioned, has a checksum, is at most 256 KiB, and its decoder is fuzzed.
+
+## E. VapourWM
+
+**Protocols:** `xdg_shell`, `xdg_decoration`, `xdg_activation_v1`, `layer_shell`, `viewporter`, `fractional_scale_v1`, `linux_dmabuf`, `linux_drm_syncobj_v1`, `presentation_time`, `tearing_control_v1`, `content_type_v1`, `color_management_v1`, `pointer_constraints`, `relative_pointer`, `pointer_gestures`, `cursor_shape_v1`, `tablet_v2`, `text_input_v3`, `input_method_v2`, `virtual_keyboard_v1`, `primary_selection`, `ext_data_control_v1`, `ext_session_lock_v1`, `ext_idle_notify_v1`, `idle_inhibit`, `ext_foreign_toplevel_list_v1`, `ext_image_capture_source_v1`, `ext_image_copy_capture_v1`, `output_management`, and DRM lease for VR headsets.
+
+**Rendering:** redraw only what changed, once per refresh, as late as is safe. Try direct scanout first, then overlay planes, then composition. On hybrid laptops, copy between GPUs only when scanout is impossible.
+
+**Structure:** `vapour-wm-core` holds windows, workspaces and focus with no I/O, so it is tested without a display. `blood/layout` receives numbers and returns rectangles. If it refuses, VapourWM falls back to a plain floating position.
+
+**Robustness:** limits on memory, surfaces and buffers per client. A client that breaks a rule is disconnected, never the session. Two crashes within a minute start a safe session with default settings.
+
+**Default keys** (`Super` with): `Return` terminal, `Space` launcher, `E` files, `B` browser, `Q` close, `F` full screen, `V` floating, arrows focus, `Shift`+arrows move, `1` to `0` workspaces, `S` scratchpad, `L` lock, `Tab` overview, `/` key list. `Print` takes a screenshot.
+
+**Settings** live in `~/.config/vapour/wm.toml`. Unknown keys are refused with the line number, and the previous settings stay in use.
+
+## F. Hardware profiles
+
+A profile is data: what it matches, the packages it needs, the modules, module options, kernel options, udev rules and environment. `blood/hw` returns the best matches; `vapourised` applies them. Specific matches beat general ones, and every choice can be explained by `vapour hw explain`.
+
+| Found | Result |
+| --- | --- |
+| AMD GPU | `amdgpu`, RADV, `linux-firmware-amdgpu`; seamless boot where the display engine needs the option |
+| Intel GPU | `i915` or `xe` by generation, ANV, media driver |
+| NVIDIA Turing or newer | Signed prebuilt open modules, modesetting and framebuffer on, explicit sync |
+| NVIDIA Maxwell to Volta | Legacy driver if a signed prebuilt one exists, otherwise `nouveau` with NVK where supported |
+| Hybrid graphics | Desktop on the integrated GPU; game wrapper selects the discrete one; runtime power-off |
+| Virtual machine | Matching guest agent and display driver |
+| AMD CPU with two cache sizes | Games prefer the chiplet with the larger cache while a game runs |
+| Hybrid Intel CPU | Scheduler that keeps games on performance cores |
+| NVMe, SATA SSD, hard disk | No scheduler or `kyber`, `mq-deadline`, `bfq` |
+| Battery | Balanced by default, power saver at 20 %, performance only on mains unless chosen |
+| Unknown Wi-Fi or GPU | Working fallback, and a clear message naming the device |
+
+## G. Gaming session
+
+`vapour-game` wraps every launch, from Steam, Heroic, Lutris or `umu`:
+
+1. Ask `vapourised` for a game session, which is tied to the process and ends with it.
+2. Choose the GPU, then set governor, GPU profile, scheduler and core preference.
+3. Inhibit sleep and notifications. Let VapourWM use direct scanout, VRR and tearing as the user prefers.
+4. Start through `gamescope` only when upscaling, HDR or a fixed refresh rate asks for it.
+5. Undo everything at the end. If the daemon dies, its own restart undoes it.
+
+Every tuning value needs a before-and-after measurement in `docs/gaming.md`: average frame rate, the slowest 1 % and frame-time spread. Keep what helps, drop the rest.
+
+GE-Proton comes from its official releases, checked against the published SHA-512, with the last two versions kept. Steam comes from Arch's `multilib`. Heroic, Discord and OBS come from Flathub.
+
+## H. `vapourised`
+
+- Bus name `org.vapouros.Vapourised1`, one object for each area, one Polkit action for each kind of change. Reading needs no password; changing the firewall, boot or updates needs an administrator.
+- Its unit drops every capability it does not need, sees a read-only file system except for listed paths, and has a system-call filter.
+- Each change is checked, written to a temporary file, synced and renamed. Anything in several steps keeps a journal, so that an interrupted change is finished or undone at the next start.
+- It never runs a shell or a command that came from a caller.
+
+## I. Updates
+
+`vapour-release.json` is signed with Ed25519 over its exact bytes, and the signature is checked before parsing:
+
+```json
+{
+  "schema": 1,
+  "version": "1.2.3-rc.1",
+  "channel": "rc",
+  "kernel": "7.3.11-vapour1",
+  "expires": "2027-06-30",
+  "assets": [{ "name": "vapourised", "kind": "binary", "size": 1, "sha256": "…" }]
+}
+```
+
+Order: fetch, verify, check 10 GiB is free, hold off sleep, snapshot, sign, install into the spare slot, journal, switch, restart if needed, confirm health, clear the counter. Older versions are refused unless the user rolls back. Keep the last five snapshots and the last two kernels. Installing with `pacman` directly still works, and an ALPM hook takes the snapshot and signs.
+
+## J. Security model
+
+| Threat | Answer |
+| --- | --- |
+| Stolen computer | Disk encryption, TPM with PIN, lock before sleep |
+| Tampered boot files | Secure Boot, signed kernel images, measured boot |
+| Malicious update server | Offline-signed manifests, expiry dates, no downgrades |
+| Malicious program run by the user | Flatpak sandbox, portals, Polkit. It can still read that user's own files; say so in the documentation |
+| Malicious device on the network | Firewall before network, no listening services |
+| Malicious USB device | New keyboards are blocked while the screen is locked, as an option |
+
+Dependency floors: `tokio` 1.53.3 and `hickory-*` 0.26.2. Refuse packages younger than seven days, unknown registries and Git dependencies. Every parser of outside data has a fuzz target.
+
+## K. Installer timing budget
+
+For the 20-second target, encryption on, with the image already in memory:
+
+| Step | Budget |
+| --- | --- |
+| Check the disk again, partition, format the EFI partition | 1.0 s |
+| LUKS2 format and open, using the benchmark already taken | 2.5 s |
+| Decompress and write the image | 9.0 s |
+| Grow the file system, new UUID, subvolumes | 1.0 s |
+| Identity, accounts, locale, keyboard, fstab | 1.5 s |
+| Kernel images, loader, firmware entry | 2.0 s |
+| Flush and read back boot files | 2.0 s |
+| Spare | 1.0 s |
+
+If memory is too small to hold the image, stream it and show the true estimate. Never skip the flush, the checksum or the disk check to save time.
+
+## L. Languages
+
+- The live system carries every glibc locale name, all console and XKB layouts, and fonts for Latin, Cyrillic, Greek, Arabic, Hebrew, Devanagari, Thai and CJK.
+- Our own text is translated through Fluent files. Start with English, French, German, Spanish, Portuguese, Italian, Polish, Ukrainian, Japanese, Korean and Simplified Chinese. Mark machine translations as unreviewed. Missing text falls back to English.
+- Right-to-left layouts are mirrored. Chinese, Japanese and Korean install `fcitx5` with a suitable engine, set up already.
+- The disk passphrase uses the chosen keyboard at boot. Warn when it contains characters that are hard to type there.
+
+## M. Commands
+
+```text
+vapour hw scan | explain | apply          vapour gaming on | off | check [fortnite]
+vapour boot list | default | next         vapour kernel list | set | verify | sign
+vapour theme list | check | apply         vapour power get | set
+vapour firewall status | strict | local-play | allow | deny
+vapour vpn import | up | down | killswitch
+vapour update check | apply | rollback    vapour channel get | set
+vapour snapshot list | create | restore   vapour passwd
+vapour doctor                             vapour secure-boot status | enrol | recover
+```
+
+## N. Tests
+
+| Kind | Used for |
+| --- | --- |
+| Unit and property tests | Maths, layouts, parsers, matching |
+| Fuzzing | Theme files, manifests, answer files, EFI variables, Wayland requests |
+| Comparison | Blood and Rust painters give the same pixels |
+| Network namespaces | Firewall, VPN, DNS |
+| Private D-Bus | `vapourised` and its permissions |
+| Kill at every step | Updates, password changes, signing |
+| QEMU with OVMF and `swtpm` | Boot, install, Secure Boot, rollback |
+| Benchmarks | Every target in section 2, stored so that a slowdown of 5 % fails |
+
+Tests that need root or a namespace are marked ignored, with the command to run them at the top of the file.
+
+## O. Risks
+
+| Risk | Plan |
+| --- | --- |
+| Blood changes or miscompiles | Pinned version; compare against known answers; keep each library small enough to rewrite |
+| Epic does not accept a key | Separate entry on a recognised kernel, or hidden. Never promised |
+| 20 seconds is missed | Publish the measured time; the slowest step is named by the timing table |
+| Compositor bugs lose work | Crash recovery, a fuzz gate, and a safe session |
+| Signed NVIDIA modules lag behind the kernel | Hold the kernel back until both exist |
+| ISO is too large for Tangled | Split it or use a mirror; the updater's source is configurable |
+| A bug erases the wrong disk | Stage 11 rules; first real installs go on a spare disk only |
