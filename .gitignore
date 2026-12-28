@@ -1,0 +1,10 @@
+target/
+.claude/settings.local.json
+*.iso
+*.img
+*.qcow2
+*.sig
+*.key
+*.pem
+.env
+keys/

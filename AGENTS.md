@@ -1,0 +1,11 @@
+# Rules for coding agents
+
+`PLAN.md` is the source of truth. If `.vapour/state.md` exists, read it first: it says where the build has got to.
+
+- Work through the plan's stages in order. A stage is done only when its gate passes with real output.
+- Tangled only: push to `origin`, never force-push. Push nothing to GitHub until the owner says the ISO is ready.
+- Test only in QEMU, containers, network namespaces and temporary folders. Never write to a real disk or change this computer's settings. Never use `sudo`.
+- Never commit keys, tokens or personal details. Keep the commit address set in this repository.
+- Never publish a release. Make local drafts only.
+- Blood does pure computation on trusted data. Rust does anything with privilege, secrets, untrusted input or firmware.
+- No stubs, faked results or weakened tests. British English.

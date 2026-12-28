@@ -8,12 +8,13 @@ The engineer reading this works through every stage in order without stopping to
 
 | Setting | Value |
 | --- | --- |
-| Repository | the one this file is in; push to its `origin` |
+| Repository | `shaddickdev.tngl.sh/vapouros` on Tangled, the one this file is in. Push to its `origin`, branch `main` |
+| GitHub | not used until the owner says the ISO is ready to release there |
 | Base | Arch Linux packages, x86-64 UEFI only |
 | Languages | Blood and Rust; Linux itself stays C |
 | Licence and spelling | MIT, British English |
 
-**Earlier code, optional.** An older VapourOS is public at <https://github.com/ShaddickDev/VapourOS> and may also be on this machine at `~/VapourOS`, with unfinished work in `~/vapour-worktrees`:
+**Earlier code, optional.** An older VapourOS may be on this machine at `~/VapourOS`. Its best version is the local ref `github/main`, not the checked-out files; read it with `git -C ~/VapourOS archive github/main`. Unfinished work is in `~/vapour-worktrees`:
 
 | Folder in `~/vapour-worktrees` | Contents |
 | --- | --- |
@@ -41,6 +42,7 @@ These hold even when they block a gate. This computer is my daily machine.
 - Never use `sudo`, `pkexec` or `su`. Never write to the host's `/boot`, `/etc`, `/sys`, EFI variables, TPM, firewall, network or systemd units.
 - Never commit, print or upload a private key or token. Generate test keys inside the test. The real release and Secure Boot keys are made by me, offline.
 - Never publish a release. Build artifacts and drafts only.
+- Never push, mirror, open an issue or pull request, or make a release on GitHub, and add no GitHub remote or Actions workflow. Downloading pinned tools and sources from there is fine.
 - Never spoof, patch or bypass an anti-cheat, and never misreport a kernel, key or machine state to one.
 - Download only from official upstreams, and pin every download by version and SHA-256.
 
@@ -235,7 +237,7 @@ Disk safety comes before speed. Take the unfinished wrong-disk fixes if they are
 
 - `vapour update` reads a manifest signed with Ed25519, downloads only what changed, takes a Btrfs snapshot, writes to the spare kernel slot, and restarts only when needed. A failed boot goes back by itself.
 - Channels `stable`, `rc` and `edge`. Expired manifests are reported, so nobody can hide an update silently. Arch packages update through the same snapshot and signing path.
-- The update source is configurable: Tangled first, with a mirror as fallback. Reuse `vapour-release` from the older code if it is available.
+- The update source is configurable: Tangled by default. A second source, such as GitHub Releases, can be switched on later without a code change, and is off now. Reuse `vapour-release` from the older code if it is available.
 - A recovery entry can roll back, repair the boot partition, reset a forgotten setting and collect logs without the network.
 
 **Gate:** killing an update at 100 random points always leaves a system that boots, a forged, old or expired manifest is refused, and rollback works from the loader.
@@ -254,7 +256,7 @@ Only once stages 1 to 12 pass. Each is off until switched on and uses nothing wh
 ### Stage 14: The release ISO
 
 - `vapour-iso` with `blood/iso` makes one image that starts from DVD, virtual drives, USB sticks and Ventoy. The same input makes the same bytes.
-- A tag builds it in a pinned container, runs the tests below, and produces the ISO, `SHA256SUMS`, signature, package list and release notes as a **draft**. Check Tangled's artifact size limit first; if the ISO does not fit, split it, or keep it out of the draft and say so.
+- A tag builds it in a pinned container, runs the tests below, and produces the ISO, `SHA256SUMS`, signature, package list and release notes as a **draft**. Drafts stay in `target/release-draft` and are never uploaded; the owner publishes. Record Tangled's artifact size limit for later; if the ISO does not fit, say so and describe how to split it. Write `docs/github-release.md`: the steps for the owner to put the finished ISO on GitHub when they choose to.
 - Write a user guide, a hardware support list built from tests rather than hopes, a security overview, and a build guide.
 
 **Final gate, on the ISO itself, in QEMU:**
