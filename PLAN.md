@@ -182,10 +182,18 @@ Add two switches: **Strict**, which closes 22, 80 and 443 as few desktops serve 
 
 ### Stage 7: VapourWC
 
-A Wayland compositor in Rust on Smithay, using `blood/layout`. Read appendix E and [docs/research/wayland.md](docs/research/wayland.md) first. Build it in this order, and keep each step working and tested before the next:
+VapourWC is our own Wayland compositor, written in Rust on Smithay, **with its own window manager inside**. It is not a fork of another compositor, and no outside window manager runs on it.
+
+| Part | Crate | Job |
+| --- | --- | --- |
+| Compositor | `vapour-wc` | Uses Smithay for Wayland protocols, input, screens and rendering |
+| Window manager | `vapour-wm` | Decides where windows go: workspaces, focus, layouts, rules, scratchpad. Ours alone; it does not use Smithay |
+| Layout arithmetic | `blood/layout` | Works out the rectangles for the window manager |
+
+Read appendix E and [docs/research/wayland.md](docs/research/wayland.md) first. Build it in this order, and keep each step working and tested before the next:
 
 1. **A window on a nested screen:** `xdg_shell`, keyboard and pointer, running inside another desktop. Study `smallvil`, then `anvil`.
-2. **The core:** `vapour-wc-core` and `blood/layout`, with tests that need no display.
+2. **The window manager:** `vapour-wm` and `blood/layout`, with tests that need no display.
 3. **A real screen in QEMU:** DRM, libinput, libseat, the frame loop, hotplug, and the handover from the boot animation.
 4. **A usable desktop:** layer shell, session lock, clipboard, input methods, capture, fractional scaling, `xwayland-satellite`.
 5. **Games:** explicit sync, direct scanout, VRR and 10-bit, then tearing.
@@ -390,7 +398,8 @@ VapourOS/
 | `vapour-net`, `vapour-fw`, `vapour-vpn`, `vapour-dns` | Network, firewall, WireGuard, DNS |
 | `vapour-snap`, `vapour-release` | Btrfs snapshots; signed update manifests |
 | `vapourised`, `vapour-cli` | Privileged daemon; the `vapour` command |
-| `vapour-wc-core`, `vapour-wc` | VapourWC's state; its protocols, input and rendering |
+| `vapour-wc` | VapourWC, the compositor: Smithay, protocols, input and rendering |
+| `vapour-wm` | VapourWC's window manager: windows, workspaces, focus and rules, with no I/O |
 | `vapour-portal`, `vapour-lock`, `pam_vapour_keyring`, `vapour-clip` | Screen sharing, lock, keyring, clipboard |
 | `vapour-shell`, `vapour-settings`, `vapour-welcome` | Bar, launcher and prompts; settings; first login |
 | `vapour-gaming` | Game sessions, launch wrappers, `gaming check` |
@@ -504,7 +513,7 @@ Stages: loader 1.2 s, splash until unlocked, prompt, handoff 420 ms, shutdown 1.
 
 **Separate programs.** VapourWC, the shell, the lock screen and the permission prompt are four processes, so that none takes another down. While the shell restarts, VapourWC keeps a still picture of the bar and panels until the new ones are ready.
 
-**Structure:** `vapour-wc-core` holds windows, workspaces and focus with no I/O, so it is tested without a display. `blood/layout` receives numbers and returns rectangles. If it refuses, VapourWC falls back to a plain floating position.
+**Structure:** VapourWC is one process with two parts. `vapour-wc`, the compositor, turns Smithay's events into plain messages such as *window opened* or *key pressed*. `vapour-wm`, the window manager, holds windows, workspaces and focus, and answers with what should change. It has no I/O and no Smithay types, so it is tested without a display and an update to Smithay does not touch it. `blood/layout` receives numbers and returns rectangles. If it refuses, VapourWC falls back to a plain floating position.
 
 **Robustness:** limits on memory, surfaces and buffers per client. A client that breaks a rule is disconnected, never the session. Two crashes within a minute start a safe session with default settings.
 

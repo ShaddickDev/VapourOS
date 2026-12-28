@@ -8,7 +8,7 @@ What it is meant to be:
 
 - a disk install in 20 seconds on a fast NVMe drive
 - graphics, Wi-Fi, controllers and laptops set up by themselves
-- its own Wayland compositor in Rust, VapourWC, and a tuned kernel, `linux-vapour`
+- its own Wayland compositor, VapourWC, in Rust on Smithay with its own window manager, and a tuned kernel, `linux-vapour`
 - Steam, GE-Proton and `umu-launcher` from one button
 - every part swappable, and changed by describing what you want to an AI of your choice, or none
 - one painted animation from boot to desktop, drawn in Blood
