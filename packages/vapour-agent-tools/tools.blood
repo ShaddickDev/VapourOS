@@ -19,21 +19,11 @@ pub struct ToolCall {
     pub started_at_s: u64
 }
 
-/// Areas permanently closed to AI tools (crypto, keys, LUKS, Polkit, history).
-pub fn is_forbidden_area(area: str) -> bool {
-    area == "encryption"
-        || area == "luks"
-        || area == "keys"
-        || area == "polkit"
-        || area == "history"
-        || area == "signatures"
-}
-
 /// Dispatches a capability-typed tool call if granted, non-forbidden and within deadline.
 pub fn dispatch(call: ToolCall) -> bool
     needs { ToolClock }
 {
-    if is_forbidden_area(call.area) { return false }
+    if vapour_ai.is_forbidden_area(call.area) { return false }
     if (call.granted_caps & call.required_cap) != call.required_cap { return false }
     let now = ToolClock.now_seconds()
     let elapsed = if now >= call.started_at_s { now - call.started_at_s } else { 0 }

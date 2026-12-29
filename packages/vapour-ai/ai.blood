@@ -53,3 +53,13 @@ pub fn project_node(move node: SemanticNode, gate: PortalGate) -> SemanticNode {
 pub fn is_valid_mcp_request(req: McpRequest) -> bool {
     req.jsonrpc == "2.0" && req.protocol == MCP_PROTOCOL_VERSION && !req.method.is_empty()
 }
+
+/// Areas permanently closed to AI tools (crypto, keys, LUKS, Polkit, history).
+pub fn is_forbidden_area(area: str) -> bool {
+    area == "encryption"
+        || area == "luks"
+        || area == "keys"
+        || area == "polkit"
+        || area == "history"
+        || area == "signatures"
+}
