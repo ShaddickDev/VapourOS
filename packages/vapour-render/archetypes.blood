@@ -1,0 +1,82 @@
+namespace vapour_render
+
+// Four living visual archetype kernels in pure zero-allocation Blood:
+// 1. Organic (Mosslight/Oxide) — domain warp with voice reactivity
+// 2. Galaxy (Stardust/Heartbeat) — AgX Base / Golden / Punchy view transforms
+// 3. Turner (Stormglow) — sharp horizon-band atmospheric scattering
+// 4. Monet (Lilywater) — 4-quadrant Kuwahara minimum-variance brushstroke picker
+
+pub const VIEW_AGX_BASE: u32 = 0
+pub const VIEW_AGX_GOLDEN: u32 = 1
+pub const VIEW_AGX_PUNCHY: u32 = 2
+
+/// Fast deterministic integer hash for procedural domain-warp fields.
+@overflow(wrap)
+priv fn hash_u32(v: u32) -> u32 {
+    let x = (v ^ (v >> 16)) * 73244475
+    let y = (x ^ (x >> 16)) * 73244475
+    y ^ (y >> 16)
+}
+
+/// Organic archetype: computes signed domain-warp ribbon offset modulated by voice amplitude (0..=1000).
+@overflow(wrap)
+pub fn organic_warp_offset(x: u32, y: u32, tick: u32, voice_milli: u32) -> i32 {
+    let h = hash_u32(x * 374761393 + y * 668265263 + tick * 1442695041)
+    let centred: i32 = (h % 201).to_i32() - 100
+    let amp: i32 = 100 + (if voice_milli > 1000 { 1000 } else { voice_milli }).to_i32()
+    (centred * amp) / 1000
+}
+
+/// Galaxy archetype: applies AgX Base, Golden, or Punchy view transform to HDR milli-nits (0..=1000).
+pub fn agx_view_transform(hdr_milli: u32, view_mode: u32) -> u32
+    ensures { r => r <= 1000 }
+{
+    let base = agx_shoulder(hdr_milli)
+    if view_mode == VIEW_AGX_GOLDEN {
+        let boosted = (base * 108) / 100
+        return if boosted > 1000 { 1000 } else { boosted }
+    }
+    if view_mode == VIEW_AGX_PUNCHY {
+        return (base * base) / 1000
+    }
+    base
+}
+
+/// Turner archetype: evaluates narrow horizon-band luminance (0..=1000) for row position `row_milli` (0=top, 1000=bottom).
+/// Keeps upper sky deep indigo and concentrates warm scatter strictly near the horizon (`row_milli` ~ 720).
+pub fn turner_horizon_luma(row_milli: u32, solar_milli: u32) -> u32
+    ensures { r => r <= 1000 }
+{
+    let horizon: u32 = 720
+    let dist = if row_milli > horizon { row_milli - horizon } else { horizon - row_milli }
+    if dist >= 200 { return 110 }
+    let band = ((200 - dist) * (200 - dist)) / 40
+    let scaled = (band * (500 + (if solar_milli > 500 { 500 } else { solar_milli }))) / 1000
+    let total = 110 + scaled
+    if total > 1000 { 1000 } else { total }
+}
+
+/// One Kuwahara filter quadrant summary (mean luminance and local variance).
+@derive(Copy)
+pub struct KuwaharaQuad {
+    pub mean: u32
+    pub variance: u32
+}
+
+/// Monet archetype: selects the quadrant mean with minimum variance to preserve crisp brush edges.
+pub fn kuwahara_pick_mean(q0: KuwaharaQuad, q1: KuwaharaQuad, q2: KuwaharaQuad, q3: KuwaharaQuad) -> u32 {
+    let best_mean = q0.mean
+    let best_var = q0.variance
+    if q1.variance < best_var {
+        best_var = q1.variance
+        best_mean = q1.mean
+    }
+    if q2.variance < best_var {
+        best_var = q2.variance
+        best_mean = q2.mean
+    }
+    if q3.variance < best_var {
+        best_mean = q3.mean
+    }
+    best_mean
+}

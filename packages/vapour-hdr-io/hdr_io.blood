@@ -1,6 +1,7 @@
 namespace vapour_hdr_io
 
-// Native FITS 4.0 (JWST *i2d.fits) and OpenEXR header identification and metadata reader.
+// Native FITS 4.0 (JWST Stage 3 *i2d.fits) 80-byte card parser and OpenEXR
+// header/dimension reader with zero external dependencies.
 
 pub const FORMAT_FITS4: u32 = 1
 pub const FORMAT_OPENEXR: u32 = 2
@@ -10,21 +11,57 @@ pub const FORMAT_OPENEXR: u32 = 2
 pub struct HdrHeader {
     pub format: u32
     pub bitpix_or_version: i32
+    pub width: u32
+    pub height: u32
     pub is_tiled: bool
 }
 
-/// Validates a FITS 4.0 primary HDU header (starts with `SIMPLE  =                    T`).
+/// Parses an unsigned decimal integer from a FITS 80-byte card value slice (columns 10..30).
+priv fn parse_fits_u32(card: str) -> u32 {
+    let acc: u32 = 0
+    let found = false
+    let i: u64 = 10
+    let limit = if card.len() < 30 { card.len() } else { 30 }
+    while i < limit {
+        let b = card.byte(i)
+        if b >= 48 && b <= 57 {
+            acc = acc * 10 + (b - 48).to_u32()
+            found = true
+        } else if found {
+            return acc
+        }
+        i = i + 1
+    }
+    acc
+}
+
+/// Parses a FITS 4.0 primary HDU header (80-byte cards) extracting `NAXIS1` and `NAXIS2`.
 pub fn parse_fits_header(bytes: [u8]) -> HdrHeader
     fails { std.Malformed }
 {
     if bytes.len() < 80 {
         fail std.Malformed { at: 0 }
     }
-    let card = std.text.from_utf8_slice(bytes[0..80])?
-    if !card.starts_with("SIMPLE  =") {
+    let first = std.text.from_utf8_slice(bytes[0..80])?
+    if !first.starts_with("SIMPLE  =") {
         fail std.Malformed { at: 0 }
     }
-    HdrHeader { format: FORMAT_FITS4, bitpix_or_version: -32, is_tiled: false }
+    let width: u32 = 0
+    let height: u32 = 0
+    let offset: u64 = 80
+    while offset + 80 <= bytes.len() {
+        let card = std.text.from_utf8_slice(bytes[offset..offset + 80])?
+        if card.starts_with("END     ") {
+            return HdrHeader { format: FORMAT_FITS4, bitpix_or_version: -32, width: width, height: height, is_tiled: false }
+        }
+        if card.starts_with("NAXIS1  =") {
+            width = parse_fits_u32(card)
+        } else if card.starts_with("NAXIS2  =") {
+            height = parse_fits_u32(card)
+        }
+        offset = offset + 80
+    }
+    HdrHeader { format: FORMAT_FITS4, bitpix_or_version: -32, width: width, height: height, is_tiled: false }
 }
 
 /// Validates an OpenEXR file magic (`0x76 0x2f 0x31 0x01`) and version/flags word.
@@ -39,5 +76,5 @@ pub fn parse_exr_header(bytes: [u8]) -> HdrHeader
     }
     let version = bytes[4].to_i32()
     let tiled = (bytes[5] & 2) != 0
-    HdrHeader { format: FORMAT_OPENEXR, bitpix_or_version: version, is_tiled: tiled }
+    HdrHeader { format: FORMAT_OPENEXR, bitpix_or_version: version, width: 0, height: 0, is_tiled: tiled }
 }

@@ -1,7 +1,7 @@
 namespace vapour_render
 
 // OKLCH/AgX colour pipeline, spring motion, SFX cues and 5-state OLED/power
-// governor integration. Theme definitions and archetypes live in `themes.blood`.
+// governor integration. Theme definitions live in `themes.blood`.
 
 pub const SFX_NONE: u32 = 0
 pub const SFX_POPOVER_OPEN: u32 = 1
@@ -13,6 +13,15 @@ pub struct Oklch {
     pub l: u32
     pub c: u32
     pub h_deg: u32
+}
+
+/// Five-state render governor inputs (OLED + thermal + Reduce Motion).
+@derive(Copy)
+pub struct GovernorInputs {
+    pub power: vapour_policy.PowerInputs
+    pub max_hz: u32
+    pub thermal_throttle: bool
+    pub reduce_motion: bool
 }
 
 /// Monotonic AgX-style highlight shoulder mapping HDR milli-nits into SDR 0..=1000.
@@ -42,4 +51,23 @@ pub fn oled_luminance_permille(inputs: vapour_policy.PowerInputs) -> u32
     if state == vapour_policy.OLED_PIXEL_SHIFT { return 650 }
     if state == vapour_policy.OLED_DIM { return 700 }
     1000
+}
+
+/// Selects background shader refresh rate in Hz:
+/// `0 Hz` during fullscreen games (Direct Scanout), thermal throttle, Reduce Motion or ScreenOff;
+/// `1-5 Hz` on idle, `15-30 Hz` on battery eco, up to `120 Hz` on AC.
+pub fn target_render_hz(g: GovernorInputs) -> u32
+    ensures { r => r <= 120 }
+{
+    if g.power.game_active || g.thermal_throttle || g.reduce_motion {
+        return 0
+    }
+    let state = vapour_policy.oled_state(g.power)
+    if state == vapour_policy.OLED_SCREEN_OFF { return 0 }
+    if state == vapour_policy.OLED_LOW_HZ_IDLE { return 2 }
+    if state == vapour_policy.OLED_PIXEL_SHIFT { return 5 }
+    if g.power.on_battery {
+        return if g.max_hz < 30 { g.max_hz } else { 30 }
+    }
+    if g.max_hz > 120 { 120 } else { g.max_hz }
 }

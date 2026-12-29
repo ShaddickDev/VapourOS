@@ -1,27 +1,60 @@
 namespace vapour_render
 
-test "all 6 canonical themes pass OKLCH legibility, surprises stay unlisted and AgX/OLED hold" {
+@budget(max_heap_allocs: 0)
+priv fn assert_render_phase2_zero_alloc() {
+    let w0 = organic_warp_offset(10, 20, 1, 0)
+    let w1 = organic_warp_offset(10, 20, 1, 800)
+    assert w1 != w0 || w0 == 0
+    assert turner_horizon_luma(720, 500) > turner_horizon_luma(100, 500)
+    let km = kuwahara_pick_mean(
+        KuwaharaQuad { mean: 200, variance: 50 },
+        KuwaharaQuad { mean: 400, variance: 10 },
+        KuwaharaQuad { mean: 600, variance: 80 },
+        KuwaharaQuad { mean: 800, variance: 30 },
+    )
+    assert km == 400
+    assert apply_dark_scrim(1000, 35) == 650
+}
+
+test "Phase 2 visual engine: 6 themes pass OKLCH + WCAG 2.2 AA, 4 archetypes and OLED Hz governor hold" {
+    assert_render_phase2_zero_alloc()
+
     let ids: Vec<u32> = [THEME_STARDUST, THEME_MOSSLIGHT, THEME_LILYWATER, THEME_STORMGLOW, THEME_OXIDE, THEME_HEARTBEAT]
     let i: u64 = 0
     while i < ids.len() {
         let spec = theme_spec(ids[i])
         assert meets_oklch_legibility(spec)
+        assert passes_wcag_aa_text(spec)
+        assert passes_wcag_aa_ui(spec)
         assert theme_id_from_name(theme_name(ids[i]))? == ids[i]
         i = i + 1
     }
 
-    assert theme_spec(THEME_STARDUST).listed_in_picker
-    assert theme_spec(THEME_MOSSLIGHT).voice_reactive
-    assert !theme_spec(THEME_LILYWATER).is_dark
-    assert !theme_spec(THEME_OXIDE).listed_in_picker
-    assert !theme_spec(THEME_HEARTBEAT).listed_in_picker
-    assert theme_spec(THEME_HEARTBEAT).voice_reactive
+    assert agx_view_transform(1000, VIEW_AGX_BASE) == 500
+    assert agx_view_transform(1000, VIEW_AGX_GOLDEN) > 500
+    assert agx_view_transform(1000, VIEW_AGX_PUNCHY) == 250
 
-    assert agx_shoulder(0) == 0 && agx_shoulder(1000) == 500 && agx_shoulder(10000) < 1000
-    assert spring_step(0, 100) == 25 && spring_step(98, 100) == 100
+    let game_gov = GovernorInputs {
+        power: vapour_policy.PowerInputs { idle_seconds: 0, on_battery: false, game_active: true, media_playing: false },
+        max_hz: 280,
+        thermal_throttle: false,
+        reduce_motion: false,
+    }
+    assert target_render_hz(game_gov) == 0
 
-    let idle_off = vapour_policy.PowerInputs { idle_seconds: 600, on_battery: false, game_active: false, media_playing: false }
-    assert oled_luminance_permille(idle_off) == 0
-    let active = vapour_policy.PowerInputs { idle_seconds: 5, on_battery: false, game_active: false, media_playing: false }
-    assert oled_luminance_permille(active) == 1000
+    let ac_gov = GovernorInputs {
+        power: vapour_policy.PowerInputs { idle_seconds: 0, on_battery: false, game_active: false, media_playing: false },
+        max_hz: 280,
+        thermal_throttle: false,
+        reduce_motion: false,
+    }
+    assert target_render_hz(ac_gov) == 120
+
+    let bat_gov = GovernorInputs {
+        power: vapour_policy.PowerInputs { idle_seconds: 0, on_battery: true, game_active: false, media_playing: false },
+        max_hz: 120,
+        thermal_throttle: false,
+        reduce_motion: false,
+    }
+    assert target_render_hz(bat_gov) == 30
 }

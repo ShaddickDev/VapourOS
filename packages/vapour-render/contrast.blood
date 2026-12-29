@@ -1,0 +1,48 @@
+namespace vapour_render
+
+// WCAG 2.2 AA worst-pixel contrast verification (>= 4.5:1 body text, >= 3.0:1 UI)
+// and clear-glass dark scrim blending in integer milli-units.
+
+pub const WCAG_AA_TEXT_MILLI: u32 = 4500
+pub const WCAG_AA_UI_MILLI: u32 = 3000
+
+/// Approximates relative luminance `Y = L^3` (0..=1000) from OKLCH lightness `l_milli` (0..=1000).
+pub fn relative_luma_milli(oklch_l_milli: u32) -> u32
+    ensures { r => r <= 1000 }
+{
+    let clamped = if oklch_l_milli > 1000 { 1000 } else { oklch_l_milli }
+    let l64 = clamped.to_u64()
+    ((l64 * l64 * l64) / 1000000).to_u32()
+}
+
+/// Computes WCAG 2.2 contrast ratio in milli-units (`4500` = 4.5:1, `21000` = 21:1).
+pub fn wcag_contrast_milli(luma_a: u32, luma_b: u32) -> u32
+    ensures { r => r >= 1000 }
+{
+    let hi = if luma_a >= luma_b { luma_a } else { luma_b }
+    let lo = if luma_a <= luma_b { luma_a } else { luma_b }
+    (((hi + 50).to_u64() * 1000) / (lo + 50).to_u64()).to_u32()
+}
+
+/// Blends a dark glass scrim (`scrim_percent`, e.g. 35%) over a background plate luminance.
+pub fn apply_dark_scrim(plate_luma: u32, scrim_percent: u32) -> u32
+    ensures { r => r <= 1000 }
+{
+    let s = if scrim_percent > 100 { 100 } else { scrim_percent }
+    let p = if plate_luma > 1000 { 1000 } else { plate_luma }
+    (p * (100 - s)) / 100
+}
+
+/// Verifies a theme's canvas/text pair meets WCAG 2.2 AA body text contrast (>= 4.5:1).
+pub fn passes_wcag_aa_text(spec: ThemeSpec) -> bool {
+    let bg = relative_luma_milli(spec.canvas.l)
+    let fg = relative_luma_milli(spec.text.l)
+    wcag_contrast_milli(bg, fg) >= WCAG_AA_TEXT_MILLI
+}
+
+/// Verifies a theme's canvas/accent pair meets WCAG 2.2 AA UI contrast (>= 3.0:1).
+pub fn passes_wcag_aa_ui(spec: ThemeSpec) -> bool {
+    let bg = relative_luma_milli(spec.canvas.l)
+    let ui = relative_luma_milli(spec.accent.l)
+    wcag_contrast_milli(bg, ui) >= WCAG_AA_UI_MILLI
+}

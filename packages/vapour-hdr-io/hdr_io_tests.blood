@@ -1,10 +1,14 @@
 namespace vapour_hdr_io
 
-test "FITS 4.0 and OpenEXR headers are validated cleanly" {
+test "FITS 4.0 NAXIS cards, OpenEXR magic and .cube 3D LUT headers parse cleanly" {
     let fits = std.bytes.Bytes.new()
     fits.push_str("SIMPLE  =                    T / JWST i2d.fits primary HDU                      ")
+    fits.push_str("NAXIS1  =                 3840 / image width                                    ")
+    fits.push_str("NAXIS2  =                 2160 / image height                                   ")
+    fits.push_str("END                                                                             ")
     let fh = parse_fits_header(fits.view_of())?
     assert fh.format == FORMAT_FITS4 && fh.bitpix_or_version == -32
+    assert fh.width == 3840 && fh.height == 2160
 
     let exr: Vec<u8> = [118, 47, 49, 1, 2, 2, 0, 0]
     let eh = parse_exr_header(exr)?
@@ -12,4 +16,7 @@ test "FITS 4.0 and OpenEXR headers are validated cleanly" {
 
     let bad = try parse_exr_header([0, 0, 0, 0, 0, 0, 0, 0])
     assert bad.is_err()
+
+    let lut = parse_cube_lut_header("# VapourOS AgX Golden\nTITLE \"AgX\"\nLUT_3D_SIZE 33\n")?
+    assert lut.size == 33 && lut.entries == 35937
 }

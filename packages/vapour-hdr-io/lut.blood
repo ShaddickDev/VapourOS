@@ -1,0 +1,34 @@
+namespace vapour_hdr_io
+
+// Native Adobe `.cube` 3D LUT header validator for AgX / OKLCH colour grading.
+
+pub const MIN_LUT_SIZE: u32 = 2
+pub const MAX_LUT_SIZE: u32 = 65
+
+/// Validated `.cube` 3D LUT descriptor.
+@derive(Copy)
+pub struct CubeLutHeader {
+    pub size: u32
+    pub entries: u32
+}
+
+/// Parses `LUT_3D_SIZE N` from a `.cube` text header and checks `2 <= N <= 65`.
+pub fn parse_cube_lut_header(text: str) -> CubeLutHeader
+    fails { std.Malformed, std.Overflow }
+{
+    let lines = text.lines()
+    let i: u64 = 0
+    while i < lines.len() {
+        let line = lines[i].trim()
+        if line.starts_with("LUT_3D_SIZE ") {
+            let num_str = line[12..line.len()].trim()
+            let n = std.num.parse_u64(num_str)?.to_u32()
+            if n < MIN_LUT_SIZE || n > MAX_LUT_SIZE {
+                fail std.Malformed { at: i }
+            }
+            return CubeLutHeader { size: n, entries: n * n * n }
+        }
+        i = i + 1
+    }
+    fail std.Malformed { at: 0 }
+}
