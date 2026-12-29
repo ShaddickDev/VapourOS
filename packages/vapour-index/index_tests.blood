@@ -1,17 +1,18 @@
 namespace vapour_index
 
-test "fuzzy matcher ranks tighter matches higher and dynamic README renders release code table" {
+test "fuzzy matcher and dynamic README release splice work deterministically" {
     let exact = fuzzy_score("disp", "vapour-display")
     let loose = fuzzy_score("disp", "d-i-s-p")
     assert exact > loose
     assert fuzzy_score("zzz", "vapour-display") == 0
 
-    let pkgs = [
-        ReleasePackage { name: "vapour-policy", summary: "Pure invariants" },
-        ReleasePackage { name: "vapour-usb", summary: "Self-installing USB creator" },
+    let metrics = [
+        PackageMetrics { dir: "vapour-policy", summary: "Invariants", files: 5, lines: 200, sandbox: "caps: []" },
     ]
-    let md = render_readme_release("0.2.0", "0.0.25", pkgs)
-    assert md.contains("## Release 0.2.0")
-    assert md.contains("| `vapour-policy` | Pure invariants |")
-    assert md.contains("| `vapour-usb` | Self-installing USB creator |")
+    let block = render_dynamic_block("0.1.0", "0.0.25", metrics)
+    assert block.contains("**1 packages**") && block.contains("**5 `.blood` files**") && block.contains("**200 lines of Pure Blood**")
+
+    let doc = "# Title\n${DYNAMIC_START}\nold\n${DYNAMIC_END}\nFooter\n"
+    let spliced = splice_dynamic_section(doc, block)?
+    assert spliced.contains("**200 lines of Pure Blood**") && spliced.contains("Footer") && !spliced.contains("\nold\n")
 }

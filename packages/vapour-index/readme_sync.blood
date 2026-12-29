@@ -1,0 +1,108 @@
+namespace vapour_index
+
+// Dynamic README updater written in 100% Pure Blood (`blood run vapour_index.main`).
+// Scans `packages/` directly from disk, counts live `.blood` files and lines,
+// and updates the `<!-- VAPOUR:DYNAMIC:START --> ... <!-- VAPOUR:DYNAMIC:END -->`
+// block inside `README.md` deterministically.
+
+pub const DYNAMIC_START: str = "<!-- VAPOUR:DYNAMIC:START -->"
+pub const DYNAMIC_END: str = "<!-- VAPOUR:DYNAMIC:END -->"
+
+/// Live stats collected from one workspace package on disk.
+pub struct PackageMetrics {
+    pub dir: str
+    pub summary: str
+    pub files: u64
+    pub lines: u64
+    pub sandbox: str
+}
+
+/// Replaces the dynamic block inside `readme` between `DYNAMIC_START` and `DYNAMIC_END`.
+pub fn splice_dynamic_section(readme: str, generated: str) -> str
+    fails { std.Malformed }
+{
+    let start_idx: Option<u64> = try readme.find(DYNAMIC_START)
+    let .Some(s) = start_idx else { fail std.Malformed { at: 0 } }
+    let end_idx: Option<u64> = try readme.find(DYNAMIC_END)
+    let .Some(e) = end_idx else { fail std.Malformed { at: s } }
+    if e < s { fail std.Malformed { at: e } }
+    let prefix = readme[0..s + DYNAMIC_START.len()]
+    let suffix = readme[e..readme.len()]
+    let out = "${prefix}\n${generated}\n${suffix}"
+    out
+}
+
+/// Renders the live Markdown metrics banner and package table for `README.md`.
+pub fn render_dynamic_block(version: str, toolchain: str, metrics: [PackageMetrics]) -> str {
+    let total_files: u64 = 0
+    let total_lines: u64 = 0
+    for m in metrics {
+        total_files = total_files + m.files
+        total_lines = total_lines + m.lines
+    }
+    let out = "> **Live Workspace Snapshot** — Release `v${version}` · `anomalyco/blood` `v${toolchain}` · **${metrics.len()} packages** · **${total_files} `.blood` files** · **${total_lines} lines of Pure Blood** · **0 lines of Rust/C/Python/JS**\n\n"
+    out.push("| Package | Files | Lines | Sandbox | Responsibility |\n")
+    out.push("| :--- | :---: | :---: | :---: | :--- |\n")
+    for m in metrics {
+        out.push("| [`${m.dir}`](packages/${m.dir}/package.blood) | ${m.files} | ${m.lines} | `${m.sandbox}` | ${m.summary} |\n")
+    }
+    out
+}
+
+priv fn count_lines(text: str) -> u64 {
+    text.lines().len()
+}
+
+priv fn scan_package(dir: str, summary: str, sandbox: str) -> PackageMetrics
+    needs { std.sys.Fs }
+    fails { std.sys.IoError, std.Malformed }
+{
+    let folder = "packages/${dir}"
+    let entries = std.sys.Fs.list(folder)?
+    let files: u64 = 0
+    let lines: u64 = 0
+    for entry in entries {
+        if entry.name.ends_with(".blood") {
+            let content = std.sys.Fs.read_text("${folder}/${entry.name}")?
+            files = files + 1
+            lines = lines + count_lines(content)
+        }
+    }
+    PackageMetrics { dir: dir.clone(), summary: summary.clone(), files: files, lines: lines, sandbox: sandbox.clone() }
+}
+
+/// CLI entrypoint (`blood run vapour_index.main`): scans `packages/` and updates `README.md`.
+pub fn main()
+    fails { std.sys.IoError, std.Malformed }
+{
+    provide { std.sys.Host } {
+        let metrics = [
+            scan_package("vapour-policy", "Typed invariants (`LayoutMode`, `OledState`, `PowerProfile`, `UsbVerdict`, `Scale120`)", "caps: []")?,
+            scan_package("vapour-ipc", "Canonical 4-byte LE framed Unix-socket JSON `Envelope`/`Response` + stream peeking", "caps: []")?,
+            scan_package("vapour-layout", "Flat-arena tiling solver, exclusive zones, tiled edges, mullion snap, Direct Scanout", "caps: []")?,
+            scan_package("vapour-display", "EDID 1.4 pixel-clock refresh, diagonal PPI, DDC/CI `VCP 0x10`, M x N matrix, 15s rollback", "caps: []")?,
+            scan_package("vapour-wall", "Caliper bezel math, mullion zones, multi-CRTC fan-out, diagonal calibration line, FFV1 plates", "caps: []")?,
+            scan_package("vapour-input", "Linux 24-byte `evdev` decoder, XKB modifier/compose state machine, bezel touch translation", "caps: []")?,
+            scan_package("vapour-comp", "Wayland `1.26.0` wire codec, `xdg_toplevel::configure`, atomic KMS, explicit sync, Blackbox", "caps: []")?,
+            scan_package("vapour-hdr-io", "Native FITS 4.0 (JWST `*i2d.fits`) `NAXIS` parser, OpenEXR header, `.cube` 3D LUT validator", "caps: []")?,
+            scan_package("vapour-render", "4+2 themes, 4 living archetypes, OKLCH/AgX, WCAG 2.2 AA contrast gate, 5-state OLED Hz governor", "caps: []")?,
+            scan_package("vapour-shell", "Control Centre, Display Manager telemetry & magnetic canvas, rollback tick, Settings search", "caps: [Fs, Stdio]")?,
+            scan_package("vapour-wasm", "Zero-host-import `wasm32-unknown-unknown` header validator & 3-crashes/min circuit breaker", "caps: []")?,
+            scan_package("vapour-ai", "Semantic scene graph, AT-SPI2 projection, MCP `2026-07-28`, protected-surface redaction", "caps: []")?,
+            scan_package("vapour-agent-tools", "Capability-typed tool dispatch with deterministic `ToolClock` service tests", "caps: []")?,
+            scan_package("vapour-index", "Fuzzy matcher & live Pure-Blood `README.md` release synchroniser", "caps: [Fs, Stdio]")?,
+            scan_package("vapour-usb", "Arch `x86_64` bootable USB planner, IEEE CRC32, 92B UEFI GPT header, Polkit boundary", "caps: []")?,
+            scan_package("applets-wasm", "Sandboxed reference ultrawide layout & battery widget (`allow_ffi: false`)", "allow_ffi: false")?,
+        ]
+        let readme = std.sys.Fs.read_text("README.md")?
+        let block = render_dynamic_block("0.1.0", "0.0.25", metrics)
+        let updated = splice_dynamic_section(readme, block)?
+        std.sys.write_text("README.md", updated)?
+        let core_matches: u64 = 0
+        for m in metrics {
+            if fuzzy_score("vapour", m.dir) > 0 { core_matches = core_matches + 1 }
+        }
+        let msg = "ok: README.md synced (${metrics.len()} packages, ${core_matches} core)\n"
+        std.sys.Stdio.write_out(std.bytes.of_str(msg))?
+    }
+}

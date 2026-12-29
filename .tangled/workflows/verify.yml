@@ -29,4 +29,6 @@ steps:
       BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 /tmp/blood/blood check &&
       BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 /tmp/blood/blood lint &&
       BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 /tmp/blood/blood test &&
-      BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 /tmp/blood/blood test --guard
+      BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 /tmp/blood/blood test --guard &&
+      BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 /tmp/blood/blood run vapour_index.main &&
+      git diff --exit-code README.md

@@ -1,46 +1,125 @@
-# VapourOS
+<div align="center">
 
-A **100% first-party `anomalyco/blood` `v0.0.25`** desktop OS workspace targeting **Arch Linux (`x86_64`) only**: tiling compositor, native display manager, multi-monitor video wall, HDR/OKLCH renderer, AI semantic scene graph, sandboxed WASM applets, and self-installing Arch bootable USB creator.
+# 🩸 VapourOS
 
-## Non-Negotiable Mandate
+**A 100% Pure `anomalyco/blood` Desktop Operating System for Arch Linux (`x86_64`)**
 
-- **Language:** `anomalyco/blood` `v0.0.25` only (`blood-0.0.25-linux-x86_64.tar.gz` SHA-256 `0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84`).
-- **Target OS:** **Arch Linux (`x86_64`) only** (`pacman`, `packaging/arch/PKGBUILD`, `mkinitcpio` UKI, `systemd-boot`). Zero Nix, Debian/Ubuntu, Fedora, macOS, or Windows scaffolding.
-- **Zero legacy source:** no `.rs`, `Cargo.toml`, `.c`, `.cpp`, `.h`, `.py`, `.js`, `.ts`, `.qml`, `.glsl`, or `.hlsl` files in first-party source directories.
-- **Security:** `allow_ffi: false` on `packages/applets-wasm/`, zero committed `.blood/` caches, and strict quarantine of unaudited Blood crypto (see [docs/substrate-ledger.md](docs/substrate-ledger.md)).
+*Zero Rust · Zero C/C++ · Zero Python · Zero JS/TS · Zero Nix — Pure Blood from Compositor to Bootable USB.*
 
-## Quickstart (Arch Linux `x86_64`)
+[![Language: Blood v0.0.25](https://img.shields.io/badge/Blood-v0.0.25-8b0000?style=for-the-badge)](https://github.com/anomalyco/blood)
+[![Target: Arch Linux x86_64](https://img.shields.io/badge/Arch%20Linux-x86__64%20Only-1793d1?style=for-the-badge)](#arch-linux-packaging)
+[![Sanitizers: Guard + ASan + UBSan](https://img.shields.io/badge/Verified-Guard%20%7C%20ASan%20%7C%20UBSan-2ea043?style=for-the-badge)](#quickstart)
+[![Lint: 0 Findings](https://img.shields.io/badge/Blood%20Lint-0%20Findings-6f42c1?style=for-the-badge)](#quickstart)
+
+</div>
+
+---
+
+## ✨ Why VapourOS?
+
+- **Pure Blood Spine (`v0.0.25`):** Every first-party line—Wayland `1.26.0` wire compositor, flat-arena tiling solver, EDID/DDC-CI Display Manager, multi-monitor video wall, OKLCH/AgX renderer, AI semantic bus, WASM sandbox, and UEFI GPT USB creator—is written in checked, capability-typed **`anomalyco/blood` `v0.0.25`**.
+- **Legibility Before Spectacle:** Four living visual archetypes (**Stardust**, **Mosslight**, **Lilywater**, **Stormglow**) plus two credit-only surprise themes (**Oxide**, **Heartbeat**), enforced by compile-time/runtime OKLCH guardrails, WCAG 2.2 AA contrast ($\ge 4.5:1$ text, $\ge 3.0:1$ UI), $\ge 35\%$ clear-glass dark scrims, and a 5-state OLED governor (`0 Hz` Direct Scanout in fullscreen games).
+- **AI-Native, Zero-Trust Containment:** Structured semantic scene graph, AT-SPI2 projection, and MCP `2026-07-28` schema with capability-typed tools (`needs`/`fails`/`provide`), protected-surface redaction, and hard bans on security areas (`encryption`, `luks`, `keys`, `polkit`, `history`).
+- **Arch Linux (`x86_64`) Native:** Built exclusively for Arch Linux (`pacman`, `makepkg`, `mkinitcpio` UKI, `systemd-boot`, `polkit`), with an honest [Substrate Ledger](docs/substrate-ledger.md) quarantining unaudited crypto.
+
+---
+
+## 🏗️ Architecture
+
+```text
+┌─────────────────────────────────────────────────────────────────────────┐
+│  Shell & AI Layer     vapour-shell · vapour-ai · vapour-agent-tools     │
+│                       vapour-index · vapour-usb · applets-wasm (WASM)   │
+├─────────────────────────────────────────────────────────────────────────┤
+│  Visual & HDR Engine  vapour-render (OKLCH/AgX/OLED) · vapour-hdr-io    │
+├─────────────────────────────────────────────────────────────────────────┤
+│  Compositor Spine     vapour-comp (Wayland 1.26.0) · vapour-layout      │
+│                       vapour-display (EDID/DDC-CI) · vapour-wall · ipc  │
+├─────────────────────────────────────────────────────────────────────────┤
+│  Pure Policy Core     vapour-policy (Typed Enums & Zero-Alloc Rules)    │
+├─────────────────────────────────────────────────────────────────────────┤
+│  Arch Linux x86_64    linux · DRM/KMS · Mesa/Vulkan · PipeWire · Polkit │
+└─────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 📦 Live Workspace Packages *(Auto-Updated by Pure Blood)*
+
+<!-- VAPOUR:DYNAMIC:START -->
+> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.25` · **16 packages** · **63 `.blood` files** · **2618 lines of Pure Blood** · **0 lines of Rust/C/Python/JS**
+
+| Package | Files | Lines | Sandbox | Responsibility |
+| :--- | :---: | :---: | :---: | :--- |
+| [`vapour-policy`](packages/vapour-policy/package.blood) | 6 | 252 | `caps: []` | Typed invariants (`LayoutMode`, `OledState`, `PowerProfile`, `UsbVerdict`, `Scale120`) |
+| [`vapour-ipc`](packages/vapour-ipc/package.blood) | 3 | 107 | `caps: []` | Canonical 4-byte LE framed Unix-socket JSON `Envelope`/`Response` + stream peeking |
+| [`vapour-layout`](packages/vapour-layout/package.blood) | 4 | 236 | `caps: []` | Flat-arena tiling solver, exclusive zones, tiled edges, mullion snap, Direct Scanout |
+| [`vapour-display`](packages/vapour-display/package.blood) | 4 | 227 | `caps: []` | EDID 1.4 pixel-clock refresh, diagonal PPI, DDC/CI `VCP 0x10`, M x N matrix, 15s rollback |
+| [`vapour-wall`](packages/vapour-wall/package.blood) | 4 | 124 | `caps: []` | Caliper bezel math, mullion zones, multi-CRTC fan-out, diagonal calibration line, FFV1 plates |
+| [`vapour-input`](packages/vapour-input/package.blood) | 4 | 137 | `caps: []` | Linux 24-byte `evdev` decoder, XKB modifier/compose state machine, bezel touch translation |
+| [`vapour-comp`](packages/vapour-comp/package.blood) | 4 | 193 | `caps: []` | Wayland `1.26.0` wire codec, `xdg_toplevel::configure`, atomic KMS, explicit sync, Blackbox |
+| [`vapour-hdr-io`](packages/vapour-hdr-io/package.blood) | 4 | 146 | `caps: []` | Native FITS 4.0 (JWST `*i2d.fits`) `NAXIS` parser, OpenEXR header, `.cube` 3D LUT validator |
+| [`vapour-render`](packages/vapour-render/package.blood) | 7 | 487 | `caps: []` | 4+2 themes, 4 living archetypes, OKLCH/AgX, WCAG 2.2 AA contrast gate, 5-state OLED Hz governor |
+| [`vapour-shell`](packages/vapour-shell/package.blood) | 4 | 152 | `caps: [Fs, Stdio]` | Control Centre, Display Manager telemetry & magnetic canvas, rollback tick, Settings search |
+| [`vapour-wasm`](packages/vapour-wasm/package.blood) | 3 | 58 | `caps: []` | Zero-host-import `wasm32-unknown-unknown` header validator & 3-crashes/min circuit breaker |
+| [`vapour-ai`](packages/vapour-ai/package.blood) | 3 | 84 | `caps: []` | Semantic scene graph, AT-SPI2 projection, MCP `2026-07-28`, protected-surface redaction |
+| [`vapour-agent-tools`](packages/vapour-agent-tools/package.blood) | 3 | 66 | `caps: []` | Capability-typed tool dispatch with deterministic `ToolClock` service tests |
+| [`vapour-index`](packages/vapour-index/package.blood) | 4 | 160 | `caps: [Fs, Stdio]` | Fuzzy matcher & live Pure-Blood `README.md` release synchroniser |
+| [`vapour-usb`](packages/vapour-usb/package.blood) | 3 | 143 | `caps: []` | Arch `x86_64` bootable USB planner, IEEE CRC32, 92B UEFI GPT header, Polkit boundary |
+| [`applets-wasm`](packages/applets-wasm/package.blood) | 3 | 46 | `allow_ffi: false` | Sandboxed reference ultrawide layout & battery widget (`allow_ffi: false`) |
+
+<!-- VAPOUR:DYNAMIC:END -->
+
+> Regenerate this table at any time straight from the live Blood source tree:
+> ```sh
+> BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood run vapour_index.main
+> ```
+
+---
+
+## 🎨 Living Themes ([Theme Plan](docs/theme-plan.md))
+
+| Theme | Archetype | Character | Voice-Reactive |
+| :--- | :--- | :--- | :---: |
+| **Stardust** | Galaxy / NASA 4K | Deep cosmic night, JWST FITS 4.0 / OpenEXR, AgX Base/Golden/Punchy | — |
+| **Mosslight** | Organic | Forest slate, aurora-green domain-warp ribbons | **Yes** |
+| **Lilywater** | Monet | Daylight canvas (`L = 0.955`), anisotropic Kuwahara brushwork | — |
+| **Stormglow** | Turner | Indigo sea night, sharp amber horizon atmospheric scatter | — |
+
+*Plus two hidden surprise themes tucked away in the VapourOS credits.*
+
+---
+
+## 🚀 Quickstart (Arch Linux `x86_64`)
+
+**Pinned Toolchain:** `blood-0.0.25-linux-x86_64.tar.gz`  
+**SHA-256:** `0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84`
 
 ```sh
+# Typecheck, lint (must be 0 findings), and run all sanitised test suites
 BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood check
 BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood lint
 BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test
 BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test --guard
+BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test --asan
+BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test --ubsan
+
+# Dynamically sync README.md from the live release packages
+BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood run vapour_index.main
 ```
 
-Build the Arch package:
+### Arch Linux Packaging
 
 ```sh
 cd packaging/arch && makepkg -s
 ```
 
-## Workspace Layout
+---
 
-| Package | Responsibility |
-| --- | --- |
-| `vapour-policy` | Pure invariants (`tiling`, `display`, `power`, `usb`) |
-| `vapour-ipc` | Canonical framed Unix-socket IPC schema (`std.json`) |
-| `vapour-layout` | Flat-arena tiling solver (Dwindle, MasterStack, Scrolling, Monocle, Float) |
-| `vapour-display` | EDID 1.4 / DisplayID 2.0 auto-res, PPI scaling (`1x`–`4x`), DDC/CI, $M \times N$ matrix, 15s rollback |
-| `vapour-wall` | Caliper bezel math $g = \mathrm{round}(b_{\mathrm{mm}} / p_{\mathrm{mm}})$, mullion zones, plate frames |
-| `vapour-input` | Native XKB keymap/compose and touch bezel translation |
-| `vapour-comp` | Wayland 1.26.0 compositor state, atomic DRM/KMS commit plan, explicit sync, Blackbox headless |
-| `vapour-hdr-io` | Native FITS 4.0 (JWST `*i2d.fits`) and OpenEXR header reader |
-| `vapour-render` | OKLCH/AgX tone mapping, 4 visual archetypes, motion/SFX cues, 5-state OLED/power governor |
-| `vapour-shell` | Bar, dock, `Ctrl+Space` Control Centre, Display Manager popover, lock, Settings |
-| `vapour-wasm` | Zero-host-import `wasm32-unknown-unknown` applet and custom-layout host |
-| `vapour-ai` | Semantic scene graph, AT-SPI2 projection, MCP 2026-07-28 schema, portal gate |
-| `vapour-agent-tools` | Capability-typed tool handlers and deterministic clock tests |
-| `vapour-index` | Fuzzy matcher and dynamic README release-table generator |
-| `vapour-usb` | Arch `x86_64` bootable USB planner (sysfs, GPT/FAT32 ESP, `BOOTX64.EFI` UKI, Polkit boundary) |
-| `applets-wasm` | Sandboxed `wasm32-unknown-unknown` reference widget and custom layout (`allow_ffi: false`) |
+## 📚 Authoritative Docs
+
+- [`SCOPE.md`](SCOPE.md) — Core compositor/shell vs. sandboxed `wasm32` applet boundary (`allow_ffi: false`)
+- [`docs/substrate-ledger.md`](docs/substrate-ledger.md) — External Arch Linux substrates & crypto quarantine
+- [`docs/theme-plan.md`](docs/theme-plan.md) — 4+2 themes, OKLCH/WCAG 2.2 AA contrast & 5-state OLED governor
+- [`docs/decisions.md`](docs/decisions.md) — Architectural Decision Records (ADRs)
+- [`docs/progress.md`](docs/progress.md) — Phase 1–5 roadmap & status

@@ -1,4 +1,5 @@
 Package {
     name: "vapour_index"
-    caps: []
+    entry: "vapour_index.main"
+    caps: [.Fs, .Stdio]
 }

@@ -1,7 +1,7 @@
 namespace vapour_index
 
-// Fast in-memory fuzzy matcher, metadata key-value store, and dynamic README
-// release-table generator driven directly from release package metadata.
+// Fast in-memory subsequence fuzzy matcher for desktop Settings, Control Centre
+// and workspace package search.
 
 /// Case-insensitive subsequence fuzzy score (0 = no match, higher = tighter match).
 pub fn fuzzy_score(query: str, candidate: str) -> u32 {
@@ -26,24 +26,4 @@ pub fn fuzzy_score(query: str, candidate: str) -> u32 {
         ci = ci + 1
     }
     if qi == query.len() { score } else { 0 }
-}
-
-/// Release package entry used to dynamically generate the README package table.
-pub struct ReleasePackage {
-    pub name: str
-    pub summary: str
-}
-
-/// Renders a deterministic Markdown release section and package table for `README.md`.
-pub fn render_readme_release(version: str, toolchain: str, pkgs: [ReleasePackage]) -> str {
-    let out = "## Release ${version} (`anomalyco/blood` `v${toolchain}`)\n\n"
-    out.push("| Package | Responsibility |\n")
-    out.push("| --- | --- |\n")
-    let i: u64 = 0
-    while i < pkgs.len() {
-        let p = pkgs[i]
-        out.push("| `${p.name}` | ${p.summary} |\n")
-        i = i + 1
-    }
-    out
 }
