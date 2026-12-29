@@ -1,22 +1,46 @@
 # VapourOS
 
-A gaming-first desktop Linux distribution on an Arch Linux base. The system is written in Rust, and the desktop environment in Rust and [Blood](https://blood-lang.org).
+A **100% first-party `anomalyco/blood` `v0.0.25`** desktop OS workspace: tiling compositor, display manager, multi-monitor video wall, HDR/OKLCH renderer, AI semantic scene graph, sandboxed WASM applets, and self-installing bootable USB creator.
 
-**Status: planning.** Nothing here can be installed yet.
+## Non-Negotiable Mandate
 
-What it is meant to be:
+- **Language:** `anomalyco/blood` `v0.0.25` only (Linux x86_64 SHA-256 `0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84`).
+- **Zero legacy source:** no `.rs`, `Cargo.toml`, `.c`, `.cpp`, `.h`, `.py`, `.js`, `.ts`, `.qml`, `.glsl`, or `.hlsl` files in first-party source directories.
+- **Security:** `allow_ffi: false` on `packages/applets-wasm/`, zero committed `.blood/` caches, and strict quarantine of unaudited Blood crypto (see [docs/substrate-ledger.md](docs/substrate-ledger.md)).
 
-- a disk install in 20 seconds on a fast NVMe drive
-- graphics, Wi-Fi, controllers and laptops set up by themselves
-- its own Wayland compositor, VapourWC, in Rust on Smithay with its own window manager, and a tuned kernel, `linux-vapour`
-- Steam, GE-Proton and `umu-launcher` from one button
-- AI throughout the desktop, in text, search, files, sound and settings, private by default and entirely optional
-- every part swappable, and changed by describing what you want to an AI of your choice, or none
-- one living painting from boot to desktop, lock screen, shutdown and back through a restart, drawn in Blood
-- a default boot built to meet the published requirements of Easy Anti-Cheat for Linux
-- LUKS disk encryption that is always on, opened with a PIN, with one lock screen and no login greeter
-- a firewall and Secure Boot support
+## Quickstart
 
-[PLAN.md](PLAN.md) is the complete plan. [PROMPT.md](PROMPT.md) starts a coding agent on it.
+```sh
+BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood check
+BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood lint
+BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test
+BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test --guard
+```
 
-Licensed under the [MIT licence](LICENSE).
+With Nix:
+
+```sh
+nix develop
+nix flake check
+```
+
+## Workspace Layout
+
+| Package | Responsibility |
+| --- | --- |
+| `vapour-policy` | Pure invariants (`tiling`, `display`, `power`, `usb`) |
+| `vapour-ipc` | Canonical framed Unix-socket IPC schema (`std.json`) |
+| `vapour-layout` | Flat-arena tiling solver (Dwindle, MasterStack, Scrolling, Monocle, Float) |
+| `vapour-display` | EDID 1.4 / DisplayID 2.0 auto-res, PPI scaling (`1x`–`4x`), DDC/CI, $M \times N$ matrix, 15s rollback |
+| `vapour-wall` | Caliper bezel math $g = \mathrm{round}(b_{\mathrm{mm}} / p_{\mathrm{mm}})$, mullion zones, plate frames |
+| `vapour-input` | Native XKB keymap/compose and touch bezel translation |
+| `vapour-comp` | Wayland 1.26.0 compositor state, atomic DRM/KMS commit plan, explicit sync, Blackbox headless |
+| `vapour-hdr-io` | Native FITS 4.0 (JWST `*i2d.fits`) and OpenEXR header/image reader |
+| `vapour-render` | OKLCH/AgX tone mapping, 4 visual archetypes, motion/SFX cues, 5-state OLED/power governor |
+| `vapour-shell` | Bar, dock, `Ctrl+Space` Control Centre, Display Manager popover, lock, Settings |
+| `vapour-wasm` | Zero-host-import `wasm32-unknown-unknown` applet and custom-layout host |
+| `vapour-ai` | Semantic scene graph, AT-SPI2 projection, MCP 2026-07-28 schema, portal gate |
+| `vapour-agent-tools` | Capability-typed tool handlers and deterministic clock tests |
+| `vapour-index` | Indexed search, fuzzy matcher, key-value and TOML metadata store |
+| `vapour-usb` | Self-installing bootable USB planner (sysfs, GPT/FAT32 ESP, UKI cloner, Polkit boundary) |
+| `applets-wasm` | Sandboxed `wasm32-unknown-unknown` reference widget and custom layout (`allow_ffi: false`) |

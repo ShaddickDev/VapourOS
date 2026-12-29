@@ -1,0 +1,20 @@
+# Scope & Architectural Boundary
+
+VapourOS splits cleanly into two trust domains:
+
+## 1. Core Compositor, Policy & Shell Spine (`packages/vapour-*`)
+
+Owned and verified as native `anomalyco/blood` `v0.0.25` packages:
+- **Pure policy & geometry** (`vapour-policy`, `vapour-layout`, `vapour-display`, `vapour-wall`, `vapour-input`): zero heap allocations on hot paths, explicit `requires`/`ensures` contracts, verified under `--guard`, `--asan`, and `--ubsan`.
+- **Compositor, HDR & shell** (`vapour-comp`, `vapour-hdr-io`, `vapour-render`, `vapour-shell`, `vapour-ipc`): deterministic frame/commit planning, OKLCH/AgX colour pipeline, 5-state OLED governor, telemetry-first Display Manager popover, and canonical JSON-framed IPC.
+- **AI, indexing & USB installer** (`vapour-ai`, `vapour-agent-tools`, `vapour-index`, `vapour-usb`): capability-typed agent tools, protected-surface firewall, MCP 2026-07-28 framing, and strict USB target safety invariants.
+
+## 2. Sandboxed WASM Applets & Custom Layouts (`packages/vapour-wasm`, `packages/applets-wasm`)
+
+- Compiled for `wasm32-unknown-unknown` with **zero host imports**, **`caps: []`**, and **`allow_ffi: false`**.
+- May compute geometry rectangles or draw commands purely from serialised inputs; may never read files, open sockets, inspect protected surfaces, or invoke privileged actions.
+- Circuit-broken on trap or budget overrun; core compositor and shell state remain untouched.
+
+## 3. External OS/Hardware Substrates
+
+Linux kernel, DRM/KMS/Wayland C ABIs, Polkit, LUKS2/`cryptsetup`, and audited TLS/signing primitives are external substrates — never re-implemented in unaudited Blood crypto. See [docs/substrate-ledger.md](docs/substrate-ledger.md).

@@ -1,0 +1,58 @@
+namespace vapour_render
+
+// OKLCH/AgX colour pipeline, 4 visual archetypes, spring motion, SFX cues
+// and 5-state OLED/power governor integration.
+
+pub const ARCHETYPE_STARDUST: u32 = 0
+pub const ARCHETYPE_MOSSLIGHT: u32 = 1
+pub const ARCHETYPE_LILYWATER: u32 = 2
+pub const ARCHETYPE_STORMGLOW: u32 = 3
+
+pub const SFX_NONE: u32 = 0
+pub const SFX_POPOVER_OPEN: u32 = 1
+pub const SFX_SNAP_TILE: u32 = 2
+
+/// Perceptual OKLCH colour in fixed milli-units (`l`: 0..=1000, `c`: 0..=400, `h_deg`: 0..=360).
+@derive(Copy)
+pub struct Oklch {
+    pub l: u32
+    pub c: u32
+    pub h_deg: u32
+}
+
+/// Returns the accent OKLCH token for one of VapourOS's 4 visual archetypes.
+pub fn archetype_accent(archetype: u32) -> Oklch {
+    if archetype == ARCHETYPE_MOSSLIGHT { return Oklch { l: 740, c: 150, h_deg: 152 } }
+    if archetype == ARCHETYPE_LILYWATER { return Oklch { l: 760, c: 130, h_deg: 210 } }
+    if archetype == ARCHETYPE_STORMGLOW { return Oklch { l: 680, c: 180, h_deg: 38 } }
+    Oklch { l: 720, c: 160, h_deg: 275 }
+}
+
+/// Monotonic AgX-style highlight shoulder mapping HDR milli-nits into SDR 0..=1000.
+pub fn agx_shoulder(hdr_milli: u32) -> u32
+    ensures { r => r <= 1000 }
+{
+    (hdr_milli * 1000) / (hdr_milli + 1000)
+}
+
+/// Critically damped integer spring step toward `target` (1/4 step per frame).
+pub fn spring_step(current: i32, target: i32) -> i32 {
+    let delta = target - current
+    if delta >= -3 && delta <= 3 {
+        target
+    } else {
+        current + (delta / 4)
+    }
+}
+
+/// Computes effective luminance scale (0..=1000) under the 5-state OLED governor.
+pub fn oled_luminance_permille(inputs: vapour_policy.PowerInputs) -> u32
+    ensures { r => r <= 1000 }
+{
+    let state = vapour_policy.oled_state(inputs)
+    if state == vapour_policy.OLED_SCREEN_OFF { return 0 }
+    if state == vapour_policy.OLED_LOW_HZ_IDLE { return 350 }
+    if state == vapour_policy.OLED_PIXEL_SHIFT { return 650 }
+    if state == vapour_policy.OLED_DIM { return 700 }
+    1000
+}

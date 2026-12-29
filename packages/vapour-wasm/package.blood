@@ -1,0 +1,4 @@
+Package {
+    name: "vapour_wasm"
+    caps: []
+}

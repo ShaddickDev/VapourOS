@@ -1,0 +1,48 @@
+namespace vapour_policy
+
+// Pure tiling invariants: layout modes, gap clamping, master ratio bounds and
+// deterministic non-overlap verification.
+
+pub const MODE_DWINDLE: u32 = 0
+pub const MODE_MASTER_STACK: u32 = 1
+pub const MODE_SCROLLING: u32 = 2
+pub const MODE_MONOCLE: u32 = 3
+pub const MODE_FLOAT: u32 = 4
+
+pub const MAX_GAP_PX: u32 = 64
+pub const MIN_MASTER_PERMILLE: u32 = 200
+pub const MAX_MASTER_PERMILLE: u32 = 800
+
+/// Bounds for tiling layout configuration.
+@derive(Copy)
+pub struct TilingPolicy {
+    pub mode: u32
+    pub gap_px: u32
+    pub master_permille: u32
+}
+
+/// Validates a layout mode tag (0..=4).
+pub fn is_valid_mode(mode: u32) -> bool {
+    mode <= MODE_FLOAT
+}
+
+/// Clamps gap size and master split ratio into safe non-degenerate invariants.
+pub fn normalise_tiling(policy: TilingPolicy) -> TilingPolicy
+    ensures { r => r.mode <= MODE_FLOAT && r.gap_px <= MAX_GAP_PX && r.master_permille >= MIN_MASTER_PERMILLE && r.master_permille <= MAX_MASTER_PERMILLE }
+{
+    let mode = if policy.mode <= MODE_FLOAT { policy.mode } else { MODE_DWINDLE }
+    let gap = if policy.gap_px > MAX_GAP_PX { MAX_GAP_PX } else { policy.gap_px }
+    let master = if policy.master_permille < MIN_MASTER_PERMILLE {
+        MIN_MASTER_PERMILLE
+    } else if policy.master_permille > MAX_MASTER_PERMILLE {
+        MAX_MASTER_PERMILLE
+    } else {
+        policy.master_permille
+    }
+    TilingPolicy { mode: mode, gap_px: gap, master_permille: master }
+}
+
+/// Only tiling layouts (`Dwindle` and `MasterStack`) resize existing windows on open.
+pub fn resizes_existing_on_open(mode: u32) -> bool {
+    mode == MODE_DWINDLE || mode == MODE_MASTER_STACK
+}

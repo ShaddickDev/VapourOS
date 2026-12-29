@@ -1,0 +1,7 @@
+Package {
+    name: "vapour_render"
+    caps: []
+    deps: [
+        Dep { name: "vapour_policy", source: .Path { path: "../vapour-policy" } }
+    ]
+}

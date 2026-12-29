@@ -1,0 +1,8 @@
+Package {
+    name: "vapour_agent_tools"
+    caps: []
+    deps: [
+        Dep { name: "vapour_ai", source: .Path { path: "../vapour-ai" } },
+        Dep { name: "vapour_policy", source: .Path { path: "../vapour-policy" } }
+    ]
+}

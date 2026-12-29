@@ -1,0 +1,16 @@
+namespace vapour_wall
+
+@budget(max_heap_allocs: 0)
+priv fn assert_wall_no_alloc() {
+    // 10mm combined bezel (10_000 um) on 0.25mm pitch (250 um) = 40 px.
+    assert bezel_gap_px(10000, 250) == 40
+    assert wall_span_px(2, 1920, 40) == 3880
+}
+
+test "caliper bezel math and mullion zones are exact" {
+    assert_wall_no_alloc()
+    let m = mullion_after(1920, 40)
+    assert in_mullion(m, 1920)
+    assert in_mullion(m, 1959)
+    assert !in_mullion(m, 1960)
+}

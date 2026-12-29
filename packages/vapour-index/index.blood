@@ -1,0 +1,49 @@
+namespace vapour_index
+
+// Fast in-memory fuzzy matcher, metadata key-value store, and dynamic README
+// release-table generator driven directly from release package metadata.
+
+/// Case-insensitive subsequence fuzzy score (0 = no match, higher = tighter match).
+pub fn fuzzy_score(query: str, candidate: str) -> u32 {
+    if query.is_empty() { return 1 }
+    if candidate.len() < query.len() { return 0 }
+    let qi: u64 = 0
+    let ci: u64 = 0
+    let score: u32 = 0
+    let streak: u32 = 0
+    while qi < query.len() && ci < candidate.len() {
+        let qb = query.byte(qi)
+        let cb = candidate.byte(ci)
+        if qb >= 65 && qb <= 90 { qb = qb + 32 }
+        if cb >= 65 && cb <= 90 { cb = cb + 32 }
+        if qb == cb {
+            streak = streak + 1
+            score = score + 10 + (streak * 5)
+            qi = qi + 1
+        } else {
+            streak = 0
+        }
+        ci = ci + 1
+    }
+    if qi == query.len() { score } else { 0 }
+}
+
+/// Release package entry used to dynamically generate the README package table.
+pub struct ReleasePackage {
+    pub name: str
+    pub summary: str
+}
+
+/// Renders a deterministic Markdown release section and package table for `README.md`.
+pub fn render_readme_release(version: str, toolchain: str, pkgs: [ReleasePackage]) -> str {
+    let out = "## Release ${version} (`anomalyco/blood` `v${toolchain}`)\n\n"
+    out.push("| Package | Responsibility |\n")
+    out.push("| --- | --- |\n")
+    let i: u64 = 0
+    while i < pkgs.len() {
+        let p = pkgs[i]
+        out.push("| `${p.name}` | ${p.summary} |\n")
+        i = i + 1
+    }
+    out
+}

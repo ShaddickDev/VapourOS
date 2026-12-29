@@ -1,0 +1,58 @@
+namespace vapour_shell
+
+// Shell state machine: bar, dock, Ctrl+Space Control Centre, telemetry-first
+// Display Manager popover (brightness, text size, fractional scale, resolution,
+// refresh rate, interactive layout canvas), lock screen and Settings.
+
+pub const OVERLAY_NONE: u32 = 0
+pub const OVERLAY_CONTROL_CENTRE: u32 = 1
+pub const OVERLAY_DISPLAY_POPOVER: u32 = 2
+pub const OVERLAY_SETTINGS: u32 = 3
+pub const OVERLAY_LOCK: u32 = 4
+
+/// Telemetry-first Display Manager popover model.
+@derive(Copy)
+pub struct DisplayPopover {
+    pub output: vapour_display.OutputState
+    pub text_size_percent: u32
+    pub rollback_remaining_s: u64
+    pub canvas_selected_output: u32
+}
+
+/// Top-level shell UI state.
+@derive(Copy)
+pub struct ShellState {
+    pub overlay: u32
+    pub bar_visible: bool
+    pub dock_visible: bool
+    pub display: DisplayPopover
+}
+
+/// Opens or toggles the `Ctrl+Space` Control Centre (blocked while locked).
+pub fn toggle_control_centre(state: ShellState) -> ShellState {
+    if state.overlay == OVERLAY_LOCK { return state }
+    let next = if state.overlay == OVERLAY_CONTROL_CENTRE { OVERLAY_NONE } else { OVERLAY_CONTROL_CENTRE }
+    ShellState { overlay: next, bar_visible: state.bar_visible, dock_visible: state.dock_visible, display: state.display }
+}
+
+/// Updates Display Manager popover settings with clamped policy invariants.
+pub fn update_display_controls(
+    pop: DisplayPopover,
+    brightness: u32,
+    text_percent: u32,
+    scale_percent: u32,
+) -> DisplayPopover {
+    let out = vapour_display.OutputState {
+        mode: pop.output.mode,
+        scale_percent: vapour_policy.clamp_scale_percent(scale_percent),
+        brightness_percent: vapour_policy.clamp_brightness(brightness),
+        grid_col: pop.output.grid_col,
+        grid_row: pop.output.grid_row,
+    }
+    DisplayPopover {
+        output: out,
+        text_size_percent: vapour_policy.clamp_text_percent(text_percent),
+        rollback_remaining_s: vapour_policy.ROLLBACK_SECONDS,
+        canvas_selected_output: pop.canvas_selected_output,
+    }
+}

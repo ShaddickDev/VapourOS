@@ -1,5 +1,4 @@
-target/
-.claude/settings.local.json
+.blood/
 *.iso
 *.img
 *.qcow2
@@ -8,3 +7,5 @@ target/
 *.pem
 .env
 keys/
+result
+result-*

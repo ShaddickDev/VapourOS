@@ -1,0 +1,34 @@
+namespace vapour_wall
+
+// Caliper bezel math g = round(b_mm / p_mm), mullion dead-zones and video-wall
+// plate framing across multi-monitor arrays.
+
+/// Bezel gap in whole pixels using integer rounding: `g = round(bezel_um / pitch_um)`.
+pub fn bezel_gap_px(bezel_um: u32, pixel_pitch_um: u32) -> u32
+    requires pixel_pitch_um > 0
+{
+    (bezel_um + (pixel_pitch_um / 2)) / pixel_pitch_um
+}
+
+/// Mullion dead-zone span between adjacent wall displays `(start_px, end_px)`.
+@derive(Copy)
+pub struct MullionZone {
+    pub start_px: i32
+    pub end_px: i32
+}
+
+/// Computes the horizontal mullion zone after panel `panel_w` with `gap_px` bezel.
+pub fn mullion_after(panel_end_x: i32, gap_px: u32) -> MullionZone {
+    MullionZone { start_px: panel_end_x, end_px: panel_end_x + gap_px.to_i32() }
+}
+
+/// Returns true if coordinate `x` falls inside the hidden physical bezel mullion.
+pub fn in_mullion(zone: MullionZone, x: i32) -> bool {
+    x >= zone.start_px && x < zone.end_px
+}
+
+/// Total virtual wall span across `panels` monitors of `panel_px` separated by `gap_px`.
+pub fn wall_span_px(panels: u32, panel_px: u32, gap_px: u32) -> u32 {
+    if panels == 0 { return 0 }
+    panels * panel_px + (panels - 1) * gap_px
+}

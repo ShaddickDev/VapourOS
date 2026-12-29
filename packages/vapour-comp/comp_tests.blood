@@ -1,0 +1,29 @@
+namespace vapour_comp
+
+test "atomic DRM/KMS commit enforces explicit sync and Blackbox headless stepping" {
+    let rect = vapour_layout.Rect { x: 0, y: 0, w: 2560, h: 1440 }
+    let game = SurfaceMeta {
+        id: 7,
+        fullscreen: true,
+        allow_tearing: true,
+        protected_content: false,
+        sync_fence_signaled: true,
+    }
+    let c1 = plan_atomic_commit(1, game, rect)
+    assert c1.async_flip && c1.ready_to_scanout
+
+    let waiting = SurfaceMeta {
+        id: 8,
+        fullscreen: false,
+        allow_tearing: true,
+        protected_content: true,
+        sync_fence_signaled: false,
+    }
+    let c2 = plan_atomic_commit(1, waiting, rect)
+    assert !c2.async_flip && !c2.ready_to_scanout
+
+    let f0 = BlackboxFrame { frame_number: 0, committed_surfaces: 0, skipped_unsignaled: 0 }
+    let f1 = blackbox_step(f0, c1)
+    let f2 = blackbox_step(f1, c2)
+    assert f2.frame_number == 2 && f2.committed_surfaces == 1 && f2.skipped_unsignaled == 1
+}

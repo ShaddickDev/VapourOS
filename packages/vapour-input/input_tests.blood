@@ -1,0 +1,13 @@
+namespace vapour_input
+
+test "XKB shortcuts, compose sequences and wall touch translation work" {
+    assert match_shortcut(MOD_CTRL, KEY_SPACE) == ACTION_CONTROL_CENTRE
+    assert match_shortcut(MOD_SUPER, KEY_L) == ACTION_LOCK_SCREEN
+    assert match_shortcut(0, KEY_SPACE) == ACTION_NONE
+
+    assert compose_acute(101) == 233
+    assert compose_acute(120) == 120
+
+    assert translate_touch_x(100, 0, 1920, 40) == 100
+    assert translate_touch_x(100, 1, 1920, 40) == 2060
+}

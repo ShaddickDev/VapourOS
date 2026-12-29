@@ -1,0 +1,7 @@
+Package {
+    name: "applets_wasm"
+    caps: []
+    deps: [
+        Dep { name: "vapour_layout", source: .Path { path: "../vapour-layout" }, allow_ffi: false }
+    ]
+}

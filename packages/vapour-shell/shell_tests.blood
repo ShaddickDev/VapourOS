@@ -1,0 +1,23 @@
+namespace vapour_shell
+
+test "Control Centre toggle respects lock screen and Display Manager popover clamps controls" {
+    let mode = vapour_display.DisplayMode { width: 3840, height: 2160, refresh_mhz: 120000, width_mm: 600, height_mm: 340 }
+    let pop = DisplayPopover {
+        output: vapour_display.auto_configure(mode, 0, 0),
+        text_size_percent: 100,
+        rollback_remaining_s: 0,
+        canvas_selected_output: 0,
+    }
+    let s0 = ShellState { overlay: OVERLAY_NONE, bar_visible: true, dock_visible: true, display: pop }
+    let s1 = toggle_control_centre(s0)
+    assert s1.overlay == OVERLAY_CONTROL_CENTRE
+
+    let locked = ShellState { overlay: OVERLAY_LOCK, bar_visible: false, dock_visible: false, display: pop }
+    assert toggle_control_centre(locked).overlay == OVERLAY_LOCK
+
+    let tuned = update_display_controls(pop, 2, 300, 180)
+    assert tuned.output.brightness_percent == 5
+    assert tuned.text_size_percent == 200
+    assert tuned.output.scale_percent == 175
+    assert tuned.rollback_remaining_s == 15
+}

@@ -1,0 +1,27 @@
+namespace vapour_agent_tools
+
+priv layer FixedClock(t: u64): ToolClock {
+    fn now_seconds() -> u64 { t }
+}
+
+test "capability-typed tool dispatch enforces caps, forbidden areas and deterministic clock" {
+    let ok = ToolCall { area: "display", required_cap: CAP_DISPLAY, granted_caps: CAP_READ | CAP_DISPLAY, started_at_s: 100 }
+    let ran_ok = false
+    provide { FixedClock(110) } {
+        ran_ok = dispatch(ok)
+    }
+    assert ran_ok
+
+    let ran_expired = true
+    provide { FixedClock(116) } {
+        ran_expired = dispatch(ok)
+    }
+    assert !ran_expired
+
+    let forbidden = ToolCall { area: "encryption", required_cap: CAP_READ, granted_caps: CAP_READ, started_at_s: 100 }
+    let ran_forbidden = true
+    provide { FixedClock(101) } {
+        ran_forbidden = dispatch(forbidden)
+    }
+    assert !ran_forbidden
+}

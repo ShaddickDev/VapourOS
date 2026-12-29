@@ -1,0 +1,17 @@
+namespace vapour_index
+
+test "fuzzy matcher ranks tighter matches higher and dynamic README renders release code table" {
+    let exact = fuzzy_score("disp", "vapour-display")
+    let loose = fuzzy_score("disp", "d-i-s-p")
+    assert exact > loose
+    assert fuzzy_score("zzz", "vapour-display") == 0
+
+    let pkgs = [
+        ReleasePackage { name: "vapour-policy", summary: "Pure invariants" },
+        ReleasePackage { name: "vapour-usb", summary: "Self-installing USB creator" },
+    ]
+    let md = render_readme_release("0.2.0", "0.0.25", pkgs)
+    assert md.contains("## Release 0.2.0")
+    assert md.contains("| `vapour-policy` | Pure invariants |")
+    assert md.contains("| `vapour-usb` | Self-installing USB creator |")
+}

@@ -1,0 +1,85 @@
+namespace vapour_display
+
+// EDID 1.4 / DisplayID 2.0 auto-resolution, PPI-normalised 1x..4x scaling,
+// DDC/CI brightness bounds, M x N matrix placement and 15-second rollback.
+
+/// One physical display mode discovered from EDID 1.4 or DisplayID 2.0.
+@derive(Copy)
+pub struct DisplayMode {
+    pub width: u32
+    pub height: u32
+    pub refresh_mhz: u32
+    pub width_mm: u32
+    pub height_mm: u32
+}
+
+/// Active per-output state managed by the Display Manager.
+@derive(Copy)
+pub struct OutputState {
+    pub mode: DisplayMode
+    pub scale_percent: u32
+    pub brightness_percent: u32
+    pub grid_col: u32
+    pub grid_row: u32
+}
+
+/// Parses preferred width/height (px) and physical size (mm) from a 128-byte EDID 1.4 block.
+pub fn parse_edid_preferred(edid: [u8]) -> DisplayMode
+    fails { std.Malformed }
+{
+    if edid.len() < 128 {
+        fail std.Malformed { at: 0 }
+    }
+    if edid[0] != 0 || edid[1] != 255 || edid[6] != 255 || edid[7] != 0 {
+        fail std.Malformed { at: 0 }
+    }
+    // Detailed timing descriptor #1 starts at byte 54.
+    let h_low = edid[56].to_u32()
+    let h_high = (edid[58].to_u32() >> 4) & 15
+    let v_low = edid[59].to_u32()
+    let v_high = (edid[61].to_u32() >> 4) & 15
+    let width = h_low | (h_high << 8)
+    let height = v_low | (v_high << 8)
+    let width_mm = edid[21].to_u32() * 10
+    let height_mm = edid[22].to_u32() * 10
+    if width == 0 || height == 0 {
+        fail std.Malformed { at: 0 }
+    }
+    DisplayMode { width: width, height: height, refresh_mhz: 60000, width_mm: width_mm, height_mm: height_mm }
+}
+
+/// Computes horizontal PPI from pixel width and physical width in millimetres.
+pub fn horizontal_ppi(mode: DisplayMode) -> u32 {
+    if mode.width_mm == 0 { return 96 }
+    (mode.width * 254 + mode.width_mm * 5) / (mode.width_mm * 10)
+}
+
+/// Computes logical canvas origin (x, y) for an output at `(col, row)` in an M x N matrix.
+pub fn matrix_origin_x(col: u32, cell_logical_w: u32) -> i32 {
+    (col * cell_logical_w).to_i32()
+}
+
+pub fn matrix_origin_y(row: u32, cell_logical_h: u32) -> i32 {
+    (row * cell_logical_h).to_i32()
+}
+
+/// Picks the active state: reverts to `previous` after 15 seconds if unconfirmed.
+pub fn resolve_rollback(previous: OutputState, pending: OutputState, elapsed_seconds: u64, confirmed: bool) -> OutputState {
+    if vapour_policy.rollback_expired(elapsed_seconds, confirmed) {
+        previous
+    } else {
+        pending
+    }
+}
+
+/// Builds a normalised initial output state from an EDID mode.
+pub fn auto_configure(mode: DisplayMode, col: u32, row: u32) -> OutputState {
+    let ppi = horizontal_ppi(mode)
+    OutputState {
+        mode: mode,
+        scale_percent: vapour_policy.ppi_scale_percent(ppi),
+        brightness_percent: vapour_policy.clamp_brightness(80),
+        grid_col: col,
+        grid_row: row,
+    }
+}

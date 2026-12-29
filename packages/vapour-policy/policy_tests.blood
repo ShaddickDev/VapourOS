@@ -1,0 +1,36 @@
+namespace vapour_policy
+
+@budget(max_heap_allocs: 0)
+priv fn assert_policy_zero_alloc() {
+    let t = normalise_tiling(TilingPolicy { mode: 99, gap_px: 120, master_permille: 100 })
+    assert t.mode == MODE_DWINDLE
+    assert t.gap_px == MAX_GAP_PX
+    assert t.master_permille == MIN_MASTER_PERMILLE
+    assert ppi_scale_percent(192) == 200
+    assert clamp_brightness(0) == 5
+    assert oled_state(PowerInputs { idle_seconds: 50, on_battery: true, game_active: false, media_playing: false }) == OLED_PIXEL_SHIFT
+}
+
+test "tiling, display, power and usb policy invariants hold with zero allocations" {
+    assert_policy_zero_alloc()
+    assert resizes_existing_on_open(MODE_DWINDLE)
+    assert resizes_existing_on_open(MODE_MASTER_STACK)
+    assert !resizes_existing_on_open(MODE_SCROLLING)
+
+    assert rollback_expired(15, false)
+    assert !rollback_expired(15, true)
+    assert !rollback_expired(14, false)
+    assert clamp_text_percent(50) == MIN_TEXT_PERCENT
+    assert clamp_text_percent(250) == MAX_TEXT_PERCENT
+
+    assert oled_state(PowerInputs { idle_seconds: 999, on_battery: true, game_active: true, media_playing: false }) == OLED_ACTIVE
+    assert power_profile(PowerInputs { idle_seconds: 0, on_battery: true, game_active: false, media_playing: false }, 15) == POWER_SAVER
+    assert power_profile(PowerInputs { idle_seconds: 0, on_battery: true, game_active: true, media_playing: false }, 15) == POWER_PERFORMANCE
+
+    let safe = UsbCandidate { removable: true, is_system_disk: false, has_mounted_parts: false, size_bytes: 8000000000, has_serial: true }
+    assert validate_usb_target(safe, 2000000000) == USB_OK
+    let internal = UsbCandidate { removable: false, is_system_disk: false, has_mounted_parts: false, size_bytes: 8000000000, has_serial: true }
+    assert validate_usb_target(internal, 2000000000) == USB_ERR_INTERNAL
+    let mounted = UsbCandidate { removable: true, is_system_disk: false, has_mounted_parts: true, size_bytes: 8000000000, has_serial: true }
+    assert validate_usb_target(mounted, 2000000000) == USB_ERR_MOUNTED
+}

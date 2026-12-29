@@ -1,0 +1,54 @@
+namespace vapour_ipc
+
+// Canonical length-prefixed JSON framing for VapourOS Unix-socket IPC.
+// Frame layout: 4-byte little-endian payload length followed by UTF-8 JSON bytes.
+
+pub const PROTOCOL_VERSION: u32 = 1
+pub const MAX_FRAME_BYTES: u64 = 1048576
+
+/// Envelope shared across compositor, shell, AI and USB helper sockets.
+@derive(std.Json)
+pub struct Envelope {
+    pub version: u32
+    pub id: u64
+    pub target: str
+    pub op: str
+    pub payload: str
+}
+
+/// Encodes an `Envelope` into a 4-byte LE length-prefixed frame.
+pub fn encode_frame(env: Envelope) -> Vec<u8>
+    fails { std.Malformed }
+{
+    let json_text = std.json.encode(env)
+    let payload = std.bytes.of_str(json_text)
+    if payload.len() > MAX_FRAME_BYTES {
+        fail std.Malformed { at: 0 }
+    }
+    let out = std.bytes.Bytes.with_capacity(4 + payload.len())
+    out.push_u32_le(payload.len().to_u32())
+    out.push_bytes(payload)
+    std.bytes.Bytes.into_vec(move out)
+}
+
+/// Decodes one length-prefixed JSON frame and enforces `PROTOCOL_VERSION`.
+pub fn decode_frame(frame: [u8]) -> Envelope
+    fails { std.Malformed, std.json.Bad }
+{
+    if frame.len() < 4 {
+        fail std.Malformed { at: 0 }
+    }
+    let declared: u64 = frame[0].to_u64()
+        | (frame[1].to_u64() << 8)
+        | (frame[2].to_u64() << 16)
+        | (frame[3].to_u64() << 24)
+    if declared > MAX_FRAME_BYTES || frame.len() != 4 + declared {
+        fail std.Malformed { at: 0 }
+    }
+    let text = std.text.from_utf8_slice(frame[4..frame.len()])?
+    let env: Envelope = std.json.decode(text)?
+    if env.version != PROTOCOL_VERSION {
+        fail std.Malformed { at: 0 }
+    }
+    env
+}

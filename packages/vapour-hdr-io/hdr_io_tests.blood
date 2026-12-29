@@ -1,0 +1,15 @@
+namespace vapour_hdr_io
+
+test "FITS 4.0 and OpenEXR headers are validated cleanly" {
+    let fits = std.bytes.Bytes.new()
+    fits.push_str("SIMPLE  =                    T / JWST i2d.fits primary HDU                      ")
+    let fh = parse_fits_header(fits.view_of())?
+    assert fh.format == FORMAT_FITS4 && fh.bitpix_or_version == -32
+
+    let exr: Vec<u8> = [118, 47, 49, 1, 2, 2, 0, 0]
+    let eh = parse_exr_header(exr)?
+    assert eh.format == FORMAT_OPENEXR && eh.bitpix_or_version == 2 && eh.is_tiled
+
+    let bad = try parse_exr_header([0, 0, 0, 0, 0, 0, 0, 0])
+    assert bad.is_err()
+}

@@ -1,0 +1,55 @@
+namespace vapour_ai
+
+// Semantic scene graph, D-Bus AT-SPI2 node projection, MCP 2026-07-28 schema
+// and portal/protected-surface firewall.
+
+pub const MCP_PROTOCOL_VERSION: str = "2026-07-28"
+
+pub const MODE_NO_AI: u32 = 0
+pub const MODE_LOCAL_ONLY: u32 = 1
+pub const MODE_CLOUD_ALLOWED: u32 = 2
+
+/// One semantic node projected from the compositor or AT-SPI2 accessibility tree.
+@derive(std.Json)
+pub struct SemanticNode {
+    pub id: u64
+    pub role: str
+    pub label: str
+    pub protected_surface: bool
+}
+
+/// MCP 2026-07-28 JSON-RPC request envelope.
+@derive(std.Json)
+pub struct McpRequest {
+    pub jsonrpc: str
+    pub protocol: str
+    pub id: u64
+    pub method: str
+}
+
+/// Portal gate flags checked before exposing any semantic node to an agent.
+@derive(Copy)
+pub struct PortalGate {
+    pub mode: u32
+    pub user_asked: bool
+    pub game_active: bool
+    pub surface_protected: bool
+}
+
+/// Returns true iff a semantic node may cross the AI portal boundary.
+pub fn portal_allows_read(gate: PortalGate) -> bool {
+    gate.mode != MODE_NO_AI && gate.user_asked && !gate.game_active && !gate.surface_protected
+}
+
+/// Projects a semantic node for AT-SPI2 / MCP, redacting protected surfaces unconditionally.
+pub fn project_node(move node: SemanticNode, gate: PortalGate) -> SemanticNode {
+    if node.protected_surface || !portal_allows_read(gate) {
+        return SemanticNode { id: node.id, role: "redacted", label: "", protected_surface: true }
+    }
+    node
+}
+
+/// Validates that an MCP request targets protocol `2026-07-28` and JSON-RPC `2.0`.
+pub fn is_valid_mcp_request(req: McpRequest) -> bool {
+    req.jsonrpc == "2.0" && req.protocol == MCP_PROTOCOL_VERSION && !req.method.is_empty()
+}

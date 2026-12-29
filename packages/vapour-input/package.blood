@@ -1,0 +1,7 @@
+Package {
+    name: "vapour_input"
+    caps: []
+    deps: [
+        Dep { name: "vapour_wall", source: .Path { path: "../vapour-wall" } }
+    ]
+}

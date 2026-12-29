@@ -1,0 +1,51 @@
+namespace vapour_usb
+
+// Self-installing bootable USB planner: validates sysfs targets via
+// `vapour_policy.validate_usb_target`, computes GPT + FAT32 ESP + UKI cloner
+// LBA geometry, and enforces Polkit privilege elevation before any write.
+
+pub const SECTOR_BYTES: u64 = 512
+pub const ESP_START_LBA: u64 = 2048
+pub const ESP_MIN_MIB: u64 = 512
+
+/// Planned GPT + FAT32 ESP + UKI flash layout ready for the Polkit helper.
+@derive(Copy)
+pub struct FlashPlan {
+    pub esp_start_lba: u64
+    pub esp_sectors: u64
+    pub uki_bytes: u64
+    pub requires_polkit: bool
+}
+
+/// Validates target safety invariants and returns a GPT/FAT32 ESP/UKI flash plan.
+pub fn plan_usb_flash(cand: vapour_policy.UsbCandidate, uki_bytes: u64) -> FlashPlan
+    fails { std.Malformed }
+{
+    let min_disk = (ESP_MIN_MIB * 1024 * 1024) + uki_bytes
+    let code = vapour_policy.validate_usb_target(cand, min_disk)
+    if code != vapour_policy.USB_OK {
+        fail std.Malformed { at: 0 }
+    }
+    let esp_bytes = if uki_bytes > (ESP_MIN_MIB * 1024 * 1024) {
+        uki_bytes + (64 * 1024 * 1024)
+    } else {
+        ESP_MIN_MIB * 1024 * 1024
+    }
+    FlashPlan {
+        esp_start_lba: ESP_START_LBA,
+        esp_sectors: esp_bytes / SECTOR_BYTES,
+        uki_bytes: uki_bytes,
+        requires_polkit: true,
+    }
+}
+
+/// Verifies read-back bytes match written UKI bytes with zero heap allocation.
+pub fn verify_readback(written: [u8], readback: [u8]) -> bool {
+    if written.len() != readback.len() { return false }
+    let i: u64 = 0
+    while i < written.len() {
+        if written[i] != readback[i] { return false }
+        i = i + 1
+    }
+    true
+}

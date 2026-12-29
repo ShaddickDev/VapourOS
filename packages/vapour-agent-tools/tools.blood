@@ -1,0 +1,41 @@
+namespace vapour_agent_tools
+
+// Capability-typed AI tool handlers with deterministic trial-deadline enforcement.
+// Uses explicit Blood `service` capabilities (`Clock`) so tests run deterministically.
+
+pub service ToolClock {
+    fn now_seconds() -> u64
+}
+
+pub const CAP_READ: u32 = 1
+pub const CAP_DISPLAY: u32 = 2
+pub const CAP_LAYOUT: u32 = 4
+
+/// Typed tool invocation checked against granted capability bits and forbidden areas.
+pub struct ToolCall {
+    pub area: str
+    pub required_cap: u32
+    pub granted_caps: u32
+    pub started_at_s: u64
+}
+
+/// Areas permanently closed to AI tools (crypto, keys, LUKS, Polkit, history).
+pub fn is_forbidden_area(area: str) -> bool {
+    area == "encryption"
+        || area == "luks"
+        || area == "keys"
+        || area == "polkit"
+        || area == "history"
+        || area == "signatures"
+}
+
+/// Dispatches a capability-typed tool call if granted, non-forbidden and within deadline.
+pub fn dispatch(call: ToolCall) -> bool
+    needs { ToolClock }
+{
+    if is_forbidden_area(call.area) { return false }
+    if (call.granted_caps & call.required_cap) != call.required_cap { return false }
+    let now = ToolClock.now_seconds()
+    let elapsed = if now >= call.started_at_s { now - call.started_at_s } else { 0 }
+    !vapour_policy.rollback_expired(elapsed, false)
+}

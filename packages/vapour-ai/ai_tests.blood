@@ -1,0 +1,15 @@
+namespace vapour_ai
+
+test "portal gate redacts protected surfaces and validates MCP 2026-07-28 requests" {
+    let ok_gate = PortalGate { mode: MODE_LOCAL_ONLY, user_asked: true, game_active: false, surface_protected: false }
+    let btn = SemanticNode { id: 1, role: "button", label: "Apply", protected_surface: false }
+    let visible = project_node(move btn, ok_gate)
+    assert visible.label == "Apply" && !visible.protected_surface
+
+    let pw = SemanticNode { id: 2, role: "password", label: "s3cr3t", protected_surface: true }
+    let redacted = project_node(move pw, ok_gate)
+    assert redacted.role == "redacted" && redacted.label == ""
+
+    let req = McpRequest { jsonrpc: "2.0", protocol: MCP_PROTOCOL_VERSION, id: 1, method: "tools/list" }
+    assert is_valid_mcp_request(req)
+}

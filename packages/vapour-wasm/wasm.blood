@@ -1,0 +1,40 @@
+namespace vapour_wasm
+
+// Zero-host-import wasm32-unknown-unknown applet and custom-layout host gate.
+// Enforces valid WASM magic/version, zero host imports, fuel limits and
+// 3-crashes/min circuit breaking.
+
+pub const MAX_CRASHES_PER_MIN: u32 = 3
+pub const DEFAULT_FUEL_BUDGET: u64 = 1000000
+
+/// Applet descriptor checked before instantiation.
+@derive(Copy)
+pub struct WasmPolicy {
+    pub import_count: u32
+    pub allow_ffi: bool
+    pub fuel_budget: u64
+    pub crashes_last_min: u32
+}
+
+/// Validates WASM binary header (`\0asm` version 1).
+pub fn is_valid_wasm_header(bytes: [u8]) -> bool {
+    if bytes.len() < 8 { return false }
+    bytes[0] == 0
+        && bytes[1] == 97
+        && bytes[2] == 115
+        && bytes[3] == 109
+        && bytes[4] == 1
+        && bytes[5] == 0
+        && bytes[6] == 0
+        && bytes[7] == 0
+}
+
+/// Returns true iff the applet has zero host imports, `allow_ffi == false`,
+/// a bounded fuel budget, and has not tripped the circuit breaker.
+pub fn may_instantiate(policy: WasmPolicy) -> bool {
+    policy.import_count == 0
+        && !policy.allow_ffi
+        && policy.fuel_budget > 0
+        && policy.fuel_budget <= DEFAULT_FUEL_BUDGET
+        && policy.crashes_last_min < MAX_CRASHES_PER_MIN
+}

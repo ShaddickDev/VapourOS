@@ -1,0 +1,27 @@
+namespace applets_wasm
+
+// Sandboxed wasm32-unknown-unknown reference widget & custom layout applet.
+// Zero host imports, zero FFI, pure deterministic geometry and status formatting.
+
+/// Reference custom 3-column ultrawide layout: centre column 50%, side columns 25% each.
+pub fn ultrawide_three_col(area: vapour_layout.Rect, index: u32, gap: i32) -> vapour_layout.Rect
+    requires area.w > 0 && area.h > 0 && gap >= 0
+{
+    let work = vapour_layout.inset(area, gap)
+    let side_w = (work.w - gap * 2) / 4
+    let mid_w = work.w - (side_w * 2) - (gap * 2)
+    if index == 0 {
+        return vapour_layout.Rect { x: work.x + side_w + gap, y: work.y, w: mid_w, h: work.h }
+    }
+    if index == 1 {
+        return vapour_layout.Rect { x: work.x, y: work.y, w: side_w, h: work.h }
+    }
+    vapour_layout.Rect { x: work.x + side_w + gap + mid_w + gap, y: work.y, w: side_w, h: work.h }
+}
+
+/// Reference status-bar widget: formats battery percentage badge without host access.
+pub fn battery_badge(percent: u32, charging: bool) -> str {
+    let clamped = if percent > 100 { 100 } else { percent }
+    let tag = if charging { "+" } else { "" }
+    "BAT ${clamped}%${tag}"
+}

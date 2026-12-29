@@ -1,0 +1,55 @@
+namespace vapour_comp
+
+// Wayland 1.26.0 compositor protocol state, atomic DRM/KMS commit planning,
+// explicit sync readiness and Blackbox headless test surface tracking.
+
+pub const WAYLAND_PROTOCOL_MINOR: u32 = 26
+
+/// Surface flags enforced by the compositor before atomic commit or AI readout.
+@derive(Copy)
+pub struct SurfaceMeta {
+    pub id: u64
+    pub fullscreen: bool
+    pub allow_tearing: bool
+    pub protected_content: bool
+    pub sync_fence_signaled: bool
+}
+
+/// Planned atomic DRM/KMS commit for one output refresh cycle.
+@derive(Copy)
+pub struct AtomicCommit {
+    pub output_id: u32
+    pub surface_id: u64
+    pub async_flip: bool
+    pub ready_to_scanout: bool
+    pub rect: vapour_layout.Rect
+}
+
+/// Plans an atomic DRM/KMS commit using explicit sync readiness and tearing rules.
+pub fn plan_atomic_commit(output_id: u32, surf: SurfaceMeta, rect: vapour_layout.Rect) -> AtomicCommit {
+    let async_flip = surf.fullscreen && surf.allow_tearing
+    AtomicCommit {
+        output_id: output_id,
+        surface_id: surf.id,
+        async_flip: async_flip,
+        ready_to_scanout: surf.sync_fence_signaled && rect.w > 0 && rect.h > 0,
+        rect: rect,
+    }
+}
+
+/// Blackbox headless compositor state for deterministic verification without a GPU.
+@derive(Copy)
+pub struct BlackboxFrame {
+    pub frame_number: u64
+    pub committed_surfaces: u32
+    pub skipped_unsignaled: u32
+}
+
+/// Advances the Blackbox headless frame counter by one atomic commit.
+pub fn blackbox_step(prev: BlackboxFrame, commit: AtomicCommit) -> BlackboxFrame {
+    BlackboxFrame {
+        frame_number: prev.frame_number + 1,
+        committed_surfaces: prev.committed_surfaces + (if commit.ready_to_scanout { 1 } else { 0 }),
+        skipped_unsignaled: prev.skipped_unsignaled + (if commit.ready_to_scanout { 0 } else { 1 }),
+    }
+}

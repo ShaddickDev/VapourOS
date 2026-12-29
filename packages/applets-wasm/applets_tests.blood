@@ -1,0 +1,12 @@
+namespace applets_wasm
+
+test "sandboxed ultrawide applet layout is disjoint and battery badge formats cleanly" {
+    let screen = vapour_layout.Rect { x: 0, y: 0, w: 3440, h: 1440 }
+    let c0 = ultrawide_three_col(screen, 0, 8)
+    let c1 = ultrawide_three_col(screen, 1, 8)
+    let c2 = ultrawide_three_col(screen, 2, 8)
+    assert vapour_layout.contains(screen, c0)
+    assert vapour_layout.disjoint(c0, c1) && vapour_layout.disjoint(c0, c2) && vapour_layout.disjoint(c1, c2)
+    assert battery_badge(85, true) == "BAT 85%+"
+    assert battery_badge(120, false) == "BAT 100%"
+}

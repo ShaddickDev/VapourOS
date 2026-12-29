@@ -1,0 +1,46 @@
+namespace vapour_input
+
+// Native XKB modifier state, compose dead-key resolution and touch bezel translation.
+
+pub const MOD_SHIFT: u32 = 1
+pub const MOD_CTRL: u32 = 2
+pub const MOD_ALT: u32 = 4
+pub const MOD_SUPER: u32 = 8
+
+pub const KEY_SPACE: u32 = 57
+pub const KEY_L: u32 = 38
+
+/// Logical action emitted by shortcut bindings (Control Centre, Lock, None).
+pub const ACTION_NONE: u32 = 0
+pub const ACTION_CONTROL_CENTRE: u32 = 1
+pub const ACTION_LOCK_SCREEN: u32 = 2
+
+/// Maps `(modifiers, evdev_keycode)` to a shell shortcut action.
+pub fn match_shortcut(mods: u32, keycode: u32) -> u32
+    ensures { r => r <= ACTION_LOCK_SCREEN }
+{
+    if (mods & MOD_CTRL) != 0 && keycode == KEY_SPACE {
+        return ACTION_CONTROL_CENTRE
+    }
+    if (mods & MOD_SUPER) != 0 && keycode == KEY_L {
+        return ACTION_LOCK_SCREEN
+    }
+    ACTION_NONE
+}
+
+/// Resolves common Latin compose pairs (dead acute + vowel).
+pub fn compose_acute(ascii_vowel: u8) -> u32 {
+    if ascii_vowel == 97 { return 225 }  // 'a' -> U+00E1
+    if ascii_vowel == 101 { return 233 } // 'e' -> U+00E9
+    if ascii_vowel == 105 { return 237 } // 'i' -> U+00ED
+    if ascii_vowel == 111 { return 243 } // 'o' -> U+00F3
+    if ascii_vowel == 117 { return 250 } // 'u' -> U+00FA
+    ascii_vowel.to_u32()
+}
+
+/// Translates a touch X coordinate across a video-wall bezel mullion into wall space.
+pub fn translate_touch_x(local_x: i32, panel_index: u32, panel_w: u32, bezel_gap: u32) -> i32 {
+    let offset = vapour_wall.wall_span_px(panel_index, panel_w, bezel_gap)
+    let gap = if panel_index > 0 { bezel_gap } else { 0 }
+    local_x + (offset + gap).to_i32()
+}

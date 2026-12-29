@@ -1,0 +1,19 @@
+namespace vapour_ipc
+
+test "IPC frame round-trips cleanly and rejects truncated or wrong-version frames" {
+    let env = Envelope {
+        version: PROTOCOL_VERSION,
+        id: 42,
+        target: "display",
+        op: "set_mode",
+        payload: "{\"width\":3840,\"height\":2160}",
+    }
+    let bytes = encode_frame(env)?
+    let decoded = decode_frame(bytes)?
+    assert decoded.id == 42
+    assert decoded.target == "display"
+    assert decoded.op == "set_mode"
+
+    let bad: Option<Envelope> = try decode_frame([1, 2])
+    assert bad.is_none()
+}

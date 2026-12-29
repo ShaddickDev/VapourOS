@@ -1,0 +1,94 @@
+namespace vapour_layout
+
+// Pure flat-arena tiling solver supporting Dwindle, MasterStack, Scrolling,
+// Monocle and Float layouts with strict containment and non-overlap invariants.
+
+/// Axis-aligned rectangle in logical screen coordinates.
+@derive(Copy)
+pub struct Rect {
+    pub x: i32
+    pub y: i32
+    pub w: i32
+    pub h: i32
+}
+
+/// Computes the inner usable workarea after outer gap.
+pub fn inset(area: Rect, gap: i32) -> Rect
+    requires area.w >= 0 && area.h >= 0 && gap >= 0
+    ensures { r => r.w >= 0 && r.h >= 0 }
+{
+    let w = if area.w > gap * 2 { area.w - gap * 2 } else { 0 }
+    let h = if area.h > gap * 2 { area.h - gap * 2 } else { 0 }
+    Rect { x: area.x + gap, y: area.y + gap, w: w, h: h }
+}
+
+/// Returns true iff `inner` lies completely inside `outer`.
+pub fn contains(outer: Rect, inner: Rect) -> bool {
+    inner.x >= outer.x
+        && inner.y >= outer.y
+        && inner.x + inner.w <= outer.x + outer.w
+        && inner.y + inner.h <= outer.y + outer.h
+}
+
+/// Returns true iff two non-empty rectangles do not overlap.
+pub fn disjoint(a: Rect, b: Rect) -> bool {
+    a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y
+}
+
+/// Computes the tile rectangle for window `index` of `count` under `policy`.
+pub fn solve_tile(area: Rect, count: u32, index: u32, policy: vapour_policy.TilingPolicy) -> Rect
+    requires count > 0 && index < count && area.w > 0 && area.h > 0
+{
+    let norm = vapour_policy.normalise_tiling(policy)
+    let gap = norm.gap_px.to_i32()
+    let work = inset(area, gap)
+    if count == 1 || norm.mode == vapour_policy.MODE_MONOCLE {
+        return work
+    }
+    if norm.mode == vapour_policy.MODE_SCROLLING {
+        let col_w = (work.w * 2) / 3
+        let step = col_w + gap
+        return Rect { x: work.x + index.to_i32() * step, y: work.y, w: col_w, h: work.h }
+    }
+    if norm.mode == vapour_policy.MODE_FLOAT {
+        let off = index.to_i32() * 28
+        let fw = (work.w * 3) / 4
+        let fh = (work.h * 3) / 4
+        return Rect { x: work.x + off, y: work.y + off, w: fw, h: fh }
+    }
+    if norm.mode == vapour_policy.MODE_MASTER_STACK {
+        let master_w = ((work.w - gap) * norm.master_permille.to_i32()) / 1000
+        if index == 0 {
+            return Rect { x: work.x, y: work.y, w: master_w, h: work.h }
+        }
+        let stack_n = (count - 1).to_i32()
+        let stack_i = (index - 1).to_i32()
+        let stack_x = work.x + master_w + gap
+        let stack_w = work.w - master_w - gap
+        let total_gaps = gap * (stack_n - 1)
+        let tile_h = (work.h - total_gaps) / stack_n
+        let tile_y = work.y + stack_i * (tile_h + gap)
+        return Rect { x: stack_x, y: tile_y, w: stack_w, h: tile_h }
+    }
+    // MODE_DWINDLE: recursive alternating vertical/horizontal halving.
+    let cur = work
+    let i: u32 = 0
+    while i < index {
+        if (i % 2) == 0 {
+            let half = (cur.w - gap) / 2
+            cur = Rect { x: cur.x + half + gap, y: cur.y, w: cur.w - half - gap, h: cur.h }
+        } else {
+            let half = (cur.h - gap) / 2
+            cur = Rect { x: cur.x, y: cur.y + half + gap, w: cur.w, h: cur.h - half - gap }
+        }
+        i = i + 1
+    }
+    if index + 1 < count {
+        if (index % 2) == 0 {
+            cur = Rect { x: cur.x, y: cur.y, w: (cur.w - gap) / 2, h: cur.h }
+        } else {
+            cur = Rect { x: cur.x, y: cur.y, w: cur.w, h: (cur.h - gap) / 2 }
+        }
+    }
+    cur
+}

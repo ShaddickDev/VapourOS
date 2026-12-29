@@ -1,0 +1,35 @@
+namespace vapour_layout
+
+@budget(max_heap_allocs: 0)
+priv fn assert_layout_no_alloc() {
+    let screen = Rect { x: 0, y: 0, w: 1920, h: 1080 }
+    let p = vapour_policy.TilingPolicy { mode: vapour_policy.MODE_MASTER_STACK, gap_px: 8, master_permille: 550 }
+    let r0 = solve_tile(screen, 3, 0, p)
+    let r1 = solve_tile(screen, 3, 1, p)
+    let r2 = solve_tile(screen, 3, 2, p)
+    assert contains(screen, r0)
+    assert contains(screen, r1)
+    assert contains(screen, r2)
+    assert disjoint(r0, r1)
+    assert disjoint(r0, r2)
+    assert disjoint(r1, r2)
+}
+
+test "dwindle, master-stack, scrolling and monocle satisfy containment and disjointness" {
+    assert_layout_no_alloc()
+    let screen = Rect { x: 0, y: 0, w: 2560, h: 1440 }
+    let dwindle = vapour_policy.TilingPolicy { mode: vapour_policy.MODE_DWINDLE, gap_px: 10, master_permille: 500 }
+    let d0 = solve_tile(screen, 3, 0, dwindle)
+    let d1 = solve_tile(screen, 3, 1, dwindle)
+    let d2 = solve_tile(screen, 3, 2, dwindle)
+    assert disjoint(d0, d1) && disjoint(d0, d2) && disjoint(d1, d2)
+
+    let monocle = vapour_policy.TilingPolicy { mode: vapour_policy.MODE_MONOCLE, gap_px: 8, master_permille: 500 }
+    let m0 = solve_tile(screen, 4, 2, monocle)
+    assert m0.w == 2544 && m0.h == 1424
+
+    let scroll = vapour_policy.TilingPolicy { mode: vapour_policy.MODE_SCROLLING, gap_px: 8, master_permille: 500 }
+    let s0 = solve_tile(screen, 2, 0, scroll)
+    let s1 = solve_tile(screen, 2, 1, scroll)
+    assert s1.x > s0.x + s0.w
+}

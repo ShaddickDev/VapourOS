@@ -1,0 +1,28 @@
+namespace vapour_usb
+
+test "USB flash planner enforces safety invariants, GPT/ESP geometry and readback verification" {
+    let safe = vapour_policy.UsbCandidate {
+        removable: true,
+        is_system_disk: false,
+        has_mounted_parts: false,
+        size_bytes: 16000000000,
+        has_serial: true,
+    }
+    let plan = plan_usb_flash(safe, 104857600)?
+    assert plan.esp_start_lba == ESP_START_LBA
+    assert plan.esp_sectors >= 1048576
+    assert plan.requires_polkit
+
+    let internal = vapour_policy.UsbCandidate {
+        removable: false,
+        is_system_disk: false,
+        has_mounted_parts: false,
+        size_bytes: 16000000000,
+        has_serial: true,
+    }
+    let refused = try plan_usb_flash(internal, 104857600)
+    assert refused.is_err()
+
+    assert verify_readback([1, 2, 3, 4], [1, 2, 3, 4])
+    assert !verify_readback([1, 2, 3, 4], [1, 2, 9, 4])
+}

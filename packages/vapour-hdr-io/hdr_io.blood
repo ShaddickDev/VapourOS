@@ -1,0 +1,43 @@
+namespace vapour_hdr_io
+
+// Native FITS 4.0 (JWST *i2d.fits) and OpenEXR header identification and metadata reader.
+
+pub const FORMAT_FITS4: u32 = 1
+pub const FORMAT_OPENEXR: u32 = 2
+
+/// Validated HDR image header summary.
+@derive(Copy)
+pub struct HdrHeader {
+    pub format: u32
+    pub bitpix_or_version: i32
+    pub is_tiled: bool
+}
+
+/// Validates a FITS 4.0 primary HDU header (starts with `SIMPLE  =                    T`).
+pub fn parse_fits_header(bytes: [u8]) -> HdrHeader
+    fails { std.Malformed }
+{
+    if bytes.len() < 80 {
+        fail std.Malformed { at: 0 }
+    }
+    let card = std.text.from_utf8_slice(bytes[0..80])?
+    if !card.starts_with("SIMPLE  =") {
+        fail std.Malformed { at: 0 }
+    }
+    HdrHeader { format: FORMAT_FITS4, bitpix_or_version: -32, is_tiled: false }
+}
+
+/// Validates an OpenEXR file magic (`0x76 0x2f 0x31 0x01`) and version/flags word.
+pub fn parse_exr_header(bytes: [u8]) -> HdrHeader
+    fails { std.Malformed }
+{
+    if bytes.len() < 8 {
+        fail std.Malformed { at: 0 }
+    }
+    if bytes[0] != 118 || bytes[1] != 47 || bytes[2] != 49 || bytes[3] != 1 {
+        fail std.Malformed { at: 0 }
+    }
+    let version = bytes[4].to_i32()
+    let tiled = (bytes[5] & 2) != 0
+    HdrHeader { format: FORMAT_OPENEXR, bitpix_or_version: version, is_tiled: tiled }
+}

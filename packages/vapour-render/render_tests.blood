@@ -1,0 +1,19 @@
+namespace vapour_render
+
+test "OKLCH archetypes, AgX tone mapping, spring step and OLED luminance work" {
+    let a0 = archetype_accent(ARCHETYPE_STARDUST)
+    let a1 = archetype_accent(ARCHETYPE_MOSSLIGHT)
+    assert a0.h_deg != a1.h_deg
+
+    assert agx_shoulder(0) == 0
+    assert agx_shoulder(1000) == 500
+    assert agx_shoulder(10000) < 1000
+
+    assert spring_step(0, 100) == 25
+    assert spring_step(98, 100) == 100
+
+    let idle_off = vapour_policy.PowerInputs { idle_seconds: 600, on_battery: false, game_active: false, media_playing: false }
+    assert oled_luminance_permille(idle_off) == 0
+    let active = vapour_policy.PowerInputs { idle_seconds: 5, on_battery: false, game_active: false, media_playing: false }
+    assert oled_luminance_permille(active) == 1000
+}

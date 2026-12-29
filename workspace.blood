@@ -1,0 +1,21 @@
+Workspace {
+    members: [
+        "packages/vapour-policy",
+        "packages/vapour-ipc",
+        "packages/vapour-layout",
+        "packages/vapour-display",
+        "packages/vapour-wall",
+        "packages/vapour-input",
+        "packages/vapour-comp",
+        "packages/vapour-hdr-io",
+        "packages/vapour-render",
+        "packages/vapour-shell",
+        "packages/vapour-wasm",
+        "packages/vapour-ai",
+        "packages/vapour-agent-tools",
+        "packages/vapour-index",
+        "packages/vapour-usb",
+        "packages/applets-wasm"
+    ]
+    toolchain: "0.0.25"
+}
