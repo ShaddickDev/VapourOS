@@ -77,7 +77,7 @@ pub fn main()
 {
     provide { std.sys.Host } {
         let metrics = [
-            scan_package("vapour-boot", "Pure Blood `vapouros-boot` manager, LUKS2 PIN direct-session (no greeter), 60B handoff v2 & Fortnite/EAC gate", "caps: []")?,
+            scan_package("vapour-boot", "Pure Blood `vapouros-boot` commands: entry order, LUKS2 PIN direct-session, 60B handoff v2 & Fortnite/EAC gate", "caps: []")?,
             scan_package("vapour-policy", "Typed invariants (`LayoutMode`, `OledState`, `PowerProfile`, `UsbVerdict`, `Scale120`)", "caps: []")?,
             scan_package("vapour-ipc", "Canonical 4-byte LE framed Unix-socket JSON `Envelope`/`Response` + stream peeking", "caps: []")?,
             scan_package("vapour-layout", "Flat-arena tiling solver, exclusive zones, tiled edges, mullion snap, Direct Scanout", "caps: []")?,

@@ -1,3 +1,5 @@
+# The spindle has a nixos microVM image and no archlinux image. Boot nixos,
+# then run the Blood checks in a pinned Arch container.
 when:
   - event: [push, manual]
     branch: main
@@ -5,30 +7,47 @@ when:
     branch: main
 
 engine: microvm
-image: archlinux
+image: nixos
+
+virtualisation:
+  docker: true
 
 steps:
   - name: extension-and-nix-ban
     command: >-
-      ! find . -not -path './.git/*' \(
-        -name '*.rs' -o -name 'Cargo.toml' -o -name '*.c' -o -name '*.cpp'
-        -o -name '*.h' -o -name '*.py' -o -name '*.js' -o -name '*.ts'
-        -o -name '*.qml' -o -name '*.glsl' -o -name '*.hlsl'
-        -o -name 'flake.nix' -o -name 'flake.lock' -o -name '.blood'
-      \) | grep -q .
-  - name: install-arch-tools
-    command: pacman -Sy --noconfirm --needed clang lld curl tar
+      test -z "$(find . -not -path './.git/*' \(
+      -name '*.rs' -o -name 'Cargo.toml' -o -name '*.c' -o -name '*.cpp'
+      -o -name '*.h' -o -name '*.py' -o -name '*.js' -o -name '*.ts'
+      -o -name '*.qml' -o -name '*.glsl' -o -name '*.hlsl'
+      -o -name 'flake.nix' -o -name 'flake.lock' -o -name '.blood'
+      \) -print -quit)"
+  - name: container
+    command: >-
+      docker run --detach --name vapour-verify --volume "$PWD:/source:ro"
+      docker.io/library/archlinux:base-devel-20261220.0.641360@sha256:754e5935939a70ad97ee24578ecab61bd0d04575d9d6ad0a4063bda57c825d36
+      sleep infinity
+  - name: tools
+    command: >-
+      docker exec vapour-verify pacman --config /source/.tangled/ci/pacman.conf
+      -Syyuu --noconfirm --needed --quiet --noprogressbar
+      git clang lld curl tar
+  - name: trust
+    command: docker exec vapour-verify git config --global --add safe.directory "*"
+  - name: clone
+    command: docker exec vapour-verify git clone --quiet /source /build
   - name: fetch-pinned-blood
     command: >-
-      curl -fsSL -o /tmp/blood.tar.gz
-      https://github.com/anomalyco/blood/releases/download/v0.0.25/blood-0.0.25-linux-x86_64.tar.gz &&
-      echo "0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84  /tmp/blood.tar.gz" | sha256sum -c - &&
-      mkdir -p /tmp/blood && tar -xzf /tmp/blood.tar.gz -C /tmp/blood
+      docker exec vapour-verify bash -c 'curl -fsSL -o /tmp/blood.tar.gz
+      https://github.com/anomalyco/blood/releases/download/v0.0.25/blood-0.0.25-linux-x86_64.tar.gz
+      && echo "0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84  /tmp/blood.tar.gz" | sha256sum -c -
+      && mkdir -p /tmp/blood && tar -xzf /tmp/blood.tar.gz -C /tmp/blood'
   - name: blood-verify
     command: >-
-      BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 /tmp/blood/blood check &&
-      BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 /tmp/blood/blood lint &&
-      BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 /tmp/blood/blood test &&
-      BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 /tmp/blood/blood test --guard &&
-      BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 /tmp/blood/blood run vapour_index.main &&
-      git diff --exit-code README.md
+      docker exec --workdir /build vapour-verify bash -c
+      'export BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1
+      && /tmp/blood/blood check
+      && /tmp/blood/blood lint
+      && /tmp/blood/blood test
+      && /tmp/blood/blood test --guard
+      && /tmp/blood/blood run vapour_index.main
+      && git diff --exit-code README.md'

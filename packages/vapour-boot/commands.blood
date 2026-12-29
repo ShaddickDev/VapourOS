@@ -1,0 +1,241 @@
+namespace vapour_boot
+
+// Pure `vapouros-boot` command surface. No host capabilities: each command
+// reads arguments and returns one text result. Crypto stays in cryptsetup.
+
+pub const COMMAND_HELP: str = "vapouros-boot commands:
+  help
+  classify FILE
+  try FILE
+  renew LEFT DONE
+  select PRIMARY_LEFT FALLBACK_LEFT
+  order own|eac FILE...
+  handoff-encode W H STRIDE PERMILLE THEME own|eac skip|show
+  handoff-verify HEX
+  pin PIN
+  unlock 0|1 FAILS
+  recovery KEY
+  eac SB own|eac LOCK MOD TPM NODEBUG RUNTIME
+  chain own|eac"
+
+priv fn hex_nybble(n: u8) -> u8 {
+    if n < 10 { 48 + n } else { 87 + n }
+}
+
+priv fn hex_encode(bytes: [u8]) -> str {
+    let buf = std.bytes.Bytes.with_capacity(bytes.len() * 2)
+    for b in bytes {
+        buf.push_byte(hex_nybble(b >> 4))
+        buf.push_byte(hex_nybble(b & 15))
+    }
+    let raw = std.bytes.Bytes.into_vec(move buf)
+    std.text.from_utf8_slice(raw) ?? ""
+}
+
+priv fn hex_val(b: u8) -> Option<u8> {
+    if b >= 48 && b <= 57 { return .Some(b - 48) }
+    if b >= 97 && b <= 102 { return .Some(b - 87) }
+    if b >= 65 && b <= 70 { return .Some(b - 55) }
+    .None
+}
+
+priv fn hex_decode(text: str) -> Option<Vec<u8>> {
+    if text.len() % 2 != 0 { return .None }
+    let out: Vec<u8> = []
+    let i: u64 = 0
+    while i < text.len() {
+        let .Some(hi) = hex_val(text.byte(i)) else { return .None }
+        let .Some(lo) = hex_val(text.byte(i + 1)) else { return .None }
+        out.push((hi << 4) | lo)
+        i = i + 2
+    }
+    .Some(out)
+}
+
+priv fn parse_path(text: str) -> Option<BootPath> {
+    if text == "own" { return .Some(.OwnSigned) }
+    if text == "eac" { return .Some(.EacRecognised) }
+    .None
+}
+
+priv fn flag(text: str) -> Option<bool> {
+    if text == "1" { return .Some(true) }
+    if text == "0" { return .Some(false) }
+    .None
+}
+
+priv fn pin_name(v: PinVerdict) -> str {
+    match v {
+        .Valid => "valid",
+        .TooShort => "too-short",
+        .TooLong => "too-long",
+        .NonDigit => "non-digit",
+        .TrivialRepeated => "trivial-repeated",
+        .TrivialSequential => "trivial-sequential",
+    }
+}
+
+priv fn flow_name(flow: LuksBootFlow) -> str {
+    match flow {
+        .PinPrompt => "pin",
+        .BackoffWait { seconds } => "backoff:${seconds}",
+        .RecoveryKeyPrompt => "recovery",
+        .DirectSession => "direct",
+    }
+}
+
+priv fn eac_name(status: EacStatus) -> str {
+    match status {
+        .Ready => "ready",
+        .SecureBootDisabled => "secure-boot-disabled",
+        .UnrecognisedBootChain => "unrecognised-boot-chain",
+        .KernelLockdownMissing => "kernel-lockdown-missing",
+        .UnsignedKernelModule => "unsigned-kernel-module",
+        .Tpm2Missing => "tpm2-missing",
+        .DebugOrKexecEnabled => "debug-or-kexec",
+        .EacRuntimeMissing => "eac-runtime-missing",
+    }
+}
+
+priv fn kind_name(kind: EntryKind) -> str {
+    match kind {
+        .EacKernel => "eac-kernel",
+        .Kernel => "kernel",
+        .Snapshot => "snapshot",
+        .Fallback => "fallback",
+        .Windows => "windows",
+    }
+}
+
+priv fn path_name(path: BootPath) -> str {
+    match path {
+        .OwnSigned => "own",
+        .EacRecognised => "eac",
+    }
+}
+
+priv fn usage() -> str {
+    "error: usage\n${COMMAND_HELP}"
+}
+
+/// Runs one `vapouros-boot` command. The first argument is the command name.
+pub fn dispatch(args: [str]) -> str {
+    if args.len() == 0 || args[0] == "help" { return COMMAND_HELP }
+    let cmd = args[0]
+    if cmd == "classify" {
+        if args.len() != 2 { return usage() }
+        return kind_name(classify_entry(args[1].clone()))
+    }
+    if cmd == "try" {
+        if args.len() != 2 { return usage() }
+        if after_try_name(args[1].clone()) is .Some(next) { return next }
+        return "spent"
+    }
+    if cmd == "renew" {
+        if args.len() != 3 { return usage() }
+        let .Some(left) = parse_counter(args[1].clone()) else { return "error: counter" }
+        let .Some(done) = parse_counter(args[2].clone()) else { return "error: counter" }
+        let next = renew_healthy_tries(BootCounter { tries_left: left, tries_done: done })
+        return "${next.tries_left}-${next.tries_done}"
+    }
+    if cmd == "select" {
+        if args.len() != 3 { return usage() }
+        let .Some(primary) = parse_counter(args[1].clone()) else { return "error: counter" }
+        let .Some(fallback) = parse_counter(args[2].clone()) else { return "error: counter" }
+        let index = select_boot_index(
+            BootCounter { tries_left: primary, tries_done: 0 },
+            BootCounter { tries_left: fallback, tries_done: 0 },
+        )
+        return "${index}"
+    }
+    if cmd == "order" {
+        if args.len() < 2 { return usage() }
+        let .Some(path) = parse_path(args[1].clone()) else { return "error: path" }
+        let names: Vec<str> = []
+        for i in 2..args.len() { names.push(args[i].clone()) }
+        let ordered = order_files(names, path)
+        if ordered.len() == 0 { return "none" }
+        let out = ""
+        for i in 0..ordered.len() {
+            if i > 0 { out.push("\n") }
+            out.push(ordered[i].clone())
+        }
+        return out
+    }
+    if cmd == "handoff-encode" {
+        if args.len() != 8 { return usage() }
+        let .Some(w) = parse_counter(args[1].clone()) else { return "error: number" }
+        let .Some(h) = parse_counter(args[2].clone()) else { return "error: number" }
+        let .Some(stride) = parse_counter(args[3].clone()) else { return "error: number" }
+        let .Some(dissolve) = parse_counter(args[4].clone()) else { return "error: number" }
+        let .Some(theme) = parse_counter(args[5].clone()) else { return "error: number" }
+        let .Some(path) = parse_path(args[6].clone()) else { return "error: path" }
+        let skip = args[7] == "skip"
+        if args[7] != "skip" && args[7] != "show" { return "error: greeter" }
+        let bytes = encode_handoff_v2(BootHandoff {
+            fb_width: w,
+            fb_height: h,
+            fb_stride: stride,
+            logo_dissolve_permille: dissolve,
+            theme_id: theme,
+            boot_path: path,
+            skip_greeter: skip,
+        })
+        return hex_encode(bytes)
+    }
+    if cmd == "handoff-verify" {
+        if args.len() != 2 { return usage() }
+        let .Some(bytes) = hex_decode(args[1].clone()) else { return "error: hex" }
+        let .Some(h) = decode_handoff_v2(bytes) else { return "bad" }
+        let greeter = if h.skip_greeter { "skip" } else { "show" }
+        return "ok w=${h.fb_width} h=${h.fb_height} stride=${h.fb_stride} dissolve=${h.logo_dissolve_permille} theme=${h.theme_id} path=${path_name(h.boot_path)} greeter=${greeter}"
+    }
+    if cmd == "pin" {
+        if args.len() != 2 { return usage() }
+        return pin_name(validate_pin(std.bytes.of_str(args[1].clone())))
+    }
+    if cmd == "unlock" {
+        if args.len() != 3 { return usage() }
+        let .Some(open) = flag(args[1].clone()) else { return "error: flag" }
+        let .Some(fails) = parse_counter(args[2].clone()) else { return "error: counter" }
+        return flow_name(step_luks_boot(open, fails))
+    }
+    if cmd == "recovery" {
+        if args.len() != 2 { return usage() }
+        let key = std.bytes.of_str(args[1].clone())
+        let verdict = validate_recovery_key(key)
+        let name = match verdict {
+            .Valid => "valid",
+            .WrongLength => "wrong-length",
+            .BadChar => "bad-char",
+            .Trivial => "trivial",
+        }
+        return "${name} ${flow_name(accept_recovery(std.bytes.of_str(args[1].clone())))}"
+    }
+    if cmd == "eac" {
+        if args.len() != 8 { return usage() }
+        let .Some(sb) = flag(args[1].clone()) else { return "error: flag" }
+        let .Some(path) = parse_path(args[2].clone()) else { return "error: path" }
+        let .Some(lock) = flag(args[3].clone()) else { return "error: flag" }
+        let .Some(mods) = flag(args[4].clone()) else { return "error: flag" }
+        let .Some(tpm) = flag(args[5].clone()) else { return "error: flag" }
+        let .Some(nodebug) = flag(args[6].clone()) else { return "error: flag" }
+        let .Some(runtime) = flag(args[7].clone()) else { return "error: flag" }
+        return eac_name(check_eac_ready(EacEnvironment {
+            secure_boot_enabled: sb,
+            boot_path: path,
+            kernel_lockdown_integrity: lock,
+            all_modules_signed: mods,
+            tpm2_present: tpm,
+            no_debug_or_kexec: nodebug,
+            eac_runtime_present: runtime,
+        }))
+    }
+    if cmd == "chain" {
+        if args.len() != 2 { return usage() }
+        let .Some(path) = parse_path(args[1].clone()) else { return "error: path" }
+        if windows_chain_target(path) is .Some(target) { return target }
+        return "error: windows chain is only on the recognised path"
+    }
+    "error: unknown command\n${COMMAND_HELP}"
+}

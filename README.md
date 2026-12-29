@@ -36,7 +36,7 @@
 │  Compositor Spine     vapour-comp (Wayland 1.26.0) · vapour-layout      │
 │                       vapour-display (EDID/DDC-CI) · vapour-wall · ipc  │
 ├─────────────────────────────────────────────────────────────────────────┤
-│  Pure Policy Core     vapour-policy (Typed Enums & Zero-Alloc Rules)    │
+│  Pure Policy Core     vapour-policy · vapour-boot (commands, LUKS PIN)  │
 ├─────────────────────────────────────────────────────────────────────────┤
 │  Arch Linux x86_64    linux · DRM/KMS · Mesa/Vulkan · PipeWire · Polkit │
 └─────────────────────────────────────────────────────────────────────────┘
@@ -47,11 +47,11 @@
 ## 📦 Live Workspace Packages *(Auto-Updated by Pure Blood)*
 
 <!-- VAPOUR:DYNAMIC:START -->
-> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.25` · **17 packages** · **71 `.blood` files** · **3129 lines of Pure Blood** · **0 lines of Rust/C/Python/JS**
+> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.25` · **17 packages** · **76 `.blood` files** · **3835 lines of Pure Blood** · **0 lines of Rust/C/Python/JS**
 
 | Package | Files | Lines | Sandbox | Responsibility |
 | :--- | :---: | :---: | :---: | :--- |
-| [`vapour-boot`](packages/vapour-boot/package.blood) | 5 | 301 | `caps: []` | Pure Blood `vapouros-boot` manager, LUKS2 PIN direct-session (no greeter), 60B handoff v2 & Fortnite/EAC gate |
+| [`vapour-boot`](packages/vapour-boot/package.blood) | 10 | 1007 | `caps: []` | Pure Blood `vapouros-boot` commands: entry order, LUKS2 PIN direct-session, 60B handoff v2 & Fortnite/EAC gate |
 | [`vapour-policy`](packages/vapour-policy/package.blood) | 6 | 252 | `caps: []` | Typed invariants (`LayoutMode`, `OledState`, `PowerProfile`, `UsbVerdict`, `Scale120`) |
 | [`vapour-ipc`](packages/vapour-ipc/package.blood) | 3 | 107 | `caps: []` | Canonical 4-byte LE framed Unix-socket JSON `Envelope`/`Response` + stream peeking |
 | [`vapour-layout`](packages/vapour-layout/package.blood) | 4 | 236 | `caps: []` | Flat-arena tiling solver, exclusive zones, tiled edges, mullion snap, Direct Scanout |

@@ -1,0 +1,217 @@
+namespace vapour_boot
+
+// UEFI entry names for `vapouros-boot`: `name.efi`, `name+LEFT.efi` and
+// `name+LEFT-DONE.efi`. Spent entries are skipped. Own-signed boots prefer a
+// kernel, then a snapshot, then `linux-lts`. The recognised path boots only
+// an `-eac` kernel. Windows is a chain target, never an automatic pick.
+
+pub const WINDOWS_CHAIN_PATH: str = r"\EFI\Microsoft\Boot\bootmgfw.efi"
+
+/// One parsed `\EFI\Linux` boot entry.
+@derive(Eq)
+pub struct BootEntry {
+    pub file: str
+    pub title: str
+    pub tries_left: Option<u32>
+    pub tries_done: u32
+    pub kind: EntryKind
+}
+
+priv fn lower_ascii(b: u8) -> u8 {
+    if b >= 65 && b <= 90 { b + 32 } else { b }
+}
+
+priv fn rfind_byte(s: str, from: u64, to: u64, b: u8) -> Option<u64> {
+    let i = to
+    while i > from {
+        i = i - 1
+        if s.byte(i) == b { return .Some(i) }
+    }
+    .None
+}
+
+priv fn contains_ascii_ignore(s: str, needle: str) -> bool {
+    if needle.len() == 0 || needle.len() > s.len() { return false }
+    let last = s.len() - needle.len()
+    let i: u64 = 0
+    while i <= last {
+        let ok = true
+        let j: u64 = 0
+        while j < needle.len() {
+            if lower_ascii(s.byte(i + j)) != lower_ascii(needle.byte(j)) { ok = false }
+            j = j + 1
+        }
+        if ok { return true }
+        i = i + 1
+    }
+    false
+}
+
+priv fn is_efi_ext(s: str, from: u64, to: u64) -> bool {
+    if to - from != 3 { return false }
+    lower_ascii(s.byte(from)) == 101
+        && lower_ascii(s.byte(from + 1)) == 102
+        && lower_ascii(s.byte(from + 2)) == 105
+}
+
+/// Parses an unsigned decimal. Empty text and non-digits are refused.
+pub fn parse_counter(text: str) -> Option<u32> {
+    if text.len() == 0 { return .None }
+    let acc: u64 = 0
+    for i in 0..text.len() {
+        let b = text.byte(i)
+        if b < 48 || b > 57 { return .None }
+        let next = acc * 10 + (b - 48).to_u64()
+        if next > 4294967295 { return .None }
+        acc = next
+    }
+    .Some(acc.to_u32())
+}
+
+/// Classifies a UEFI entry filename.
+pub fn classify_entry(name: str) -> EntryKind {
+    if name.contains("-eac") { return .EacKernel }
+    if contains_ascii_ignore(name, "bootmgfw") || contains_ascii_ignore(name, "windows") {
+        return .Windows
+    }
+    if name.starts_with("linux-lts") { return .Fallback }
+    if name.starts_with("snapshot-") { return .Snapshot }
+    .Kernel
+}
+
+/// Reads a boot-entry file name. `None` when it is not an `.efi` name, or the counter is not digits.
+pub fn parse_entry(file: str) -> Option<BootEntry> {
+    let .Some(dot) = rfind_byte(file, 0, file.len(), 46) else { return .None }
+    if dot == 0 || !is_efi_ext(file, dot + 1, file.len()) { return .None }
+    if file.byte(0) == 46 { return .None }
+    let stem_end = dot
+    let counted = rfind_byte(file, 0, stem_end, 43)
+    let title_end = stem_end
+    let tries_left: Option<u32> = .None
+    let tries_done: u32 = 0
+    if counted is .Some(plus) {
+        if plus == 0 { return .None }
+        let counter_from = plus + 1
+        let dash = rfind_byte(file, counter_from, stem_end, 45)
+        let left_end = stem_end
+        let done_from = stem_end
+        let done_end = stem_end
+        if dash is .Some(d) {
+            left_end = d
+            done_from = d + 1
+        }
+        let left_text = file[counter_from..left_end].clone()
+        let done_text = if done_from == done_end { "0" } else { file[done_from..done_end].clone() }
+        let .Some(left) = parse_counter(left_text) else { return .None }
+        let .Some(done) = parse_counter(done_text) else { return .None }
+        title_end = plus
+        tries_left = .Some(left)
+        tries_done = done
+    }
+    if title_end == 0 { return .None }
+    let title = file[0..title_end].clone()
+    .Some(BootEntry {
+        file: file.clone(),
+        title: title,
+        tries_left: tries_left,
+        tries_done: tries_done,
+        kind: classify_entry(file),
+    })
+}
+
+/// File name after one more try. `None` when the entry is uncounted or already spent.
+pub fn after_try_name(file: str) -> Option<str> {
+    let .Some(entry) = parse_entry(file) else { return .None }
+    let .Some(left) = entry.tries_left else { return .None }
+    if left == 0 { return .None }
+    let .Some(dot) = rfind_byte(file, 0, file.len(), 46) else { return .None }
+    let ext = file[dot + 1..file.len()]
+    let next_left = left - 1
+    let done = if entry.tries_done == 4294967295 { entry.tries_done } else { entry.tries_done + 1 }
+    .Some("${entry.title}+${next_left}-${done}.${ext}")
+}
+
+/// Whether every counted try has failed. Uncounted entries are still bootable.
+pub fn entry_spent(tries_left: Option<u32>) -> bool {
+    match tries_left {
+        .Some(0) => true,
+        _ => false,
+    }
+}
+
+priv fn auto_rank(kind: EntryKind, path: BootPath) -> Option<u32> {
+    match path {
+        .OwnSigned => match kind {
+            .Kernel => .Some(0),
+            .Snapshot => .Some(1),
+            .Fallback => .Some(2),
+            _ => .None,
+        },
+        .EacRecognised => match kind {
+            .EacKernel => .Some(0),
+            _ => .None,
+        },
+    }
+}
+
+priv fn boots_before(entries: [BootEntry], i: u64, j: u64) -> bool {
+    let ir: u32 = match entries[i].kind {
+        .Kernel => 0,
+        .Snapshot => 1,
+        .Fallback => 2,
+        .EacKernel => 0,
+        .Windows => 3,
+    }
+    let jr: u32 = match entries[j].kind {
+        .Kernel => 0,
+        .Snapshot => 1,
+        .Fallback => 2,
+        .EacKernel => 0,
+        .Windows => 3,
+    }
+    if ir != jr { return ir < jr }
+    let ver = compare_versions(entries[i].title.clone(), entries[j].title.clone())
+    if ver != 0 { return ver > 0 }
+    entries[i].file.clone() < entries[j].file.clone()
+}
+
+/// Bootable entries for `path`, best first. Spent entries and the wrong trust chain are left out.
+pub fn order_files(files: [str], path: BootPath) -> Vec<str> {
+    let entries: Vec<BootEntry> = []
+    for name in files {
+        if parse_entry(name) is .Some(entry) {
+            let kind = entry.kind
+            let left = entry.tries_left
+            if !entry_spent(left) && auto_rank(kind, path) is .Some(_) {
+                entries.push(entry)
+            }
+        }
+    }
+    let n = entries.len()
+    let picked: Vec<bool> = []
+    for _k in 0..n { picked.push(false) }
+    let out: Vec<str> = []
+    for _step in 0..n {
+        let best: u64 = 0
+        let found = false
+        for i in 0..n {
+            if !picked[i] {
+                if !found || boots_before(entries, i, best) {
+                    best = i
+                    found = true
+                }
+            }
+        }
+        if found {
+            picked[best] = true
+            out.push(entries[best].file.clone())
+        }
+    }
+    out
+}
+
+/// Windows EFI chain path. Only the recognised Secure Boot path may leave VapourOS for Windows.
+pub fn windows_chain_target(path: BootPath) -> Option<str> {
+    if path == .EacRecognised { return .Some(WINDOWS_CHAIN_PATH) }
+    .None
+}

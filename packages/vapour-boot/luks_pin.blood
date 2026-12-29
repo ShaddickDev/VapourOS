@@ -8,6 +8,16 @@ namespace vapour_boot
 pub const MIN_PIN_DIGITS: u64 = 6
 pub const MAX_PIN_DIGITS: u64 = 16
 pub const MAX_PIN_ATTEMPTS: u32 = 5
+pub const RECOVERY_KEY_LEN: u64 = 32
+
+/// Validation result for the 32-character LUKS2 recovery key (hex, not a repeated run).
+@derive(Copy, Eq, Show)
+pub enum RecoveryVerdict {
+    Valid,
+    WrongLength,
+    BadChar,
+    Trivial,
+}
 
 /// Validation result for a user-chosen or entered LUKS2 boot PIN.
 @derive(Copy, Eq, Show)
@@ -66,4 +76,26 @@ pub fn step_luks_boot(unlocked: bool, failed_attempts: u32) -> LuksBootFlow {
     if failed_attempts >= MAX_PIN_ATTEMPTS { return .RecoveryKeyPrompt }
     if failed_attempts == 0 { return .PinPrompt }
     .BackoffWait { seconds: pin_backoff_seconds(failed_attempts) }
+}
+
+priv fn recovery_hex_digit(b: u8) -> bool {
+    (b >= 48 && b <= 57) || (b >= 65 && b <= 70) || (b >= 97 && b <= 102)
+}
+
+/// Checks a LUKS2 recovery key: exactly 32 hex characters, not a single repeated character.
+pub fn validate_recovery_key(key: [u8]) -> RecoveryVerdict {
+    if key.len() != RECOVERY_KEY_LEN { return .WrongLength }
+    let all_same = true
+    for i in 0..key.len() {
+        if !recovery_hex_digit(key[i]) { return .BadChar }
+        if i > 0 && key[i] != key[0] { all_same = false }
+    }
+    if all_same { return .Trivial }
+    .Valid
+}
+
+/// A valid recovery key opens the direct desktop session. Anything else stays on the recovery prompt.
+pub fn accept_recovery(key: [u8]) -> LuksBootFlow {
+    if validate_recovery_key(key) == .Valid { return .DirectSession }
+    .RecoveryKeyPrompt
 }

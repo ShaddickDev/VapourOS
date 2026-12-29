@@ -58,6 +58,18 @@ test "vapouros-boot manager: LUKS PIN no-greeter flow, boot counting, 60B handof
     assert bytes.len() == HANDOFF_BYTES
     assert (bytes[28] & 2) != 0
     assert verify_handoff_v2(bytes)
+    let .Some(decoded) = decode_handoff_v2(bytes) else { assert false }
+    assert decoded.fb_width == 2560
+    assert decoded.fb_height == 1440
+    assert decoded.boot_path == .EacRecognised
+    assert decoded.skip_greeter
     bytes[10] = bytes[10] ^ 1
     assert !verify_handoff_v2(bytes)
+    assert decode_handoff_v2(bytes) == .None
+
+    let key = std.bytes.of_str("0123456789abcdef0123456789abcdef")
+    assert validate_recovery_key(key) == .Valid
+    assert accept_recovery(key) == .DirectSession
+    assert validate_recovery_key(std.bytes.of_str("zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz")) == .BadChar
+    assert accept_recovery(std.bytes.of_str("short")) == .RecoveryKeyPrompt
 }

@@ -20,3 +20,7 @@
 ## ADR-005: Strict Crypto Quarantine & WASM Sandbox
 - **Decision:** Unaudited Blood crypto (`std.crypto`, `pkg/tls`, `pkg/jwt`, `pkg/bls`, `pkg/kzg`, `pkg/merkle`, `pkg/secp256k1`) is banned from production auth, TLS, and disk verification; those boundaries route to verified Arch Linux / kernel primitives (`docs/substrate-ledger.md`). `packages/applets-wasm/` enforces `caps: []` and `allow_ffi: false`.
 - **Rejected:** Shipping unaudited cryptography or granting host FFI to applets.
+
+## ADR-006: `vapouros-boot` Commands Stay Pure Policy
+- **Decision:** Phase 6 finishes the boot manager as Blood policy plus a pure command dispatcher (`dispatch`). Entry parsing, boot order, the LUKS2 PIN and recovery-key checks, handoff encode/decode, the EAC gate, and the Windows chain path do not touch disks, EFI variables, or key derivation. Argon2id/AES-XTS stays in Arch `cryptsetup` / `dm-crypt`. The package keeps `caps: []`.
+- **Rejected:** A host-capable boot binary inside this package, and any Blood implementation of LUKS cryptography.

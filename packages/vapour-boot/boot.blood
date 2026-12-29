@@ -24,6 +24,7 @@ pub enum EntryKind {
     Kernel,
     Snapshot,
     Fallback,
+    Windows,
 }
 
 /// Parsed boot entry counter state (`+LEFT-DONE`).
@@ -43,14 +44,6 @@ pub struct BootHandoff {
     pub theme_id: u32
     pub boot_path: BootPath
     pub skip_greeter: bool
-}
-
-/// Classifies a UEFI entry filename into `EacKernel`, `Fallback`, `Snapshot`, or `Kernel`.
-pub fn classify_entry(name: str) -> EntryKind {
-    if name.contains("-eac") { return .EacKernel }
-    if name.starts_with("linux-lts") { return .Fallback }
-    if name.starts_with("snapshot-") { return .Snapshot }
-    .Kernel
 }
 
 /// Consumes one boot attempt before launching the kernel (`tries_left` decrements, `tries_done` increments).
@@ -111,4 +104,29 @@ pub fn verify_handoff_v2(bytes: [u8]) -> bool {
         | (bytes[58].to_u32() << 16)
         | (bytes[59].to_u32() << 24)
     actual == expected
+}
+
+priv fn read_u32_le(bytes: [u8], at: u64) -> u32 {
+    bytes[at].to_u32()
+        | (bytes[at + 1].to_u32() << 8)
+        | (bytes[at + 2].to_u32() << 16)
+        | (bytes[at + 3].to_u32() << 24)
+}
+
+/// Decodes a CRC-valid `BootHandoff` v2 record. `None` when the length, CRC, magic or version is wrong.
+pub fn decode_handoff_v2(bytes: [u8]) -> Option<BootHandoff> {
+    if !verify_handoff_v2(bytes) { return .None }
+    if read_u32_le(bytes, 0) != HANDOFF_MAGIC { return .None }
+    if read_u32_le(bytes, 4) != HANDOFF_VERSION { return .None }
+    let flags = read_u32_le(bytes, 28)
+    let path = if (flags & 1) != 0 { BootPath.EacRecognised } else { BootPath.OwnSigned }
+    .Some(BootHandoff {
+        fb_width: read_u32_le(bytes, 8),
+        fb_height: read_u32_le(bytes, 12),
+        fb_stride: read_u32_le(bytes, 16),
+        logo_dissolve_permille: read_u32_le(bytes, 20),
+        theme_id: read_u32_le(bytes, 24),
+        boot_path: path,
+        skip_greeter: (flags & 2) != 0,
+    })
 }

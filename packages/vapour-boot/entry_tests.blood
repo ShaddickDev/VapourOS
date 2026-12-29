@@ -1,0 +1,51 @@
+namespace vapour_boot
+
+test "vapouros-boot entries: counters, version order, trust path and windows chain" {
+    let .Some(parsed) = parse_entry("vapour-7.4.0+3.efi") else { assert false }
+    assert parsed.title == "vapour-7.4.0"
+    assert parsed.tries_left == .Some(3)
+    assert parsed.tries_done == 0
+    assert parsed.kind == .Kernel
+    assert after_try_name("vapour-7.4.0+3.efi") == .Some("vapour-7.4.0+2-1.efi")
+    assert after_try_name("vapour-7.4.0+1-2.EFI") == .Some("vapour-7.4.0+0-3.EFI")
+    assert after_try_name("vapour-7.4.0+0-3.efi") == .None
+    assert after_try_name("linux-lts.efi") == .None
+    assert parse_entry("notes.txt") == .None
+    assert parse_entry("vapour+nope.efi") == .None
+
+    assert classify_entry("linux-cachyos-eac+3-0.efi") == .EacKernel
+    assert classify_entry("linux-lts+3-0.efi") == .Fallback
+    assert classify_entry("snapshot-2026-12-29.efi") == .Snapshot
+    assert classify_entry("vapour-linux+3-0.efi") == .Kernel
+    assert classify_entry("bootmgfw.efi") == .Windows
+    assert classify_entry("Windows.efi") == .Windows
+
+    assert compare_versions("vapour-7.9", "vapour-7.10") < 0
+    assert compare_versions("vapour-7.4.0-rc1", "vapour-7.4.0") < 0
+    assert compare_versions("vapour-7.4.0", "vapour-7.4.0") == 0
+
+    let own = order_files([
+        "linux-lts+3-0.efi",
+        "vapour-linux-7.9+3-0.efi",
+        "vapour-linux-7.10+0-3.efi",
+        "vapour-linux-7.10+3-0.efi",
+        "snapshot-2026-12-29.efi",
+        "linux-cachyos-eac+3-0.efi",
+        "bootmgfw.efi",
+    ], .OwnSigned)
+    assert own.len() == 4
+    assert own[0] == "vapour-linux-7.10+3-0.efi"
+    assert own[1] == "vapour-linux-7.9+3-0.efi"
+    assert own[2] == "snapshot-2026-12-29.efi"
+    assert own[3] == "linux-lts+3-0.efi"
+
+    let eac = order_files([
+        "vapour-linux+3-0.efi",
+        "linux-cachyos-eac+3-0.efi",
+        "linux-cachyos-eac+0-3.efi",
+    ], .EacRecognised)
+    assert eac.len() == 1
+    assert eac[0] == "linux-cachyos-eac+3-0.efi"
+    assert windows_chain_target(.EacRecognised) == .Some(WINDOWS_CHAIN_PATH)
+    assert windows_chain_target(.OwnSigned) == .None
+}

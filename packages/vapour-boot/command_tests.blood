@@ -1,0 +1,45 @@
+namespace vapour_boot
+
+test "vapouros-boot commands cover classify, try, order, handoff, pin, recovery, eac and chain" {
+    assert dispatch(["help"]).starts_with("vapouros-boot commands:")
+    assert dispatch(["classify", "linux-lts+3-0.efi"]) == "fallback"
+    assert dispatch(["classify", "bootmgfw.efi"]) == "windows"
+    assert dispatch(["try", "vapour-7.4.0+3.efi"]) == "vapour-7.4.0+2-1.efi"
+    assert dispatch(["try", "vapour-7.4.0+0-3.efi"]) == "spent"
+    assert dispatch(["renew", "1", "2"]) == "3-2"
+    assert dispatch(["select", "0", "3"]) == "1"
+    assert dispatch(["select", "2", "3"]) == "0"
+
+    let ordered = dispatch([
+        "order",
+        "own",
+        "linux-lts+3-0.efi",
+        "vapour-linux-7.10+3-0.efi",
+        "vapour-linux-7.9+3-0.efi",
+    ])
+    assert ordered == "vapour-linux-7.10+3-0.efi\nvapour-linux-7.9+3-0.efi\nlinux-lts+3-0.efi"
+    assert dispatch(["order", "eac", "vapour-linux+3-0.efi"]) == "none"
+
+    let hex = dispatch(["handoff-encode", "2560", "1440", "10240", "450", "0", "eac", "skip"])
+    let verified = dispatch(["handoff-verify", hex])
+    assert verified == "ok w=2560 h=1440 stride=10240 dissolve=450 theme=0 path=eac greeter=skip"
+    assert dispatch(["handoff-verify", "00"]) == "bad"
+
+    assert dispatch(["pin", "492817"]) == "valid"
+    assert dispatch(["pin", "123456"]) == "trivial-sequential"
+    assert dispatch(["unlock", "0", "1"]) == "backoff:2"
+    assert dispatch(["unlock", "0", "5"]) == "recovery"
+    assert dispatch(["unlock", "1", "2"]) == "direct"
+    let key = "0123456789abcdef0123456789abcdef"
+    assert dispatch(["recovery", key]) == "valid direct"
+    assert dispatch(["recovery", "00000000000000000000000000000000"]) == "trivial recovery"
+    assert dispatch(["recovery", "short"]) == "wrong-length recovery"
+
+    assert dispatch(["eac", "1", "eac", "1", "1", "1", "1", "1"]) == "ready"
+    assert dispatch(["eac", "1", "own", "1", "1", "1", "1", "1"]) == "unrecognised-boot-chain"
+    assert dispatch(["eac", "0", "eac", "1", "1", "1", "1", "1"]) == "secure-boot-disabled"
+    assert dispatch(["chain", "eac"]) == WINDOWS_CHAIN_PATH
+    assert dispatch(["chain", "own"]) == "error: windows chain is only on the recognised path"
+    assert dispatch(["nope"]).starts_with("error: unknown command")
+    assert dispatch(["classify"]).starts_with("error: usage")
+}
