@@ -1,7 +1,11 @@
 namespace vapour_shell
 
-test "Control Centre toggle respects lock screen and Display Manager popover clamps controls" {
-    let mode = vapour_display.DisplayMode { width: 3840, height: 2160, refresh_mhz: 120000, width_mm: 600, height_mm: 340 }
+test "Phase 3 shell: Control Centre, Display Manager telemetry, M x N snap, rollback tick and Settings search" {
+    let mode = vapour_display.DisplayMode { width: 2560, height: 1440, refresh_mhz: 280000, width_mm: 597, height_mm: 336 }
+    let header = format_telemetry_header("XG27AQWMG", mode)
+    assert header.starts_with("XG27AQWMG · 2560x1440 · 280 Hz · ")
+    assert profile_key("AUS", "XG27AQWMG", "SN123") == "AUS:XG27AQWMG:SN123"
+
     let pop = DisplayPopover {
         output: vapour_display.auto_configure(mode, 0, 0),
         text_size_percent: 100,
@@ -9,8 +13,7 @@ test "Control Centre toggle respects lock screen and Display Manager popover cla
         canvas_selected_output: 0,
     }
     let s0 = ShellState { overlay: OVERLAY_NONE, bar_visible: true, dock_visible: true, display: pop }
-    let s1 = toggle_control_centre(s0)
-    assert s1.overlay == OVERLAY_CONTROL_CENTRE
+    assert toggle_control_centre(s0).overlay == OVERLAY_CONTROL_CENTRE
 
     let locked = ShellState { overlay: OVERLAY_LOCK, bar_visible: false, dock_visible: false, display: pop }
     assert toggle_control_centre(locked).overlay == OVERLAY_LOCK
@@ -20,4 +23,12 @@ test "Control Centre toggle respects lock screen and Display Manager popover cla
     assert tuned.text_size_percent == 200
     assert tuned.output.scale_percent == 175
     assert tuned.rollback_remaining_s == 15
+    assert tick_rollback(tuned, 5).rollback_remaining_s == 10
+    assert tick_rollback(tuned, 20).rollback_remaining_s == 0
+
+    assert snap_adjacent_edge(1912, 1920, 16) == 1920
+    assert snap_adjacent_edge(1800, 1920, 16) == 1800
+
+    assert search_setting_score("disp", "Display Manager") > 0
+    assert active_theme_spec(vapour_render.THEME_MOSSLIGHT).voice_reactive
 }

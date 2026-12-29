@@ -5,12 +5,22 @@ priv fn assert_wall_no_alloc() {
     // 10mm combined bezel (10_000 um) on 0.25mm pitch (250 um) = 40 px.
     assert bezel_gap_px(10000, 250) == 40
     assert wall_span_px(2, 1920, 40) == 3880
+    assert diagonal_line_y(1940, 3880, 1080) == 540
 }
 
-test "caliper bezel math and mullion zones are exact" {
+test "Phase 3 video wall: caliper bezel math, mullion zones, multi-CRTC fan-out and calibration line" {
     assert_wall_no_alloc()
     let m = mullion_after(1920, 40)
-    assert in_mullion(m, 1920)
-    assert in_mullion(m, 1959)
-    assert !in_mullion(m, 1960)
+    assert in_mullion(m, 1920) && in_mullion(m, 1959) && !in_mullion(m, 1960)
+
+    let p0 = plan_wall_crtc(10, 0, 0, 1920, 1080, 40, false)
+    let p1 = plan_wall_crtc(11, 1, 0, 1920, 1080, 40, true)
+    assert p0.origin_x == 0 && p0.origin_y == 0
+    assert p1.origin_x == 1960 && p1.origin_y == 0
+    assert reverse_prime_warning(2, true)
+    assert !reverse_prime_warning(1, true)
+    assert !reverse_prime_warning(4, false)
+
+    let plate = Ffv1Plate { width: 3880, height: 1080, fps: 60, version: 3 }
+    assert plate.version == 3
 }

@@ -3,6 +3,8 @@ Package {
     caps: []
     deps: [
         Dep { name: "vapour_display", source: .Path { path: "../vapour-display" } },
-        Dep { name: "vapour_policy", source: .Path { path: "../vapour-policy" } }
+        Dep { name: "vapour_index", source: .Path { path: "../vapour-index" } },
+        Dep { name: "vapour_policy", source: .Path { path: "../vapour-policy" } },
+        Dep { name: "vapour_render", source: .Path { path: "../vapour-render" } }
     ]
 }

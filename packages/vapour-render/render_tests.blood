@@ -57,4 +57,12 @@ test "Phase 2 visual engine: 6 themes pass OKLCH + WCAG 2.2 AA, 4 archetypes and
         reduce_motion: false,
     }
     assert target_render_hz(bat_gov) == 30
+
+    let good_toml = "id = 0\narchetype = 0\ncanvas_l = 120\ntext_l = 910\naccent_l = 720\nscrim_percent = 35\n"
+    let loaded = validate_theme_bundle(good_toml)?
+    assert loaded.canvas.l == 120 && loaded.text.l == 910
+
+    let bad_contrast = "canvas_l = 120\ntext_l = 200\naccent_l = 720\nscrim_percent = 35\n"
+    let refused = try validate_theme_bundle(bad_contrast)
+    assert refused.is_err()
 }

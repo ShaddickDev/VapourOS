@@ -1,0 +1,60 @@
+namespace vapour_wall
+
+// Phase 3 Video Wall: multi-CRTC atomic fan-out descriptor, diagonal bezel
+// calibration line equation, Reverse PRIME bandwidth warning and FFV1 plate metadata.
+
+/// Multi-CRTC fan-out assignment for one physical panel in an M x N wall.
+@derive(Copy)
+pub struct WallCrtcPlan {
+    pub crtc_id: u32
+    pub col: u32
+    pub row: u32
+    pub origin_x: i32
+    pub origin_y: i32
+    pub reverse_prime: bool
+}
+
+/// Lossless FFV1 calibration plate metadata.
+@derive(Copy)
+pub struct Ffv1Plate {
+    pub width: u32
+    pub height: u32
+    pub fps: u32
+    pub version: u32
+}
+
+/// Computes the Y coordinate on a corner-to-corner diagonal calibration line across
+/// the full virtual wall (`wall_w` x `wall_h`) including physical bezel mullions.
+pub fn diagonal_line_y(wall_x: u32, wall_w: u32, wall_h: u32) -> u32
+    requires wall_w > 0
+{
+    let clamped_x = if wall_x > wall_w { wall_w } else { wall_x }
+    ((clamped_x.to_u64() * wall_h.to_u64()) / wall_w.to_u64()).to_u32()
+}
+
+/// Plans one CRTC's virtual wall origin accounting for bezel gaps.
+pub fn plan_wall_crtc(
+    crtc_id: u32,
+    col: u32,
+    row: u32,
+    panel_w: u32,
+    panel_h: u32,
+    gap_px: u32,
+    reverse_prime: bool,
+) -> WallCrtcPlan {
+    let ox = if col == 0 { 0 } else { wall_span_px(col, panel_w, gap_px) + gap_px }
+    let oy = if row == 0 { 0 } else { wall_span_px(row, panel_h, gap_px) + gap_px }
+    WallCrtcPlan {
+        crtc_id: crtc_id,
+        col: col,
+        row: row,
+        origin_x: ox.to_i32(),
+        origin_y: oy.to_i32(),
+        reverse_prime: reverse_prime,
+    }
+}
+
+/// Flags a Reverse PRIME warning when >1 CRTC crosses a secondary GPU bus.
+pub fn reverse_prime_warning(crtc_count: u32, uses_reverse_prime: bool) -> bool {
+    uses_reverse_prime && crtc_count > 1
+}

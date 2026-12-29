@@ -1,0 +1,48 @@
+namespace vapour_shell
+
+// Phase 3 Shell helpers: telemetry-first Display Manager header, interactive
+// M x N matrix drag-and-snap canvas, 15s rollback countdown, EDID profile keys,
+// type-to-search Settings and Constellations theme lookup.
+
+/// Formats the telemetry-first Display Manager header:
+/// e.g. `"XG27AQWMG · 2560x1440 · 280 Hz · 108 ppi"`.
+pub fn format_telemetry_header(model: str, mode: vapour_display.DisplayMode) -> str {
+    let hz = (mode.refresh_mhz + 500) / 1000
+    let ppi = vapour_display.diagonal_ppi(mode)
+    "${model} · ${mode.width}x${mode.height} · ${hz} Hz · ${ppi} ppi"
+}
+
+/// Builds a deterministic EDID profile persistence key from `(manufacturer, model, serial)`.
+pub fn profile_key(mfg: str, model: str, serial: str) -> str {
+    "${mfg}:${model}:${serial}"
+}
+
+/// Magnetically snaps a dragged output edge to `anchor_edge` when within `threshold_px`
+/// so adjacent monitors in an M x N matrix never leave cursor-trap gaps.
+pub fn snap_adjacent_edge(drag_pos: i32, anchor_edge: i32, threshold_px: i32) -> i32
+    requires threshold_px >= 0
+{
+    let diff = if drag_pos >= anchor_edge { drag_pos - anchor_edge } else { anchor_edge - drag_pos }
+    if diff <= threshold_px { anchor_edge } else { drag_pos }
+}
+
+/// Advances the Display Manager 15-second rollback countdown by `dt_s` seconds.
+pub fn tick_rollback(pop: DisplayPopover, dt_s: u64) -> DisplayPopover {
+    let rem = if pop.rollback_remaining_s > dt_s { pop.rollback_remaining_s - dt_s } else { 0 }
+    DisplayPopover {
+        output: pop.output,
+        text_size_percent: pop.text_size_percent,
+        rollback_remaining_s: rem,
+        canvas_selected_output: pop.canvas_selected_output,
+    }
+}
+
+/// Type-to-search score for Settings and Control Centre entries.
+pub fn search_setting_score(query: str, label: str) -> u32 {
+    vapour_index.fuzzy_score(query, label)
+}
+
+/// Resolves the active Constellations theme specification for shell chrome.
+pub fn active_theme_spec(theme_id: u32) -> vapour_render.ThemeSpec {
+    vapour_render.theme_spec(theme_id)
+}

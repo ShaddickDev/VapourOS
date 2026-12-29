@@ -1,0 +1,54 @@
+namespace vapour_render
+
+// Declarative Constellations-style live TOML theme bundle validator.
+// Parses flat `key = value` theme fields and atomically enforces OKLCH + WCAG 2.2 AA
+// guardrails so broken themes are refused without disturbing the active scene.
+
+/// Parses an unsigned integer field `key = N` from a flat TOML theme bundle.
+priv fn find_toml_u32(text: str, key: str, fallback: u32) -> u32 {
+    let lines = text.lines()
+    let i: u64 = 0
+    while i < lines.len() {
+        let line = lines[i].trim()
+        if line.starts_with(key) {
+            let rest = line[key.len()..line.len()].trim()
+            if rest.starts_with("=") {
+                let val_str = rest[1..rest.len()].trim()
+                let parsed: Option<u64> = try std.num.parse_u64(val_str)
+                let .Some(n) = parsed else { return fallback }
+                return n.to_u32()
+            }
+        }
+        i = i + 1
+    }
+    fallback
+}
+
+/// Validates and loads a declarative Constellations TOML theme bundle.
+/// Refuses any bundle that violates OKLCH legibility or WCAG 2.2 AA contrast.
+pub fn validate_theme_bundle(toml_text: str) -> ThemeSpec
+    fails { std.Malformed }
+{
+    let id = find_toml_u32(toml_text, "id", THEME_STARDUST)
+    let archetype = find_toml_u32(toml_text, "archetype", ARCHETYPE_GALAXY)
+    let canvas_l = find_toml_u32(toml_text, "canvas_l", 115)
+    let text_l = find_toml_u32(toml_text, "text_l", 920)
+    let accent_l = find_toml_u32(toml_text, "accent_l", 720)
+    let scrim = find_toml_u32(toml_text, "scrim_percent", 35)
+    let is_dark = canvas_l <= 500
+    let spec = ThemeSpec {
+        id: id,
+        archetype: archetype,
+        canvas: Oklch { l: canvas_l, c: 20, h_deg: 260 },
+        text: Oklch { l: text_l, c: 15, h_deg: 260 },
+        accent: Oklch { l: accent_l, c: 160, h_deg: 270 },
+        scrim_percent: scrim,
+        is_dark: is_dark,
+        voice_reactive: false,
+        listed_in_picker: true,
+    }
+    if !meets_oklch_legibility(spec) || !passes_wcag_aa_text(spec) || !passes_wcag_aa_ui(spec) {
+        fail std.Malformed { at: 0 }
+    }
+    spec
+}
