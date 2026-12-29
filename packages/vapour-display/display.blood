@@ -113,3 +113,21 @@ pub fn auto_configure(mode: DisplayMode, col: u32, row: u32) -> OutputState {
         grid_row: row,
     }
 }
+
+/// Logical post-scale placement of one output in the M x N display matrix.
+@derive(Copy, Eq)
+pub struct LogicalOutput {
+    pub x: i32
+    pub y: i32
+    pub w: i32
+    pub h: i32
+}
+
+/// Verifies two outputs in an M x N matrix neither overlap nor leave a detached gap.
+pub fn outputs_disjoint_and_touching(a: LogicalOutput, b: LogicalOutput) -> bool {
+    let disjoint = a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y
+    if !disjoint { return false }
+    let touch_x = (a.x + a.w == b.x || b.x + b.w == a.x) && (a.y < b.y + b.h && b.y < a.y + a.h)
+    let touch_y = (a.y + a.h == b.y || b.y + b.h == a.y) && (a.x < b.x + b.w && b.x < a.x + a.w)
+    touch_x || touch_y
+}

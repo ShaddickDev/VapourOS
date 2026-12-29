@@ -1,15 +1,16 @@
 namespace vapour_usb
 
-// Self-installing bootable USB planner: validates sysfs targets via
-// `vapour_policy.validate_usb_target`, computes GPT + FAT32 ESP + UKI cloner
-// LBA geometry, and enforces Polkit privilege elevation before any write.
+// Arch x86_64 self-installing bootable USB planner & UEFI GPT header generator:
+// validates sysfs targets via `vapour_policy.validate_usb_target`, computes
+// 1 MiB-aligned GPT + FAT32 ESP (`BOOTX64.EFI`) geometry, and builds a
+// byte-accurate 92-byte UEFI `"EFI PART"` GPT header with IEEE 802.3 CRC32.
 
 pub const SECTOR_BYTES: u64 = 512
 pub const ESP_START_LBA: u64 = 2048
 pub const ESP_MIN_MIB: u64 = 512
 
 /// Planned GPT + FAT32 ESP + UKI flash layout ready for the Polkit helper.
-@derive(Copy)
+@derive(Copy, Eq)
 pub struct FlashPlan {
     pub esp_start_lba: u64
     pub esp_sectors: u64
@@ -26,8 +27,7 @@ pub fn plan_usb_flash(cand: vapour_policy.UsbCandidate, uki_bytes: u64) -> Flash
         fail std.Malformed { at: 0 }
     }
     let min_disk = esp_min_bytes + uki_bytes
-    let code = vapour_policy.validate_usb_target(cand, min_disk)
-    if code != vapour_policy.USB_OK {
+    if vapour_policy.validate_usb_target(cand, min_disk) != .Safe {
         fail std.Malformed { at: 0 }
     }
     let esp_bytes = if uki_bytes > esp_min_bytes {
@@ -43,13 +43,55 @@ pub fn plan_usb_flash(cand: vapour_policy.UsbCandidate, uki_bytes: u64) -> Flash
     }
 }
 
+/// Standard IEEE 802.3 CRC32 (matches UEFI GPT header specification; `"123456789"` -> `0xCBF43926`).
+pub fn crc32_ieee(data: [u8]) -> u32 {
+    let crc: u32 = 4294967295
+    for b in data {
+        crc = crc ^ b.to_u32()
+        for _bit in 0..8 {
+            if (crc & 1) != 0 {
+                crc = (crc >> 1) ^ 3988292384
+            } else {
+                crc = crc >> 1
+            }
+        }
+    }
+    crc ^ 4294967295
+}
+
+/// Encodes a spec-compliant 92-byte UEFI GPT primary header (`"EFI PART"`, rev 1.0) with CRC32.
+pub fn encode_gpt_header(total_lbas: u64, entries_crc32: u32) -> Vec<u8>
+    requires total_lbas >= 4096
+{
+    let h = std.bytes.Bytes.with_capacity(92)
+    h.push_str("EFI PART")         // Signature (8B)
+    h.push_u32_le(65536)           // Revision 1.0 (0x00010000)
+    h.push_u32_le(92)              // Header size
+    h.push_u32_le(0)               // Header CRC32 placeholder (offset 16)
+    h.push_u32_le(0)               // Reserved
+    h.push_u64_le(1)               // Current LBA
+    h.push_u64_le(total_lbas - 1)  // Backup LBA
+    h.push_u64_le(34)              // First usable LBA
+    h.push_u64_le(total_lbas - 34) // Last usable LBA
+    for _z in 0..16 { h.push_byte(0) } // Disk GUID placeholder (populated by helper)
+    h.push_u64_le(2)               // Partition entries start LBA
+    h.push_u32_le(128)             // Number of partition entries
+    h.push_u32_le(128)             // Size of one partition entry
+    h.push_u32_le(entries_crc32)   // Partition array CRC32
+    let crc = crc32_ieee(h.view_of())
+    let out = std.bytes.Bytes.into_vec(move h)
+    out[16] = (crc & 255).to_u8()
+    out[17] = ((crc >> 8) & 255).to_u8()
+    out[18] = ((crc >> 16) & 255).to_u8()
+    out[19] = ((crc >> 24) & 255).to_u8()
+    out
+}
+
 /// Verifies read-back bytes match written UKI bytes with zero heap allocation.
 pub fn verify_readback(written: [u8], readback: [u8]) -> bool {
     if written.len() != readback.len() { return false }
-    let i: u64 = 0
-    while i < written.len() {
+    for i in 0..written.len() {
         if written[i] != readback[i] { return false }
-        i = i + 1
     }
     true
 }

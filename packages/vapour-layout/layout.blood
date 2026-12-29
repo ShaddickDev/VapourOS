@@ -1,8 +1,7 @@
 namespace vapour_layout
 
-// Pure flat-arena tiling solver supporting Dwindle, MasterStack, Scrolling,
-// Monocle and Float layouts, wlr-layer-shell exclusive zones, xdg_toplevel
-// tiled edge flags and vapour-wall bezel mullion snapping.
+// Pure flat-arena tiling solver using exhaustive `match` on `vapour_policy.LayoutMode`,
+// exclusive-zone subtraction, xdg_toplevel tiled edges and bezel mullion snapping.
 
 /// `xdg_toplevel` tiled edge bitmask (Wayland xdg-shell v2+).
 pub const EDGE_TOP: u32 = 1
@@ -12,7 +11,7 @@ pub const EDGE_RIGHT: u32 = 8
 pub const EDGE_ALL: u32 = 15
 
 /// Axis-aligned rectangle in logical screen coordinates.
-@derive(Copy)
+@derive(Copy, Eq)
 pub struct Rect {
     pub x: i32
     pub y: i32
@@ -21,7 +20,7 @@ pub struct Rect {
 }
 
 /// Exclusive zones reserved by `wlr-layer-shell` surfaces (bar, dock, panels).
-@derive(Copy)
+@derive(Copy, Eq)
 pub struct ExclusiveZones {
     pub top: i32
     pub bottom: i32
@@ -34,10 +33,8 @@ pub fn subtract_exclusive(area: Rect, zones: ExclusiveZones) -> Rect
     requires area.w >= 0 && area.h >= 0 && zones.top >= 0 && zones.bottom >= 0 && zones.left >= 0 && zones.right >= 0
     ensures { r => r.w >= 0 && r.h >= 0 }
 {
-    let horiz = zones.left + zones.right
-    let vert = zones.top + zones.bottom
-    let w = if area.w > horiz { area.w - horiz } else { 0 }
-    let h = if area.h > vert { area.h - vert } else { 0 }
+    let w = if area.w > zones.left + zones.right { area.w - zones.left - zones.right } else { 0 }
+    let h = if area.h > zones.top + zones.bottom { area.h - zones.top - zones.bottom } else { 0 }
     Rect { x: area.x + zones.left, y: area.y + zones.top, w: w, h: h }
 }
 
@@ -65,84 +62,76 @@ pub fn disjoint(a: Rect, b: Rect) -> bool {
 }
 
 /// Returns `xdg_toplevel` tiled edge flags for the active layout mode.
-pub fn tiled_edges_for_mode(mode: u32) -> u32
+pub fn tiled_edges_for_mode(mode: vapour_policy.LayoutMode) -> u32
     ensures { r => r <= EDGE_ALL }
 {
-    if mode == vapour_policy.MODE_FLOAT { return 0 }
-    if mode == vapour_policy.MODE_SCROLLING { return EDGE_TOP | EDGE_BOTTOM }
-    EDGE_ALL
+    match mode {
+        .Float => 0,
+        .Scrolling => EDGE_TOP | EDGE_BOTTOM,
+        .Dwindle | .MasterStack | .Monocle => EDGE_ALL,
+    }
 }
 
 /// Snaps a split boundary out of a physical video-wall bezel mullion dead-zone.
 pub fn snap_split_outside_mullion(split_x: i32, zone: vapour_wall.MullionZone) -> i32 {
-    if !vapour_wall.in_mullion(zone, split_x) {
-        return split_x
+    if !vapour_wall.in_mullion(zone, split_x) { return split_x }
+    if split_x - zone.start_px <= zone.end_px - split_x { zone.start_px } else { zone.end_px }
+}
+
+priv fn solve_dwindle(work: Rect, count: u32, index: u32, gap: i32) -> Rect {
+    let cur = work
+    for i in 0..index {
+        if (i % 2) == 0 {
+            let half = if cur.w > gap { (cur.w - gap) / 2 } else { 0 }
+            let rem = if cur.w > half + gap { cur.w - half - gap } else { 0 }
+            cur = Rect { x: cur.x + half + gap, w: rem, ..cur }
+        } else {
+            let half = if cur.h > gap { (cur.h - gap) / 2 } else { 0 }
+            let rem = if cur.h > half + gap { cur.h - half - gap } else { 0 }
+            cur = Rect { y: cur.y + half + gap, h: rem, ..cur }
+        }
     }
-    let dist_left = split_x - zone.start_px
-    let dist_right = zone.end_px - split_x
-    if dist_left <= dist_right { zone.start_px } else { zone.end_px }
+    if index + 1 < count {
+        if (index % 2) == 0 {
+            let w = if cur.w > gap { (cur.w - gap) / 2 } else { 0 }
+            return Rect { w: w, ..cur }
+        }
+        let h = if cur.h > gap { (cur.h - gap) / 2 } else { 0 }
+        return Rect { h: h, ..cur }
+    }
+    cur
 }
 
 /// Computes the tile rectangle for window `index` of `count` under `policy`.
 pub fn solve_tile(area: Rect, count: u32, index: u32, policy: vapour_policy.TilingPolicy) -> Rect
     requires count > 0 && index < count && area.w > 0 && area.h > 0
+    ensures { r => r.w >= 0 && r.h >= 0 }
 {
     let norm = vapour_policy.normalise_tiling(policy)
     let gap = norm.gap_px.to_i32()
     let work = inset(area, gap)
-    if count == 1 || norm.mode == vapour_policy.MODE_MONOCLE {
-        return work
+    if count == 1 { return work }
+    match norm.mode {
+        .Monocle => work,
+        .Scrolling => {
+            let col_w = (work.w * 2) / 3
+            Rect { x: work.x + index.to_i32() * (col_w + gap), y: work.y, w: col_w, h: work.h }
+        },
+        .Float => {
+            let off = index.to_i32() * 28
+            Rect { x: work.x + off, y: work.y + off, w: (work.w * 3) / 4, h: (work.h * 3) / 4 }
+        },
+        .MasterStack => {
+            let avail_w = if work.w > gap { work.w - gap } else { 0 }
+            let master_w = ((avail_w.to_i64() * norm.master_permille.to_i64()) / 1000).to_i32()
+            if index == 0 { return Rect { w: master_w, ..work } }
+            let stack_n = (count - 1).to_i32()
+            let stack_w = if avail_w > master_w { avail_w - master_w } else { 0 }
+            let total_gaps = gap * (stack_n - 1)
+            let avail_h = if work.h > total_gaps { work.h - total_gaps } else { 0 }
+            let tile_h = avail_h / stack_n
+            Rect { x: work.x + master_w + gap, y: work.y + (index - 1).to_i32() * (tile_h + gap), w: stack_w, h: tile_h }
+        },
+        .Dwindle => solve_dwindle(work, count, index, gap),
     }
-    if norm.mode == vapour_policy.MODE_SCROLLING {
-        let col_w = (work.w * 2) / 3
-        let step = col_w + gap
-        return Rect { x: work.x + index.to_i32() * step, y: work.y, w: col_w, h: work.h }
-    }
-    if norm.mode == vapour_policy.MODE_FLOAT {
-        let off = index.to_i32() * 28
-        let fw = (work.w * 3) / 4
-        let fh = (work.h * 3) / 4
-        return Rect { x: work.x + off, y: work.y + off, w: fw, h: fh }
-    }
-    if norm.mode == vapour_policy.MODE_MASTER_STACK {
-        let avail_w = if work.w > gap { work.w - gap } else { 0 }
-        let master_w = ((avail_w.to_i64() * norm.master_permille.to_i64()) / 1000).to_i32()
-        if index == 0 {
-            return Rect { x: work.x, y: work.y, w: master_w, h: work.h }
-        }
-        let stack_n = (count - 1).to_i32()
-        let stack_i = (index - 1).to_i32()
-        let stack_x = work.x + master_w + gap
-        let stack_w = if avail_w > master_w { avail_w - master_w } else { 0 }
-        let total_gaps = gap * (stack_n - 1)
-        let avail_h = if work.h > total_gaps { work.h - total_gaps } else { 0 }
-        let tile_h = avail_h / stack_n
-        let tile_y = work.y + stack_i * (tile_h + gap)
-        return Rect { x: stack_x, y: tile_y, w: stack_w, h: tile_h }
-    }
-    // MODE_DWINDLE: recursive alternating vertical/horizontal halving.
-    let cur = work
-    let i: u32 = 0
-    while i < index {
-        if (i % 2) == 0 {
-            let half = if cur.w > gap { (cur.w - gap) / 2 } else { 0 }
-            let rem = if cur.w > half + gap { cur.w - half - gap } else { 0 }
-            cur = Rect { x: cur.x + half + gap, y: cur.y, w: rem, h: cur.h }
-        } else {
-            let half = if cur.h > gap { (cur.h - gap) / 2 } else { 0 }
-            let rem = if cur.h > half + gap { cur.h - half - gap } else { 0 }
-            cur = Rect { x: cur.x, y: cur.y + half + gap, w: cur.w, h: rem }
-        }
-        i = i + 1
-    }
-    if index + 1 < count {
-        if (index % 2) == 0 {
-            let w = if cur.w > gap { (cur.w - gap) / 2 } else { 0 }
-            cur = Rect { x: cur.x, y: cur.y, w: w, h: cur.h }
-        } else {
-            let h = if cur.h > gap { (cur.h - gap) / 2 } else { 0 }
-            cur = Rect { x: cur.x, y: cur.y, w: cur.w, h: h }
-        }
-    }
-    cur
 }

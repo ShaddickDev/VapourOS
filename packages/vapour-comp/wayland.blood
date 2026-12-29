@@ -60,3 +60,27 @@ pub fn is_supported_global(iface: str) -> bool {
         || iface == "wp_color_manager_v1"
         || iface == "wp_fractional_scale_manager_v1"
 }
+
+/// Encodes a binary `xdg_toplevel::configure` (opcode 0) Wayland wire event with tiled-edge states.
+/// Wire layout: 8B header + width(i32) + height(i32) + wl_array(len_bytes: u32, u32 states...).
+pub fn encode_xdg_configure(toplevel_id: u32, width: i32, height: i32, tiled_edges: u32) -> Vec<u8>
+    requires width >= 0 && height >= 0
+{
+    let states = std.bytes.Bytes.with_capacity(16)
+    // xdg_toplevel::state: tiled_left=5, tiled_right=6, tiled_top=7, tiled_bottom=8
+    if (tiled_edges & vapour_layout.EDGE_LEFT) != 0 { states.push_u32_le(5) }
+    if (tiled_edges & vapour_layout.EDGE_RIGHT) != 0 { states.push_u32_le(6) }
+    if (tiled_edges & vapour_layout.EDGE_TOP) != 0 { states.push_u32_le(7) }
+    if (tiled_edges & vapour_layout.EDGE_BOTTOM) != 0 { states.push_u32_le(8) }
+    let state_bytes = states.len().to_u32()
+    let total_size: u16 = (20 + state_bytes).to_u16()
+    let out = std.bytes.Bytes.with_capacity(total_size.to_u64())
+    out.push_u32_le(toplevel_id)
+    out.push_u16_le(0)
+    out.push_u16_le(total_size)
+    out.push_u32_le(width.to_u32())
+    out.push_u32_le(height.to_u32())
+    out.push_u32_le(state_bytes)
+    out.push_bytes(states.view_of())
+    std.bytes.Bytes.into_vec(move out)
+}

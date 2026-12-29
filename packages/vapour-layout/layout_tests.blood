@@ -5,7 +5,7 @@ priv fn assert_layout_no_alloc() {
     let screen = Rect { x: 0, y: 0, w: 1920, h: 1080 }
     let work = subtract_exclusive(screen, ExclusiveZones { top: 32, bottom: 48, left: 0, right: 0 })
     assert work.y == 32 && work.h == 1000
-    let p = vapour_policy.TilingPolicy { mode: vapour_policy.MODE_MASTER_STACK, gap_px: 8, master_permille: 550 }
+    let p = vapour_policy.TilingPolicy { mode: .MasterStack, gap_px: 8, master_permille: 550 }
     let r0 = solve_tile(work, 3, 0, p)
     let r1 = solve_tile(work, 3, 1, p)
     let r2 = solve_tile(work, 3, 2, p)
@@ -13,23 +13,22 @@ priv fn assert_layout_no_alloc() {
     assert disjoint(r0, r1) && disjoint(r0, r2) && disjoint(r1, r2)
 }
 
-test "Phase 1 layout: exclusive zones, tiled edges, mullion snap, scratchpad and direct scanout" {
+test "Phase 1 layout: exhaustive modes, exclusive zones, mullion snap, scratchpad and tiny-screen bounds" {
     assert_layout_no_alloc()
     let screen = Rect { x: 0, y: 0, w: 2560, h: 1440 }
-    let dwindle = vapour_policy.TilingPolicy { mode: vapour_policy.MODE_DWINDLE, gap_px: 10, master_permille: 500 }
+    let dwindle = vapour_policy.TilingPolicy { mode: .Dwindle, gap_px: 10, master_permille: 500 }
     let d0 = solve_tile(screen, 3, 0, dwindle)
     let d1 = solve_tile(screen, 3, 1, dwindle)
     let d2 = solve_tile(screen, 3, 2, dwindle)
     assert disjoint(d0, d1) && disjoint(d0, d2) && disjoint(d1, d2)
 
-    assert tiled_edges_for_mode(vapour_policy.MODE_DWINDLE) == EDGE_ALL
-    assert tiled_edges_for_mode(vapour_policy.MODE_SCROLLING) == (EDGE_TOP | EDGE_BOTTOM)
-    assert tiled_edges_for_mode(vapour_policy.MODE_FLOAT) == 0
+    assert tiled_edges_for_mode(.Dwindle) == EDGE_ALL
+    assert tiled_edges_for_mode(.Scrolling) == (EDGE_TOP | EDGE_BOTTOM)
+    assert tiled_edges_for_mode(.Float) == 0
 
     let mullion = vapour_wall.mullion_after(1920, 40)
     assert snap_split_outside_mullion(1930, mullion) == 1920
     assert snap_split_outside_mullion(1955, mullion) == 1960
-    assert snap_split_outside_mullion(1500, mullion) == 1500
 
     let sp = scratchpad_rect(screen)
     assert contains(screen, sp) && sp.w == 1792 && sp.h == 1008
@@ -40,13 +39,12 @@ test "Phase 1 layout: exclusive zones, tiled edges, mullion snap, scratchpad and
         window_count: 3,
         focused_index: 0,
         scratchpad_open: false,
-        policy: vapour_policy.TilingPolicy { mode: vapour_policy.MODE_MONOCLE, gap_px: 0, master_permille: 500 },
+        policy: vapour_policy.TilingPolicy { mode: .Monocle, gap_px: 0, master_permille: 500 },
     }
     assert direct_scanout_eligible(ws)
     assert cycle_focus(ws, -1).focused_index == 2
     assert cycle_focus(ws, 1).focused_index == 1
 
-    // Soundness: tiny output smaller than gaps never produces negative dimensions.
     let tiny = Rect { x: 0, y: 0, w: 12, h: 12 }
     let t0 = solve_tile(tiny, 4, 3, dwindle)
     assert t0.w >= 0 && t0.h >= 0

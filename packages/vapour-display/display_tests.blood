@@ -1,6 +1,6 @@
 namespace vapour_display
 
-test "EDID 1.4 refresh, diagonal PPI, Scale120 logical extents, DDC/CI VCP 0x10 and 15s rollback work" {
+test "EDID 1.4 refresh, diagonal PPI, Scale120, DDC/CI VCP 0x10, matrix topology and 15s rollback work" {
     let edid = Vec.filled<u8>(128, 0)
     edid[1] = 255
     edid[2] = 255
@@ -8,13 +8,10 @@ test "EDID 1.4 refresh, diagonal PPI, Scale120 logical extents, DDC/CI VCP 0x10 
     edid[4] = 255
     edid[5] = 255
     edid[6] = 255
-    // 600mm x 340mm physical size -> 60cm x 34cm (~27 inch 4K)
     edid[21] = 60
     edid[22] = 34
-    // Pixel clock 533.25 MHz = 53325 (0xD04D) in 10 kHz units
     edid[54] = 77
     edid[55] = 208
-    // 3840 active + 160 blank = 4000; 2160 active + 62 blank = 2222 -> ~59.996 Hz
     edid[56] = 0
     edid[57] = 160
     edid[58] = 240
@@ -30,21 +27,21 @@ test "EDID 1.4 refresh, diagonal PPI, Scale120 logical extents, DDC/CI VCP 0x10 
     let prev = auto_configure(mode, 0, 0)
     assert prev.scale120 == 192
     assert logical_extent(3840, 240) == 1920
-    assert matrix_origin_x(1, 1920) == 1920
-    assert matrix_origin_y(1, 1080) == 1080
+    assert matrix_origin_x(1, 1920) == 1920 && matrix_origin_y(1, 1080) == 1080
 
     let pkt = encode_brightness_vcp(75)
     assert pkt.len() == 7 && pkt[3] == VCP_BRIGHTNESS && pkt[5] == 75
     assert verify_ddcci_packet(pkt)
 
-    let next = OutputState {
-        mode: mode,
-        scale_percent: 200,
-        scale120: 240,
-        brightness_percent: 90,
-        grid_col: 0,
-        grid_row: 0,
-    }
+    let next = OutputState { scale_percent: 200, scale120: 240, brightness_percent: 90, ..prev }
     assert resolve_rollback(prev, next, 15, true).scale120 == 240
     assert resolve_rollback(prev, next, 15, false).scale120 == 192
+
+    let left = LogicalOutput { x: 0, y: 0, w: 1920, h: 1080 }
+    let right = LogicalOutput { x: 1920, y: 0, w: 1920, h: 1080 }
+    let gap = LogicalOutput { x: 1930, y: 0, w: 1920, h: 1080 }
+    let overlap = LogicalOutput { x: 1900, y: 0, w: 1920, h: 1080 }
+    assert outputs_disjoint_and_touching(left, right)
+    assert !outputs_disjoint_and_touching(left, gap)
+    assert !outputs_disjoint_and_touching(left, overlap)
 }

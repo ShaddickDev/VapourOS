@@ -1,21 +1,25 @@
 namespace vapour_policy
 
-// Pure USB target safety invariants.
-// Refuses internal drives, running system disks, mounted volumes, undersized
-// media and serial-less devices before any privileged Polkit write is planned.
-
-pub const USB_OK: u32 = 0
-pub const USB_ERR_INTERNAL: u32 = 1
-pub const USB_ERR_SYSTEM_DISK: u32 = 2
-pub const USB_ERR_MOUNTED: u32 = 3
-pub const USB_ERR_TOO_SMALL: u32 = 4
-pub const USB_ERR_NO_SERIAL: u32 = 5
-pub const USB_ERR_UNATTENDED_AGENT: u32 = 6
+// Pure USB target safety invariants using an exhaustive `UsbVerdict` enum.
+// Refuses internal drives, running system disks, mounted volumes, < 4 GiB
+// media, serial-less devices and unattended AI-agent invocations.
 
 pub const MIN_USB_BYTES: u64 = 4294967296
 
+/// Exhaustive verdict returned by `validate_usb_target`.
+@derive(Copy, Eq, Show)
+pub enum UsbVerdict {
+    Safe,
+    InternalDisk,
+    SystemDisk,
+    MountedPartitions,
+    TooSmall,
+    MissingSerial,
+    UnattendedAgent,
+}
+
 /// Candidate block device facts read from Arch Linux `/sys/block/*`.
-@derive(Copy)
+@derive(Copy, Eq)
 pub struct UsbCandidate {
     pub removable: bool
     pub is_system_disk: bool
@@ -25,17 +29,15 @@ pub struct UsbCandidate {
     pub initiated_by_agent: bool
 }
 
-/// Returns `USB_OK` (0) iff the candidate is safe to flash with `image_bytes`.
-pub fn validate_usb_target(cand: UsbCandidate, image_bytes: u64) -> u32
-    ensures { r => r <= USB_ERR_UNATTENDED_AGENT }
-{
-    if cand.initiated_by_agent { return USB_ERR_UNATTENDED_AGENT }
-    if !cand.removable { return USB_ERR_INTERNAL }
-    if cand.is_system_disk { return USB_ERR_SYSTEM_DISK }
-    if cand.has_mounted_parts { return USB_ERR_MOUNTED }
+/// Returns `UsbVerdict.Safe` iff the candidate is safe to flash with `image_bytes`.
+pub fn validate_usb_target(cand: UsbCandidate, image_bytes: u64) -> UsbVerdict {
+    if cand.initiated_by_agent { return .UnattendedAgent }
+    if !cand.removable { return .InternalDisk }
+    if cand.is_system_disk { return .SystemDisk }
+    if cand.has_mounted_parts { return .MountedPartitions }
     if cand.size_bytes < MIN_USB_BYTES || cand.size_bytes < image_bytes || image_bytes == 0 {
-        return USB_ERR_TOO_SMALL
+        return .TooSmall
     }
-    if !cand.has_serial { return USB_ERR_NO_SERIAL }
-    USB_OK
+    if !cand.has_serial { return .MissingSerial }
+    .Safe
 }

@@ -1,6 +1,23 @@
 namespace vapour_usb
 
-test "USB flash planner enforces safety invariants, GPT/ESP geometry and readback verification" {
+test "USB flash planner, IEEE CRC32, 92-byte UEFI GPT header and readback verification hold" {
+    // Standard IEEE 802.3 CRC32 check vector: "123456789" -> 0xCBF43926 (3421780262)
+    assert crc32_ieee(std.bytes.of_str("123456789")) == 3421780262
+
+    let gpt = encode_gpt_header(31250000, 0)
+    assert gpt.len() == 92
+    assert std.text.from_utf8_slice(gpt[0..8])? == "EFI PART"
+    // Re-zeroing CRC field and recomputing must match bytes 16..20.
+    let saved: u32 = gpt[16].to_u32()
+        | (gpt[17].to_u32() << 8)
+        | (gpt[18].to_u32() << 16)
+        | (gpt[19].to_u32() << 24)
+    gpt[16] = 0
+    gpt[17] = 0
+    gpt[18] = 0
+    gpt[19] = 0
+    assert crc32_ieee(gpt) == saved
+
     let safe = vapour_policy.UsbCandidate {
         removable: true,
         is_system_disk: false,
@@ -10,25 +27,13 @@ test "USB flash planner enforces safety invariants, GPT/ESP geometry and readbac
         initiated_by_agent: false,
     }
     let plan = plan_usb_flash(safe, 104857600)?
-    assert plan.esp_start_lba == ESP_START_LBA
-    assert plan.esp_sectors >= 1048576
-    assert plan.requires_polkit
+    assert plan.esp_start_lba == ESP_START_LBA && plan.esp_sectors >= 1048576 && plan.requires_polkit
 
-    let internal = vapour_policy.UsbCandidate {
-        removable: false,
-        is_system_disk: false,
-        has_mounted_parts: false,
-        size_bytes: 16000000000,
-        has_serial: true,
-        initiated_by_agent: false,
-    }
-    let refused = try plan_usb_flash(internal, 104857600)
+    let refused = try plan_usb_flash(vapour_policy.UsbCandidate { removable: false, ..safe }, 104857600)
     assert refused.is_err()
+    let huge = try plan_usb_flash(safe, 18446744073709551615)
+    assert huge.is_err()
 
     assert verify_readback([1, 2, 3, 4], [1, 2, 3, 4])
     assert !verify_readback([1, 2, 3, 4], [1, 2, 9, 4])
-
-    // Soundness: near-u64::MAX UKI size fails cleanly without integer overflow trap.
-    let huge = try plan_usb_flash(safe, 18446744073709551615)
-    assert huge.is_err()
 }

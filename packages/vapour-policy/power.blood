@@ -1,20 +1,27 @@
 namespace vapour_policy
 
-// Pure 5-state OLED and power governor invariants.
-// States: 0 = Active, 1 = Dim, 2 = PixelShift, 3 = LowHzIdle, 4 = ScreenOff.
+// Pure 5-state OLED and power governor invariants with exhaustive enum states.
 
-pub const OLED_ACTIVE: u32 = 0
-pub const OLED_DIM: u32 = 1
-pub const OLED_PIXEL_SHIFT: u32 = 2
-pub const OLED_LOW_HZ_IDLE: u32 = 3
-pub const OLED_SCREEN_OFF: u32 = 4
+/// Five-state OLED panel protection state.
+@derive(Copy, Eq, Show)
+pub enum OledState {
+    Active,
+    Dim,
+    PixelShift,
+    LowHzIdle,
+    ScreenOff,
+}
 
-pub const POWER_SAVER: u32 = 0
-pub const POWER_BALANCED: u32 = 1
-pub const POWER_PERFORMANCE: u32 = 2
+/// System CPU/GPU power profile.
+@derive(Copy, Eq, Show)
+pub enum PowerProfile {
+    Saver,
+    Balanced,
+    Performance,
+}
 
 /// Power inputs evaluated by the governor without heap allocation.
-@derive(Copy)
+@derive(Copy, Eq)
 pub struct PowerInputs {
     pub idle_seconds: u64
     pub on_battery: bool
@@ -23,29 +30,24 @@ pub struct PowerInputs {
 }
 
 /// Selects the OLED governor state from idle duration and playback/game inhibitions.
-pub fn oled_state(inputs: PowerInputs) -> u32
-    ensures { r => r <= OLED_SCREEN_OFF }
-{
+pub fn oled_state(inputs: PowerInputs) -> OledState {
     if inputs.game_active || inputs.media_playing {
-        return OLED_ACTIVE
+        return .Active
     }
     let off_after: u64 = if inputs.on_battery { 180 } else { 600 }
     let low_hz_after: u64 = if inputs.on_battery { 90 } else { 240 }
-    let shift_after: u64 = 45
     let dim_after: u64 = if inputs.on_battery { 20 } else { 30 }
 
-    if inputs.idle_seconds >= off_after { return OLED_SCREEN_OFF }
-    if inputs.idle_seconds >= low_hz_after { return OLED_LOW_HZ_IDLE }
-    if inputs.idle_seconds >= shift_after { return OLED_PIXEL_SHIFT }
-    if inputs.idle_seconds >= dim_after { return OLED_DIM }
-    OLED_ACTIVE
+    if inputs.idle_seconds >= off_after { return .ScreenOff }
+    if inputs.idle_seconds >= low_hz_after { return .LowHzIdle }
+    if inputs.idle_seconds >= 45 { return .PixelShift }
+    if inputs.idle_seconds >= dim_after { return .Dim }
+    .Active
 }
 
-/// Selects CPU/GPU power profile: games always force Performance; low battery forces Saver.
-pub fn power_profile(inputs: PowerInputs, battery_percent: u32) -> u32
-    ensures { r => r <= POWER_PERFORMANCE }
-{
-    if inputs.game_active { return POWER_PERFORMANCE }
-    if inputs.on_battery && battery_percent <= 20 { return POWER_SAVER }
-    POWER_BALANCED
+/// Selects CPU/GPU power profile: games force Performance; low battery forces Saver.
+pub fn power_profile(inputs: PowerInputs, battery_percent: u32) -> PowerProfile {
+    if inputs.game_active { return .Performance }
+    if inputs.on_battery && battery_percent <= 20 { return .Saver }
+    .Balanced
 }

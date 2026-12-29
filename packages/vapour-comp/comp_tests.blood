@@ -12,6 +12,11 @@ test "Phase 1 compositor: Wayland 1.26.0 wire codec, globals, atomic DRM/KMS and
     let unaligned = try encode_wl_header(WlHeader { object_id: 1, opcode: 0, size_bytes: 10 })
     assert unaligned.is_err()
 
+    let cfg = encode_xdg_configure(9, 1920, 1080, vapour_layout.EDGE_ALL)
+    let cfg_hdr = decode_wl_header(cfg)?
+    assert cfg_hdr.object_id == 9 && cfg_hdr.opcode == 0 && cfg_hdr.size_bytes == 36
+    assert cfg.len() == 36
+
     let rect = vapour_layout.Rect { x: 0, y: 0, w: 2560, h: 1440 }
     let game = SurfaceMeta {
         id: 7,
