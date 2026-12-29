@@ -21,15 +21,19 @@ pub struct FlashPlan {
 pub fn plan_usb_flash(cand: vapour_policy.UsbCandidate, uki_bytes: u64) -> FlashPlan
     fails { std.Malformed }
 {
-    let min_disk = (ESP_MIN_MIB * 1024 * 1024) + uki_bytes
+    let esp_min_bytes = ESP_MIN_MIB * 1024 * 1024
+    if uki_bytes == 0 || cand.size_bytes < esp_min_bytes || uki_bytes > (cand.size_bytes - esp_min_bytes) {
+        fail std.Malformed { at: 0 }
+    }
+    let min_disk = esp_min_bytes + uki_bytes
     let code = vapour_policy.validate_usb_target(cand, min_disk)
     if code != vapour_policy.USB_OK {
         fail std.Malformed { at: 0 }
     }
-    let esp_bytes = if uki_bytes > (ESP_MIN_MIB * 1024 * 1024) {
+    let esp_bytes = if uki_bytes > esp_min_bytes {
         uki_bytes + (64 * 1024 * 1024)
     } else {
-        ESP_MIN_MIB * 1024 * 1024
+        esp_min_bytes
     }
     FlashPlan {
         esp_start_lba: ESP_START_LBA,

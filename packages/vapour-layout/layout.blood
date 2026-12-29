@@ -105,16 +105,18 @@ pub fn solve_tile(area: Rect, count: u32, index: u32, policy: vapour_policy.Tili
         return Rect { x: work.x + off, y: work.y + off, w: fw, h: fh }
     }
     if norm.mode == vapour_policy.MODE_MASTER_STACK {
-        let master_w = ((work.w - gap) * norm.master_permille.to_i32()) / 1000
+        let avail_w = if work.w > gap { work.w - gap } else { 0 }
+        let master_w = ((avail_w.to_i64() * norm.master_permille.to_i64()) / 1000).to_i32()
         if index == 0 {
             return Rect { x: work.x, y: work.y, w: master_w, h: work.h }
         }
         let stack_n = (count - 1).to_i32()
         let stack_i = (index - 1).to_i32()
         let stack_x = work.x + master_w + gap
-        let stack_w = work.w - master_w - gap
+        let stack_w = if avail_w > master_w { avail_w - master_w } else { 0 }
         let total_gaps = gap * (stack_n - 1)
-        let tile_h = (work.h - total_gaps) / stack_n
+        let avail_h = if work.h > total_gaps { work.h - total_gaps } else { 0 }
+        let tile_h = avail_h / stack_n
         let tile_y = work.y + stack_i * (tile_h + gap)
         return Rect { x: stack_x, y: tile_y, w: stack_w, h: tile_h }
     }
@@ -123,19 +125,23 @@ pub fn solve_tile(area: Rect, count: u32, index: u32, policy: vapour_policy.Tili
     let i: u32 = 0
     while i < index {
         if (i % 2) == 0 {
-            let half = (cur.w - gap) / 2
-            cur = Rect { x: cur.x + half + gap, y: cur.y, w: cur.w - half - gap, h: cur.h }
+            let half = if cur.w > gap { (cur.w - gap) / 2 } else { 0 }
+            let rem = if cur.w > half + gap { cur.w - half - gap } else { 0 }
+            cur = Rect { x: cur.x + half + gap, y: cur.y, w: rem, h: cur.h }
         } else {
-            let half = (cur.h - gap) / 2
-            cur = Rect { x: cur.x, y: cur.y + half + gap, w: cur.w, h: cur.h - half - gap }
+            let half = if cur.h > gap { (cur.h - gap) / 2 } else { 0 }
+            let rem = if cur.h > half + gap { cur.h - half - gap } else { 0 }
+            cur = Rect { x: cur.x, y: cur.y + half + gap, w: cur.w, h: rem }
         }
         i = i + 1
     }
     if index + 1 < count {
         if (index % 2) == 0 {
-            cur = Rect { x: cur.x, y: cur.y, w: (cur.w - gap) / 2, h: cur.h }
+            let w = if cur.w > gap { (cur.w - gap) / 2 } else { 0 }
+            cur = Rect { x: cur.x, y: cur.y, w: w, h: cur.h }
         } else {
-            cur = Rect { x: cur.x, y: cur.y, w: cur.w, h: (cur.h - gap) / 2 }
+            let h = if cur.h > gap { (cur.h - gap) / 2 } else { 0 }
+            cur = Rect { x: cur.x, y: cur.y, w: cur.w, h: h }
         }
     }
     cur

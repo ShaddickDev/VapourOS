@@ -28,7 +28,8 @@ pub fn ppi_scale_percent(ppi: u32) -> u32
     ensures { r => r >= MIN_SCALE_PERCENT && r <= MAX_SCALE_PERCENT }
 {
     if ppi <= 108 { return 100 }
-    let raw = (ppi * 100 + 48) / 96
+    let raw64 = (ppi.to_u64() * 100 + 48) / 96
+    let raw = if raw64 > MAX_SCALE_PERCENT.to_u64() { MAX_SCALE_PERCENT } else { raw64.to_u32() }
     clamp_scale_percent(raw)
 }
 

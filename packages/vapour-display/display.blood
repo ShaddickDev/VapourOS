@@ -79,7 +79,8 @@ pub fn diagonal_ppi(mode: DisplayMode) -> u32 {
 pub fn logical_extent(physical_px: u32, scale120: u32) -> u32
     requires scale120 >= 60 && scale120 <= 480
 {
-    (physical_px * 120 + (scale120 / 2)) / scale120
+    let s = scale120.to_u64()
+    ((physical_px.to_u64() * 120 + (s / 2)) / s).to_u32()
 }
 
 /// Computes logical canvas origin (x, y) for an output at `(col, row)` in an M x N matrix.

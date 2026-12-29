@@ -65,4 +65,10 @@ test "Phase 2 visual engine: 6 themes pass OKLCH + WCAG 2.2 AA, 4 archetypes and
     let bad_contrast = "canvas_l = 120\ntext_l = 200\naccent_l = 720\nscrim_percent = 35\n"
     let refused = try validate_theme_bundle(bad_contrast)
     assert refused.is_err()
+
+    // Soundness: extreme u32 HDR values and >u32::MAX TOML numbers never wrap or trap.
+    assert agx_shoulder(4294967295) <= 1000
+    let wrapped_toml = "canvas_l = 4294967416\ntext_l = 920\naccent_l = 720\nscrim_percent = 35\n"
+    let refused_wrap = try validate_theme_bundle(wrapped_toml)
+    assert refused_wrap.is_err()
 }

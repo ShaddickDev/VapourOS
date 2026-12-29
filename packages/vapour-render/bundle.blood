@@ -16,6 +16,7 @@ priv fn find_toml_u32(text: str, key: str, fallback: u32) -> u32 {
                 let val_str = rest[1..rest.len()].trim()
                 let parsed: Option<u64> = try std.num.parse_u64(val_str)
                 let .Some(n) = parsed else { return fallback }
+                if n > 4294967295 { return 4294967295 }
                 return n.to_u32()
             }
         }

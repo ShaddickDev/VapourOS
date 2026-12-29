@@ -19,4 +19,7 @@ test "FITS 4.0 NAXIS cards, OpenEXR magic and .cube 3D LUT headers parse cleanly
 
     let lut = parse_cube_lut_header("# VapourOS AgX Golden\nTITLE \"AgX\"\nLUT_3D_SIZE 33\n")?
     assert lut.size == 33 && lut.entries == 35937
+
+    let wrapped_lut: Option<CubeLutHeader> = try parse_cube_lut_header("LUT_3D_SIZE 4294967329\n")
+    assert wrapped_lut.is_none()
 }

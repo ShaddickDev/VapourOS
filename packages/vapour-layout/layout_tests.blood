@@ -45,4 +45,9 @@ test "Phase 1 layout: exclusive zones, tiled edges, mullion snap, scratchpad and
     assert direct_scanout_eligible(ws)
     assert cycle_focus(ws, -1).focused_index == 2
     assert cycle_focus(ws, 1).focused_index == 1
+
+    // Soundness: tiny output smaller than gaps never produces negative dimensions.
+    let tiny = Rect { x: 0, y: 0, w: 12, h: 12 }
+    let t0 = solve_tile(tiny, 4, 3, dwindle)
+    assert t0.w >= 0 && t0.h >= 0
 }

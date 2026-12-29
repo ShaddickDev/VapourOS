@@ -27,4 +27,8 @@ test "USB flash planner enforces safety invariants, GPT/ESP geometry and readbac
 
     assert verify_readback([1, 2, 3, 4], [1, 2, 3, 4])
     assert !verify_readback([1, 2, 3, 4], [1, 2, 9, 4])
+
+    // Soundness: near-u64::MAX UKI size fails cleanly without integer overflow trap.
+    let huge = try plan_usb_flash(safe, 18446744073709551615)
+    assert huge.is_err()
 }

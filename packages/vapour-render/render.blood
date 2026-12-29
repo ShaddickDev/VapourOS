@@ -28,7 +28,8 @@ pub struct GovernorInputs {
 pub fn agx_shoulder(hdr_milli: u32) -> u32
     ensures { r => r <= 1000 }
 {
-    (hdr_milli * 1000) / (hdr_milli + 1000)
+    let h = hdr_milli.to_u64()
+    ((h * 1000) / (h + 1000)).to_u32()
 }
 
 /// Critically damped integer spring step toward `target` (1/4 step per frame).

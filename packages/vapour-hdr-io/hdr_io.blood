@@ -18,21 +18,23 @@ pub struct HdrHeader {
 
 /// Parses an unsigned decimal integer from a FITS 80-byte card value slice (columns 10..30).
 priv fn parse_fits_u32(card: str) -> u32 {
-    let acc: u32 = 0
+    let acc: u64 = 0
     let found = false
     let i: u64 = 10
     let limit = if card.len() < 30 { card.len() } else { 30 }
     while i < limit {
         let b = card.byte(i)
         if b >= 48 && b <= 57 {
-            acc = acc * 10 + (b - 48).to_u32()
+            if acc <= 429496729 {
+                acc = acc * 10 + (b - 48).to_u64()
+            }
             found = true
         } else if found {
-            return acc
+            return if acc > 4294967295 { 4294967295 } else { acc.to_u32() }
         }
         i = i + 1
     }
-    acc
+    if acc > 4294967295 { 4294967295 } else { acc.to_u32() }
 }
 
 /// Parses a FITS 4.0 primary HDU header (80-byte cards) extracting `NAXIS1` and `NAXIS2`.

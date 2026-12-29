@@ -22,10 +22,11 @@ pub fn parse_cube_lut_header(text: str) -> CubeLutHeader
         let line = lines[i].trim()
         if line.starts_with("LUT_3D_SIZE ") {
             let num_str = line[12..line.len()].trim()
-            let n = std.num.parse_u64(num_str)?.to_u32()
-            if n < MIN_LUT_SIZE || n > MAX_LUT_SIZE {
+            let n64 = std.num.parse_u64(num_str)?
+            if n64 < MIN_LUT_SIZE.to_u64() || n64 > MAX_LUT_SIZE.to_u64() {
                 fail std.Malformed { at: i }
             }
+            let n = n64.to_u32()
             return CubeLutHeader { size: n, entries: n * n * n }
         }
         i = i + 1
