@@ -1,12 +1,7 @@
 namespace vapour_render
 
-// OKLCH/AgX colour pipeline, 4 visual archetypes, spring motion, SFX cues
-// and 5-state OLED/power governor integration.
-
-pub const ARCHETYPE_STARDUST: u32 = 0
-pub const ARCHETYPE_MOSSLIGHT: u32 = 1
-pub const ARCHETYPE_LILYWATER: u32 = 2
-pub const ARCHETYPE_STORMGLOW: u32 = 3
+// OKLCH/AgX colour pipeline, spring motion, SFX cues and 5-state OLED/power
+// governor integration. Theme definitions and archetypes live in `themes.blood`.
 
 pub const SFX_NONE: u32 = 0
 pub const SFX_POPOVER_OPEN: u32 = 1
@@ -18,14 +13,6 @@ pub struct Oklch {
     pub l: u32
     pub c: u32
     pub h_deg: u32
-}
-
-/// Returns the accent OKLCH token for one of VapourOS's 4 visual archetypes.
-pub fn archetype_accent(archetype: u32) -> Oklch {
-    if archetype == ARCHETYPE_MOSSLIGHT { return Oklch { l: 740, c: 150, h_deg: 152 } }
-    if archetype == ARCHETYPE_LILYWATER { return Oklch { l: 760, c: 130, h_deg: 210 } }
-    if archetype == ARCHETYPE_STORMGLOW { return Oklch { l: 680, c: 180, h_deg: 38 } }
-    Oklch { l: 720, c: 160, h_deg: 275 }
 }
 
 /// Monotonic AgX-style highlight shoulder mapping HDR milli-nits into SDR 0..=1000.

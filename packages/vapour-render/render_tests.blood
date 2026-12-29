@@ -1,16 +1,24 @@
 namespace vapour_render
 
-test "OKLCH archetypes, AgX tone mapping, spring step and OLED luminance work" {
-    let a0 = archetype_accent(ARCHETYPE_STARDUST)
-    let a1 = archetype_accent(ARCHETYPE_MOSSLIGHT)
-    assert a0.h_deg != a1.h_deg
+test "all 6 canonical themes pass OKLCH legibility, surprises stay unlisted and AgX/OLED hold" {
+    let ids: Vec<u32> = [THEME_STARDUST, THEME_MOSSLIGHT, THEME_LILYWATER, THEME_STORMGLOW, THEME_OXIDE, THEME_HEARTBEAT]
+    let i: u64 = 0
+    while i < ids.len() {
+        let spec = theme_spec(ids[i])
+        assert meets_oklch_legibility(spec)
+        assert theme_id_from_name(theme_name(ids[i]))? == ids[i]
+        i = i + 1
+    }
 
-    assert agx_shoulder(0) == 0
-    assert agx_shoulder(1000) == 500
-    assert agx_shoulder(10000) < 1000
+    assert theme_spec(THEME_STARDUST).listed_in_picker
+    assert theme_spec(THEME_MOSSLIGHT).voice_reactive
+    assert !theme_spec(THEME_LILYWATER).is_dark
+    assert !theme_spec(THEME_OXIDE).listed_in_picker
+    assert !theme_spec(THEME_HEARTBEAT).listed_in_picker
+    assert theme_spec(THEME_HEARTBEAT).voice_reactive
 
-    assert spring_step(0, 100) == 25
-    assert spring_step(98, 100) == 100
+    assert agx_shoulder(0) == 0 && agx_shoulder(1000) == 500 && agx_shoulder(10000) < 1000
+    assert spring_step(0, 100) == 25 && spring_step(98, 100) == 100
 
     let idle_off = vapour_policy.PowerInputs { idle_seconds: 600, on_battery: false, game_active: false, media_playing: false }
     assert oled_luminance_permille(idle_off) == 0
