@@ -1,0 +1,71 @@
+namespace vapour_ai
+
+// Phase 4 Zero-Trust Containment: XDG RemoteDesktop/ScreenCast window clamping,
+// Blackbox headless agent isolation policy and MCP 2026-07-28 JSON-RPC responses.
+
+/// Axis-aligned capture bounds for XDG ScreenCast window clamping.
+@derive(Copy, Eq)
+pub struct CaptureRect {
+    pub x: i32
+    pub y: i32
+    pub w: i32
+    pub h: i32
+}
+
+/// Blackbox headless isolation policy for untrusted AI agent sessions.
+@derive(Copy, Eq)
+pub struct BlackboxIsolation {
+    pub private_runtime_dir: bool
+    pub isolated_dbus: bool
+    pub landlock_active: bool
+    pub seccomp_active: bool
+    pub memory_limit_mib: u32
+}
+
+/// MCP 2026-07-28 JSON-RPC 2.0 response envelope.
+@derive(std.Json)
+pub struct McpResponse {
+    pub jsonrpc: str
+    pub protocol: str
+    pub id: u64
+    pub ok: bool
+    pub result: str
+}
+
+/// Clamps a requested screen capture rectangle strictly inside the approved target window.
+pub fn clamp_capture_rect(req: CaptureRect, window: CaptureRect) -> CaptureRect
+    requires window.w >= 0 && window.h >= 0
+    ensures { r => r.w >= 0 && r.h >= 0 }
+{
+    let x0 = std.num.max(req.x, window.x)
+    let y0 = std.num.max(req.y, window.y)
+    let req_x1 = if req.w > 0 { req.x + req.w } else { req.x }
+    let req_y1 = if req.h > 0 { req.y + req.h } else { req.y }
+    let x1 = std.num.min(req_x1, window.x + window.w)
+    let y1 = std.num.min(req_y1, window.y + window.h)
+    let w = if x1 > x0 { x1 - x0 } else { 0 }
+    let h = if y1 > y0 { y1 - y0 } else { 0 }
+    CaptureRect { x: x0, y: y0, w: w, h: h }
+}
+
+/// Returns true iff all mandatory Blackbox headless isolation layers are active
+/// and memory is capped within `[64 MiB, 8192 MiB]`.
+pub fn is_blackbox_enforced(iso: BlackboxIsolation) -> bool {
+    iso.private_runtime_dir
+        && iso.isolated_dbus
+        && iso.landlock_active
+        && iso.seccomp_active
+        && iso.memory_limit_mib >= 64
+        && iso.memory_limit_mib <= 8192
+}
+
+/// Encodes an MCP 2026-07-28 JSON-RPC response string.
+pub fn encode_mcp_response(id: u64, ok: bool, result: str) -> str {
+    std.json.encode(McpResponse {
+        jsonrpc: "2.0",
+        protocol: MCP_PROTOCOL_VERSION,
+        id: id,
+        ok: ok,
+        result: result.clone(),
+    })
+}

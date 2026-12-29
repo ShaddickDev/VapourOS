@@ -4,7 +4,11 @@ test "USB flash planner, IEEE CRC32, 92-byte UEFI GPT header and readback verifi
     // Standard IEEE 802.3 CRC32 check vector: "123456789" -> 0xCBF43926 (3421780262)
     assert crc32_ieee(std.bytes.of_str("123456789")) == 3421780262
 
-    let gpt = encode_gpt_header(31250000, 0)
+    let esp_entry = encode_esp_gpt_entry(ESP_START_LBA, ESP_START_LBA + 1048575)
+    assert esp_entry.len() == GPT_ENTRY_BYTES
+    assert esp_entry[56] == 86 && esp_entry[57] == 0 // 'V' in UTF-16LE
+
+    let gpt = encode_gpt_header(31250000, crc32_ieee(esp_entry))
     assert gpt.len() == 92
     assert std.text.from_utf8_slice(gpt[0..8])? == "EFI PART"
     // Re-zeroing CRC field and recomputing must match bytes 16..20.

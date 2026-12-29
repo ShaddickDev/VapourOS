@@ -1,0 +1,41 @@
+# VapourOS Security Plan (Pure Blood · Arch Linux `x86_64`)
+
+## 1. Trust Domains & Threat Model
+
+VapourOS divides execution into three strict trust domains:
+
+| Domain | Scope | Enforcement Mechanism |
+| --- | --- | --- |
+| **Core Spine** | `packages/vapour-*` | `anomalyco/blood` `v0.0.25` ownership, checked arithmetic, exhaustive enums, `caps: []` on pure packages, `--guard`/`--asan`/`--ubsan` CI gates |
+| **Plugin Sandbox** | `packages/applets-wasm`, third-party applets | `wasm32-unknown-unknown`, `caps: []`, `allow_ffi: false`, binary Import-section scanner (`0` host imports), fuel budget, 3-crashes/min circuit breaker |
+| **Arch Linux Substrate** | Kernel, DRM/KMS, Polkit, LUKS2, TLS, UKI | OS-verified primitives documented in [`docs/substrate-ledger.md`](substrate-ledger.md); never re-implemented in unaudited Blood crypto |
+
+## 2. Cryptographic Quarantine (Hard Ban)
+
+`anomalyco/blood` `v0.0.25` marks its built-in crypto packages as **unaudited**. VapourOS enforces a permanent quarantine:
+- **Forbidden in production auth, TLS, signing, and disk verification:** `std.crypto`, `pkg/tls`, `pkg/jwt`, `pkg/bls`, `pkg/kzg`, `pkg/merkle`, `pkg/secp256k1`.
+- **Mandated Arch Linux substrates:**
+  - Disk encryption & integrity: `cryptsetup` (LUKS2 / Argon2id / AES-XTS) and `dm-verity`.
+  - Boot & kernel signing: `sbsigntool`, UEFI Secure Boot, `mkinitcpio` UKI (`systemd-boot`).
+  - Network TLS: Arch OpenSSL / GnuTLS / kernel `kTLS`.
+
+## 3. AI Semantic Bus & Zero-Trust Containment (`vapour-ai`, `vapour-agent-tools`)
+
+- **Zero-Screenshot Default:** Agents read structured scene graphs (AT-SPI2 / MCP `2026-07-28`); pixel capture is restricted to explicit XDG `RemoteDesktop`/`ScreenCast` portal sessions clamped to a single approved window (`clamp_capture_rect`).
+- **Protected-Surface Firewall:** Password fields, lock screens, Polkit prompts, and private windows are unconditionally redacted to `role = "redacted", label = ""` before leaving the compositor.
+- **Forbidden Security Areas:** `encryption`, `luks`, `keys`, `polkit`, `history`, and `signatures` are permanently closed to all AI tools and WASM applets (`vapour_ai.is_forbidden_area`).
+- **Headless Blackbox Isolation:** Untrusted agent sessions run inside isolated Blackbox sessions (`BlackboxIsolation`: private `XDG_RUNTIME_DIR`, isolated D-Bus, cgroup v2 memory cap, Landlock filesystem restriction, seccomp syscall filter, and zero host network).
+- **Deterministic Trial Deadlines:** Capability-typed tool actions enforce `ToolClock` 15-second rollback windows unless explicitly confirmed by a human.
+
+## 4. Arch Bootable USB & Privilege Boundary (`vapour-policy/usb.blood`, `vapour-usb`)
+
+- **Six-Gate Target Validator (`UsbVerdict`):** Refuses unattended AI-agent calls (`UnattendedAgent`), internal drives (`InternalDisk`), active OS/root/boot/swap disks (`SystemDisk`), mounted partitions (`MountedPartitions`), drives `< 4 GiB` (`TooSmall`), and serial-less devices (`MissingSerial`).
+- **Polkit Elevation Boundary:** Destructive block-device writes run only in `vapour-usb-helper` gated by [`packaging/arch/polkit/org.vapouros.usb.policy`](../packaging/arch/polkit/org.vapouros.usb.policy) (`auth_admin_keep` active / `auth_admin` inactive).
+- **Write Integrity:** 1 MiB-aligned UEFI GPT primary header (`"EFI PART"`, IEEE 802.3 CRC32) + FAT32 ESP (`BOOTX64.EFI` UKI) + full read-back verification (`verify_readback`).
+
+## 5. Supply-Chain & Memory-Safety Gates (CI)
+
+Every push to Tangled (`verify.yml`) enforces:
+1. **Pinned Toolchain Digest:** `blood-0.0.25-linux-x86_64.tar.gz` verified against SHA-256 `0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84`.
+2. **Strict Extension, Nix & Cache Bans:** Fails on any `.rs`, `Cargo.toml`, `.c`, `.cpp`, `.h`, `.py`, `.js`, `.ts`, `.qml`, `.glsl`, `.hlsl`, `flake.nix`, `flake.lock`, or committed `.blood/` directory.
+3. **Zero-Finding Static & Dynamic Verification:** `blood check`, `blood lint` (`0 lint findings`), `blood test`, `blood test --guard`, `--asan`, `--ubsan`, and `@budget(max_heap_allocs: 0)` hot-path assertions.

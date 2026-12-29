@@ -1,0 +1,62 @@
+namespace vapour_wasm
+
+// Phase 5 WASM Sandbox: binary section scanner proving zero host imports
+// (section ID 2 absent or empty) and deterministic fuel accounting.
+
+pub const WASM_SECTION_IMPORT: u8 = 2
+
+/// Decodes one unsigned LEB128 integer (up to 32-bit) starting at `pos`, returning `(value, next_pos)`.
+priv fn read_leb128_u32(bytes: [u8], pos: u64) -> (u32, u64)
+    fails { std.Malformed }
+{
+    let result: u32 = 0
+    let shift: u32 = 0
+    let i = pos
+    while i < bytes.len() && shift < 35 {
+        let b = bytes[i]
+        result = result | ((b & 127).to_u32() << shift)
+        i = i + 1
+        if (b & 128) == 0 {
+            return (result, i)
+        }
+        shift = shift + 7
+    }
+    fail std.Malformed { at: pos }
+}
+
+/// Scans a raw WASM binary and returns the declared import count from Section 2.
+/// Fails on invalid magic/version or truncated/overflowing section bounds.
+pub fn scan_wasm_import_count(bytes: [u8]) -> u32
+    fails { std.Malformed }
+{
+    if !is_valid_wasm_header(bytes) {
+        fail std.Malformed { at: 0 }
+    }
+    let pos: u64 = 8
+    while pos < bytes.len() {
+        let sec_id = bytes[pos]
+        pos = pos + 1
+        let (sec_len, payload_start) = read_leb128_u32(bytes, pos)?
+        let sec_len_u64 = sec_len.to_u64()
+        if sec_len_u64 > bytes.len() - payload_start {
+            fail std.Malformed { at: payload_start }
+        }
+        if sec_id == WASM_SECTION_IMPORT {
+            if sec_len_u64 == 0 { return 0 }
+            let (count, _next) = read_leb128_u32(bytes, payload_start)?
+            return count
+        }
+        pos = payload_start + sec_len_u64
+    }
+    0
+}
+
+/// Deducts `cost` from `remaining_fuel`; fails with `std.Malformed` if budget is exhausted.
+pub fn consume_fuel(remaining_fuel: u64, cost: u64) -> u64
+    fails { std.Malformed }
+{
+    if cost > remaining_fuel {
+        fail std.Malformed { at: 0 }
+    }
+    remaining_fuel - cost
+}

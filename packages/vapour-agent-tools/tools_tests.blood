@@ -4,24 +4,33 @@ priv layer FixedClock(t: u64): ToolClock {
     fn now_seconds() -> u64 { t }
 }
 
-test "capability-typed tool dispatch enforces caps, forbidden areas and deterministic clock" {
+test "Phase 4 capability-typed tool dispatch enforces caps, forbidden areas and deterministic clock sweep" {
     let ok = ToolCall { area: "display", required_cap: CAP_DISPLAY, granted_caps: CAP_READ | CAP_DISPLAY, started_at_s: 100 }
-    let ran_ok = false
-    provide { FixedClock(110) } {
-        ran_ok = dispatch(ok)
+    // Deterministic SimClock sweep: t=100..=114 allowed, t=115..=120 expired.
+    for tick in 100u64..=120u64 {
+        let allowed = false
+        provide { FixedClock(tick) } {
+            allowed = dispatch(ok)
+        }
+        assert allowed == (tick < 115)
     }
-    assert ran_ok
 
-    let ran_expired = true
-    provide { FixedClock(116) } {
-        ran_expired = dispatch(ok)
-    }
-    assert !ran_expired
-
-    let forbidden = ToolCall { area: "encryption", required_cap: CAP_READ, granted_caps: CAP_READ, started_at_s: 100 }
-    let ran_forbidden = true
+    // Missing required capability is always refused.
+    let no_cap = ToolCall { area: "layout", required_cap: CAP_LAYOUT, granted_caps: CAP_READ, started_at_s: 100 }
+    let ran_no_cap = true
     provide { FixedClock(101) } {
-        ran_forbidden = dispatch(forbidden)
+        ran_no_cap = dispatch(no_cap)
     }
-    assert !ran_forbidden
+    assert !ran_no_cap
+
+    // Every forbidden security area is refused even with matching caps.
+    let forbidden_areas = ["encryption", "luks", "keys", "polkit", "history", "signatures"]
+    for area in forbidden_areas {
+        let call = ToolCall { area: area.clone(), required_cap: CAP_READ, granted_caps: CAP_READ, started_at_s: 100 }
+        let ran = true
+        provide { FixedClock(101) } {
+            ran = dispatch(call)
+        }
+        assert !ran
+    }
 }

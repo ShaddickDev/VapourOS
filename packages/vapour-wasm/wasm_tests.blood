@@ -1,14 +1,22 @@
 namespace vapour_wasm
 
-test "WASM host enforces zero imports, allow_ffi=false and circuit breaker" {
-    let header: Vec<u8> = [0, 97, 115, 109, 1, 0, 0, 0]
-    assert is_valid_wasm_header(header)
-    assert !is_valid_wasm_header([0, 97, 115, 109, 2, 0, 0, 0])
+test "Phase 5 WASM host enforces zero-import binary scan, fuel budget and circuit breaker" {
+    // Minimal valid zero-import WASM module: magic + v1 + empty Type section (id=1, len=1, count=0).
+    let clean_wasm: Vec<u8> = [0, 97, 115, 109, 1, 0, 0, 0, 1, 1, 0]
+    assert is_valid_wasm_header(clean_wasm)
+    assert scan_wasm_import_count(clean_wasm)? == 0
+
+    // WASM module with Import section (id=2, len=3, count=1, dummy bytes).
+    let hostile_wasm: Vec<u8> = [0, 97, 115, 109, 1, 0, 0, 0, 2, 3, 1, 0, 0]
+    assert scan_wasm_import_count(hostile_wasm)? == 1
 
     let ok = WasmPolicy { import_count: 0, allow_ffi: false, fuel_budget: 500000, crashes_last_min: 0 }
     assert may_instantiate(ok)
-    let with_ffi = WasmPolicy { import_count: 0, allow_ffi: true, fuel_budget: 500000, crashes_last_min: 0 }
-    assert !may_instantiate(with_ffi)
-    let tripped = WasmPolicy { import_count: 0, allow_ffi: false, fuel_budget: 500000, crashes_last_min: 3 }
-    assert !may_instantiate(tripped)
+    assert !may_instantiate(WasmPolicy { import_count: 1, ..ok })
+    assert !may_instantiate(WasmPolicy { allow_ffi: true, ..ok })
+    assert !may_instantiate(WasmPolicy { crashes_last_min: 3, ..ok })
+
+    assert consume_fuel(1000, 400)? == 600
+    let exhausted = try consume_fuel(100, 101)
+    assert exhausted.is_err()
 }

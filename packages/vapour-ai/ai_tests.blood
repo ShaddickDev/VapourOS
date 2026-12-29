@@ -1,6 +1,6 @@
 namespace vapour_ai
 
-test "portal gate redacts protected surfaces and validates MCP 2026-07-28 requests" {
+test "Phase 4 AI containment: portal redaction, window clamping, Blackbox isolation and MCP 2026-07-28" {
     let ok_gate = PortalGate { mode: MODE_LOCAL_ONLY, user_asked: true, game_active: false, surface_protected: false }
     let btn = SemanticNode { id: 1, role: "button", label: "Apply", protected_surface: false }
     let visible = project_node(move btn, ok_gate)
@@ -10,6 +10,26 @@ test "portal gate redacts protected surfaces and validates MCP 2026-07-28 reques
     let redacted = project_node(move pw, ok_gate)
     assert redacted.role == "redacted" && redacted.label == ""
 
-    let req = McpRequest { jsonrpc: "2.0", protocol: MCP_PROTOCOL_VERSION, id: 1, method: "tools/list" }
+    assert is_forbidden_area("encryption") && is_forbidden_area("polkit") && !is_forbidden_area("display")
+
+    let win = CaptureRect { x: 100, y: 100, w: 800, h: 600 }
+    let full = CaptureRect { x: 0, y: 0, w: 2560, h: 1440 }
+    let clamped = clamp_capture_rect(full, win)
+    assert clamped == win
+
+    let iso = BlackboxIsolation {
+        private_runtime_dir: true,
+        isolated_dbus: true,
+        landlock_active: true,
+        seccomp_active: true,
+        memory_limit_mib: 1024,
+    }
+    assert is_blackbox_enforced(iso)
+    assert !is_blackbox_enforced(BlackboxIsolation { landlock_active: false, ..iso })
+
+    let req = McpRequest { jsonrpc: "2.0", protocol: MCP_PROTOCOL_VERSION, id: 7, method: "tools/list" }
     assert is_valid_mcp_request(req)
+    let resp_json = encode_mcp_response(7, true, "[]")
+    let decoded: McpResponse = std.json.decode(resp_json)?
+    assert decoded.id == 7 && decoded.ok && decoded.protocol == MCP_PROTOCOL_VERSION
 }
