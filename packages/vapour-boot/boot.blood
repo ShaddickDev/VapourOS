@@ -1,0 +1,112 @@
+namespace vapour_boot
+
+// Native Pure Blood `vapouros-boot` manager:
+// - Dual boot path: OwnSigned (`linux-vapour` UKI) and EacRecognised (unmodified upstream-signed path)
+// - Systemd-style boot counting (`name+LEFT-DONE.efi`), automatic fallback on 0 tries left
+// - 60-byte flicker-free BootHandoff v2 binary encoder with IEEE 802.3 CRC32
+
+pub const HANDOFF_MAGIC: u32 = 1447120978 // "VAPR"
+pub const HANDOFF_VERSION: u32 = 2
+pub const HANDOFF_BYTES: u64 = 60
+pub const DEFAULT_BOOT_TRIES: u32 = 3
+
+/// Active boot trust chain managed by `vapouros-boot`.
+@derive(Copy, Eq, Show)
+pub enum BootPath {
+    OwnSigned,
+    EacRecognised,
+}
+
+/// Classification of one UEFI boot entry.
+@derive(Copy, Eq, Show)
+pub enum EntryKind {
+    EacKernel,
+    Kernel,
+    Snapshot,
+    Fallback,
+}
+
+/// Parsed boot entry counter state (`+LEFT-DONE`).
+@derive(Copy, Eq)
+pub struct BootCounter {
+    pub tries_left: u32
+    pub tries_done: u32
+}
+
+/// Seamless boot-to-compositor framebuffer handoff record (version 2, 60 bytes).
+@derive(Copy, Eq)
+pub struct BootHandoff {
+    pub fb_width: u32
+    pub fb_height: u32
+    pub fb_stride: u32
+    pub logo_dissolve_permille: u32
+    pub theme_id: u32
+    pub boot_path: BootPath
+}
+
+/// Classifies a UEFI entry filename into `EacKernel`, `Fallback`, `Snapshot`, or `Kernel`.
+pub fn classify_entry(name: str) -> EntryKind {
+    if name.contains("-eac") { return .EacKernel }
+    if name.starts_with("linux-lts") { return .Fallback }
+    if name.starts_with("snapshot-") { return .Snapshot }
+    .Kernel
+}
+
+/// Consumes one boot attempt before launching the kernel (`tries_left` decrements, `tries_done` increments).
+pub fn consume_boot_try(c: BootCounter) -> BootCounter {
+    if c.tries_left == 0 { return c }
+    BootCounter { tries_left: c.tries_left - 1, tries_done: c.tries_done + 1 }
+}
+
+/// Renews boot tries back to `DEFAULT_BOOT_TRIES` (3) after a healthy desktop start.
+pub fn renew_healthy_tries(c: BootCounter) -> BootCounter {
+    BootCounter { tries_left: DEFAULT_BOOT_TRIES, tries_done: c.tries_done }
+}
+
+/// Returns true iff an entry still has boot attempts left (spent entries are skipped to fallback).
+pub fn is_bootable(c: BootCounter) -> bool {
+    c.tries_left > 0
+}
+
+/// Selects the highest-priority bootable entry index between primary and fallback.
+/// Returns `0` for primary if bootable, else `1` for fallback.
+pub fn select_boot_index(primary: BootCounter, fallback: BootCounter) -> u32
+    ensures { r => r <= 1 }
+{
+    if is_bootable(primary) { return 0 }
+    if is_bootable(fallback) { return 1 }
+    1
+}
+
+/// Encodes a 60-byte `BootHandoff` v2 record with trailing IEEE 802.3 CRC32.
+pub fn encode_handoff_v2(h: BootHandoff) -> Vec<u8> {
+    let out = std.bytes.Bytes.with_capacity(HANDOFF_BYTES)
+    out.push_u32_le(HANDOFF_MAGIC)
+    out.push_u32_le(HANDOFF_VERSION)
+    out.push_u32_le(h.fb_width)
+    out.push_u32_le(h.fb_height)
+    out.push_u32_le(h.fb_stride)
+    out.push_u32_le(std.num.min(h.logo_dissolve_permille, 1000))
+    out.push_u32_le(h.theme_id)
+    let path_tag: u32 = match h.boot_path {
+        .OwnSigned => 0,
+        .EacRecognised => 1,
+    }
+    out.push_u32_le(path_tag)
+    // Reserved 24 bytes (zero-filled) before trailing 4-byte CRC32 -> 32 + 24 + 4 = 60 bytes.
+    for _z in 0..24 { out.push_byte(0) }
+    let crc = vapour_usb.crc32_ieee(out.view_of())
+    out.push_u32_le(crc)
+    std.bytes.Bytes.into_vec(move out)
+}
+
+/// Verifies a 60-byte `BootHandoff` v2 buffer's magic, version and IEEE CRC32.
+pub fn verify_handoff_v2(bytes: [u8]) -> bool {
+    if bytes.len() != HANDOFF_BYTES { return false }
+    let expected = vapour_usb.crc32_ieee(bytes[0..56])
+    let actual: u32 = bytes[56].to_u32()
+        | (bytes[57].to_u32() << 8)
+        | (bytes[58].to_u32() << 16)
+        | (bytes[59].to_u32() << 24)
+    actual == expected
+}

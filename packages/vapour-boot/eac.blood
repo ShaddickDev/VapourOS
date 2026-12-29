@@ -1,0 +1,48 @@
+namespace vapour_boot
+
+// Fortnite / Easy Anti-Cheat (EAC) readiness verifier for `vapouros-boot`.
+// Checks every firmware, Secure Boot, TPM 2.0, kernel lockdown, module signing,
+// and EAC runtime requirement before entering an anti-cheat boot session.
+
+/// Exhaustive EAC / Fortnite anti-cheat readiness status.
+@derive(Copy, Eq, Show)
+pub enum EacStatus {
+    Ready,
+    SecureBootDisabled,
+    UnrecognisedBootChain,
+    KernelLockdownMissing,
+    UnsignedKernelModule,
+    Tpm2Missing,
+    DebugOrKexecEnabled,
+    EacRuntimeMissing,
+}
+
+/// Firmware and kernel security facts checked by `vapouros-boot`.
+@derive(Copy, Eq)
+pub struct EacEnvironment {
+    pub secure_boot_enabled: bool
+    pub boot_path: BootPath
+    pub kernel_lockdown_integrity: bool
+    pub all_modules_signed: bool
+    pub tpm2_present: bool
+    pub no_debug_or_kexec: bool
+    pub eac_runtime_present: bool
+}
+
+/// Evaluates whether the current `vapouros-boot` configuration satisfies every
+/// Easy Anti-Cheat / Fortnite Secure Boot, TPM 2.0 and kernel integrity requirement.
+pub fn check_eac_ready(env: EacEnvironment) -> EacStatus {
+    if !env.secure_boot_enabled { return .SecureBootDisabled }
+    if env.boot_path != .EacRecognised { return .UnrecognisedBootChain }
+    if !env.kernel_lockdown_integrity { return .KernelLockdownMissing }
+    if !env.all_modules_signed { return .UnsignedKernelModule }
+    if !env.tpm2_present { return .Tpm2Missing }
+    if !env.no_debug_or_kexec { return .DebugOrKexecEnabled }
+    if !env.eac_runtime_present { return .EacRuntimeMissing }
+    .Ready
+}
+
+/// Returns true iff `vapouros-boot` can chain-boot an EAC/Fortnite environment cleanly.
+pub fn is_eac_ready(env: EacEnvironment) -> bool {
+    check_eac_ready(env) == .Ready
+}

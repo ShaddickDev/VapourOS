@@ -6,6 +6,7 @@ tarball = "blood-0.0.25-linux-x86_64.tar.gz"
 sha256_linux_x86_64 = "0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84"
 manifest = "workspace.blood"
 members = [
+  "packages/vapour-boot",
   "packages/vapour-policy",
   "packages/vapour-ipc",
   "packages/vapour-layout",

@@ -1,5 +1,6 @@
 Workspace {
     members: [
+        "packages/vapour-boot",
         "packages/vapour-policy",
         "packages/vapour-ipc",
         "packages/vapour-layout",

@@ -47,10 +47,11 @@
 ## 📦 Live Workspace Packages *(Auto-Updated by Pure Blood)*
 
 <!-- VAPOUR:DYNAMIC:START -->
-> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.25` · **16 packages** · **66 `.blood` files** · **2827 lines of Pure Blood** · **0 lines of Rust/C/Python/JS**
+> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.25` · **17 packages** · **70 `.blood` files** · **3043 lines of Pure Blood** · **0 lines of Rust/C/Python/JS**
 
 | Package | Files | Lines | Sandbox | Responsibility |
 | :--- | :---: | :---: | :---: | :--- |
+| [`vapour-boot`](packages/vapour-boot/package.blood) | 4 | 215 | `caps: []` | Pure Blood `vapouros-boot` manager, 60B handoff v2, boot counting & Fortnite/EAC readiness gate |
 | [`vapour-policy`](packages/vapour-policy/package.blood) | 6 | 252 | `caps: []` | Typed invariants (`LayoutMode`, `OledState`, `PowerProfile`, `UsbVerdict`, `Scale120`) |
 | [`vapour-ipc`](packages/vapour-ipc/package.blood) | 3 | 107 | `caps: []` | Canonical 4-byte LE framed Unix-socket JSON `Envelope`/`Response` + stream peeking |
 | [`vapour-layout`](packages/vapour-layout/package.blood) | 4 | 236 | `caps: []` | Flat-arena tiling solver, exclusive zones, tiled edges, mullion snap, Direct Scanout |
@@ -64,7 +65,7 @@
 | [`vapour-wasm`](packages/vapour-wasm/package.blood) | 4 | 128 | `caps: []` | Zero-host-import `wasm32-unknown-unknown` header validator & 3-crashes/min circuit breaker |
 | [`vapour-ai`](packages/vapour-ai/package.blood) | 4 | 175 | `caps: []` | Semantic scene graph, AT-SPI2 projection, MCP `2026-07-28`, protected-surface redaction |
 | [`vapour-agent-tools`](packages/vapour-agent-tools/package.blood) | 3 | 75 | `caps: []` | Capability-typed tool dispatch with deterministic `ToolClock` service tests |
-| [`vapour-index`](packages/vapour-index/package.blood) | 4 | 160 | `caps: [Fs, Stdio]` | Fuzzy matcher & live Pure-Blood `README.md` release synchroniser |
+| [`vapour-index`](packages/vapour-index/package.blood) | 4 | 161 | `caps: [Fs, Stdio]` | Fuzzy matcher & live Pure-Blood `README.md` release synchroniser |
 | [`vapour-usb`](packages/vapour-usb/package.blood) | 4 | 182 | `caps: []` | Arch `x86_64` bootable USB planner, IEEE CRC32, 92B UEFI GPT header, Polkit boundary |
 | [`applets-wasm`](packages/applets-wasm/package.blood) | 3 | 46 | `allow_ffi: false` | Sandboxed reference ultrawide layout & battery widget (`allow_ffi: false`) |
 
@@ -120,6 +121,7 @@ cd packaging/arch && makepkg -s
 
 - [`SCOPE.md`](SCOPE.md) — Core compositor/shell vs. sandboxed `wasm32` applet boundary (`allow_ffi: false`)
 - [`docs/security-plan.md`](docs/security-plan.md) — Zero-Trust AI containment, crypto quarantine, USB safety & CI gates
+- [`docs/boot-and-eac.md`](docs/boot-and-eac.md) — Pure Blood `vapouros-boot` manager & Fortnite / Easy Anti-Cheat readiness
 - [`docs/substrate-ledger.md`](docs/substrate-ledger.md) — External Arch Linux substrates & crypto quarantine
 - [`docs/theme-plan.md`](docs/theme-plan.md) — 4+2 themes, OKLCH/WCAG 2.2 AA contrast & 5-state OLED governor
 - [`docs/decisions.md`](docs/decisions.md) — Architectural Decision Records (ADRs)

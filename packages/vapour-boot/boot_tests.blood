@@ -1,0 +1,48 @@
+namespace vapour_boot
+
+@budget(max_heap_allocs: 0)
+priv fn assert_boot_and_eac_zero_alloc() {
+    let c0 = BootCounter { tries_left: 3, tries_done: 0 }
+    let c1 = consume_boot_try(c0)
+    assert c1.tries_left == 2 && c1.tries_done == 1
+    assert renew_healthy_tries(c1).tries_left == DEFAULT_BOOT_TRIES
+    assert select_boot_index(BootCounter { tries_left: 0, tries_done: 3 }, c0) == 1
+
+    let ready_env = EacEnvironment {
+        secure_boot_enabled: true,
+        boot_path: .EacRecognised,
+        kernel_lockdown_integrity: true,
+        all_modules_signed: true,
+        tpm2_present: true,
+        no_debug_or_kexec: true,
+        eac_runtime_present: true,
+    }
+    assert is_eac_ready(ready_env)
+    assert check_eac_ready(EacEnvironment { boot_path: .OwnSigned, ..ready_env }) == .UnrecognisedBootChain
+    assert check_eac_ready(EacEnvironment { secure_boot_enabled: false, ..ready_env }) == .SecureBootDisabled
+    assert check_eac_ready(EacEnvironment { tpm2_present: false, ..ready_env }) == .Tpm2Missing
+    assert check_eac_ready(EacEnvironment { kernel_lockdown_integrity: false, ..ready_env }) == .KernelLockdownMissing
+}
+
+test "vapouros-boot manager: entry classification, boot counting, 60B handoff v2 and Fortnite/EAC gate" {
+    assert_boot_and_eac_zero_alloc()
+
+    assert classify_entry("linux-cachyos-eac+3-0.efi") == .EacKernel
+    assert classify_entry("linux-lts+3-0.efi") == .Fallback
+    assert classify_entry("snapshot-2026-12-29.efi") == .Snapshot
+    assert classify_entry("vapour-linux+3-0.efi") == .Kernel
+
+    let h = BootHandoff {
+        fb_width: 2560,
+        fb_height: 1440,
+        fb_stride: 10240,
+        logo_dissolve_permille: 450,
+        theme_id: 0,
+        boot_path: .EacRecognised,
+    }
+    let bytes = encode_handoff_v2(h)
+    assert bytes.len() == HANDOFF_BYTES
+    assert verify_handoff_v2(bytes)
+    bytes[10] = bytes[10] ^ 1
+    assert !verify_handoff_v2(bytes)
+}

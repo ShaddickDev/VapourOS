@@ -1,0 +1,7 @@
+Package {
+    name: "vapour_boot"
+    caps: []
+    deps: [
+        Dep { name: "vapour_usb", source: .Path { path: "../vapour-usb" } }
+    ]
+}
