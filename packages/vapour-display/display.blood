@@ -1,7 +1,7 @@
 namespace vapour_display
 
-// EDID 1.4 / DisplayID 2.0 auto-resolution, PPI-normalised 1x..4x scaling,
-// DDC/CI brightness bounds, M x N matrix placement and 15-second rollback.
+// EDID 1.4 preferred timing & refresh-rate extraction, diagonal PPI scaling,
+// Scale120 logical extents, M x N matrix packing and 15-second atomic rollback.
 
 /// One physical display mode discovered from EDID 1.4 or DisplayID 2.0.
 @derive(Copy)
@@ -18,12 +18,25 @@ pub struct DisplayMode {
 pub struct OutputState {
     pub mode: DisplayMode
     pub scale_percent: u32
+    pub scale120: u32
     pub brightness_percent: u32
     pub grid_col: u32
     pub grid_row: u32
 }
 
-/// Parses preferred width/height (px) and physical size (mm) from a 128-byte EDID 1.4 block.
+/// Integer square root (`floor(sqrt(n))`) with zero heap allocation.
+pub fn isqrt_u64(n: u64) -> u64 {
+    if n < 2 { return n }
+    let x = n
+    let y = (x + 1) / 2
+    while y < x {
+        x = y
+        y = (x + (n / x)) / 2
+    }
+    x
+}
+
+/// Parses preferred width/height, refresh rate (mHz) and physical size (mm) from EDID 1.4.
 pub fn parse_edid_preferred(edid: [u8]) -> DisplayMode
     fails { std.Malformed }
 {
@@ -34,24 +47,39 @@ pub fn parse_edid_preferred(edid: [u8]) -> DisplayMode
         fail std.Malformed { at: 0 }
     }
     // Detailed timing descriptor #1 starts at byte 54.
-    let h_low = edid[56].to_u32()
-    let h_high = (edid[58].to_u32() >> 4) & 15
-    let v_low = edid[59].to_u32()
-    let v_high = (edid[61].to_u32() >> 4) & 15
-    let width = h_low | (h_high << 8)
-    let height = v_low | (v_high << 8)
+    let pclk_10khz = edid[54].to_u64() | (edid[55].to_u64() << 8)
+    let h_active = edid[56].to_u32() | (((edid[58].to_u32() >> 4) & 15) << 8)
+    let h_blank = edid[57].to_u32() | ((edid[58].to_u32() & 15) << 8)
+    let v_active = edid[59].to_u32() | (((edid[61].to_u32() >> 4) & 15) << 8)
+    let v_blank = edid[60].to_u32() | ((edid[61].to_u32() & 15) << 8)
     let width_mm = edid[21].to_u32() * 10
     let height_mm = edid[22].to_u32() * 10
-    if width == 0 || height == 0 {
-        fail std.Malformed { at: 0 }
+    if h_active == 0 || v_active == 0 {
+        fail std.Malformed { at: 54 }
     }
-    DisplayMode { width: width, height: height, refresh_mhz: 60000, width_mm: width_mm, height_mm: height_mm }
+    let total_px = (h_active + h_blank).to_u64() * (v_active + v_blank).to_u64()
+    let refresh_mhz: u32 = if pclk_10khz > 0 && total_px > 0 {
+        ((pclk_10khz * 10000000) / total_px).to_u32()
+    } else {
+        60000
+    }
+    DisplayMode { width: h_active, height: v_active, refresh_mhz: refresh_mhz, width_mm: width_mm, height_mm: height_mm }
 }
 
-/// Computes horizontal PPI from pixel width and physical width in millimetres.
-pub fn horizontal_ppi(mode: DisplayMode) -> u32 {
-    if mode.width_mm == 0 { return 96 }
-    (mode.width * 254 + mode.width_mm * 5) / (mode.width_mm * 10)
+/// Computes diagonal PPI: `sqrt(w_px^2 + h_px^2) * 25.4 / sqrt(w_mm^2 + h_mm^2)`.
+pub fn diagonal_ppi(mode: DisplayMode) -> u32 {
+    if mode.width_mm == 0 || mode.height_mm == 0 { return 96 }
+    let diag_px = isqrt_u64(mode.width.to_u64() * mode.width.to_u64() + mode.height.to_u64() * mode.height.to_u64())
+    let diag_mm = isqrt_u64(mode.width_mm.to_u64() * mode.width_mm.to_u64() + mode.height_mm.to_u64() * mode.height_mm.to_u64())
+    if diag_mm == 0 { return 96 }
+    ((diag_px * 254 + diag_mm * 5) / (diag_mm * 10)).to_u32()
+}
+
+/// Computes logical extent `round(physical_px * 120 / scale120)` for `wp_fractional_scale_v1`.
+pub fn logical_extent(physical_px: u32, scale120: u32) -> u32
+    requires scale120 >= 60 && scale120 <= 480
+{
+    (physical_px * 120 + (scale120 / 2)) / scale120
 }
 
 /// Computes logical canvas origin (x, y) for an output at `(col, row)` in an M x N matrix.
@@ -74,10 +102,11 @@ pub fn resolve_rollback(previous: OutputState, pending: OutputState, elapsed_sec
 
 /// Builds a normalised initial output state from an EDID mode.
 pub fn auto_configure(mode: DisplayMode, col: u32, row: u32) -> OutputState {
-    let ppi = horizontal_ppi(mode)
+    let ppi = diagonal_ppi(mode)
     OutputState {
         mode: mode,
         scale_percent: vapour_policy.ppi_scale_percent(ppi),
+        scale120: vapour_policy.nearest_scale120(ppi),
         brightness_percent: vapour_policy.clamp_brightness(80),
         grid_col: col,
         grid_row: row,

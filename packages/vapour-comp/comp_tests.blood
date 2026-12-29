@@ -1,6 +1,17 @@
 namespace vapour_comp
 
-test "atomic DRM/KMS commit enforces explicit sync and Blackbox headless stepping" {
+test "Phase 1 compositor: Wayland 1.26.0 wire codec, globals, atomic DRM/KMS and Blackbox" {
+    let hdr = WlHeader { object_id: 3, opcode: 1, size_bytes: 16 }
+    let wire = encode_wl_header(hdr)?
+    let decoded = decode_wl_header(wire)?
+    assert decoded.object_id == 3 && decoded.opcode == 1 && decoded.size_bytes == 16
+    assert is_supported_global("wp_linux_drm_syncobj_manager_v1")
+    assert is_supported_global("wp_color_manager_v1")
+    assert !is_supported_global("unknown_protocol_v9")
+
+    let unaligned = try encode_wl_header(WlHeader { object_id: 1, opcode: 0, size_bytes: 10 })
+    assert unaligned.is_err()
+
     let rect = vapour_layout.Rect { x: 0, y: 0, w: 2560, h: 1440 }
     let game = SurfaceMeta {
         id: 7,

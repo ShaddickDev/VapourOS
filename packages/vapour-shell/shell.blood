@@ -42,9 +42,11 @@ pub fn update_display_controls(
     text_percent: u32,
     scale_percent: u32,
 ) -> DisplayPopover {
+    let clamped_pct = vapour_policy.clamp_scale_percent(scale_percent)
     let out = vapour_display.OutputState {
         mode: pop.output.mode,
-        scale_percent: vapour_policy.clamp_scale_percent(scale_percent),
+        scale_percent: clamped_pct,
+        scale120: (clamped_pct * 120) / 100,
         brightness_percent: vapour_policy.clamp_brightness(brightness),
         grid_col: pop.output.grid_col,
         grid_row: pop.output.grid_row,

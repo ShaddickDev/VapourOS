@@ -1,6 +1,6 @@
 namespace vapour_ipc
 
-test "IPC frame round-trips cleanly and rejects truncated or wrong-version frames" {
+test "IPC frame round-trips cleanly, peeks stream lengths and rejects bad frames" {
     let env = Envelope {
         version: PROTOCOL_VERSION,
         id: 42,
@@ -9,10 +9,16 @@ test "IPC frame round-trips cleanly and rejects truncated or wrong-version frame
         payload: "{\"width\":3840,\"height\":2160}",
     }
     let bytes = encode_frame(env)?
+    assert peek_frame_size(bytes)? == bytes.len()
+    assert peek_frame_size(bytes[0..3])? == 0
+
     let decoded = decode_frame(bytes)?
-    assert decoded.id == 42
-    assert decoded.target == "display"
-    assert decoded.op == "set_mode"
+    assert decoded.id == 42 && decoded.target == "display" && decoded.op == "set_mode"
+
+    let resp = Response { id: 42, ok: true, body: "{}" }
+    let resp_json = std.json.encode(resp)
+    let resp_back: Response = std.json.decode(resp_json)?
+    assert resp_back.id == 42 && resp_back.ok
 
     let bad: Option<Envelope> = try decode_frame([1, 2])
     assert bad.is_none()

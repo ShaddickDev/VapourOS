@@ -1,0 +1,61 @@
+namespace vapour_input
+
+// Linux x86_64 evdev 24-byte `struct input_event` decoder and XKB modifier state updater.
+// Layout (little-endian): tv_sec (8B), tv_usec (8B), ev_type (2B), code (2B), value (4B).
+
+pub const EVDEV_PACKET_BYTES: u64 = 24
+pub const EV_SYN: u16 = 0
+pub const EV_KEY: u16 = 1
+pub const EV_REL: u16 = 2
+pub const EV_ABS: u16 = 3
+
+pub const KEY_LEFTSHIFT: u16 = 42
+pub const KEY_RIGHTSHIFT: u16 = 54
+pub const KEY_LEFTCTRL: u16 = 29
+pub const KEY_RIGHTCTRL: u16 = 97
+pub const KEY_LEFTALT: u16 = 56
+pub const KEY_RIGHTALT: u16 = 100
+pub const KEY_LEFTMETA: u16 = 125
+pub const KEY_RIGHTMETA: u16 = 126
+
+/// Decoded Linux evdev input event.
+@derive(Copy)
+pub struct InputEvent {
+    pub ev_type: u16
+    pub code: u16
+    pub value: i32
+}
+
+/// Decodes one 24-byte Linux x86_64 `struct input_event` with zero heap allocation.
+pub fn decode_evdev_event(packet: [u8]) -> InputEvent
+    fails { std.Malformed }
+{
+    if packet.len() < EVDEV_PACKET_BYTES {
+        fail std.Malformed { at: 0 }
+    }
+    let ev_type = packet[16].to_u16() | (packet[17].to_u16() << 8)
+    let code = packet[18].to_u16() | (packet[19].to_u16() << 8)
+    let val_u32: u32 = packet[20].to_u32()
+        | (packet[21].to_u32() << 8)
+        | (packet[22].to_u32() << 16)
+        | (packet[23].to_u32() << 24)
+    InputEvent { ev_type: ev_type, code: code, value: val_u32.to_i32() }
+}
+
+/// Updates the active modifier bitmask from an `EV_KEY` press (`value != 0`) or release (`value == 0`).
+pub fn update_modifiers(mods: u32, ev: InputEvent) -> u32 {
+    if ev.ev_type != EV_KEY { return mods }
+    let bit: u32 = if ev.code == KEY_LEFTSHIFT || ev.code == KEY_RIGHTSHIFT {
+        MOD_SHIFT
+    } else if ev.code == KEY_LEFTCTRL || ev.code == KEY_RIGHTCTRL {
+        MOD_CTRL
+    } else if ev.code == KEY_LEFTALT || ev.code == KEY_RIGHTALT {
+        MOD_ALT
+    } else if ev.code == KEY_LEFTMETA || ev.code == KEY_RIGHTMETA {
+        MOD_SUPER
+    } else {
+        0
+    }
+    if bit == 0 { return mods }
+    if ev.value != 0 { mods | bit } else { (mods | bit) ^ bit }
+}

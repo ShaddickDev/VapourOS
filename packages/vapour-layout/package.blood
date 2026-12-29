@@ -2,6 +2,7 @@ Package {
     name: "vapour_layout"
     caps: []
     deps: [
-        Dep { name: "vapour_policy", source: .Path { path: "../vapour-policy" } }
+        Dep { name: "vapour_policy", source: .Path { path: "../vapour-policy" } },
+        Dep { name: "vapour_wall", source: .Path { path: "../vapour-wall" } }
     ]
 }

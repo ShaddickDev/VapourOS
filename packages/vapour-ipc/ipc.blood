@@ -52,3 +52,27 @@ pub fn decode_frame(frame: [u8]) -> Envelope
     }
     env
 }
+
+/// Canonical JSON response returned over VapourOS Unix-socket IPC.
+@derive(std.Json)
+pub struct Response {
+    pub id: u64
+    pub ok: bool
+    pub body: str
+}
+
+/// Returns total buffered byte length (`4 + payload`) when a complete frame is ready, or `0` if incomplete.
+pub fn peek_frame_size(buf: [u8]) -> u64
+    fails { std.Malformed }
+{
+    if buf.len() < 4 { return 0 }
+    let declared: u64 = buf[0].to_u64()
+        | (buf[1].to_u64() << 8)
+        | (buf[2].to_u64() << 16)
+        | (buf[3].to_u64() << 24)
+    if declared > MAX_FRAME_BYTES {
+        fail std.Malformed { at: 0 }
+    }
+    let total = 4 + declared
+    if buf.len() >= total { total } else { 0 }
+}

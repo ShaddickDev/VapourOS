@@ -1,0 +1,47 @@
+namespace vapour_layout
+
+// Flat-arena workspace state: per-workspace tiling policy, focused window slot,
+// scratchpad visibility and direct-scanout eligibility.
+
+/// Compact workspace descriptor keyed by `(output_id, workspace_id)`.
+@derive(Copy)
+pub struct Workspace {
+    pub output_id: u32
+    pub workspace_id: u32
+    pub window_count: u32
+    pub focused_index: u32
+    pub scratchpad_open: bool
+    pub policy: vapour_policy.TilingPolicy
+}
+
+/// Computes the centred scratchpad overlay rectangle (70% width x 70% height).
+pub fn scratchpad_rect(area: Rect) -> Rect
+    requires area.w > 0 && area.h > 0
+{
+    let w = (area.w * 7) / 10
+    let h = (area.h * 7) / 10
+    Rect { x: area.x + (area.w - w) / 2, y: area.y + (area.h - h) / 2, w: w, h: h }
+}
+
+/// Returns true if the focused window is a Direct Scanout candidate (Monocle or single tile, no scratchpad).
+pub fn direct_scanout_eligible(ws: Workspace) -> bool {
+    !ws.scratchpad_open
+        && ws.window_count > 0
+        && (ws.window_count == 1 || ws.policy.mode == vapour_policy.MODE_MONOCLE)
+}
+
+/// Cycles focus forward or backward with wrap-around when `window_count > 0`.
+pub fn cycle_focus(ws: Workspace, delta: i32) -> Workspace {
+    if ws.window_count == 0 { return ws }
+    let n = ws.window_count.to_i32()
+    let raw = (ws.focused_index.to_i32() + delta) % n
+    let next = if raw < 0 { raw + n } else { raw }
+    Workspace {
+        output_id: ws.output_id,
+        workspace_id: ws.workspace_id,
+        window_count: ws.window_count,
+        focused_index: next.to_u32(),
+        scratchpad_open: ws.scratchpad_open,
+        policy: ws.policy,
+    }
+}

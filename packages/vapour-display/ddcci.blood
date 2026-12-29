@@ -1,0 +1,40 @@
+namespace vapour_display
+
+// Pure-Blood DDC/CI packet framing for `/dev/i2c-*` monitor brightness control (VCP 0x10).
+// Wire format (7-bit I2C slave 0x37 -> write byte 0x6E):
+//   [0x51, 0x84, 0x03, VCP_CODE, VALUE_HI, VALUE_LO, XOR_CHECKSUM]
+
+pub const DDCCI_I2C_ADDR: u8 = 55     // 0x37
+pub const DDCCI_WRITE_ADDR: u8 = 110  // 0x6E (0x37 << 1)
+pub const DDCCI_SRC_HOST: u8 = 81     // 0x51
+pub const DDCCI_OP_SET_VCP: u8 = 3    // 0x03
+pub const VCP_BRIGHTNESS: u8 = 16     // 0x10
+
+/// Computes the DDC/CI XOR checksum over the write address byte and payload bytes.
+pub fn ddcci_checksum(payload: [u8]) -> u8 {
+    let acc: u8 = DDCCI_WRITE_ADDR
+    let i: u64 = 0
+    while i < payload.len() {
+        acc = acc ^ payload[i]
+        i = i + 1
+    }
+    acc
+}
+
+/// Encodes a 7-byte DDC/CI `Set VCP Feature` packet for brightness (`VCP 0x10`, clamped 5..=100).
+pub fn encode_brightness_vcp(percent: u32) -> Vec<u8> {
+    let clamped = vapour_policy.clamp_brightness(percent).to_u8()
+    let body: Vec<u8> = [DDCCI_SRC_HOST, 132, DDCCI_OP_SET_VCP, VCP_BRIGHTNESS, 0, clamped]
+    let chk = ddcci_checksum(body)
+    let pkt = std.bytes.Bytes.with_capacity(7)
+    pkt.push_bytes(body)
+    pkt.push_byte(chk)
+    std.bytes.Bytes.into_vec(move pkt)
+}
+
+/// Verifies a 7-byte DDC/CI packet's length and XOR checksum.
+pub fn verify_ddcci_packet(pkt: [u8]) -> bool {
+    if pkt.len() < 3 { return false }
+    let expected = ddcci_checksum(pkt[0..pkt.len() - 1])
+    pkt[pkt.len() - 1] == expected
+}

@@ -1,0 +1,62 @@
+namespace vapour_comp
+
+// Wayland 1.26.0 / wayland-protocols 1.50 wire header codec and protocol registry.
+// Wire message header (8 bytes, host little-endian on x86_64):
+//   [0..4] object_id: u32
+//   [4..6] opcode: u16
+//   [6..8] size_bytes: u16 (must be >= 8 and a multiple of 4)
+
+pub const WAYLAND_PROTOCOLS_VERSION: u32 = 150
+pub const WL_HEADER_BYTES: u16 = 8
+
+/// Decoded 8-byte Wayland wire message header.
+@derive(Copy)
+pub struct WlHeader {
+    pub object_id: u32
+    pub opcode: u16
+    pub size_bytes: u16
+}
+
+/// Encodes an 8-byte Wayland wire header.
+pub fn encode_wl_header(hdr: WlHeader) -> Vec<u8>
+    fails { std.Malformed }
+{
+    if hdr.size_bytes < WL_HEADER_BYTES || (hdr.size_bytes % 4) != 0 {
+        fail std.Malformed { at: 0 }
+    }
+    let out = std.bytes.Bytes.with_capacity(8)
+    out.push_u32_le(hdr.object_id)
+    out.push_u16_le(hdr.opcode)
+    out.push_u16_le(hdr.size_bytes)
+    std.bytes.Bytes.into_vec(move out)
+}
+
+/// Decodes an 8-byte Wayland wire header and enforces 4-byte alignment.
+pub fn decode_wl_header(bytes: [u8]) -> WlHeader
+    fails { std.Malformed }
+{
+    if bytes.len() < 8 {
+        fail std.Malformed { at: 0 }
+    }
+    let object_id: u32 = bytes[0].to_u32()
+        | (bytes[1].to_u32() << 8)
+        | (bytes[2].to_u32() << 16)
+        | (bytes[3].to_u32() << 24)
+    let opcode: u16 = bytes[4].to_u16() | (bytes[5].to_u16() << 8)
+    let size_bytes: u16 = bytes[6].to_u16() | (bytes[7].to_u16() << 8)
+    if size_bytes < WL_HEADER_BYTES || (size_bytes % 4) != 0 {
+        fail std.Malformed { at: 6 }
+    }
+    WlHeader { object_id: object_id, opcode: opcode, size_bytes: size_bytes }
+}
+
+/// Returns true iff `iface` is a core Phase 1 Wayland 1.26.0 / protocols 1.50 global.
+pub fn is_supported_global(iface: str) -> bool {
+    iface == "wl_compositor"
+        || iface == "xdg_wm_base"
+        || iface == "wp_linux_drm_syncobj_manager_v1"
+        || iface == "wp_fifo_manager_v1"
+        || iface == "wp_commit_timing_manager_v1"
+        || iface == "wp_color_manager_v1"
+        || iface == "wp_fractional_scale_manager_v1"
+}

@@ -1,7 +1,15 @@
 namespace vapour_layout
 
 // Pure flat-arena tiling solver supporting Dwindle, MasterStack, Scrolling,
-// Monocle and Float layouts with strict containment and non-overlap invariants.
+// Monocle and Float layouts, wlr-layer-shell exclusive zones, xdg_toplevel
+// tiled edge flags and vapour-wall bezel mullion snapping.
+
+/// `xdg_toplevel` tiled edge bitmask (Wayland xdg-shell v2+).
+pub const EDGE_TOP: u32 = 1
+pub const EDGE_BOTTOM: u32 = 2
+pub const EDGE_LEFT: u32 = 4
+pub const EDGE_RIGHT: u32 = 8
+pub const EDGE_ALL: u32 = 15
 
 /// Axis-aligned rectangle in logical screen coordinates.
 @derive(Copy)
@@ -10,6 +18,27 @@ pub struct Rect {
     pub y: i32
     pub w: i32
     pub h: i32
+}
+
+/// Exclusive zones reserved by `wlr-layer-shell` surfaces (bar, dock, panels).
+@derive(Copy)
+pub struct ExclusiveZones {
+    pub top: i32
+    pub bottom: i32
+    pub left: i32
+    pub right: i32
+}
+
+/// Subtracts `wlr-layer-shell` exclusive zones from the output area before tiling.
+pub fn subtract_exclusive(area: Rect, zones: ExclusiveZones) -> Rect
+    requires area.w >= 0 && area.h >= 0 && zones.top >= 0 && zones.bottom >= 0 && zones.left >= 0 && zones.right >= 0
+    ensures { r => r.w >= 0 && r.h >= 0 }
+{
+    let horiz = zones.left + zones.right
+    let vert = zones.top + zones.bottom
+    let w = if area.w > horiz { area.w - horiz } else { 0 }
+    let h = if area.h > vert { area.h - vert } else { 0 }
+    Rect { x: area.x + zones.left, y: area.y + zones.top, w: w, h: h }
 }
 
 /// Computes the inner usable workarea after outer gap.
@@ -33,6 +62,25 @@ pub fn contains(outer: Rect, inner: Rect) -> bool {
 /// Returns true iff two non-empty rectangles do not overlap.
 pub fn disjoint(a: Rect, b: Rect) -> bool {
     a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y
+}
+
+/// Returns `xdg_toplevel` tiled edge flags for the active layout mode.
+pub fn tiled_edges_for_mode(mode: u32) -> u32
+    ensures { r => r <= EDGE_ALL }
+{
+    if mode == vapour_policy.MODE_FLOAT { return 0 }
+    if mode == vapour_policy.MODE_SCROLLING { return EDGE_TOP | EDGE_BOTTOM }
+    EDGE_ALL
+}
+
+/// Snaps a split boundary out of a physical video-wall bezel mullion dead-zone.
+pub fn snap_split_outside_mullion(split_x: i32, zone: vapour_wall.MullionZone) -> i32 {
+    if !vapour_wall.in_mullion(zone, split_x) {
+        return split_x
+    }
+    let dist_left = split_x - zone.start_px
+    let dist_right = zone.end_px - split_x
+    if dist_left <= dist_right { zone.start_px } else { zone.end_px }
 }
 
 /// Computes the tile rectangle for window `index` of `count` under `policy`.
