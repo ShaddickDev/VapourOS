@@ -10,6 +10,7 @@ VapourOS boots through its own Pure Blood boot manager logic in [`packages/vapou
 | **`EacRecognised`** | `vapour-linux-eac+3-0.efi` / upstream-signed chain | Unmodified Microsoft/upstream-recognised Secure Boot + TPM 2.0 chain | Easy Anti-Cheat titles and clean Secure Boot chain-booting |
 | **Fallback** | `linux-lts+3-0.efi` | Pinned LTS kernel | Automatic recovery when primary entry reaches `0` tries left |
 
+- **LUKS2 PIN Unlock — No Login Greeter (`luks_pin.blood`):** Unlocking the encrypted LUKS2 root volume once at boot with a 6–16 digit PIN (rejecting repeated/sequential PINs, exponential backoff `2s → 16s`, escalating to the 32-char recovery key after 5 failures) sets `BootHandoff.skip_greeter = true` and hands straight into the user's `vapour-comp` desktop session with zero secondary display manager or greeter screen. (Argon2id/AES-XTS runs exclusively in Arch `cryptsetup` / kernel `dm-crypt`.)
 - **Boot Counting (`BootCounter`):** Every entry starts at `+3-0`. `vapouros-boot` decrements `tries_left` before launch, renews tries to `3` on healthy desktop start, and automatically falls back to `linux-lts` if an update fails three times.
 - **Flicker-Free Handoff (`BootHandoff` v2):** Writes a 60-byte CRC32-protected framebuffer handoff record so the boot splash dissolves seamlessly into `vapour-comp`.
 

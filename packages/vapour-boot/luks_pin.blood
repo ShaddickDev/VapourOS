@@ -1,0 +1,69 @@
+namespace vapour_boot
+
+// LUKS2 PIN unlock policy and greeter-free direct-session handoff for `vapouros-boot`.
+// Crypto Quarantine: Argon2id/AES-XTS key derivation and volume unlock are delegated
+// to Arch Linux `cryptsetup` / kernel dm-crypt; Blood owns PIN validation, anti-brute-force
+// backoff, recovery-key escalation and direct-to-desktop handoff (no login greeter).
+
+pub const MIN_PIN_DIGITS: u64 = 6
+pub const MAX_PIN_DIGITS: u64 = 16
+pub const MAX_PIN_ATTEMPTS: u32 = 5
+
+/// Validation result for a user-chosen or entered LUKS2 boot PIN.
+@derive(Copy, Eq, Show)
+pub enum PinVerdict {
+    Valid,
+    TooShort,
+    TooLong,
+    NonDigit,
+    TrivialRepeated,
+    TrivialSequential,
+}
+
+/// Boot-to-desktop flow state: unlocking LUKS2 goes straight to `DirectSession` (no greeter).
+@derive(Copy, Eq, Show)
+pub enum LuksBootFlow {
+    PinPrompt,
+    BackoffWait { seconds: u64 },
+    RecoveryKeyPrompt,
+    DirectSession,
+}
+
+/// Validates LUKS2 boot PIN bytes (6..=16 ASCII digits, rejecting all-same and +/-1 sequential runs).
+pub fn validate_pin(pin: [u8]) -> PinVerdict {
+    if pin.len() < MIN_PIN_DIGITS { return .TooShort }
+    if pin.len() > MAX_PIN_DIGITS { return .TooLong }
+    let all_same = true
+    let asc = true
+    let desc = true
+    for i in 0..pin.len() {
+        let b = pin[i]
+        if b < 48 || b > 57 { return .NonDigit }
+        if i > 0 {
+            let prev = pin[i - 1]
+            if b != prev { all_same = false }
+            if b != prev + 1 { asc = false }
+            if b + 1 != prev { desc = false }
+        }
+    }
+    if all_same { return .TrivialRepeated }
+    if asc || desc { return .TrivialSequential }
+    .Valid
+}
+
+/// Computes exponential backoff seconds after `failed_attempts` wrong PINs (0, 2, 4, 8, 16).
+pub fn pin_backoff_seconds(failed_attempts: u32) -> u64 {
+    if failed_attempts == 0 { return 0 }
+    let shift = std.num.min(failed_attempts, 4)
+    1u64 << shift
+}
+
+/// Advances the `vapouros-boot` LUKS unlock state machine:
+/// - On unlock: transitions directly to `DirectSession` (bypassing any login greeter).
+/// - On failure: applies exponential backoff up to `MAX_PIN_ATTEMPTS`, then escalates to recovery key.
+pub fn step_luks_boot(unlocked: bool, failed_attempts: u32) -> LuksBootFlow {
+    if unlocked { return .DirectSession }
+    if failed_attempts >= MAX_PIN_ATTEMPTS { return .RecoveryKeyPrompt }
+    if failed_attempts == 0 { return .PinPrompt }
+    .BackoffWait { seconds: pin_backoff_seconds(failed_attempts) }
+}

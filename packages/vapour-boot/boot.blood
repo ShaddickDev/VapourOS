@@ -42,6 +42,7 @@ pub struct BootHandoff {
     pub logo_dissolve_permille: u32
     pub theme_id: u32
     pub boot_path: BootPath
+    pub skip_greeter: bool
 }
 
 /// Classifies a UEFI entry filename into `EacKernel`, `Fallback`, `Snapshot`, or `Kernel`.
@@ -92,7 +93,8 @@ pub fn encode_handoff_v2(h: BootHandoff) -> Vec<u8> {
         .OwnSigned => 0,
         .EacRecognised => 1,
     }
-    out.push_u32_le(path_tag)
+    let flags: u32 = path_tag | (if h.skip_greeter { 2 } else { 0 })
+    out.push_u32_le(flags)
     // Reserved 24 bytes (zero-filled) before trailing 4-byte CRC32 -> 32 + 24 + 4 = 60 bytes.
     for _z in 0..24 { out.push_byte(0) }
     let crc = vapour_usb.crc32_ieee(out.view_of())

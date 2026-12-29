@@ -22,10 +22,23 @@ priv fn assert_boot_and_eac_zero_alloc() {
     assert check_eac_ready(EacEnvironment { secure_boot_enabled: false, ..ready_env }) == .SecureBootDisabled
     assert check_eac_ready(EacEnvironment { tpm2_present: false, ..ready_env }) == .Tpm2Missing
     assert check_eac_ready(EacEnvironment { kernel_lockdown_integrity: false, ..ready_env }) == .KernelLockdownMissing
+
+    assert step_luks_boot(false, 0) == .PinPrompt
+    assert step_luks_boot(false, 1) == .BackoffWait { seconds: 2 }
+    assert step_luks_boot(false, 4) == .BackoffWait { seconds: 16 }
+    assert step_luks_boot(false, 5) == .RecoveryKeyPrompt
+    assert step_luks_boot(true, 1) == .DirectSession
 }
 
-test "vapouros-boot manager: entry classification, boot counting, 60B handoff v2 and Fortnite/EAC gate" {
+test "vapouros-boot manager: LUKS PIN no-greeter flow, boot counting, 60B handoff v2 and Fortnite/EAC gate" {
     assert_boot_and_eac_zero_alloc()
+
+    assert validate_pin(std.bytes.of_str("492817")) == .Valid
+    assert validate_pin(std.bytes.of_str("12345")) == .TooShort
+    assert validate_pin(std.bytes.of_str("123456")) == .TrivialSequential
+    assert validate_pin(std.bytes.of_str("654321")) == .TrivialSequential
+    assert validate_pin(std.bytes.of_str("777777")) == .TrivialRepeated
+    assert validate_pin(std.bytes.of_str("4928a7")) == .NonDigit
 
     assert classify_entry("linux-cachyos-eac+3-0.efi") == .EacKernel
     assert classify_entry("linux-lts+3-0.efi") == .Fallback
@@ -39,9 +52,11 @@ test "vapouros-boot manager: entry classification, boot counting, 60B handoff v2
         logo_dissolve_permille: 450,
         theme_id: 0,
         boot_path: .EacRecognised,
+        skip_greeter: true,
     }
     let bytes = encode_handoff_v2(h)
     assert bytes.len() == HANDOFF_BYTES
+    assert (bytes[28] & 2) != 0
     assert verify_handoff_v2(bytes)
     bytes[10] = bytes[10] ^ 1
     assert !verify_handoff_v2(bytes)

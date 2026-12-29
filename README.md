@@ -47,11 +47,11 @@
 ## 📦 Live Workspace Packages *(Auto-Updated by Pure Blood)*
 
 <!-- VAPOUR:DYNAMIC:START -->
-> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.25` · **17 packages** · **70 `.blood` files** · **3043 lines of Pure Blood** · **0 lines of Rust/C/Python/JS**
+> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.25` · **17 packages** · **71 `.blood` files** · **3129 lines of Pure Blood** · **0 lines of Rust/C/Python/JS**
 
 | Package | Files | Lines | Sandbox | Responsibility |
 | :--- | :---: | :---: | :---: | :--- |
-| [`vapour-boot`](packages/vapour-boot/package.blood) | 4 | 215 | `caps: []` | Pure Blood `vapouros-boot` manager, 60B handoff v2, boot counting & Fortnite/EAC readiness gate |
+| [`vapour-boot`](packages/vapour-boot/package.blood) | 5 | 301 | `caps: []` | Pure Blood `vapouros-boot` manager, LUKS2 PIN direct-session (no greeter), 60B handoff v2 & Fortnite/EAC gate |
 | [`vapour-policy`](packages/vapour-policy/package.blood) | 6 | 252 | `caps: []` | Typed invariants (`LayoutMode`, `OledState`, `PowerProfile`, `UsbVerdict`, `Scale120`) |
 | [`vapour-ipc`](packages/vapour-ipc/package.blood) | 3 | 107 | `caps: []` | Canonical 4-byte LE framed Unix-socket JSON `Envelope`/`Response` + stream peeking |
 | [`vapour-layout`](packages/vapour-layout/package.blood) | 4 | 236 | `caps: []` | Flat-arena tiling solver, exclusive zones, tiled edges, mullion snap, Direct Scanout |
