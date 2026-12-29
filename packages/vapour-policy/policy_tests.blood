@@ -27,10 +27,16 @@ test "tiling, display, power and usb policy invariants hold with zero allocation
     assert power_profile(PowerInputs { idle_seconds: 0, on_battery: true, game_active: false, media_playing: false }, 15) == POWER_SAVER
     assert power_profile(PowerInputs { idle_seconds: 0, on_battery: true, game_active: true, media_playing: false }, 15) == POWER_PERFORMANCE
 
-    let safe = UsbCandidate { removable: true, is_system_disk: false, has_mounted_parts: false, size_bytes: 8000000000, has_serial: true }
+    assert nearest_scale120(108) == 120
+    assert nearest_scale120(163) == 192
+    assert nearest_scale120(220) == 240
+
+    let safe = UsbCandidate { removable: true, is_system_disk: false, has_mounted_parts: false, size_bytes: 8000000000, has_serial: true, initiated_by_agent: false }
     assert validate_usb_target(safe, 2000000000) == USB_OK
-    let internal = UsbCandidate { removable: false, is_system_disk: false, has_mounted_parts: false, size_bytes: 8000000000, has_serial: true }
+    let internal = UsbCandidate { removable: false, is_system_disk: false, has_mounted_parts: false, size_bytes: 8000000000, has_serial: true, initiated_by_agent: false }
     assert validate_usb_target(internal, 2000000000) == USB_ERR_INTERNAL
-    let mounted = UsbCandidate { removable: true, is_system_disk: false, has_mounted_parts: true, size_bytes: 8000000000, has_serial: true }
+    let mounted = UsbCandidate { removable: true, is_system_disk: false, has_mounted_parts: true, size_bytes: 8000000000, has_serial: true, initiated_by_agent: false }
     assert validate_usb_target(mounted, 2000000000) == USB_ERR_MOUNTED
+    let agent = UsbCandidate { removable: true, is_system_disk: false, has_mounted_parts: false, size_bytes: 8000000000, has_serial: true, initiated_by_agent: true }
+    assert validate_usb_target(agent, 2000000000) == USB_ERR_UNATTENDED_AGENT
 }

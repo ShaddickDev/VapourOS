@@ -56,3 +56,16 @@ pub fn clamp_text_percent(percent: u32) -> u32
 pub fn rollback_expired(elapsed_seconds: u64, confirmed: bool) -> bool {
     !confirmed && elapsed_seconds >= ROLLBACK_SECONDS
 }
+
+/// Maps PPI to the nearest divisor-clean `wp_fractional_scale_v1` (`1/120`) preset
+/// in `[120, 480]`: `120` (1x), `150` (1.25x), `192` (1.6x), `240` (2x), `384` (3.2x), `480` (4x).
+pub fn nearest_scale120(ppi: u32) -> u32
+    ensures { r => r >= 120 && r <= 480 }
+{
+    if ppi < 110 { return 120 }
+    if ppi < 140 { return 150 }
+    if ppi < 175 { return 192 }
+    if ppi < 250 { return 240 }
+    if ppi < 340 { return 384 }
+    480
+}

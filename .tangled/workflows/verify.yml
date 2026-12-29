@@ -5,16 +5,28 @@ when:
     branch: main
 
 engine: microvm
-image: nixos
+image: archlinux
 
 steps:
-  - name: extension-ban
+  - name: extension-and-nix-ban
     command: >-
       ! find . -not -path './.git/*' \(
         -name '*.rs' -o -name 'Cargo.toml' -o -name '*.c' -o -name '*.cpp'
         -o -name '*.h' -o -name '*.py' -o -name '*.js' -o -name '*.ts'
         -o -name '*.qml' -o -name '*.glsl' -o -name '*.hlsl'
-        -o -name '.blood'
+        -o -name 'flake.nix' -o -name 'flake.lock' -o -name '.blood'
       \) | grep -q .
-  - name: verify
-    command: nix flake check --no-write-lock-file
+  - name: install-arch-tools
+    command: pacman -Sy --noconfirm --needed clang lld curl tar
+  - name: fetch-pinned-blood
+    command: >-
+      curl -fsSL -o /tmp/blood.tar.gz
+      https://github.com/anomalyco/blood/releases/download/v0.0.25/blood-0.0.25-linux-x86_64.tar.gz &&
+      echo "0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84  /tmp/blood.tar.gz" | sha256sum -c - &&
+      mkdir -p /tmp/blood && tar -xzf /tmp/blood.tar.gz -C /tmp/blood
+  - name: blood-verify
+    command: >-
+      BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 /tmp/blood/blood check &&
+      BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 /tmp/blood/blood lint &&
+      BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 /tmp/blood/blood test &&
+      BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 /tmp/blood/blood test --guard

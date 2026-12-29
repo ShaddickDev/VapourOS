@@ -1,0 +1,11 @@
+# mkinitcpio Unified Kernel Image preset for VapourOS (Arch Linux x86_64, systemd-boot)
+ALL_config="/etc/mkinitcpio.conf"
+ALL_kver="/boot/vmlinuz-linux"
+
+PRESETS=('default' 'fallback')
+
+default_uki="/efi/EFI/Linux/vapour-linux.efi"
+default_options="--splash /usr/share/vapour/splash.bmp"
+
+fallback_uki="/efi/EFI/Linux/vapour-linux-fallback.efi"
+fallback_options="-S autodetect"

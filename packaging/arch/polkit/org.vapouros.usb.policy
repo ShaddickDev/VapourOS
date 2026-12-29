@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>VapourOS</vendor>
+  <vendor_url>https://tangled.org/shaddickdev.tngl.sh/VapourOS</vendor_url>
+  <action id="org.vapouros.usb.flash">
+    <description>Write a bootable VapourOS Arch Linux USB image to a removable drive</description>
+    <message>Authentication is required to flash a removable USB drive.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+</policyconfig>

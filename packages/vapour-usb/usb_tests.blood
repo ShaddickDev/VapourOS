@@ -7,6 +7,7 @@ test "USB flash planner enforces safety invariants, GPT/ESP geometry and readbac
         has_mounted_parts: false,
         size_bytes: 16000000000,
         has_serial: true,
+        initiated_by_agent: false,
     }
     let plan = plan_usb_flash(safe, 104857600)?
     assert plan.esp_start_lba == ESP_START_LBA
@@ -19,6 +20,7 @@ test "USB flash planner enforces safety invariants, GPT/ESP geometry and readbac
         has_mounted_parts: false,
         size_bytes: 16000000000,
         has_serial: true,
+        initiated_by_agent: false,
     }
     let refused = try plan_usb_flash(internal, 104857600)
     assert refused.is_err()

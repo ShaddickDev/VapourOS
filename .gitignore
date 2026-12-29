@@ -7,5 +7,6 @@
 *.pem
 .env
 keys/
-result
-result-*
+packaging/arch/pkg/
+packaging/arch/src/
+*.pkg.tar.zst

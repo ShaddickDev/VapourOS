@@ -1,0 +1,29 @@
+# Maintainer: VapourOS <https://tangled.org/shaddickdev.tngl.sh/VapourOS>
+pkgname=vapouros-blood
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="VapourOS Pure Blood desktop workspace (Arch Linux x86_64)"
+arch=('x86_64')
+url="https://tangled.org/shaddickdev.tngl.sh/VapourOS"
+license=('MIT')
+depends=('glibc' 'mesa' 'pipewire' 'systemd' 'dbus-broker' 'polkit' 'wayland')
+makedepends=('clang' 'lld')
+_bloodver=0.0.25
+source=("blood-${_bloodver}-linux-x86_64.tar.gz::https://github.com/anomalyco/blood/releases/download/v${_bloodver}/blood-${_bloodver}-linux-x86_64.tar.gz")
+sha256sums=('0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84')
+
+check() {
+  local blood_bin="${srcdir}/blood"
+  cd "${startdir}/../.."
+  BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 "${blood_bin}" check
+  BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 "${blood_bin}" lint
+  BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 "${blood_bin}" test
+  BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 "${blood_bin}" test --guard
+}
+
+package() {
+  install -Dm644 "${startdir}/vapour.preset" \
+    "${pkgdir}/etc/mkinitcpio.d/vapour.preset"
+  install -Dm644 "${startdir}/polkit/org.vapouros.usb.policy" \
+    "${pkgdir}/usr/share/polkit-1/actions/org.vapouros.usb.policy"
+}
