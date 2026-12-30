@@ -85,7 +85,10 @@ jobs:
           else
             tag="v0.1.0"
           fi
-          sha256sum -c release-out/SHA256SUMS.txt
+          (
+            cd release-out
+            sha256sum -c SHA256SUMS.txt
+          )
           {
             echo "VapourOS ${tag}"
             echo
@@ -99,7 +102,7 @@ jobs:
             cat release-out/SHA256SUMS.txt
           } > "${RUNNER_TEMP}/notes.md"
           if ! gh release view "${tag}" >/dev/null 2>&1; then
-            gh release create "${tag}" --target "${GITHUB_SHA}" --title "VapourOS ${tag}" --notes-file "${RUNNER_TEMP}/notes.md"
+            gh release create "${tag}" --verify-tag --title "VapourOS ${tag}" --notes-file "${RUNNER_TEMP}/notes.md"
           else
             gh release edit "${tag}" --notes-file "${RUNNER_TEMP}/notes.md"
           fi
