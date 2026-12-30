@@ -78,13 +78,20 @@ pub fn paint_boot_scene(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.S
 
 pub fn paint_media(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
     let plan = media_plan(desk)
+    let build = local_build_plan(desk)
     let host = desk.wish.writer
-    v.text("media-h", vapour_usb.creator_line(host, plan), ink)
+    let source = desk.wish.media_source
+    v.text("media-h", vapour_usb.creator_source_line(host, source, plan, build), ink)
     v.row("media-host", ui.Box { gap: 4.0 }) { mut v =>
         v.button_styled("host-l", "Linux", if host is .Linux { hot } else { chip }, .WriterPick(0))
         v.button_styled("host-w", "Windows", if host is .Windows { hot } else { chip }, .WriterPick(1))
     }
-    v.text("media-file", vapour_usb.download_for(host), ink)
+    v.row("media-source", ui.Box { gap: 4.0 }) { mut v =>
+        v.button_styled("src-dl", "Download", if source is .Download { hot } else { chip }, .MediaSourcePick(0))
+        v.button_styled("src-local", "Build local", if source is .BuildLocal { hot } else { chip }, .MediaSourcePick(1))
+    }
+    let detail = if source is .BuildLocal { vapour_usb.local_build_sentence(build) } else { vapour_usb.download_for(host) }
+    v.text("media-file", detail, ink)
     v.row("media-kind", ui.Box { gap: 4.0 }) { mut v =>
         v.button_styled("img-iso", "ISO", if desk.wish.image_kind is .Iso { hot } else { chip }, .ImageKindPick(0))
         v.button_styled("img-uki", "UKI", if desk.wish.image_kind is .Uki { hot } else { chip }, .ImageKindPick(1))

@@ -1,14 +1,39 @@
 namespace vapour_usb
 
-// Names the image a Linux or Windows host fetches. Arch writes the stick.
-// This package does not ship a Windows writer and does not call dd.
+// Names the image a Linux or Windows host fetches, or plans an automatic
+// local Arch Linux build via `mkarchiso`. Arch writes the stick.
+// This package does not ship a Windows writer, run mkarchiso, or call dd.
 
 pub const SHIPS_WINDOWS_WRITER: bool = false
+pub const ISO_PROFILE_DIR: str = "packaging/arch/iso"
+pub const ISO_WORK_DIR: str = "build/iso-work"
+pub const ISO_OUT_DIR: str = "build/iso-out"
 
 @derive(Copy, Eq, Show)
 pub enum WriterHost {
     Linux,
     Windows,
+}
+
+@derive(Copy, Eq, Show)
+pub enum MediaSource {
+    Download,
+    BuildLocal,
+}
+
+@derive(Copy, Eq, Show)
+pub enum LocalBuildVerdict {
+    Ready,
+    UnsupportedHost,
+    AgentRefused,
+}
+
+@derive(Copy, Eq)
+pub struct LocalBuildPlan {
+    pub verdict: LocalBuildVerdict
+    pub steps: u8
+    pub executed: bool
+    pub writes_disk: bool
 }
 
 pub const LINUX_DOWNLOAD: str = "vapouros-0.1.0-x86_64.iso"
@@ -19,6 +44,22 @@ pub fn download_for(host: WriterHost) -> str {
     LINUX_DOWNLOAD
 }
 
+pub fn plan_local_build(host: WriterHost, cand: vapour_policy.UsbCandidate) -> LocalBuildPlan {
+    if cand.initiated_by_agent {
+        return LocalBuildPlan { verdict: .AgentRefused, steps: 0, executed: false, writes_disk: false }
+    }
+    if host is .Windows {
+        return LocalBuildPlan { verdict: .UnsupportedHost, steps: 0, executed: false, writes_disk: false }
+    }
+    LocalBuildPlan { verdict: .Ready, steps: 3, executed: false, writes_disk: false }
+}
+
+pub fn local_build_sentence(build: LocalBuildPlan) -> str {
+    if build.verdict is .AgentRefused { return "agent refused · local build blocked" }
+    if build.verdict is .UnsupportedHost { return "local build requires Arch Linux x86_64" }
+    "local build ready (3 steps: index · cli · mkarchiso)"
+}
+
 pub fn creator_line(host: WriterHost, plan: ImagePlan) -> str {
     let name = download_for(host)
     let verdict = image_sentence(plan)
@@ -26,4 +67,17 @@ pub fn creator_line(host: WriterHost, plan: ImagePlan) -> str {
         return "Windows · ${name} · no Windows writer · ${verdict}"
     }
     "Linux · ${name} · ${verdict}"
+}
+
+pub fn creator_source_line(
+    host: WriterHost,
+    source: MediaSource,
+    plan: ImagePlan,
+    build: LocalBuildPlan,
+) -> str {
+    if source is .BuildLocal {
+        let host_label = if host is .Windows { "Windows" } else { "Linux" }
+        return "${host_label} · build local · ${local_build_sentence(build)}"
+    }
+    creator_line(host, plan)
 }

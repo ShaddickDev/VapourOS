@@ -20,4 +20,15 @@ test "both hosts download the arch image and nothing is written" {
     assert linux.contains("Linux") && linux.contains(LINUX_DOWNLOAD) && linux.contains("not written")
     assert windows.contains("Windows") && windows.contains("no Windows writer") && windows.contains(WINDOWS_DOWNLOAD)
     assert download_for(.Windows) == WINDOWS_DOWNLOAD
+
+    let local_ok = plan_local_build(.Linux, safe)
+    assert local_ok.verdict is .Ready && local_ok.steps == 3 && !local_ok.executed && !local_ok.writes_disk
+    assert creator_source_line(.Linux, .BuildLocal, ready, local_ok).contains("mkarchiso")
+
+    let win_build = plan_local_build(.Windows, safe)
+    assert win_build.verdict is .UnsupportedHost && win_build.steps == 0
+    assert local_build_sentence(win_build).contains("Arch Linux")
+
+    let agent = vapour_policy.UsbCandidate { initiated_by_agent: true, ..safe }
+    assert plan_local_build(.Linux, agent).verdict is .AgentRefused
 }

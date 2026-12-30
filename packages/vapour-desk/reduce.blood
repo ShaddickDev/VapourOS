@@ -88,6 +88,7 @@ pub enum Msg {
     BootCaption
     ImageKindPick { id: u8 }
     WriterPick { id: u8 }
+    MediaSourcePick { id: u8 }
     StageMedia
     RunBind { index: u8 }
 }
@@ -178,6 +179,7 @@ pub fn reduce(desk: Desk, msg: Msg) -> Desk {
         .BootCaption => toggle_caption(desk),
         .ImageKindPick(id) => pick_image_kind(desk, id),
         .WriterPick(id) => pick_writer(desk, id),
+        .MediaSourcePick(id) => pick_media_source(desk, id),
         .StageMedia => stage_media(desk),
         .RunBind(index) => run_bind(desk, index),
     }

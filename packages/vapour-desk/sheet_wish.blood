@@ -16,6 +16,7 @@ pub struct SessionWish {
     pub boot_index: u8
     pub image_kind: vapour_usb.ImageKind
     pub writer: vapour_usb.WriterHost
+    pub media_source: vapour_usb.MediaSource
     pub checksum: vapour_usb.ChecksumFact
     pub accept_unnamed: bool
     pub image_bytes: u64
@@ -37,6 +38,7 @@ pub fn fresh_wish() -> SessionWish {
         boot_index: 0,
         image_kind: .Iso,
         writer: .Linux,
+        media_source: .Download,
         checksum: .Match,
         accept_unnamed: false,
         image_bytes: 104857600,
@@ -186,6 +188,11 @@ pub fn pick_writer(desk: Desk, id: u8) -> Desk {
     with_wish(desk, SessionWish { writer: host, media_staged: false, ..desk.wish })
 }
 
+pub fn pick_media_source(desk: Desk, id: u8) -> Desk {
+    let source = if id == 1 { vapour_usb.MediaSource.BuildLocal } else { vapour_usb.MediaSource.Download }
+    with_wish(desk, SessionWish { media_source: source, media_staged: false, ..desk.wish })
+}
+
 pub fn media_plan(desk: Desk) -> vapour_usb.ImagePlan {
     let facts = vapour_usb.ImageFacts {
         kind: desk.wish.image_kind,
@@ -194,6 +201,10 @@ pub fn media_plan(desk: Desk) -> vapour_usb.ImagePlan {
         bytes: desk.wish.image_bytes,
     }
     vapour_usb.plan_image(vapour_usb.download_for(desk.wish.writer), facts, desk.wish.usb)
+}
+
+pub fn local_build_plan(desk: Desk) -> vapour_usb.LocalBuildPlan {
+    vapour_usb.plan_local_build(desk.wish.writer, desk.wish.usb)
 }
 
 pub fn stage_media(desk: Desk) -> Desk {

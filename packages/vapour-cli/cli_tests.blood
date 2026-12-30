@@ -23,4 +23,9 @@ test "vapour CLI routes version, themes, boot commands and status formatting cle
         block_devices: 2,
     })
     assert status.contains("uefi: yes") && status.contains("tpm2: present") && status.contains("lockdown: integrity")
+
+    let plan = format_media_plan(false)
+    let dry = format_media_plan(true)
+    assert plan.contains("vapouros-0.1.0-x86_64.iso") && plan.contains("mkarchiso")
+    assert dry.contains("dry-run") && dry.contains("blood build vapour_cli.main")
 }

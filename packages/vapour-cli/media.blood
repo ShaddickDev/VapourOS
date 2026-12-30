@@ -1,0 +1,94 @@
+namespace vapour_cli
+
+// Media installer CLI helper (`vapour media ...`):
+// Lets the user either download the prebuilt Arch Linux ISO or automatically
+// build `vapouros-0.1.0-x86_64.iso` locally from the Pure Blood workspace.
+
+pub const MEDIA_HELP: str = "vapour media — VapourOS bootable media installer
+  vapour media plan               show download vs. local build plan
+  vapour media build-local        automatically build the Arch UEFI ISO locally
+  vapour media build-local --dry-run  print the 3-step local build pipeline without running"
+
+/// Formats the pure download-vs-local-build media plan for display or dry-run.
+pub fn format_media_plan(dry_run: bool) -> str {
+    let mode = if dry_run { "dry-run" } else { "plan" }
+    let iso = vapour_usb.LINUX_DOWNLOAD
+    let prof = vapour_usb.ISO_PROFILE_DIR
+    let work = vapour_usb.ISO_WORK_DIR
+    let out = vapour_usb.ISO_OUT_DIR
+    "VapourOS media installer (${mode}):\n  option 1 (download):    ${iso}\n  option 2 (build-local): automatic 3-step Arch Linux x86_64 build\n    1. blood run vapour_index.main\n    2. blood build vapour_cli.main --release -o ${prof}/airootfs/usr/bin/vapour\n    3. mkarchiso -v -w ${work} -o ${out} ${prof}\n"
+}
+
+priv fn run_step(program: str, argv: Vec<str>) -> Option<str>
+    needs { std.sys.Process }
+{
+    let base = std.sys.command(program)
+    let cmd = std.sys.Command { args: argv.clone(), ..base }
+    let res: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+    let .Some(output) = res else { return .None }
+    .Some(output.stdout)
+}
+
+priv fn ensure_dir(path: str) -> bool
+    needs { std.sys.Fs }
+{
+    let ok: Option<bool> = try {
+        std.sys.Fs.make_dir_all(path)?
+        true
+    }
+    ok ?? false
+}
+
+/// Automatically executes the 3-step local Arch UEFI ISO build on the host.
+pub fn run_media_build_local() -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let prof = vapour_usb.ISO_PROFILE_DIR
+    let work = vapour_usb.ISO_WORK_DIR
+    let out = vapour_usb.ISO_OUT_DIR
+    let has_profile = std.sys.Fs.exists("${prof}/packages.x86_64") ?? false
+    if !has_profile {
+        return "error: run `vapour media build-local` from the VapourOS repository root (missing ${prof}/packages.x86_64)\n"
+    }
+
+    let step1 = run_step("blood", ["run", "vapour_index.main"])
+    if step1 is .None {
+        return "error: step 1 failed (`blood run vapour_index.main`). Ensure `blood` v0.0.25 is on PATH.\n"
+    }
+
+    let bin_dir = "${prof}/airootfs/usr/bin"
+    if !ensure_dir(bin_dir) {
+        return "error: could not create ${bin_dir}\n"
+    }
+
+    let step2 = run_step("blood", ["build", "vapour_cli.main", "--release", "-o", "${bin_dir}/vapour"])
+    if step2 is .None {
+        return "error: step 2 failed (`blood build vapour_cli.main --release`).\n"
+    }
+
+    let step3 = run_step("mkarchiso", ["-v", "-w", work.clone(), "-o", out.clone(), prof.clone()])
+    if step3 is .None {
+        return "ok: steps 1–2 built ${bin_dir}/vapour and ${prof}/profiledef.sh\nnote: step 3 (`mkarchiso`) needs Arch `archiso` + root. Run:\n  sudo mkarchiso -v -w ${work} -o ${out} ${prof}\n"
+    }
+
+    "ok: local ISO built in ${out}/${vapour_usb.LINUX_DOWNLOAD}\n"
+}
+
+/// Dispatches `vapour media ...` subcommands.
+pub fn handle_media(args: [str]) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if args.len() < 2 || args[1] == "help" || args[1] == "--help" {
+        return "${MEDIA_HELP}\n"
+    }
+    if args[1] == "plan" {
+        return format_media_plan(false)
+    }
+    if args[1] == "build-local" {
+        if args.len() >= 3 && args[2] == "--dry-run" {
+            return format_media_plan(true)
+        }
+        return run_media_build_local()
+    }
+    "error: unknown media subcommand `${args[1]}`\n${MEDIA_HELP}\n"
+}

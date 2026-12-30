@@ -10,6 +10,7 @@ pub const CLI_HELP: str = "vapour — VapourOS Pure Blood system CLI
   vapour version              show release and toolchain version
   vapour status               probe live Linux EFI, TPM 2.0, lockdown and block devices
   vapour themes               list the 4 living picker themes with OKLCH/WCAG verification
+  vapour media [plan|build-local]  download or automatically build the Arch UEFI ISO locally
   vapour boot <CMD> [ARGS...] run any vapouros-boot command (try `vapour boot help`)
   vapour help                 show this help"
 
@@ -110,6 +111,8 @@ pub fn main()
             text
         } else if args[0] == "status" {
             format_status(probe_host())
+        } else if args[0] == "media" {
+            handle_media(args)
         } else {
             "error: unknown command `${args[0]}`\n${CLI_HELP}\n"
         }
