@@ -1,0 +1,93 @@
+namespace vapour_update
+
+// An update lands in a copy. The running system changes places with it in one
+// moment, or the old one comes back. Signatures stay in the Arch substrate.
+
+pub const MOST_STARTS: u32 = 3
+pub const APPLIES_IN_PLACE: bool = false
+pub const SPARE_ENTRY_SUFFIX: str = ".new"
+pub const BOOT_MANAGER_STARTS_SPARE: bool = false
+pub const COMPUTES_SIGNATURE: bool = false
+pub const LIST_NAME: str = "vapour-release.json"
+pub const FETCHES: bool = false
+
+@derive(Copy, Eq)
+pub enum Verdict {
+    Ok,
+    NotSetUp,
+    BadSignature,
+    BadSchema,
+    BadDate,
+    Expired,
+    Downgrade,
+    BadDigest,
+    NotAgreed,
+}
+
+priv fn is_ymd(text: str) -> bool {
+    if text.len() != 10 { return false }
+    let i: u64 = 0
+    while i < 10 {
+        let b = text.byte(i)
+        if i == 4 || i == 7 {
+            if b != 45 { return false }
+        } else if b < 48 || b > 57 {
+            return false
+        }
+        i = i + 1
+    }
+    true
+}
+
+priv fn is_sha256_hex(digest: str) -> bool {
+    if digest.len() != 64 { return false }
+    let i: u64 = 0
+    while i < 64 {
+        let b = digest.byte(i)
+        let digit = b >= 48 && b <= 57
+        let lower = b >= 97 && b <= 102
+        let upper = b >= 65 && b <= 70
+        if !digit && !lower && !upper { return false }
+        i = i + 1
+    }
+    true
+}
+
+pub struct ReleaseFacts {
+    pub key_present: bool
+    pub signature_ok: bool
+    pub schema: u32
+    pub expires_ymd: str
+    pub today_ymd: str
+    pub new_major: u64
+    pub new_minor: u64
+    pub new_patch: u64
+    pub cur_major: u64
+    pub cur_minor: u64
+    pub cur_patch: u64
+    pub asset_sha256: str
+    pub agreed: bool
+}
+
+pub fn admit(facts: ReleaseFacts) -> Verdict {
+    if !facts.key_present { return .NotSetUp }
+    if !facts.signature_ok { return .BadSignature }
+    if facts.schema != 1 { return .BadSchema }
+    if !is_ymd(facts.expires_ymd) || !is_ymd(facts.today_ymd) { return .BadDate }
+    if facts.expires_ymd < facts.today_ymd { return .Expired }
+    let older = facts.new_major < facts.cur_major
+        || (facts.new_major == facts.cur_major && facts.new_minor < facts.cur_minor)
+        || (facts.new_major == facts.cur_major && facts.new_minor == facts.cur_minor && facts.new_patch < facts.cur_patch)
+    if older { return .Downgrade }
+    if !is_sha256_hex(facts.asset_sha256) { return .BadDigest }
+    if !facts.agreed { return .NotAgreed }
+    .Ok
+}
+
+pub fn comes_back(starts: u32, spent: bool) -> bool {
+    starts > MOST_STARTS || spent
+}
+
+pub fn lands_on() -> str {
+    vapour_snap.UPDATE_COPY
+}

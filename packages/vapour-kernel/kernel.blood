@@ -6,6 +6,8 @@ pub const PRODUCES_IMAGE: bool = false
 pub const WRITES_BOOT: bool = false
 pub const RECOGNISED_IMAGE: str = "linux-cachyos-eac"
 pub const OWN_IMAGE: str = "linux-vapour"
+/// Options every start uses. The disk builder writes this same line, including `intel_iommu=on`.
+pub const COMMON_CMDLINE: str = "rootflags=subvol=@ quiet loglevel=3 vt.global_cursor_default=0 systemd.show_status=auto rw lockdown=integrity module.sig_enforce=1 iommu.passthrough=0 intel_iommu=on lsm=landlock,lockdown,yama,integrity,bpf"
 
 @derive(Copy, Eq)
 pub struct OwnSpec {
@@ -17,6 +19,8 @@ pub struct OwnSpec {
     pub module_sig_force: bool
     pub kexec: bool
     pub hibernation: bool
+    pub bpf_lsm: bool
+    pub iommu_passthrough: bool
 }
 
 pub struct KernelChoice {
@@ -34,10 +38,100 @@ pub fn own_spec() -> OwnSpec {
         module_sig_force: true,
         kexec: false,
         hibernation: false,
+        bpf_lsm: true,
+        iommu_passthrough: false,
     }
 }
 
-pub fn keeps_lockdown(spec: OwnSpec) -> bool {
+priv fn is_space(b: u8) -> bool {
+    b == 9 || b == 10 || b == 11 || b == 12 || b == 13 || b == 32
+}
+
+priv fn same_span(text: str, start: u64, end: u64, word: str) -> bool {
+    if end < start || end - start != word.len() { return false }
+    let i: u64 = 0
+    while i < word.len() {
+        if text.byte(start + i) != word.byte(i) { return false }
+        i = i + 1
+    }
+    true
+}
+
+priv fn has_token(text: str, word: str) -> bool {
+    let i: u64 = 0
+    let start: u64 = 0
+    let in_token = false
+    while i < text.len() {
+        if is_space(text.byte(i)) {
+            if in_token {
+                if same_span(text, start, i, word) { return true }
+            }
+            in_token = false
+        } else {
+            if !in_token { start = i }
+            in_token = true
+        }
+        i = i + 1
+    }
+    if in_token { return same_span(text, start, text.len(), word) }
+    false
+}
+
+priv fn lsm_lists(text: str, word: str) -> bool {
+    let i: u64 = 0
+    let start: u64 = 0
+    let in_token = false
+    while i < text.len() {
+        if is_space(text.byte(i)) {
+            if in_token {
+                if lsm_token_has(text, start, i, word) { return true }
+            }
+            in_token = false
+        } else {
+            if !in_token { start = i }
+            in_token = true
+        }
+        i = i + 1
+    }
+    if in_token { return lsm_token_has(text, start, text.len(), word) }
+    false
+}
+
+priv fn lsm_token_has(text: str, start: u64, end: u64, word: str) -> bool {
+    let prefix = "lsm="
+    if end < start || end - start < prefix.len() { return false }
+    let i: u64 = 0
+    while i < prefix.len() {
+        if text.byte(start + i) != prefix.byte(i) { return false }
+        i = i + 1
+    }
+    let piece: u64 = start + prefix.len()
+    let j: u64 = piece
+    while j <= end {
+        let boundary = false
+        if j == end { boundary = true }
+        else if text.byte(j) == 44 { boundary = true }
+        if boundary {
+            if same_span(text, piece, j, word) { return true }
+            piece = j + 1
+        }
+        j = j + 1
+    }
+    false
+}
+
+/// The shipped command line keeps lockdown, signed modules, translated IOMMU, and BPF.
+pub fn cmdline_allows_eac(text: str) -> bool {
+    if vapour_boot.cmdline_refuses_iommu(text) { return false }
+    if !has_token(text, "lockdown=integrity") { return false }
+    if !has_token(text, "module.sig_enforce=1") { return false }
+    if !has_token(text, "iommu.passthrough=0") { return false }
+    lsm_lists(text, "bpf")
+}
+
+pub fn keeps_lockdown(spec: OwnSpec) -> bool
+    ensures { r => r == (spec.lockdown_integrity && spec.module_sig_force && !spec.kexec && !spec.hibernation) }
+{
     spec.lockdown_integrity && spec.module_sig_force && !spec.kexec && !spec.hibernation
 }
 

@@ -9,6 +9,17 @@ Package {
         Dep { name: "vapour_layout", source: .Path { path: "../vapour-layout" } },
         Dep { name: "vapour_policy", source: .Path { path: "../vapour-policy" } },
         Dep { name: "vapour_render", source: .Path { path: "../vapour-render" } },
-        Dep { name: "vapour_stage", source: .Path { path: "../vapour-stage" } }
+        Dep { name: "vapour_stage", source: .Path { path: "../vapour-stage" } },
+        Dep { name: "vapour_install", source: .Path { path: "../vapour-install" } },
+        Dep { name: "vapour_fw", source: .Path { path: "../vapour-fw" } },
+        Dep { name: "vapour_net", source: .Path { path: "../vapour-net" } },
+        Dep { name: "vapour_vpn", source: .Path { path: "../vapour-vpn" } },
+        Dep { name: "vapour_clip", source: .Path { path: "../vapour-clip" } },
+        Dep { name: "vapour_snap", source: .Path { path: "../vapour-snap" } },
+        Dep { name: "vapour_update", source: .Path { path: "../vapour-update" } },
+        Dep { name: "vapour_lock", source: .Path { path: "../vapour-lock" } },
+        Dep { name: "vapour_shutdown", source: .Path { path: "../vapour-shutdown" } },
+        Dep { name: "vapour_daemon", source: .Path { path: "../vapour-daemon" } },
+        Dep { name: "vapour_hwmatch", source: .Path { path: "../vapour-hwmatch" } }
     ]
 }

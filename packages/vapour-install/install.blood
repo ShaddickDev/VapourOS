@@ -1,0 +1,139 @@
+namespace vapour_install
+
+// Installer decisions. The disk is checked again at the moment of the first
+// write, so a swapped disk is refused. This package writes nothing.
+
+pub const MIB: u64 = 1048576
+pub const EFI_SIZE_BYTES: u64 = 2147483648
+pub const MIN_DISK_BYTES: u64 = 6442450944
+pub const FIRST_OFFSET_BYTES: u64 = 1048576
+pub const SPARE_END_BYTES: u64 = 2097152
+pub const TARGET_INSTALL_MS: u64 = 20000
+pub const WRITES_DISK: bool = false
+pub const HASHES_PASSPHRASE: bool = false
+
+@derive(Copy, Eq)
+pub struct PartitionRange {
+    pub first_lba: u64
+    pub last_lba: u64
+}
+
+@derive(Copy, Eq)
+pub struct DiskLayout {
+    pub has_new_efi: bool
+    pub efi: PartitionRange
+    pub root: PartitionRange
+}
+
+@derive(Copy, Eq)
+pub struct DiskFacts {
+    pub is_install_media: bool
+    pub mounted_count: u64
+    pub serial_empty: bool
+    pub sector_size: u64
+    pub size_bytes: u64
+    pub confirmation_ok: bool
+}
+
+@derive(Copy, Eq)
+pub struct WriteFacts {
+    pub same_path: bool
+    pub same_serial: bool
+    pub same_size: bool
+    pub is_install_media: bool
+    pub mounted_count: u64
+}
+
+@derive(Copy, Eq, Show)
+pub enum DiskVerdict {
+    Ok,
+    InstallMedia,
+    Mounted,
+    MissingSerial,
+    BadSector,
+    TooSmall,
+    Confirmation,
+}
+
+@derive(Copy, Eq, Show)
+pub enum WriteVerdict {
+    Ok,
+    InstallMedia,
+    Mounted,
+    Swapped,
+}
+
+pub fn check_disk(facts: DiskFacts) -> DiskVerdict {
+    if facts.is_install_media { return .InstallMedia }
+    if facts.mounted_count > 0 { return .Mounted }
+    if facts.serial_empty { return .MissingSerial }
+    if facts.sector_size != 512 && facts.sector_size != 4096 { return .BadSector }
+    if facts.size_bytes < MIN_DISK_BYTES { return .TooSmall }
+    if !facts.confirmation_ok { return .Confirmation }
+    .Ok
+}
+
+pub fn check_before_write(facts: WriteFacts) -> WriteVerdict {
+    if facts.is_install_media { return .InstallMedia }
+    if facts.mounted_count > 0 { return .Mounted }
+    if !facts.same_path || !facts.same_serial || !facts.same_size { return .Swapped }
+    .Ok
+}
+
+pub fn should_reuse_efi(free_bytes: u64, kernels_and_initramfs_bytes: u64) -> bool {
+    kernels_and_initramfs_bytes > 0 && kernels_and_initramfs_bytes <= (free_bytes / 2)
+}
+
+pub fn plan_layout(total_bytes: u64, sector_size: u64, create_efi: bool) -> DiskLayout
+    requires total_bytes >= MIN_DISK_BYTES && (sector_size == 512 || sector_size == 4096)
+    ensures { r => r.root.last_lba >= r.root.first_lba && (!r.has_new_efi || r.efi.last_lba + 1 == r.root.first_lba) }
+{
+    let cursor = FIRST_OFFSET_BYTES
+    let efi_range = PartitionRange { first_lba: 0, last_lba: 0 }
+    if create_efi {
+        let first = cursor / sector_size
+        let sectors = EFI_SIZE_BYTES / sector_size
+        efi_range = PartitionRange { first_lba: first, last_lba: first + sectors - 1 }
+        cursor = cursor + EFI_SIZE_BYTES
+    }
+    let root_bytes = total_bytes - SPARE_END_BYTES - cursor
+    let root_first = cursor / sector_size
+    let root_sectors = root_bytes / sector_size
+    DiskLayout {
+        has_new_efi: create_efi,
+        efi: efi_range,
+        root: PartitionRange { first_lba: root_first, last_lba: root_first + root_sectors - 1 },
+    }
+}
+
+priv fn blank(raw: str) -> bool {
+    if raw.len() == 0 { return true }
+    let i: u64 = 0
+    while i < raw.len() {
+        let b = raw.byte(i)
+        if b != 32 && b != 9 && b != 10 && b != 13 { return false }
+        i = i + 1
+    }
+    true
+}
+
+pub fn check_passphrase(raw: str) -> u32
+    ensures { r => r <= 2 }
+{
+    if raw.len() < 12 { return 1 }
+    if blank(raw) { return 2 }
+    0
+}
+
+pub fn step_budget_ms(step: u32) -> u64
+    ensures { r => r == 0 || r == 1000 || r == 1500 || r == 2000 || r == 2500 || r == 9000 }
+{
+    if step == 0 { return 1000 }
+    if step == 1 { return 2500 }
+    if step == 2 { return 9000 }
+    if step == 3 { return 1000 }
+    if step == 4 { return 1500 }
+    if step == 5 { return 2000 }
+    if step == 6 { return 2000 }
+    0
+}

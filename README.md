@@ -50,12 +50,12 @@
 ## 📦 Live Workspace Packages *(Auto-Updated by Pure Blood)*
 
 <!-- VAPOUR:DYNAMIC:START -->
-> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.25` · **24 packages** · **108 `.blood` files** · **5624 lines of Pure Blood** · **0 lines of Rust/C/Python/JS**
+> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.25` · **35 packages** · **144 `.blood` files** · **7559 lines of Pure Blood** · **0 lines of Rust/C/Python/JS**
 
 | Package | Files | Lines | Sandbox | Responsibility |
 | :--- | :---: | :---: | :---: | :--- |
-| [`vapour-boot`](packages/vapour-boot/package.blood) | 10 | 1007 | `caps: []` | Pure Blood `vapouros-boot` commands: entry order, LUKS2 PIN direct-session, 60B handoff v2, and a 7-fact EAC check |
-| [`vapour-kernel`](packages/vapour-kernel/package.blood) | 3 | 68 | `caps: []` | Kernel image contract: own `linux-vapour` spec and recognised `linux-cachyos-eac`; builds no vmlinuz |
+| [`vapour-boot`](packages/vapour-boot/package.blood) | 12 | 1346 | `caps: []` | Pure Blood `vapouros-boot` commands: entry order, LUKS2 PIN direct-session, 60B handoff v2, and an EAC gate for keys, measured boot, IOMMU, and BPF |
+| [`vapour-kernel`](packages/vapour-kernel/package.blood) | 3 | 166 | `caps: []` | Kernel image contract: `linux-vapour` keeps lockdown, BPF, and IOMMU passthrough off; `linux-cachyos-eac` is recognised. Builds no vmlinuz |
 | [`vapour-policy`](packages/vapour-policy/package.blood) | 6 | 252 | `caps: []` | Typed invariants (`LayoutMode`, `OledState`, `PowerProfile`, `UsbVerdict`, `Scale120`) |
 | [`vapour-ipc`](packages/vapour-ipc/package.blood) | 3 | 107 | `caps: []` | Canonical 4-byte LE framed Unix-socket JSON `Envelope`/`Response` + stream peeking |
 | [`vapour-layout`](packages/vapour-layout/package.blood) | 4 | 236 | `caps: []` | Flat-arena tiling solver, exclusive zones, tiled edges, mullion snap, Direct Scanout |
@@ -68,15 +68,26 @@
 | [`vapour-stage`](packages/vapour-stage/package.blood) | 3 | 124 | `caps: []` | Blood-drawn theme loop: firmware, unlock, services, desktop; no Plymouth; synced to the background |
 | [`vapour-shell`](packages/vapour-shell/package.blood) | 4 | 152 | `caps: [Fs, Stdio]` | Control Centre, Display Manager telemetry & magnetic canvas, rollback tick, Settings search |
 | [`vapour-desk`](packages/vapour-desk/package.blood) | 11 | 1086 | `caps: []` | Dynamic session window: tiling, xdg configure frames, and the Vapour control centre |
-| [`vapour-session`](packages/vapour-session/package.blood) | 3 | 126 | `caps: []` | Session manager: kernel choice, theme stage, tile, and Wayland configure; does not own the DRM seat |
+| [`vapour-session`](packages/vapour-session/package.blood) | 4 | 258 | `caps: []` | Session manager: kernel, theme, tile, Wayland configure, and one unexecuted host tick; does not own the DRM seat |
 | [`vapour-wasm`](packages/vapour-wasm/package.blood) | 4 | 128 | `caps: []` | Zero-host-import `wasm32-unknown-unknown` header validator & 3-crashes/min circuit breaker |
 | [`vapour-ai`](packages/vapour-ai/package.blood) | 7 | 322 | `caps: []` | Scene graph, MCP `2026-07-28`, nine model kinds, optional Odysseus helper with theme sync off |
-| [`vapour-games`](packages/vapour-games/package.blood) | 3 | 49 | `caps: []` | Fastest stable game profile: 0 Hz background, explicit-sync tearing, lockdown kept, no sysctl write |
+| [`vapour-games`](packages/vapour-games/package.blood) | 3 | 51 | `caps: []` | Fastest stable game profile: 0 Hz background, explicit-sync tearing, lockdown kept, no sysctl write |
 | [`vapour-flatpak`](packages/vapour-flatpak/package.blood) | 3 | 73 | `caps: []` | Flathub-only policy: Wayland and portals, no host or home filesystem; does not call flatpak |
 | [`vapour-apps`](packages/vapour-apps/package.blood) | 3 | 109 | `caps: []` | Native app catalogue and install planner for pacman names and Flatpak refs; never executes them |
 | [`vapour-agent-tools`](packages/vapour-agent-tools/package.blood) | 3 | 75 | `caps: []` | Capability-typed tool dispatch with deterministic `ToolClock` service tests |
-| [`vapour-index`](packages/vapour-index/package.blood) | 4 | 168 | `caps: [Fs, Stdio]` | Fuzzy matcher & live Pure-Blood `README.md` release synchroniser |
+| [`vapour-index`](packages/vapour-index/package.blood) | 4 | 179 | `caps: [Fs, Stdio]` | Fuzzy matcher & live Pure-Blood `README.md` release synchroniser |
 | [`vapour-usb`](packages/vapour-usb/package.blood) | 4 | 182 | `caps: []` | Arch `x86_64` bootable USB planner, IEEE CRC32, 92B UEFI GPT header, Polkit boundary |
+| [`vapour-hwmatch`](packages/vapour-hwmatch/package.blood) | 3 | 101 | `caps: []` | Hardware profile choice: laptop, kernel variant, pstate, sched_ext, GPU driver, I/O scheduler; writes nothing |
+| [`vapour-install`](packages/vapour-install/package.blood) | 3 | 190 | `caps: []` | Disk identity, swap check, EFI reuse, GPT layout, passphrase, 20s budget; writes no disk |
+| [`vapour-fw`](packages/vapour-fw/package.blood) | 3 | 128 | `caps: []` | Firewall open-set: strict, local play, allow and deny; port 22 is limited; does not call nft |
+| [`vapour-net`](packages/vapour-net/package.blood) | 3 | 204 | `caps: []` | Encrypted DNS and device-name checks; no cleartext fallback; does not call networkd, iwd, or resolved |
+| [`vapour-vpn`](packages/vapour-vpn/package.blood) | 3 | 98 | `caps: []` | WireGuard kill switch and hook refusal; file commands never run; stores no keys |
+| [`vapour-clip`](packages/vapour-clip/package.blood) | 3 | 151 | `caps: []` | In-memory clipboard gate: secrets refused before they are read; bounds from the shipped settings |
+| [`vapour-snap`](packages/vapour-snap/package.blood) | 3 | 148 | `caps: []` | Btrfs steps: keep newest 5, skip the running and the kept, switch and go-back leave a whole @ |
+| [`vapour-update`](packages/vapour-update/package.blood) | 3 | 128 | `caps: []` | Atomic update verdict: key, signature fact, date, downgrade, agreement; spare entry is .new |
+| [`vapour-lock`](packages/vapour-lock/package.blood) | 3 | 55 | `caps: []` | Lockout waits: five free tries, then doubles to 480s; a lost count still asks for the password |
+| [`vapour-shutdown`](packages/vapour-shutdown/package.blood) | 3 | 98 | `caps: []` | Shutdown order: unmount last-first, detach virtual mounts, handoff only on reboot, never kexec |
+| [`vapour-daemon`](packages/vapour-daemon/package.blood) | 3 | 52 | `caps: []` | Applies a named part and can undo it; refuses an unknown part and a caller-chosen path |
 | [`applets-wasm`](packages/applets-wasm/package.blood) | 3 | 46 | `allow_ffi: false` | Sandboxed reference ultrawide layout & battery widget (`allow_ffi: false`) |
 
 <!-- VAPOUR:DYNAMIC:END -->

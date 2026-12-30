@@ -1,0 +1,78 @@
+namespace vapour_shutdown
+
+// The last program before restart. Mounts come off last-first.
+// Virtual mounts are not the disk. kexec is never asked. This package does not reboot.
+
+pub const CALLS_REBOOT: bool = false
+pub const OLD_ROOT: str = "/oldroot"
+pub const UNMOUNT_LAST_FIRST: bool = true
+
+@derive(Copy, Eq)
+pub enum Verb {
+    Poweroff,
+    Halt,
+    Reboot,
+}
+
+@derive(Copy, Eq)
+pub enum Phase {
+    Unmount,
+    Sync,
+    Handoff,
+    SyncAgain,
+    AskKernel,
+}
+
+@derive(Copy, Eq)
+pub struct StartFacts {
+    pub is_pid_1: bool
+    pub old_root_exists: bool
+}
+
+pub fn is_virtual_mount(name: str) -> bool {
+    name == "dev" || name == "proc" || name == "run" || name == "sys"
+}
+
+pub fn holds_the_disk(name: str) -> bool {
+    !is_virtual_mount(name)
+}
+
+pub fn detaches(name: str) -> bool {
+    is_virtual_mount(name)
+}
+
+pub fn may_start(facts: StartFacts) -> bool {
+    facts.is_pid_1 && facts.old_root_exists
+}
+
+pub fn phase(index: u32) -> Phase
+    requires index < 5
+{
+    if index == 0 { return .Unmount }
+    if index == 1 { return .Sync }
+    if index == 2 { return .Handoff }
+    if index == 3 { return .SyncAgain }
+    .AskKernel
+}
+
+pub fn writes_handoff(verb: Verb) -> bool {
+    verb is .Reboot
+}
+
+pub fn asks_kexec(verb: Verb) -> bool {
+    match verb {
+        .Poweroff | .Halt | .Reboot => false,
+    }
+}
+
+/// `names` is oldest first, as mountinfo lists them. The last mount comes off first.
+pub fn unmount_order(names: [str]) -> Vec<str> {
+    let out: Vec<str> = []
+    let n = names.len()
+    let i: u64 = 0
+    while i < n {
+        out.push(names[n - 1 - i].clone())
+        i = i + 1
+    }
+    out
+}

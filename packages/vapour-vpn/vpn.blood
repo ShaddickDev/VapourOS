@@ -1,0 +1,77 @@
+namespace vapour_vpn
+
+// WireGuard decisions. A file from a stranger never runs a command.
+// The kill switch is its own table. systemd-networkd makes the tunnel.
+
+pub const DEVICE: str = "vapour0"
+pub const TABLE: str = "inet vapour_vpn"
+pub const KILL_SWITCH_DEFAULT: bool = true
+pub const RUNS_FILE_COMMANDS: bool = false
+pub const CALLS_WIREGUARD: bool = false
+pub const STORES_KEYS: bool = false
+
+@derive(Copy, Eq)
+pub enum KeyClass {
+    Hook,
+    Ignored,
+    Kept,
+}
+
+@derive(Copy, Eq)
+pub struct KillSwitch {
+    pub output_drop: bool
+    pub forward_drop: bool
+    pub accepts_loopback: bool
+    pub accepts_tunnel: bool
+    pub allows_dhcp: bool
+    pub allows_discovery: bool
+    pub rejects_rest: bool
+}
+
+priv fn lower(b: u8) -> u8 {
+    if b >= 65 && b <= 90 { b + 32 } else { b }
+}
+
+priv fn eq_ignore(left: str, right: str) -> bool {
+    if left.len() != right.len() { return false }
+    let i: u64 = 0
+    while i < left.len() {
+        if lower(left.byte(i)) != lower(right.byte(i)) { return false }
+        i = i + 1
+    }
+    true
+}
+
+pub fn classify_key(key: str) -> KeyClass {
+    if eq_ignore(key, "PreUp") || eq_ignore(key, "PostUp") || eq_ignore(key, "PreDown") || eq_ignore(key, "PostDown") {
+        return .Hook
+    }
+    if eq_ignore(key, "FwMark") || eq_ignore(key, "Table") { return .Ignored }
+    .Kept
+}
+
+pub fn runs_hook(key: str) -> bool {
+    classify_key(key) is .Hook && RUNS_FILE_COMMANDS
+}
+
+@derive(Copy, Eq)
+pub struct GuardWish {
+    pub takes_all: bool
+    pub wanted: bool
+}
+
+pub fn guard_on(wish: GuardWish) -> bool {
+    wish.takes_all && wish.wanted
+}
+
+pub fn kill_switch(on: bool) -> KillSwitch {
+    KillSwitch {
+        output_drop: on,
+        forward_drop: on,
+        accepts_loopback: on,
+        accepts_tunnel: on,
+        allows_dhcp: on,
+        allows_discovery: on,
+        rejects_rest: on,
+    }
+}

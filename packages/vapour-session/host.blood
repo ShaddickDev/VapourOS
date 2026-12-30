@@ -1,0 +1,110 @@
+namespace vapour_session
+
+// One look at the host plans. Each one is staged. None of them runs.
+
+@derive(Copy, Eq)
+pub struct HostTick {
+    pub disk: vapour_install.DiskVerdict
+    pub swapped: vapour_install.WriteVerdict
+    pub ssh_limited: bool
+    pub dns_tls: bool
+    pub hook_runs: bool
+    pub secret: vapour_clip.Why
+    pub drops_oldest: bool
+    pub update_in_place: bool
+    pub lock_wait: u64
+    pub shutdown_kexec: bool
+    pub daemon: vapour_daemon.Change
+    pub laptop_power: u32
+    pub eac: vapour_boot.EacStatus
+}
+
+pub fn stage_host() -> HostTick
+    ensures { r => r.disk is .InstallMedia && r.swapped is .Swapped && r.ssh_limited && r.dns_tls && !r.hook_runs && r.secret is .Secret && r.drops_oldest && !r.update_in_place && r.lock_wait == 30 && !r.shutdown_kexec && r.daemon is .CallerPath && r.laptop_power == 0 && r.eac is .UnknownOwnerKey }
+{
+    let media = vapour_install.DiskFacts {
+        is_install_media: true,
+        mounted_count: 0,
+        serial_empty: false,
+        sector_size: 512,
+        size_bytes: vapour_install.MIN_DISK_BYTES,
+        confirmation_ok: true,
+    }
+    let swapped = vapour_install.WriteFacts {
+        same_path: false,
+        same_serial: true,
+        same_size: true,
+        is_install_media: false,
+        mounted_count: 0,
+    }
+    let open = vapour_fw.Settings { strict: false, local_play: false, allow: [], deny: [] }
+    let dns = vapour_net.plan_dns(.Quad9, 0)
+    let secret = vapour_clip.ClipFacts {
+        on: true,
+        locked: false,
+        secret: true,
+        password_field: false,
+        excluded_program: false,
+        known_kind: true,
+        picture: false,
+        blank: false,
+        text_kib: 1024,
+        picture_kib: 16384,
+        total_kib: 65536,
+        byte_len: 4,
+    }
+    let shots = [
+        vapour_snap.Shot { kept: false, running: false },
+        vapour_snap.Shot { kept: false, running: false },
+        vapour_snap.Shot { kept: false, running: false },
+        vapour_snap.Shot { kept: false, running: false },
+        vapour_snap.Shot { kept: false, running: false },
+        vapour_snap.Shot { kept: false, running: false },
+    ]
+    let laptop = vapour_hwmatch.ChassisFacts { chassis_type: 9, has_system_battery: false, has_lid: false }
+    let blocked = vapour_boot.EacEnvironment {
+        secure_boot_enabled: true,
+        boot_path: .EacRecognised,
+        keys: .OwnerKey,
+        kernel_lockdown_integrity: true,
+        all_modules_signed: true,
+        tpm2_present: true,
+        no_debug_or_kexec: true,
+        measured_recorded: true,
+        replay_matches: true,
+        iommu: .Translated,
+        bpf_lsm_active: true,
+        eac_runtime_present: true,
+    }
+    HostTick {
+        disk: vapour_install.check_disk(media),
+        swapped: vapour_install.check_before_write(swapped),
+        ssh_limited: vapour_fw.ssh_is_limited(open),
+        dns_tls: dns.dns_over_tls && dns.fallback_empty,
+        hook_runs: vapour_vpn.runs_hook("PostUp"),
+        secret: vapour_clip.decide(secret),
+        drops_oldest: vapour_snap.drops(shots, 0),
+        update_in_place: vapour_update.APPLIES_IN_PLACE,
+        lock_wait: vapour_lock.wait_seconds(5),
+        shutdown_kexec: vapour_shutdown.asks_kexec(.Reboot),
+        daemon: vapour_daemon.apply(vapour_daemon.Request { part: "firewall", path_from_caller: true }),
+        laptop_power: vapour_hwmatch.default_power_profile(laptop),
+        eac: vapour_boot.check_eac_ready(blocked),
+    }
+}
+
+pub fn host_is_unexecuted(tick: HostTick) -> bool {
+    !tick.hook_runs
+        && !tick.update_in_place
+        && !tick.shutdown_kexec
+        && !vapour_install.WRITES_DISK
+        && !vapour_fw.CALLS_NFT
+        && !vapour_net.CALLS_NETWORKD
+        && !vapour_vpn.CALLS_WIREGUARD
+        && !vapour_snap.CALLS_BTRFS
+        && !vapour_shutdown.CALLS_REBOOT
+        && !vapour_daemon.RUNS_COMMANDS
+        && !vapour_boot.WRITES_EFI
+        && !vapour_boot.SIGNS_VARIABLES
+        && !OWNS_DRM_SEAT
+}

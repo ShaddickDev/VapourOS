@@ -1,0 +1,70 @@
+namespace vapour_boot
+
+// Whether enrolment may be asked for. Nothing here writes an EFI variable or signs a key.
+// A Steam Deck is refused before any other answer. BitLocker confirmation is required
+// before a write, and a firmware state that has drifted is outdated.
+
+pub const WRITES_EFI: bool = false
+pub const SIGNS_VARIABLES: bool = false
+
+@derive(Copy, Eq, Show)
+pub enum EnrolVerdict {
+    Ready,
+    SteamDeck,
+    MissingMicrosoft,
+    NeedsSetupMode,
+    NotConfirmed,
+    Outdated,
+}
+
+@derive(Copy, Eq)
+pub struct EnrolWish {
+    pub steam_deck: bool
+    pub microsoft_missing: bool
+    pub needs_setup_mode: bool
+    pub bitlocker_warning: bool
+    pub has_bitlocker_key: bool
+    pub state_matches: bool
+}
+
+priv fn enrol_lower_ascii(b: u8) -> u8 {
+    if b >= 65 && b <= 90 { return b + 32 }
+    b
+}
+
+priv fn contains_ascii_ignore_case(text: str, word: str) -> bool {
+    if word.len() == 0 || text.len() < word.len() { return false }
+    let start: u64 = 0
+    while start + word.len() <= text.len() {
+        let i: u64 = 0
+        let same = true
+        while i < word.len() {
+            if enrol_lower_ascii(text.byte(start + i)) != enrol_lower_ascii(word.byte(i)) { same = false }
+            i = i + 1
+        }
+        if same { return true }
+        start = start + 1
+    }
+    false
+}
+
+/// Jupiter is the first Steam Deck. Galileo is the OLED model. The names are exact.
+pub fn is_steam_deck(maker: str, product: str) -> bool {
+    maker == "Valve" && (product == "Jupiter" || product == "Galileo")
+}
+
+/// ASUS and Gigabyte boards leave their own keys out. That is a warning, not a refusal.
+pub fn leaves_vendor_keys_out(board_maker: str) -> bool {
+    contains_ascii_ignore_case(board_maker, "asus") || contains_ascii_ignore_case(board_maker, "gigabyte")
+}
+
+pub fn enrol_verdict(wish: EnrolWish) -> EnrolVerdict
+    ensures { r => (!wish.steam_deck || r == .SteamDeck) && (r != .Ready || (!wish.steam_deck && !wish.microsoft_missing && !wish.needs_setup_mode && (!wish.bitlocker_warning || wish.has_bitlocker_key) && wish.state_matches)) }
+{
+    if wish.steam_deck { return .SteamDeck }
+    if wish.microsoft_missing { return .MissingMicrosoft }
+    if wish.needs_setup_mode { return .NeedsSetupMode }
+    if wish.bitlocker_warning && !wish.has_bitlocker_key { return .NotConfirmed }
+    if !wish.state_matches { return .Outdated }
+    .Ready
+}

@@ -1,0 +1,20 @@
+namespace vapour_clip
+
+test "a secret is refused before it is read, and the bounds are the shipped ones" {
+    assert secret_mark("x-kde-passwordManagerHint") && secret_mark("  Clipboard Viewer Ignore  ")
+    assert !secret_mark("text/plain")
+    assert kept_kind("text/plain") && kept_kind("image/png") && is_picture("image/png") && !is_picture("UTF8_STRING")
+    assert bounds_ok(100, 1440, 1024, 16384, 65536, 0)
+    assert !bounds_ok(0, 1440, 1024, 16384, 65536, 0)
+    assert !bounds_ok(100, 10081, 1024, 0, 1, 0)
+    let base = ClipFacts {
+        on: true, locked: false, secret: false, password_field: false, excluded_program: false,
+        known_kind: true, picture: false, blank: false, text_kib: 1024, picture_kib: 16384, total_kib: 65536, byte_len: 4,
+    }
+    assert decide(ClipFacts { secret: true, ..base }) is .Secret && !READS_SECRET_BYTES && !HISTORY_ON_DISK
+    assert decide(ClipFacts { locked: true, ..base }) is .Locked
+    assert decide(ClipFacts { on: false, ..base }) is .Off
+    assert decide(ClipFacts { text_kib: 1, byte_len: 2048, ..base }) is .Large
+    assert decide(base) is .Kept
+    assert decide(ClipFacts { picture: true, picture_kib: 0, ..base }) is .Kind
+}

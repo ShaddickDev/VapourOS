@@ -1,0 +1,127 @@
+namespace vapour_clip
+
+// Clipboard history stays in memory. A secret is refused before its bytes are read.
+
+pub const READS_SECRET_BYTES: bool = false
+pub const HISTORY_ON_DISK: bool = false
+pub const PREVIEW_CHARS: u32 = 200
+
+@derive(Copy, Eq)
+pub enum Why {
+    Kept,
+    Off,
+    Locked,
+    Secret,
+    PasswordField,
+    Program,
+    Kind,
+    Large,
+    Empty,
+}
+
+priv fn lower(b: u8) -> u8 {
+    if b >= 65 && b <= 90 { b + 32 } else { b }
+}
+
+priv fn eq_ignore(left: str, right: str) -> bool {
+    if left.len() != right.len() { return false }
+    let i: u64 = 0
+    while i < left.len() {
+        if lower(left.byte(i)) != lower(right.byte(i)) { return false }
+        i = i + 1
+    }
+    true
+}
+
+priv fn trim(raw: str) -> str {
+    let start: u64 = 0
+    let end: u64 = raw.len()
+    while start < end {
+        let b = raw.byte(start)
+        if b != 32 && b != 9 { break }
+        start = start + 1
+    }
+    while end > start {
+        let b = raw.byte(end - 1)
+        if b != 32 && b != 9 { break }
+        end = end - 1
+    }
+    raw[start..end]
+}
+
+pub fn secret_mark(kind: str) -> bool {
+    let name = trim(kind)
+    eq_ignore(name, "x-kde-passwordManagerHint")
+        || eq_ignore(name, "application/x-kde-passwordManagerHint")
+        || eq_ignore(name, "org.nspasteboard.ConcealedType")
+        || eq_ignore(name, "org.nspasteboard.TransientType")
+        || eq_ignore(name, "ExcludeClipboardContentFromMonitorProcessing")
+        || eq_ignore(name, "Clipboard Viewer Ignore")
+}
+
+pub fn kept_kind(kind: str) -> bool {
+    eq_ignore(kind, "text/plain;charset=utf-8")
+        || eq_ignore(kind, "text/plain")
+        || eq_ignore(kind, "UTF8_STRING")
+        || eq_ignore(kind, "image/png")
+        || eq_ignore(kind, "image/jpeg")
+        || eq_ignore(kind, "image/webp")
+        || eq_ignore(kind, "image/gif")
+        || eq_ignore(kind, "image/bmp")
+        || eq_ignore(kind, "image/tiff")
+}
+
+pub fn is_picture(kind: str) -> bool {
+    eq_ignore(kind, "image/png")
+        || eq_ignore(kind, "image/jpeg")
+        || eq_ignore(kind, "image/webp")
+        || eq_ignore(kind, "image/gif")
+        || eq_ignore(kind, "image/bmp")
+        || eq_ignore(kind, "image/tiff")
+}
+
+pub fn bounds_ok(entries: u64, minutes: u64, text_kib: u64, picture_kib: u64, total_kib: u64, never_from: u64) -> bool {
+    entries >= 1 && entries <= 1000
+        && minutes >= 1 && minutes <= 10080
+        && text_kib >= 1 && text_kib <= 16384
+        && picture_kib <= 65536
+        && total_kib >= 1 && total_kib <= 262144
+        && never_from <= 1000
+}
+
+pub fn largest_bytes(picture: bool, text_kib: u64, picture_kib: u64, total_kib: u64) -> u64 {
+    let one = if picture { picture_kib } else { text_kib }
+    let cap = one * 1024
+    let total = total_kib * 1024
+    if cap < total { cap } else { total }
+}
+
+@derive(Copy, Eq)
+pub struct ClipFacts {
+    pub on: bool
+    pub locked: bool
+    pub secret: bool
+    pub password_field: bool
+    pub excluded_program: bool
+    pub known_kind: bool
+    pub picture: bool
+    pub blank: bool
+    pub text_kib: u64
+    pub picture_kib: u64
+    pub total_kib: u64
+    pub byte_len: u64
+}
+
+pub fn decide(facts: ClipFacts) -> Why {
+    if !facts.on { return .Off }
+    if facts.locked { return .Locked }
+    if facts.secret { return .Secret }
+    if facts.password_field { return .PasswordField }
+    if facts.excluded_program { return .Program }
+    if !facts.known_kind { return .Kind }
+    let room = largest_bytes(facts.picture, facts.text_kib, facts.picture_kib, facts.total_kib)
+    if room == 0 { return .Kind }
+    if facts.byte_len > room { return .Large }
+    if facts.byte_len == 0 || facts.blank { return .Empty }
+    .Kept
+}

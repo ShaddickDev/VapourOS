@@ -15,7 +15,7 @@ pub const COMMAND_HELP: str = "vapouros-boot commands:
   pin PIN
   unlock 0|1 FAILS
   recovery KEY
-  eac SB own|eac LOCK MOD TPM NODEBUG RUNTIME
+  eac SB own|eac well|owner|none LOCK MOD TPM NODEBUG MEASURED REPLAY dma|off|pt BPF RUNTIME
   chain own|eac"
 
 priv fn hex_nybble(n: u8) -> u8 {
@@ -81,19 +81,6 @@ priv fn flow_name(flow: LuksBootFlow) -> str {
         .BackoffWait { seconds } => "backoff:${seconds}",
         .RecoveryKeyPrompt => "recovery",
         .DirectSession => "direct",
-    }
-}
-
-priv fn eac_name(status: EacStatus) -> str {
-    match status {
-        .Ready => "ready",
-        .SecureBootDisabled => "secure-boot-disabled",
-        .UnrecognisedBootChain => "unrecognised-boot-chain",
-        .KernelLockdownMissing => "kernel-lockdown-missing",
-        .UnsignedKernelModule => "unsigned-kernel-module",
-        .Tpm2Missing => "tpm2-missing",
-        .DebugOrKexecEnabled => "debug-or-kexec",
-        .EacRuntimeMissing => "eac-runtime-missing",
     }
 }
 
@@ -212,25 +199,7 @@ pub fn dispatch(args: [str]) -> str {
         }
         return "${name} ${flow_name(accept_recovery(std.bytes.of_str(args[1].clone())))}"
     }
-    if cmd == "eac" {
-        if args.len() != 8 { return usage() }
-        let .Some(sb) = flag(args[1].clone()) else { return "error: flag" }
-        let .Some(path) = parse_path(args[2].clone()) else { return "error: path" }
-        let .Some(lock) = flag(args[3].clone()) else { return "error: flag" }
-        let .Some(mods) = flag(args[4].clone()) else { return "error: flag" }
-        let .Some(tpm) = flag(args[5].clone()) else { return "error: flag" }
-        let .Some(nodebug) = flag(args[6].clone()) else { return "error: flag" }
-        let .Some(runtime) = flag(args[7].clone()) else { return "error: flag" }
-        return eac_name(check_eac_ready(EacEnvironment {
-            secure_boot_enabled: sb,
-            boot_path: path,
-            kernel_lockdown_integrity: lock,
-            all_modules_signed: mods,
-            tpm2_present: tpm,
-            no_debug_or_kexec: nodebug,
-            eac_runtime_present: runtime,
-        }))
-    }
+    if cmd == "eac" { return dispatch_eac(args) }
     if cmd == "chain" {
         if args.len() != 2 { return usage() }
         let .Some(path) = parse_path(args[1].clone()) else { return "error: path" }

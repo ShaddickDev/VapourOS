@@ -7,5 +7,9 @@ test "kernel contract names both images and builds neither" {
     assert own.image == OWN_IMAGE && own.path is .OwnSigned
     assert eac.image == RECOGNISED_IMAGE && eac.path is .EacRecognised
     assert spec.hz == 1000 && spec.preempt && spec.ntsync && spec.bore && keeps_lockdown(spec)
+    assert spec.bpf_lsm && !spec.iommu_passthrough
+    assert cmdline_allows_eac(COMMON_CMDLINE)
+    assert !cmdline_allows_eac("quiet iommu=pt lockdown=integrity module.sig_enforce=1 iommu.passthrough=0 lsm=landlock,lockdown,yama,integrity,bpf")
+    assert !cmdline_allows_eac("lockdown=integrity module.sig_enforce=1 iommu.passthrough=0 lsm=landlock,lockdown,yama,integrity")
     assert !PRODUCES_IMAGE && !WRITES_BOOT
 }

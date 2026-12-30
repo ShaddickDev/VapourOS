@@ -1,0 +1,14 @@
+namespace vapour_daemon
+
+test "the daemon only names a known part, and it runs no command" {
+    assert known_part("boot") && known_part("firewall") && known_part("hardware")
+    assert known_part("module") && known_part("network") && known_part("power")
+    assert !known_part("shell") && !known_part("/etc/passwd")
+    assert !RUNS_COMMANDS && !CALLER_CHOOSES_PATH && CAN_UNDO
+    let applied = apply(Request { part: "firewall", path_from_caller: false })
+    assert applied is .Applied && undo_allowed(applied)
+    let path = apply(Request { part: "firewall", path_from_caller: true })
+    assert path is .CallerPath && !undo_allowed(path)
+    let unknown = apply(Request { part: "/etc/passwd", path_from_caller: false })
+    assert unknown is .UnknownPart && !undo_allowed(unknown)
+}

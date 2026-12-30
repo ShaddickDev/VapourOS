@@ -19,3 +19,12 @@ test "the manager plans a synced frame and does not take the seat" {
     assert paused.scene.background_hz == 30 && !paused.async_flip && !paused.modules.games
     assert !OWNS_DRM_SEAT && !REPLACES_HOST
 }
+
+test "the host plans are staged and none of them runs" {
+    let tick = stage_host()
+    assert tick.disk is .InstallMedia && tick.swapped is .Swapped && tick.ssh_limited
+    assert tick.dns_tls && !tick.hook_runs && tick.secret is .Secret && tick.drops_oldest
+    assert !tick.update_in_place && tick.lock_wait == 30 && !tick.shutdown_kexec
+    assert tick.daemon is .CallerPath && tick.laptop_power == 0
+    assert host_is_unexecuted(tick)
+}

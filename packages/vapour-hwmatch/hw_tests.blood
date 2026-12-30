@@ -1,0 +1,15 @@
+namespace vapour_hwmatch
+
+test "a laptop, an x3d chip and a hybrid gpu pick the shipped profiles" {
+    let desk = ChassisFacts { chassis_type: 3, has_system_battery: false, has_lid: false }
+    let lap = ChassisFacts { chassis_type: 9, has_system_battery: false, has_lid: false }
+    assert !is_laptop(desk) && is_laptop(lap) && default_power_profile(desk) == 1 && default_power_profile(lap) == 0
+    let zen = CpuFacts { vendor: CPU_AMD, has_avx2_bmi2_fma: true, has_x3d_dual_cache: true, has_hybrid_cores: false }
+    assert kernel_variant(zen) == 1 && cpu_pstate_driver(zen) == 1 && sched_ext_profile(zen) == 1
+    let hybrid = CpuFacts { vendor: CPU_INTEL, has_avx2_bmi2_fma: false, has_x3d_dual_cache: false, has_hybrid_cores: true }
+    assert kernel_variant(hybrid) == 0 && cpu_pstate_driver(hybrid) == 2 && sched_ext_profile(hybrid) == 2
+    let gpus = GpuFacts { primary_vendor: GPU_INTEL, discrete_vendor: GPU_NVIDIA_TURING_PLUS, is_laptop: true }
+    assert is_hybrid_graphics(gpus) && gpu_driver(GPU_AMD) == 1 && gpu_driver(GPU_NVIDIA_OLDER) == 4
+    assert io_scheduler(DISK_NVME) == 0 && io_scheduler(DISK_SATA_SSD) == 1 && io_scheduler(DISK_HDD) == 2
+    assert !WRITES_SYSCTL && !INSTALLS_PACKAGES
+}

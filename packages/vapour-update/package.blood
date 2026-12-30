@@ -1,0 +1,7 @@
+Package {
+    name: "vapour_update"
+    caps: []
+    deps: [
+        Dep { name: "vapour_snap", source: .Path { path: "../vapour-snap" } }
+    ]
+}

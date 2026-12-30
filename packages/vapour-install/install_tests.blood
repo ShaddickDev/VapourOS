@@ -1,0 +1,47 @@
+namespace vapour_install
+
+priv fn disk() -> DiskFacts {
+    DiskFacts {
+        is_install_media: false, mounted_count: 0, serial_empty: false, sector_size: 512,
+        size_bytes: MIN_DISK_BYTES, confirmation_ok: true,
+    }
+}
+
+priv fn write_ok() -> WriteFacts {
+    WriteFacts { same_path: true, same_serial: true, same_size: true, is_install_media: false, mounted_count: 0 }
+}
+
+test "a disk is refused when it is the media, mounted, unnamed, tiny, or swapped" {
+    assert check_disk(disk()) is .Ok
+    assert check_disk(DiskFacts { is_install_media: true, ..disk() }) is .InstallMedia
+    assert check_disk(DiskFacts { mounted_count: 1, ..disk() }) is .Mounted
+    assert check_disk(DiskFacts { serial_empty: true, ..disk() }) is .MissingSerial
+    assert check_disk(DiskFacts { sector_size: 256, ..disk() }) is .BadSector
+    assert check_disk(DiskFacts { sector_size: 4096, size_bytes: MIN_DISK_BYTES - 1, ..disk() }) is .TooSmall
+    assert check_disk(DiskFacts { confirmation_ok: false, ..disk() }) is .Confirmation
+    assert check_before_write(write_ok()) is .Ok
+    assert check_before_write(WriteFacts { same_path: false, ..write_ok() }) is .Swapped
+    assert check_before_write(WriteFacts { is_install_media: true, ..write_ok() }) is .InstallMedia
+    assert should_reuse_efi(200, 100) && !should_reuse_efi(199, 100) && !should_reuse_efi(200, 0)
+    let layout = plan_layout(MIN_DISK_BYTES, 512, true)
+    assert layout.has_new_efi
+    assert layout.efi.first_lba * 512 == FIRST_OFFSET_BYTES
+    assert (layout.efi.last_lba - layout.efi.first_lba + 1) * 512 == EFI_SIZE_BYTES
+    assert layout.root.first_lba == layout.efi.last_lba + 1
+    assert layout.root.last_lba >= layout.root.first_lba
+    let wide = plan_layout(MIN_DISK_BYTES, 4096, true)
+    assert wide.has_new_efi && wide.efi.last_lba + 1 == wide.root.first_lba
+    let no_efi = plan_layout(MIN_DISK_BYTES, 512, false)
+    assert !no_efi.has_new_efi && no_efi.root.first_lba * 512 == FIRST_OFFSET_BYTES
+    assert check_passphrase("a long enough passphrase") == 0
+    assert check_passphrase("short") == 1
+    assert check_passphrase("            ") == 2
+    let sum: u64 = 0
+    let step: u32 = 0
+    while step < 7 {
+        sum = sum + step_budget_ms(step)
+        step = step + 1
+    }
+    assert sum == 19000 && sum + 1000 == TARGET_INSTALL_MS
+    assert !WRITES_DISK && !HASHES_PASSPHRASE && MIB == 1048576 && SPARE_END_BYTES == 2097152
+}

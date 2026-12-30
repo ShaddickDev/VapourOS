@@ -1,0 +1,73 @@
+namespace vapour_fw
+
+// The firewall decisions from the installable system.
+// What comes in is refused unless a rule allows it. What goes out stays open.
+// Port 22, when it is open, is counted. This package does not call nft.
+
+pub const CALLS_NFT: bool = false
+pub const TABLE: str = "inet vapour"
+pub const SSH_TRIES: u32 = 6
+pub const SSH_WINDOW_S: u32 = 30
+
+@derive(Copy, Eq)
+pub enum Proto {
+    Tcp,
+    Udp,
+}
+
+@derive(Copy, Eq)
+pub struct PortSpan {
+    pub proto: Proto
+    pub first: u32
+    pub last: u32
+}
+
+pub struct Settings {
+    pub strict: bool
+    pub local_play: bool
+    pub allow: Vec<PortSpan>
+    pub deny: Vec<PortSpan>
+}
+
+pub fn span(proto: Proto, first: u32, last: u32) -> PortSpan
+    requires first <= last && last <= 65535
+{
+    PortSpan { proto: proto, first: first, last: last }
+}
+
+priv fn covers(span: PortSpan, proto: Proto, port: u32) -> bool {
+    span.proto == proto && port >= span.first && port <= span.last
+}
+
+priv fn listed(spans: Vec<PortSpan>, proto: Proto, port: u32) -> bool {
+    let i: u64 = 0
+    while i < spans.len() {
+        if covers(spans[i], proto, port) { return true }
+        i = i + 1
+    }
+    false
+}
+
+priv fn shipped_everyone(proto: Proto, port: u32) -> bool {
+    proto == .Tcp && (port == 22 || port == 80 || port == 443)
+}
+
+priv fn shipped_private(proto: Proto, port: u32) -> bool {
+    if proto == .Tcp { return port >= 27036 && port <= 27037 }
+    proto == .Udp && ((port >= 27031 && port <= 27036) || (port >= 27015 && port <= 27020) || port == 5353)
+}
+
+pub fn open_to_everyone(settings: Settings, proto: Proto, port: u32) -> bool {
+    let shipped = !settings.strict && shipped_everyone(proto, port)
+    let allowed = shipped || listed(settings.allow, proto, port)
+    allowed && !listed(settings.deny, proto, port)
+}
+
+pub fn open_to_private(settings: Settings, proto: Proto, port: u32) -> bool {
+    let shipped = settings.local_play && shipped_private(proto, port)
+    shipped && !listed(settings.deny, proto, port)
+}
+
+pub fn ssh_is_limited(settings: Settings) -> bool {
+    open_to_everyone(settings, .Tcp, 22)
+}

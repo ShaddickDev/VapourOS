@@ -35,9 +35,18 @@ test "vapouros-boot commands cover classify, try, order, handoff, pin, recovery,
     assert dispatch(["recovery", "00000000000000000000000000000000"]) == "trivial recovery"
     assert dispatch(["recovery", "short"]) == "wrong-length recovery"
 
-    assert dispatch(["eac", "1", "eac", "1", "1", "1", "1", "1"]) == "ready"
-    assert dispatch(["eac", "1", "own", "1", "1", "1", "1", "1"]) == "unrecognised-boot-chain"
-    assert dispatch(["eac", "0", "eac", "1", "1", "1", "1", "1"]) == "secure-boot-disabled"
+    let ready = ["eac", "1", "eac", "well", "1", "1", "1", "1", "1", "1", "dma", "1", "1"]
+    assert dispatch(ready) == "ready"
+    assert dispatch(["eac", "1", "own", "well", "1", "1", "1", "1", "1", "1", "dma", "1", "1"]) == "unrecognised-boot-chain"
+    assert dispatch(["eac", "0", "eac", "well", "1", "1", "1", "1", "1", "1", "dma", "1", "1"]) == "secure-boot-disabled"
+    assert dispatch(["eac", "1", "eac", "owner", "1", "1", "1", "1", "1", "1", "dma", "1", "1"]) == "unknown-owner-key"
+    assert dispatch(["eac", "1", "eac", "none", "1", "1", "1", "1", "1", "1", "dma", "1", "1"]) == "authority-unrecorded"
+    assert dispatch(["eac", "1", "eac", "well", "1", "1", "1", "1", "0", "1", "dma", "1", "1"]) == "measured-boot-missing"
+    assert dispatch(["eac", "1", "eac", "well", "1", "1", "1", "1", "1", "0", "dma", "1", "1"]) == "measured-boot-mismatch"
+    assert dispatch(["eac", "1", "eac", "well", "1", "1", "1", "1", "1", "1", "off", "1", "1"]) == "iommu-off"
+    assert dispatch(["eac", "1", "eac", "well", "1", "1", "1", "1", "1", "1", "pt", "1", "1"]) == "iommu-passthrough"
+    assert dispatch(["eac", "1", "eac", "well", "1", "1", "1", "1", "1", "1", "dma", "0", "1"]) == "bpf-lsm-missing"
+    assert dispatch(["eac", "1", "eac", "1", "1", "1", "1", "1"]).starts_with("error: usage")
     assert dispatch(["chain", "eac"]) == WINDOWS_CHAIN_PATH
     assert dispatch(["chain", "own"]) == "error: windows chain is only on the recognised path"
     assert dispatch(["nope"]).starts_with("error: unknown command")

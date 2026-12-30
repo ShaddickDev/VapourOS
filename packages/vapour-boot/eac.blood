@@ -1,48 +1,191 @@
 namespace vapour_boot
 
-// Fortnite / Easy Anti-Cheat (EAC) readiness verifier for `vapouros-boot`.
-// Checks every firmware, Secure Boot, TPM 2.0, kernel lockdown, module signing,
-// and EAC runtime requirement before entering an anti-cheat boot session.
+// Easy Anti-Cheat readiness. Facts come from the caller. This file does not
+// read firmware, the TPM log, or sysfs, and it does not start a game.
+// Measured boot is registers 4, 9, 11 and 12 recorded, and 4 and 7 replayed.
+// An IOMMU option of iommu=pt, iommu=off, iommu.passthrough=1, intel_iommu=off
+// or amd_iommu=off is refused. DMA and DMA-FQ count as translated.
 
-/// Exhaustive EAC / Fortnite anti-cheat readiness status.
+/// How the firmware's key record stands. An empty record is not a pass.
+@derive(Copy, Eq, Show)
+pub enum KeyAuthority {
+    WellKnown,
+    OwnerKey,
+    Unrecorded,
+}
+
+/// IOMMU groups after a refused kernel option has already failed the check.
+@derive(Copy, Eq, Show)
+pub enum IommuState {
+    Translated,
+    Off,
+    Passthrough,
+}
+
+/// Which required PCR registers have an event, and which replays match.
+@derive(Copy, Eq)
+pub struct MeasuredFacts {
+    pub register_4: bool
+    pub register_9: bool
+    pub register_11: bool
+    pub register_12: bool
+    pub replay_4: bool
+    pub replay_7: bool
+}
+
+/// Machine Owner Keys, and whether every used signature was from db and a known key.
+@derive(Copy, Eq)
+pub struct AuthorityFacts {
+    pub mok_nonempty: bool
+    pub used_count: u32
+    pub all_from_db_and_known: bool
+}
+
+/// One signature seen in the measured boot log.
+@derive(Copy, Eq)
+pub struct SignatureFacts {
+    pub from_db: bool
+    pub recognised_or_microsoft: bool
+}
+
+/// Exhaustive EAC readiness status. Unknown is never Ready.
 @derive(Copy, Eq, Show)
 pub enum EacStatus {
     Ready,
     SecureBootDisabled,
+    UnknownOwnerKey,
+    AuthorityUnrecorded,
     UnrecognisedBootChain,
     KernelLockdownMissing,
     UnsignedKernelModule,
     Tpm2Missing,
     DebugOrKexecEnabled,
+    MeasuredBootMissing,
+    MeasuredBootMismatch,
+    IommuOff,
+    IommuPassthrough,
+    BpfLsmMissing,
     EacRuntimeMissing,
 }
 
-/// Firmware and kernel security facts checked by `vapouros-boot`.
+/// Firmware and kernel facts. The caller has already read the machine.
 @derive(Copy, Eq)
 pub struct EacEnvironment {
     pub secure_boot_enabled: bool
     pub boot_path: BootPath
+    pub keys: KeyAuthority
     pub kernel_lockdown_integrity: bool
     pub all_modules_signed: bool
     pub tpm2_present: bool
     pub no_debug_or_kexec: bool
+    pub measured_recorded: bool
+    pub replay_matches: bool
+    pub iommu: IommuState
+    pub bpf_lsm_active: bool
     pub eac_runtime_present: bool
 }
 
-/// Evaluates whether the current `vapouros-boot` configuration satisfies every
-/// Easy Anti-Cheat / Fortnite Secure Boot, TPM 2.0 and kernel integrity requirement.
-pub fn check_eac_ready(env: EacEnvironment) -> EacStatus {
+pub fn measured_recorded(facts: MeasuredFacts) -> bool
+    ensures { r => r == (facts.register_4 && facts.register_9 && facts.register_11 && facts.register_12) }
+{
+    facts.register_4 && facts.register_9 && facts.register_11 && facts.register_12
+}
+
+pub fn replay_matches(facts: MeasuredFacts) -> bool
+    ensures { r => r == (facts.replay_4 && facts.replay_7) }
+{
+    facts.replay_4 && facts.replay_7
+}
+
+/// A non-empty Machine Owner Key list is not well known. No used signature is not Met.
+pub fn authority_record(facts: AuthorityFacts) -> KeyAuthority
+    ensures { r => (facts.mok_nonempty || (facts.used_count > 0 && !facts.all_from_db_and_known)) == (r is .OwnerKey) && (!facts.mok_nonempty && facts.used_count == 0) == (r is .Unrecorded) }
+{
+    if facts.mok_nonempty { return .OwnerKey }
+    if facts.used_count == 0 { return .Unrecorded }
+    if !facts.all_from_db_and_known { return .OwnerKey }
+    .WellKnown
+}
+
+/// A used key is well known only when the signature list is db and the key is recognised or Microsoft's.
+pub fn signature_is_well_known(facts: SignatureFacts) -> bool {
+    facts.from_db && facts.recognised_or_microsoft
+}
+
+priv fn is_space(b: u8) -> bool {
+    b == 9 || b == 10 || b == 11 || b == 12 || b == 13 || b == 32
+}
+
+priv fn same_token(text: str, start: u64, end: u64, word: str) -> bool {
+    if end < start || end - start != word.len() { return false }
+    let i: u64 = 0
+    while i < word.len() {
+        if text.byte(start + i) != word.byte(i) { return false }
+        i = i + 1
+    }
+    true
+}
+
+priv fn is_refused_iommu_token(text: str, start: u64, end: u64) -> bool {
+    if same_token(text, start, end, "iommu=pt") { return true }
+    if same_token(text, start, end, "iommu=off") { return true }
+    if same_token(text, start, end, "iommu.passthrough=1") { return true }
+    if same_token(text, start, end, "intel_iommu=off") { return true }
+    same_token(text, start, end, "amd_iommu=off")
+}
+
+/// Exact ASCII-whitespace token match. `iommu=ptx` is not `iommu=pt`.
+pub fn cmdline_refuses_iommu(text: str) -> bool {
+    let i: u64 = 0
+    let start: u64 = 0
+    let in_token = false
+    while i < text.len() {
+        if is_space(text.byte(i)) {
+            if in_token {
+                if is_refused_iommu_token(text, start, i) { return true }
+            }
+            in_token = false
+        } else {
+            if !in_token { start = i }
+            in_token = true
+        }
+        i = i + 1
+    }
+    if in_token { return is_refused_iommu_token(text, start, text.len()) }
+    false
+}
+
+/// Ready only when no refused option is present and at least one group is DMA or DMA-FQ.
+/// Some open groups beside a translated group stay Translated.
+pub fn iommu_state(refused_option: bool, translated: u32, open: u32) -> IommuState
+    ensures { r => (!refused_option && translated > 0) == (r is .Translated) && (translated == 0 && open > 0 && !refused_option) == (r is .Passthrough) }
+{
+    if refused_option { return .Off }
+    if translated == 0 && open == 0 { return .Off }
+    if translated == 0 { return .Passthrough }
+    .Translated
+}
+
+pub fn check_eac_ready(env: EacEnvironment) -> EacStatus
+    ensures { r => (env.secure_boot_enabled || r == .SecureBootDisabled) && (r != .Ready || (env.keys is .WellKnown && env.boot_path is .EacRecognised && env.kernel_lockdown_integrity && env.all_modules_signed && env.tpm2_present && env.no_debug_or_kexec && env.measured_recorded && env.replay_matches && env.iommu is .Translated && env.bpf_lsm_active && env.eac_runtime_present)) }
+{
     if !env.secure_boot_enabled { return .SecureBootDisabled }
+    if env.keys is .OwnerKey { return .UnknownOwnerKey }
+    if env.keys is .Unrecorded { return .AuthorityUnrecorded }
     if env.boot_path != .EacRecognised { return .UnrecognisedBootChain }
     if !env.kernel_lockdown_integrity { return .KernelLockdownMissing }
     if !env.all_modules_signed { return .UnsignedKernelModule }
     if !env.tpm2_present { return .Tpm2Missing }
     if !env.no_debug_or_kexec { return .DebugOrKexecEnabled }
+    if !env.measured_recorded { return .MeasuredBootMissing }
+    if !env.replay_matches { return .MeasuredBootMismatch }
+    if env.iommu is .Off { return .IommuOff }
+    if env.iommu is .Passthrough { return .IommuPassthrough }
+    if !env.bpf_lsm_active { return .BpfLsmMissing }
     if !env.eac_runtime_present { return .EacRuntimeMissing }
     .Ready
 }
 
-/// Returns true iff `vapouros-boot` can chain-boot an EAC/Fortnite environment cleanly.
 pub fn is_eac_ready(env: EacEnvironment) -> bool {
     check_eac_ready(env) == .Ready
 }

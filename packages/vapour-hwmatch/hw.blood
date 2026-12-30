@@ -1,0 +1,82 @@
+namespace vapour_hwmatch
+
+// Hardware profile choices. Nothing here writes a sysctl or installs a package.
+
+pub const CPU_OTHER: u32 = 0
+pub const CPU_AMD: u32 = 1
+pub const CPU_INTEL: u32 = 2
+pub const GPU_OTHER: u32 = 0
+pub const GPU_AMD: u32 = 1
+pub const GPU_INTEL: u32 = 2
+pub const GPU_NVIDIA_TURING_PLUS: u32 = 3
+pub const GPU_NVIDIA_OLDER: u32 = 4
+pub const DISK_NVME: u32 = 0
+pub const DISK_SATA_SSD: u32 = 1
+pub const DISK_HDD: u32 = 2
+pub const WRITES_SYSCTL: bool = false
+pub const INSTALLS_PACKAGES: bool = false
+
+@derive(Copy, Eq)
+pub struct ChassisFacts {
+    pub chassis_type: u32
+    pub has_system_battery: bool
+    pub has_lid: bool
+}
+
+@derive(Copy, Eq)
+pub struct CpuFacts {
+    pub vendor: u32
+    pub has_avx2_bmi2_fma: bool
+    pub has_x3d_dual_cache: bool
+    pub has_hybrid_cores: bool
+}
+
+@derive(Copy, Eq)
+pub struct GpuFacts {
+    pub primary_vendor: u32
+    pub discrete_vendor: u32
+    pub is_laptop: bool
+}
+
+pub fn is_laptop(facts: ChassisFacts) -> bool {
+    let portable = facts.chassis_type == 9 || facts.chassis_type == 10 || facts.chassis_type == 14 || facts.chassis_type == 31 || facts.chassis_type == 32
+    portable || facts.has_system_battery || facts.has_lid
+}
+
+pub fn kernel_variant(cpu: CpuFacts) -> u32 {
+    if cpu.has_avx2_bmi2_fma { 1 } else { 0 }
+}
+
+pub fn cpu_pstate_driver(cpu: CpuFacts) -> u32 {
+    if cpu.vendor == CPU_AMD { return 1 }
+    if cpu.vendor == CPU_INTEL { return 2 }
+    0
+}
+
+pub fn sched_ext_profile(cpu: CpuFacts) -> u32 {
+    if cpu.vendor == CPU_AMD && cpu.has_x3d_dual_cache { return 1 }
+    if cpu.vendor == CPU_INTEL && cpu.has_hybrid_cores { return 2 }
+    0
+}
+
+pub fn default_power_profile(facts: ChassisFacts) -> u32 {
+    if is_laptop(facts) { 0 } else { 1 }
+}
+
+pub fn is_hybrid_graphics(gpu: GpuFacts) -> bool {
+    gpu.is_laptop && gpu.primary_vendor != GPU_OTHER && gpu.discrete_vendor != GPU_OTHER && gpu.primary_vendor != gpu.discrete_vendor
+}
+
+pub fn gpu_driver(vendor: u32) -> u32 {
+    if vendor == GPU_AMD { return 1 }
+    if vendor == GPU_INTEL { return 2 }
+    if vendor == GPU_NVIDIA_TURING_PLUS { return 3 }
+    if vendor == GPU_NVIDIA_OLDER { return 4 }
+    0
+}
+
+pub fn io_scheduler(disk_kind: u32) -> u32 {
+    if disk_kind == DISK_NVME { return 0 }
+    if disk_kind == DISK_SATA_SSD { return 1 }
+    2
+}

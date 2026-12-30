@@ -15,6 +15,8 @@ sha256sums=('0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84')
 check() {
   local blood_bin="${srcdir}/blood"
   cd "${startdir}/../.."
+  # Receipts are not committed. Fetch them once, then the checks stay offline.
+  BLOOD_TOOLCHAIN=local "${blood_bin}" pkg fetch
   BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 "${blood_bin}" check
   BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 "${blood_bin}" lint
   BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 "${blood_bin}" test

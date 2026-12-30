@@ -1,0 +1,51 @@
+namespace vapour_fw
+
+priv fn bare() -> Settings {
+    Settings { strict: false, local_play: false, allow: [], deny: [] }
+}
+
+test "shipped ports open, and strict closes them" {
+    assert open_to_everyone(bare(), .Tcp, 22) && open_to_everyone(bare(), .Tcp, 80) && open_to_everyone(bare(), .Tcp, 443)
+    assert !open_to_everyone(bare(), .Udp, 22) && !open_to_private(bare(), .Udp, 5353)
+    assert ssh_is_limited(bare())
+    let shut = Settings { strict: true, local_play: false, allow: [], deny: [] }
+    assert !open_to_everyone(shut, .Tcp, 22)
+    let shut_web = Settings { strict: true, local_play: false, allow: [], deny: [] }
+    assert !open_to_everyone(shut_web, .Tcp, 443)
+    let shut_ssh = Settings { strict: true, local_play: false, allow: [], deny: [] }
+    assert !ssh_is_limited(shut_ssh)
+    assert !CALLS_NFT && SSH_TRIES == 6 && SSH_WINDOW_S == 30 && TABLE == "inet vapour"
+}
+
+test "allow and deny, and local play stays off the public internet" {
+    let extra = Settings { strict: true, local_play: false, allow: [span(.Tcp, 80, 80)], deny: [] }
+    assert open_to_everyone(extra, .Tcp, 80)
+    let extra_closed = Settings { strict: true, local_play: false, allow: [span(.Tcp, 80, 80)], deny: [] }
+    assert !open_to_everyone(extra_closed, .Tcp, 22)
+    let hole = Settings { strict: false, local_play: false, allow: [span(.Tcp, 79, 81)], deny: [span(.Tcp, 80, 80)] }
+    assert open_to_everyone(hole, .Tcp, 79)
+    let hole_mid = Settings { strict: false, local_play: false, allow: [span(.Tcp, 79, 81)], deny: [span(.Tcp, 80, 80)] }
+    assert !open_to_everyone(hole_mid, .Tcp, 80)
+    let hole_hi = Settings { strict: false, local_play: false, allow: [span(.Tcp, 79, 81)], deny: [span(.Tcp, 80, 80)] }
+    assert open_to_everyone(hole_hi, .Tcp, 81)
+    let hole_ssh_open = Settings { strict: false, local_play: false, allow: [span(.Tcp, 79, 81)], deny: [span(.Tcp, 80, 80)] }
+    assert open_to_everyone(hole_ssh_open, .Tcp, 22)
+    let hole_ssh = Settings { strict: false, local_play: false, allow: [span(.Tcp, 79, 81)], deny: [span(.Tcp, 80, 80)] }
+    assert ssh_is_limited(hole_ssh)
+    let denied_ssh = Settings { strict: false, local_play: false, allow: [], deny: [span(.Tcp, 22, 22)] }
+    assert !ssh_is_limited(denied_ssh)
+    let lan = Settings { strict: true, local_play: true, allow: [], deny: [] }
+    assert open_to_private(lan, .Udp, 5353)
+    let lan_steam = Settings { strict: true, local_play: true, allow: [], deny: [] }
+    assert open_to_private(lan_steam, .Udp, 27015)
+    let lan_tcp = Settings { strict: true, local_play: true, allow: [], deny: [] }
+    assert open_to_private(lan_tcp, .Tcp, 27036)
+    let lan_public = Settings { strict: true, local_play: true, allow: [], deny: [] }
+    assert !open_to_everyone(lan_public, .Udp, 5353)
+    let lan_ssh = Settings { strict: true, local_play: true, allow: [], deny: [] }
+    assert !open_to_everyone(lan_ssh, .Tcp, 22)
+    let quiet = Settings { strict: false, local_play: true, allow: [], deny: [span(.Udp, 5353, 5353)] }
+    assert !open_to_private(quiet, .Udp, 5353)
+    let quiet_rest = Settings { strict: false, local_play: true, allow: [], deny: [span(.Udp, 5353, 5353)] }
+    assert open_to_private(quiet_rest, .Udp, 27031)
+}

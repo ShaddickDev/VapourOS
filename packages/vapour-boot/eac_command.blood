@@ -1,0 +1,81 @@
+namespace vapour_boot
+
+// Command adapter for the EAC gate. MEASURED is 1 only when registers 4, 9, 11
+// and 12 each have an event. REPLAY is 1 only when registers 4 and 7 match.
+
+pub fn eac_name(status: EacStatus) -> str {
+    match status {
+        .Ready => "ready",
+        .SecureBootDisabled => "secure-boot-disabled",
+        .UnknownOwnerKey => "unknown-owner-key",
+        .AuthorityUnrecorded => "authority-unrecorded",
+        .UnrecognisedBootChain => "unrecognised-boot-chain",
+        .KernelLockdownMissing => "kernel-lockdown-missing",
+        .UnsignedKernelModule => "unsigned-kernel-module",
+        .Tpm2Missing => "tpm2-missing",
+        .DebugOrKexecEnabled => "debug-or-kexec",
+        .MeasuredBootMissing => "measured-boot-missing",
+        .MeasuredBootMismatch => "measured-boot-mismatch",
+        .IommuOff => "iommu-off",
+        .IommuPassthrough => "iommu-passthrough",
+        .BpfLsmMissing => "bpf-lsm-missing",
+        .EacRuntimeMissing => "eac-runtime-missing",
+    }
+}
+
+priv fn eac_flag(text: str) -> Option<bool> {
+    if text == "1" { return .Some(true) }
+    if text == "0" { return .Some(false) }
+    .None
+}
+
+priv fn eac_parse_path(text: str) -> Option<BootPath> {
+    if text == "own" { return .Some(.OwnSigned) }
+    if text == "eac" { return .Some(.EacRecognised) }
+    .None
+}
+
+priv fn parse_keys(text: str) -> Option<KeyAuthority> {
+    if text == "well" { return .Some(.WellKnown) }
+    if text == "owner" { return .Some(.OwnerKey) }
+    if text == "none" { return .Some(.Unrecorded) }
+    .None
+}
+
+priv fn parse_iommu(text: str) -> Option<IommuState> {
+    if text == "dma" { return .Some(.Translated) }
+    if text == "off" { return .Some(.Off) }
+    if text == "pt" { return .Some(.Passthrough) }
+    .None
+}
+
+/// Arguments are the whole `eac` command, including its name.
+pub fn dispatch_eac(args: [str]) -> str {
+    if args.len() != 13 { return "error: usage\n${COMMAND_HELP}" }
+    let .Some(sb) = eac_flag(args[1].clone()) else { return "error: flag" }
+    let .Some(path) = eac_parse_path(args[2].clone()) else { return "error: path" }
+    let .Some(keys) = parse_keys(args[3].clone()) else { return "error: keys" }
+    let .Some(lock) = eac_flag(args[4].clone()) else { return "error: flag" }
+    let .Some(mods) = eac_flag(args[5].clone()) else { return "error: flag" }
+    let .Some(tpm) = eac_flag(args[6].clone()) else { return "error: flag" }
+    let .Some(nodebug) = eac_flag(args[7].clone()) else { return "error: flag" }
+    let .Some(measured) = eac_flag(args[8].clone()) else { return "error: flag" }
+    let .Some(replay) = eac_flag(args[9].clone()) else { return "error: flag" }
+    let .Some(iommu) = parse_iommu(args[10].clone()) else { return "error: iommu" }
+    let .Some(bpf) = eac_flag(args[11].clone()) else { return "error: flag" }
+    let .Some(runtime) = eac_flag(args[12].clone()) else { return "error: flag" }
+    eac_name(check_eac_ready(EacEnvironment {
+        secure_boot_enabled: sb,
+        boot_path: path,
+        keys: keys,
+        kernel_lockdown_integrity: lock,
+        all_modules_signed: mods,
+        tpm2_present: tpm,
+        no_debug_or_kexec: nodebug,
+        measured_recorded: measured,
+        replay_matches: replay,
+        iommu: iommu,
+        bpf_lsm_active: bpf,
+        eac_runtime_present: runtime,
+    }))
+}

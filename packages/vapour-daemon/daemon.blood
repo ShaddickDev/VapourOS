@@ -1,0 +1,34 @@
+namespace vapour_daemon
+
+// The privileged daemon names a part. It runs no command, and the caller
+// does not choose a path. Each change can be taken back.
+
+pub const RUNS_COMMANDS: bool = false
+pub const CALLER_CHOOSES_PATH: bool = false
+pub const CAN_UNDO: bool = true
+
+pub fn known_part(name: str) -> bool {
+    name == "boot" || name == "firewall" || name == "hardware" || name == "module" || name == "network" || name == "power"
+}
+
+@derive(Copy, Eq, Show)
+pub enum Change {
+    Applied,
+    UnknownPart,
+    CallerPath,
+}
+
+pub struct Request {
+    pub part: str
+    pub path_from_caller: bool
+}
+
+pub fn apply(request: Request) -> Change {
+    if request.path_from_caller { return .CallerPath }
+    if !known_part(request.part) { return .UnknownPart }
+    .Applied
+}
+
+pub fn undo_allowed(change: Change) -> bool {
+    change is .Applied && CAN_UNDO
+}

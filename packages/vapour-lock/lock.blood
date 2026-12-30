@@ -1,0 +1,40 @@
+namespace vapour_lock
+
+// Wrong tries, and the wait that follows. A secret is not hashed here.
+
+pub const WITHOUT_WAIT: u32 = 5
+pub const PIN_TRIES: u32 = 10
+pub const FIRST_WAIT_S: u64 = 30
+pub const LONGEST_WAIT_S: u64 = 480
+pub const HASHES_SECRET: bool = false
+
+pub fn wait_seconds(wrong: u32) -> u64
+    ensures { r => r == 0 || r == 30 || r == 60 || r == 120 || r == 240 || r == 480 }
+{
+    if wrong < WITHOUT_WAIT { return 0 }
+    if wrong >= PIN_TRIES { return LONGEST_WAIT_S }
+    let extra = wrong - WITHOUT_WAIT
+    let times: u64 = 1
+    let i: u32 = 0
+    while i < extra {
+        times = times * 2
+        i = i + 1
+    }
+    let wait = FIRST_WAIT_S * times
+    if wait > LONGEST_WAIT_S { LONGEST_WAIT_S } else { wait }
+}
+
+pub fn wait_left(wrong: u32, last: u64, now: u64) -> u64 {
+    let wait = wait_seconds(wrong)
+    if now < last { return wait }
+    let passed = now - last
+    if passed >= wait { 0 } else { wait - passed }
+}
+
+pub fn password_needed(wrong: u32) -> bool {
+    wrong >= PIN_TRIES
+}
+
+pub fn lost_file_needs_password() -> bool {
+    password_needed(PIN_TRIES) && wait_left(PIN_TRIES, 0, LONGEST_WAIT_S) == 0
+}

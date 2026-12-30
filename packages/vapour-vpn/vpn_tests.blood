@@ -1,0 +1,17 @@
+namespace vapour_vpn
+
+test "commands in a tunnel file never run, and the kill switch drops the rest" {
+    assert classify_key("PostUp") is .Hook && classify_key("predown") is .Hook
+    assert classify_key("FwMark") is .Ignored && classify_key("PrivateKey") is .Kept
+    assert !runs_hook("PostUp") && !RUNS_FILE_COMMANDS && !CALLS_WIREGUARD && !STORES_KEYS
+    assert guard_on(GuardWish { takes_all: true, wanted: true })
+    assert !guard_on(GuardWish { takes_all: false, wanted: true })
+    assert !guard_on(GuardWish { takes_all: true, wanted: false })
+    assert KILL_SWITCH_DEFAULT
+    let on = kill_switch(true)
+    assert on.output_drop && on.forward_drop && on.accepts_loopback && on.accepts_tunnel
+    assert on.allows_dhcp && on.allows_discovery && on.rejects_rest
+    let off = kill_switch(false)
+    assert !off.output_drop && !off.rejects_rest
+    assert DEVICE == "vapour0" && TABLE == "inet vapour_vpn"
+}

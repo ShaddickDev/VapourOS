@@ -22,7 +22,7 @@
 - **Rejected:** Shipping unaudited cryptography or granting host FFI to applets.
 
 ## ADR-006: `vapouros-boot` Commands Stay Pure Policy
-- **Decision:** Phase 6 finishes the boot manager as Blood policy plus a pure command dispatcher (`dispatch`). Entry parsing, boot order, the LUKS2 PIN and recovery-key checks, handoff encode/decode, the EAC gate, and the Windows chain path do not touch disks, EFI variables, or key derivation. Argon2id/AES-XTS stays in Arch `cryptsetup` / `dm-crypt`. The package keeps `caps: []`.
+- **Decision:** Phase 6 finishes the boot manager as Blood policy plus a pure command dispatcher (`dispatch`). Entry parsing, boot order, the LUKS2 PIN and recovery-key checks, handoff encode/decode, the EAC gate, the enrolment verdict, and the Windows chain path do not touch disks, EFI variables, or key derivation. The EAC gate answers from caller-supplied facts: Secure Boot, the key record, the recognised path, lockdown, signed modules, TPM 2.0, no kexec, measured boot, the IOMMU, BPF, and the EAC runtime. `enrol_verdict` can refuse and still does not sign or write. Argon2id/AES-XTS stays in Arch `cryptsetup` / `dm-crypt`. The package keeps `caps: []`.
 - **Rejected:** A host-capable boot binary inside this package, and any Blood implementation of LUKS cryptography.
 
 ## ADR-007: The Session Window Does Not Take the DRM Seat
@@ -32,3 +32,7 @@
 ## ADR-008: Session Modules Plan, They Do Not Take the Machine
 - **Decision:** Kernel choice, the Blood-drawn theme loop, the session manager, model setup, the Odysseus helper, the game profile, Flatpak policy, and the app installer are Pure Blood packages with `caps: []`. The theme stage and the background share one theme id. Plymouth is not used. Odysseus stays an optional external helper: theme sync defaults off, Ajax is a name, and the package neither vendors the program nor reads the desktop. Flatpak's baseline remote is Flathub, with Wayland and portals on and host and home filesystems off. Install plans name pacman packages and Flatpak refs and mark every step unexecuted.
 - **Rejected:** Building `linux-vapour` in this tree, taking the DRM seat, downloading model weights, copying Odysseus source, calling `pacman` or `flatpak` from these packages, and a Plymouth splash.
+
+## ADR-009: The Installable Line Lives Here as Pure Blood
+- **Decision:** The decisions of the installable system (`vapour-build`: firewall, network, VPN, clipboard, snapshots, updates, installer disk checks, hardware profiles, lockout, shutdown, and the part daemon) are Blood packages with `caps: []`. They plan and they check. They do not call nft, networkd, iwd, resolved, btrfs, WireGuard, or reboot, and they do not write a disk, store a VPN key, hash a secret, or compute a signature. Crypto, the DRM seat, and package execution stay with the Arch substrate, as ADR-005, ADR-006 and ADR-008 already require. The Rust tree remains on `vapour-build` as history. This branch does not add `.rs` files.
+- **Rejected:** Merging the Rust crates back into the canonical tree, and a second implementation of LUKS, Secure Boot signatures, or a from-scratch DRM seat.

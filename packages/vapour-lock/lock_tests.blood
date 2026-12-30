@@ -1,0 +1,11 @@
+namespace vapour_lock
+
+test "waits double after five wrong tries, and a lost count still asks for the password" {
+    assert wait_seconds(0) == 0 && wait_seconds(4) == 0 && wait_seconds(5) == 30
+    assert wait_seconds(6) == 60 && wait_seconds(7) == 120 && wait_seconds(8) == 240
+    assert wait_seconds(9) == 480 && wait_seconds(10) == 480 && wait_seconds(12) == 480
+    assert !password_needed(9) && password_needed(10)
+    assert wait_left(6, 100, 100) == 60 && wait_left(6, 100, 130) == 30 && wait_left(6, 100, 50) == 60
+    assert lost_file_needs_password() && !HASHES_SECRET
+    assert WITHOUT_WAIT == 5 && PIN_TRIES == 10 && FIRST_WAIT_S == 30 && LONGEST_WAIT_S == 480
+}

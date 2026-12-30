@@ -23,6 +23,17 @@ Workspace {
         "packages/vapour-agent-tools",
         "packages/vapour-index",
         "packages/vapour-usb",
+        "packages/vapour-hwmatch",
+        "packages/vapour-install",
+        "packages/vapour-fw",
+        "packages/vapour-net",
+        "packages/vapour-vpn",
+        "packages/vapour-clip",
+        "packages/vapour-snap",
+        "packages/vapour-update",
+        "packages/vapour-lock",
+        "packages/vapour-shutdown",
+        "packages/vapour-daemon",
         "packages/applets-wasm"
     ]
     toolchain: "0.0.25"

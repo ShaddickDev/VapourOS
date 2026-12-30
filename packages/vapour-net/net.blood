@@ -1,0 +1,182 @@
+namespace vapour_net
+
+// Network and encrypted DNS decisions. systemd-networkd, iwd and
+// systemd-resolved do the work. This package does not call them.
+
+pub const CALLS_NETWORKD: bool = false
+pub const CALLS_IWD: bool = false
+pub const CALLS_RESOLVED: bool = false
+pub const PRIVATE_ADDRESS_DEFAULT: bool = true
+pub const DEVICE: str = "vapour0"
+
+@derive(Copy, Eq)
+pub enum DnsService {
+    Off,
+    Quad9,
+    Cloudflare,
+    Mullvad,
+    Own,
+}
+
+@derive(Copy, Eq)
+pub struct ResolvePlan {
+    pub writes_file: bool
+    pub dns_over_tls: bool
+    pub catch_all: bool
+    pub fallback_empty: bool
+    pub servers: u32
+}
+
+priv fn label_ok(label: str) -> bool {
+    let n = label.len()
+    if n < 1 || n > 63 { return false }
+    if label.byte(0) == 45 || label.byte(n - 1) == 45 { return false }
+    let i: u64 = 0
+    while i < n {
+        let b = label.byte(i)
+        let digit = b >= 48 && b <= 57
+        let lower = b >= 97 && b <= 122
+        let upper = b >= 65 && b <= 90
+        if !digit && !lower && !upper && b != 45 { return false }
+        i = i + 1
+    }
+    true
+}
+
+pub fn is_domain(text: str) -> bool {
+    if text.len() == 0 || text.len() > 253 { return false }
+    let start: u64 = 0
+    let i: u64 = 0
+    while i <= text.len() {
+        let boundary = false
+        if i == text.len() { boundary = true }
+        else if text.byte(i) == 46 { boundary = true }
+        if boundary {
+            if i == start || !label_ok(text[start..i]) { return false }
+            start = i + 1
+        }
+        i = i + 1
+    }
+    true
+}
+
+priv fn looks_like_ip(text: str) -> bool {
+    if text.len() == 0 { return false }
+    let i: u64 = 0
+    let colon = false
+    let other = false
+    while i < text.len() {
+        let b = text.byte(i)
+        if b == 58 { colon = true }
+        else if !((b >= 48 && b <= 57) || b == 46) { other = true }
+        i = i + 1
+    }
+    colon || !other
+}
+
+pub fn is_tls_name(name: str) -> bool {
+    is_domain(name) && !looks_like_ip(name)
+}
+
+priv fn ipv4_ok(text: str) -> bool {
+    let parts: u32 = 0
+    let value: u32 = 0
+    let digits: u32 = 0
+    let i: u64 = 0
+    while i <= text.len() {
+        let boundary = false
+        if i == text.len() { boundary = true }
+        else if text.byte(i) == 46 { boundary = true }
+        if boundary {
+            if digits == 0 || value > 255 { return false }
+            parts = parts + 1
+            value = 0
+            digits = 0
+        } else {
+            let b = text.byte(i)
+            if b < 48 || b > 57 { return false }
+            value = value * 10 + (b.to_u32() - 48)
+            digits = digits + 1
+            if digits > 3 { return false }
+        }
+        i = i + 1
+    }
+    parts == 4
+}
+
+priv fn ipv6_ok(text: str) -> bool {
+    if text.len() < 2 { return false }
+    let i: u64 = 0
+    let colon = false
+    while i < text.len() {
+        let b = text.byte(i)
+        let hex = (b >= 48 && b <= 57) || (b >= 97 && b <= 102) || (b >= 65 && b <= 70)
+        if b == 58 { colon = true }
+        else if !hex { return false }
+        i = i + 1
+    }
+    colon
+}
+
+priv fn has_colon(text: str) -> bool {
+    let i: u64 = 0
+    while i < text.len() {
+        if text.byte(i) == 58 { return true }
+        i = i + 1
+    }
+    false
+}
+
+pub fn address_ok(text: str) -> bool {
+    if has_colon(text) { ipv6_ok(text) } else { ipv4_ok(text) }
+}
+
+pub fn server_ok(text: str) -> bool {
+    let found: Option<u64> = try text.find("#")
+    let .Some(at) = found else { return false }
+    if at == 0 || at + 1 >= text.len() { return false }
+    address_ok(text[0..at]) && is_tls_name(text[(at + 1)..text.len()])
+}
+
+pub fn is_device(name: str) -> bool {
+    let n = name.len()
+    if n < 1 || n > 15 { return false }
+    if name.byte(0) == 46 || name.byte(0) == 45 { return false }
+    let i: u64 = 0
+    while i < n {
+        let b = name.byte(i)
+        let digit = b >= 48 && b <= 57
+        let lower = b >= 97 && b <= 122
+        let upper = b >= 65 && b <= 90
+        let mark = b == 46 || b == 95 || b == 45
+        if !digit && !lower && !upper && !mark { return false }
+        i = i + 1
+    }
+    true
+}
+
+pub fn known_servers(service: DnsService) -> u32 {
+    if service is .Quad9 || service is .Cloudflare { return 4 }
+    if service is .Mullvad { return 2 }
+    0
+}
+
+pub fn plan_dns(service: DnsService, own_ok: u32) -> ResolvePlan
+    ensures { r => !r.writes_file || (r.dns_over_tls && r.fallback_empty && r.catch_all && r.servers > 0) }
+{
+    if service is .Off {
+        return ResolvePlan { writes_file: false, dns_over_tls: false, catch_all: false, fallback_empty: false, servers: 0 }
+    }
+    let servers = if service is .Own { own_ok } else { known_servers(service) }
+    ResolvePlan {
+        writes_file: servers > 0,
+        dns_over_tls: true,
+        catch_all: servers > 0,
+        fallback_empty: true,
+        servers: servers,
+    }
+}
+
+pub fn own_needs_a_server(own_ok: u32) -> bool {
+    own_ok == 0
+}

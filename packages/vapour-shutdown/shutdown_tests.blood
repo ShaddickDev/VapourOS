@@ -1,0 +1,16 @@
+namespace vapour_shutdown
+
+test "mounts come off last-first, and kexec is never asked" {
+    assert is_virtual_mount("dev") && is_virtual_mount("proc") && is_virtual_mount("run") && is_virtual_mount("sys")
+    assert !is_virtual_mount("home") && holds_the_disk("home") && !holds_the_disk("proc")
+    assert detaches("run") && !detaches("home")
+    let order = unmount_order(["home", "proc", "dev"])
+    assert order.len() == 3 && order[0] == "dev" && order[1] == "proc" && order[2] == "home"
+    assert phase(0) is .Unmount && phase(1) is .Sync && phase(2) is .Handoff && phase(4) is .AskKernel
+    assert writes_handoff(.Reboot) && !writes_handoff(.Poweroff) && !writes_handoff(.Halt)
+    assert !asks_kexec(.Reboot) && !asks_kexec(.Poweroff) && !asks_kexec(.Halt)
+    assert may_start(StartFacts { is_pid_1: true, old_root_exists: true })
+    assert !may_start(StartFacts { is_pid_1: false, old_root_exists: true })
+    assert !may_start(StartFacts { is_pid_1: true, old_root_exists: false })
+    assert !CALLS_REBOOT && UNMOUNT_LAST_FIRST && OLD_ROOT == "/oldroot"
+}

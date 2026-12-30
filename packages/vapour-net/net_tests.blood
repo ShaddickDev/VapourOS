@@ -1,0 +1,18 @@
+namespace vapour_net
+
+test "encrypted dns never falls open, and a server is address#name" {
+    let off = plan_dns(.Off, 0)
+    assert !off.writes_file && !off.dns_over_tls
+    let quad = plan_dns(.Quad9, 0)
+    let mullvad = plan_dns(.Mullvad, 0)
+    assert quad.writes_file && quad.dns_over_tls && quad.catch_all && quad.fallback_empty && quad.servers == 4
+    assert plan_dns(.Cloudflare, 0).servers == 4 && mullvad.servers == 2 && mullvad.fallback_empty
+    assert own_needs_a_server(0) && !plan_dns(.Own, 0).writes_file
+    assert plan_dns(.Own, 2).servers == 2 && plan_dns(.Own, 2).dns_over_tls
+    assert server_ok("9.9.9.9#dns.quad9.net") && server_ok("2620:fe::fe#dns.quad9.net")
+    assert !server_ok("9.9.9.9") && !server_ok("dns.quad9.net") && !server_ok("9.9.9.9#") && !server_ok("9.9.9.9#9.9.9.9")
+    assert !server_ok("9.9.9.9#a..b")
+    assert is_domain("dns.quad9.net") && !is_tls_name("9.9.9.9")
+    assert is_device("enp4s0") && !is_device("") && !is_device(".eth0") && !is_device("has a space")
+    assert PRIVATE_ADDRESS_DEFAULT && !CALLS_NETWORKD && !CALLS_IWD && !CALLS_RESOLVED
+}

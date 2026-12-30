@@ -11,17 +11,30 @@ priv fn assert_boot_and_eac_zero_alloc() {
     let ready_env = EacEnvironment {
         secure_boot_enabled: true,
         boot_path: .EacRecognised,
+        keys: .WellKnown,
         kernel_lockdown_integrity: true,
         all_modules_signed: true,
         tpm2_present: true,
         no_debug_or_kexec: true,
+        measured_recorded: true,
+        replay_matches: true,
+        iommu: .Translated,
+        bpf_lsm_active: true,
         eac_runtime_present: true,
     }
     assert is_eac_ready(ready_env)
     assert check_eac_ready(EacEnvironment { boot_path: .OwnSigned, ..ready_env }) == .UnrecognisedBootChain
     assert check_eac_ready(EacEnvironment { secure_boot_enabled: false, ..ready_env }) == .SecureBootDisabled
+    assert check_eac_ready(EacEnvironment { keys: .OwnerKey, ..ready_env }) == .UnknownOwnerKey
+    assert check_eac_ready(EacEnvironment { keys: .Unrecorded, ..ready_env }) == .AuthorityUnrecorded
     assert check_eac_ready(EacEnvironment { tpm2_present: false, ..ready_env }) == .Tpm2Missing
     assert check_eac_ready(EacEnvironment { kernel_lockdown_integrity: false, ..ready_env }) == .KernelLockdownMissing
+    assert check_eac_ready(EacEnvironment { measured_recorded: false, ..ready_env }) == .MeasuredBootMissing
+    assert check_eac_ready(EacEnvironment { replay_matches: false, ..ready_env }) == .MeasuredBootMismatch
+    assert check_eac_ready(EacEnvironment { iommu: .Off, ..ready_env }) == .IommuOff
+    assert check_eac_ready(EacEnvironment { iommu: .Passthrough, ..ready_env }) == .IommuPassthrough
+    assert check_eac_ready(EacEnvironment { bpf_lsm_active: false, ..ready_env }) == .BpfLsmMissing
+    assert check_eac_ready(EacEnvironment { eac_runtime_present: false, ..ready_env }) == .EacRuntimeMissing
 
     assert step_luks_boot(false, 0) == .PinPrompt
     assert step_luks_boot(false, 1) == .BackoffWait { seconds: 2 }
@@ -72,4 +85,58 @@ test "vapouros-boot manager: LUKS PIN no-greeter flow, boot counting, 60B handof
     assert accept_recovery(key) == .DirectSession
     assert validate_recovery_key(std.bytes.of_str("zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz")) == .BadChar
     assert accept_recovery(std.bytes.of_str("short")) == .RecoveryKeyPrompt
+
+    let measured = MeasuredFacts {
+        register_4: true,
+        register_9: true,
+        register_11: true,
+        register_12: true,
+        replay_4: true,
+        replay_7: true,
+    }
+    assert measured_recorded(measured)
+    assert !measured_recorded(MeasuredFacts { register_11: false, ..measured })
+    assert replay_matches(measured)
+    assert !replay_matches(MeasuredFacts { replay_7: false, ..measured })
+    assert authority_record(AuthorityFacts { mok_nonempty: true, used_count: 2, all_from_db_and_known: true }) is .OwnerKey
+    assert authority_record(AuthorityFacts { mok_nonempty: false, used_count: 0, all_from_db_and_known: true }) is .Unrecorded
+    assert authority_record(AuthorityFacts { mok_nonempty: false, used_count: 1, all_from_db_and_known: false }) is .OwnerKey
+    assert authority_record(AuthorityFacts { mok_nonempty: false, used_count: 1, all_from_db_and_known: true }) is .WellKnown
+    assert !signature_is_well_known(SignatureFacts { from_db: false, recognised_or_microsoft: true })
+    assert signature_is_well_known(SignatureFacts { from_db: true, recognised_or_microsoft: true })
+    assert cmdline_refuses_iommu("quiet iommu=pt splash")
+    assert cmdline_refuses_iommu("amd_iommu=off")
+    assert cmdline_refuses_iommu("intel_iommu=off")
+    assert cmdline_refuses_iommu("iommu=off")
+    assert cmdline_refuses_iommu("iommu.passthrough=1")
+    assert !cmdline_refuses_iommu("quiet iommu=ptx splash")
+    assert !cmdline_refuses_iommu("intel_iommu=on")
+    assert !cmdline_refuses_iommu("")
+    assert iommu_state(true, 3, 0) is .Off
+    assert iommu_state(false, 0, 0) is .Off
+    assert iommu_state(false, 0, 4) is .Passthrough
+    assert iommu_state(false, 2, 1) is .Translated
+    assert is_steam_deck("Valve", "Jupiter")
+    assert is_steam_deck("Valve", "Galileo")
+    assert !is_steam_deck("Valve", "jupiter")
+    assert !is_steam_deck("ASUS", "Jupiter")
+    assert leaves_vendor_keys_out("ASUSTeK COMPUTER INC.")
+    assert leaves_vendor_keys_out("Gigabyte Technology Co., Ltd.")
+    assert !leaves_vendor_keys_out("Micro-Star International")
+    let wish = EnrolWish {
+        steam_deck: false,
+        microsoft_missing: false,
+        needs_setup_mode: false,
+        bitlocker_warning: false,
+        has_bitlocker_key: false,
+        state_matches: true,
+    }
+    assert enrol_verdict(wish) is .Ready
+    assert enrol_verdict(EnrolWish { steam_deck: true, bitlocker_warning: true, ..wish }) is .SteamDeck
+    assert enrol_verdict(EnrolWish { microsoft_missing: true, ..wish }) is .MissingMicrosoft
+    assert enrol_verdict(EnrolWish { needs_setup_mode: true, bitlocker_warning: true, ..wish }) is .NeedsSetupMode
+    assert enrol_verdict(EnrolWish { bitlocker_warning: true, ..wish }) is .NotConfirmed
+    assert enrol_verdict(EnrolWish { bitlocker_warning: true, has_bitlocker_key: true, ..wish }) is .Ready
+    assert enrol_verdict(EnrolWish { state_matches: false, ..wish }) is .Outdated
+    assert !WRITES_EFI && !SIGNS_VARIABLES
 }

@@ -14,7 +14,9 @@ pub struct GameProfile {
     pub direct_scanout: bool
 }
 
-pub fn fastest_stable(sync_fence_signaled: bool) -> GameProfile {
+pub fn fastest_stable(sync_fence_signaled: bool) -> GameProfile
+    ensures { r => r.background_hz == 0 && r.keep_lockdown && r.direct_scanout && r.allow_tearing == sync_fence_signaled }
+{
     GameProfile {
         background_hz: 0,
         allow_tearing: sync_fence_signaled,

@@ -1,0 +1,28 @@
+namespace vapour_update
+
+priv fn digest() -> str {
+    "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+}
+
+priv fn ready() -> ReleaseFacts {
+    ReleaseFacts {
+        key_present: true, signature_ok: true, schema: 1, expires_ymd: "2026-12-31", today_ymd: "2026-12-30",
+        new_major: 0, new_minor: 1, new_patch: 1, cur_major: 0, cur_minor: 1, cur_patch: 0,
+        asset_sha256: digest(), agreed: true,
+    }
+}
+
+test "a release is admitted only when the key, signature, date and agreement hold" {
+    assert admit(ready()) is .Ok
+    assert admit(ReleaseFacts { key_present: false, ..ready() }) is .NotSetUp
+    assert admit(ReleaseFacts { signature_ok: false, ..ready() }) is .BadSignature
+    assert admit(ReleaseFacts { schema: 2, ..ready() }) is .BadSchema
+    assert admit(ReleaseFacts { expires_ymd: "2026-12-29", ..ready() }) is .Expired
+    assert admit(ReleaseFacts { new_patch: 0, cur_patch: 1, ..ready() }) is .Downgrade
+    assert admit(ReleaseFacts { asset_sha256: "abcd", ..ready() }) is .BadDigest
+    assert admit(ReleaseFacts { agreed: false, ..ready() }) is .NotAgreed
+    assert !comes_back(3, false) && comes_back(4, false) && comes_back(1, true)
+    assert lands_on() == "@update" && !APPLIES_IN_PLACE && !BOOT_MANAGER_STARTS_SPARE && !COMPUTES_SIGNATURE && !FETCHES
+    assert SPARE_ENTRY_SUFFIX == ".new" && LIST_NAME == "vapour-release.json" && MOST_STARTS == 3
+    assert vapour_snap.KEEP == 5
+}

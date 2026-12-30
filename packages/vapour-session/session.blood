@@ -43,7 +43,9 @@ pub fn manage(
     stage: vapour_stage.Stage,
     options: FrameOptions,
     mods: Modules,
-) -> SessionOrder {
+) -> SessionOrder
+    ensures { r => r.tile_w >= 0 && r.tile_h >= 0 && r.configure_len > 0 && !OWNS_DRM_SEAT && !REPLACES_HOST }
+{
     let playing = options.game && mods.games
     let scene = vapour_stage.frame(stage, theme_id, playing)
     let profile = vapour_games.fastest_stable(options.sync_fence)

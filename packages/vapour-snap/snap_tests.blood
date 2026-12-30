@@ -1,0 +1,31 @@
+namespace vapour_snap
+
+priv fn auto() -> Shot {
+    Shot { kept: false, running: false }
+}
+
+test "snapshots keep the newest five and leave a person's files alone" {
+    assert to_drop(0) == 0 && to_drop(5) == 0 && to_drop(8) == 3
+    assert excluded_subvolume("@home") && excluded_subvolume("@log") && excluded_subvolume("@cache") && excluded_subvolume("@games")
+    assert !excluded_subvolume("@") && !excluded_subvolume("@snapshots")
+    assert !update_replaces_running() && UPDATE_COPY == "@update" && SYSTEM == "@"
+    assert !CALLS_BTRFS && !TOUCHES_HOME && KEEP == 5 && NEXT_COPY == "@next" && SNAPSHOTS == "@snapshots"
+    let six = [auto(), auto(), auto(), auto(), auto(), auto()]
+    assert drops(six, 0)
+    let stay = [auto(), auto(), auto(), auto(), auto(), auto()]
+    assert !drops(stay, 1)
+    let newest = [auto(), auto(), auto(), auto(), auto(), auto()]
+    assert !drops(newest, 5)
+    let running = [Shot { kept: false, running: true }, auto(), auto(), auto(), auto(), auto()]
+    assert !drops(running, 0)
+    let kept = [Shot { kept: true, running: false }, auto(), auto(), auto(), auto(), auto()]
+    assert !drops(kept, 0)
+    assert begin_update() is .SnapshotRw
+    assert switch_len() == 5 && switch_step(0) is .Sync && switch_step(1) is .Exchange && switch_step(3) is .Rename
+    assert go_back(GoBackFacts { found: false, kernel_fits: true }) is .NoSnapshot
+    assert go_back(GoBackFacts { found: true, kernel_fits: false }) is .NoKernel
+    assert go_back(GoBackFacts { found: true, kernel_fits: true }) is .Ready
+    assert go_back_len(false) == 6 && go_back_step(false, 0) is .SnapshotRw && go_back_step(false, 2) is .Exchange
+    assert go_back_len(true) == 7 && go_back_step(true, 0) is .Rename && go_back_step(true, 1) is .SnapshotRw
+    assert !step_touches_home(.Exchange) && !step_touches_home(.Delete)
+}
