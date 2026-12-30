@@ -41,11 +41,13 @@ pub fn render_dynamic_block(version: str, toolchain: str, metrics: [PackageMetri
         total_lines = total_lines + m.lines
     }
     let out = "> **Live Workspace Snapshot** — Release `v${version}` · `anomalyco/blood` `v${toolchain}` · **${metrics.len()} packages** · **${total_files} `.blood` files** · **${total_lines} lines of Pure Blood** · **0 lines of Rust/C/Python/JS**\n\n"
+    out.push("<details>\n<summary>View all ${metrics.len()} Pure Blood packages</summary>\n\n")
     out.push("| Package | Files | Lines | Sandbox | Responsibility |\n")
     out.push("| :--- | :---: | :---: | :---: | :--- |\n")
     for m in metrics {
         out.push("| [`${m.dir}`](packages/${m.dir}/package.blood) | ${m.files} | ${m.lines} | `${m.sandbox}` | ${m.summary} |\n")
     }
+    out.push("\n</details>\n")
     out
 }
 

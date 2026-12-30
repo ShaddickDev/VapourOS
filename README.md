@@ -2,88 +2,78 @@
 
 # 🩸 VapourOS
 
-**A 100% Pure `anomalyco/blood` Desktop Operating System for Arch Linux (`x86_64`)**
+**A 100% Pure `anomalyco/blood` Desktop OS for Arch Linux (`x86_64`)**
 
-*Zero Rust · Zero C/C++ · Zero Python · Zero JS/TS · Zero Nix — Pure Blood from Compositor to Bootable USB.*
+*Zero Rust · Zero C/C++ · Zero Python · Zero JS/TS · Zero Nix — Pure Blood from Compositor to Bootable ISO.*
 
-[![Language: Blood v0.0.25](https://img.shields.io/badge/Blood-v0.0.25-8b0000?style=for-the-badge)](https://github.com/anomalyco/blood)
-[![Target: Arch Linux x86_64](https://img.shields.io/badge/Arch%20Linux-x86__64%20Only-1793d1?style=for-the-badge)](#arch-linux-packaging)
-[![Sanitizers: Guard + ASan + UBSan](https://img.shields.io/badge/Verified-Guard%20%7C%20ASan%20%7C%20UBSan-2ea043?style=for-the-badge)](#quickstart)
-[![Lint: 0 Findings](https://img.shields.io/badge/Blood%20Lint-0%20Findings-6f42c1?style=for-the-badge)](#quickstart)
+[![Blood v0.0.25](https://img.shields.io/badge/Blood-v0.0.25-8b0000?style=for-the-badge)](https://github.com/anomalyco/blood/releases/tag/v0.0.25)
+[![Arch Linux x86_64](https://img.shields.io/badge/Arch%20Linux-x86__64%20Only-1793d1?style=for-the-badge)](#downloads)
+[![Guard | ASan | UBSan](https://img.shields.io/badge/Verified-Guard%20%7C%20ASan%20%7C%20UBSan-2ea043?style=for-the-badge)](#build--verify)
+[![Blood Lint: 0](https://img.shields.io/badge/Blood%20Lint-0%20Findings-6f42c1?style=for-the-badge)](#build--verify)
 
 </div>
 
 ---
 
-## ✨ Why VapourOS?
+## ⬇️ Downloads
 
-- **Pure Blood Spine (`v0.0.25`):** Every first-party line—Wayland `1.26.0` wire compositor, flat-arena tiling solver, EDID/DDC-CI Display Manager, multi-monitor video wall, OKLCH/AgX renderer, AI semantic bus, WASM sandbox, and UEFI GPT USB creator—is written in checked, capability-typed **`anomalyco/blood` `v0.0.25`**.
-- **Legibility Before Spectacle:** Four living visual archetypes (**Stardust**, **Mosslight**, **Lilywater**, **Stormglow**) plus the Blood credit theme **Heartbeat**, enforced by compile-time/runtime OKLCH guardrails, WCAG 2.2 AA contrast ($\ge 4.5:1$ text, $\ge 3.0:1$ UI), $\ge 35\%$ clear-glass dark scrims, and a 5-state OLED governor (`0 Hz` Direct Scanout in fullscreen games).
-- **AI-Native, Zero-Trust Containment:** Structured semantic scene graph, AT-SPI2 projection, and MCP `2026-07-28` schema with capability-typed tools (`needs`/`fails`/`provide`), protected-surface redaction, and hard bans on security areas (`encryption`, `luks`, `keys`, `polkit`, `history`).
-- **Arch Linux (`x86_64`) Native:** Built exclusively for Arch Linux (`pacman`, `makepkg`, `mkinitcpio` UKI, `systemd-boot`, `polkit`), with an honest [Substrate Ledger](docs/substrate-ledger.md) quarantining unaudited crypto.
-
----
-
-## 🏗️ Architecture
-
-```text
-┌─────────────────────────────────────────────────────────────────────────┐
-│  Session              vapour-desk · vapour-session (tile + Wayland plan)│
-│  Modules              vapour-stage · vapour-games · vapour-flatpak      │
-│                       vapour-apps · vapour-kernel                       │
-│  Shell & AI Layer     vapour-shell · vapour-ai · vapour-agent-tools     │
-│                       vapour-index · vapour-usb · applets-wasm (WASM)   │
-├─────────────────────────────────────────────────────────────────────────┤
-│  Visual & HDR Engine  vapour-render (OKLCH/AgX/OLED) · vapour-hdr-io    │
-├─────────────────────────────────────────────────────────────────────────┤
-│  Compositor Spine     vapour-comp (Wayland 1.26.0) · vapour-layout      │
-│                       vapour-display (EDID/DDC-CI) · vapour-wall · ipc  │
-├─────────────────────────────────────────────────────────────────────────┤
-│  Pure Policy Core     vapour-policy · vapour-boot (commands, LUKS PIN)  │
-├─────────────────────────────────────────────────────────────────────────┤
-│  Arch Linux x86_64    linux · DRM/KMS · Mesa/Vulkan · PipeWire · Polkit │
-└─────────────────────────────────────────────────────────────────────────┘
-```
+| Artifact | Target | Link / Build | Checksum / Notes |
+| :--- | :--- | :--- | :--- |
+| **VapourOS ISO** (`vapouros-0.1.0-x86_64.iso`) | Arch Linux `x86_64` (UEFI) | [Releases & Tags](https://tangled.org/shaddickdev.tngl.sh/VapourOS/tags) · [Build locally](#build--verify) | `systemd-boot`, `linux` + `linux-lts`, `/usr/bin/vapour` |
+| **Pure Blood Toolchain** (`v0.0.25`) | Linux `x86_64` | [blood-0.0.25-linux-x86_64.tar.gz](https://github.com/anomalyco/blood/releases/download/v0.0.25/blood-0.0.25-linux-x86_64.tar.gz) | SHA-256 `0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84` |
+| **Native CLI** (`/usr/bin/vapour`) | Linux `x86_64` | `blood build vapour_cli.main --release -o vapour` | 233 KB stripped ELF (`libc.so.6` only) |
+| **Source Repository** | Git | `git clone https://tangled.org/shaddickdev.tngl.sh/VapourOS` | 100% Pure Blood workspace |
 
 ---
 
-## Now
+## ✨ Highlights
 
-Eleven phases are in the tree. The sheet plans. Arch performs. The full list is [`docs/progress.md`](docs/progress.md).
+- **Pure Blood Spine (`v0.0.25`):** Wayland `1.26.0` compositor, flat-arena tiling, EDID/DDC-CI Display Manager, multi-monitor video wall, OKLCH/AgX renderer, AI semantic bus, WASM sandbox, `vapouros-boot`, and `/usr/bin/vapour` CLI.
+- **Legibility First:** 4 living themes (**Stardust**, **Mosslight**, **Lilywater**, **Stormglow**) + **Heartbeat**, enforced by WCAG 2.2 AA contrast ($\ge 4.5:1$ text, $\ge 3.0:1$ UI), $\ge 35\%$ scrims, and a 5-state OLED governor (`0 Hz` in fullscreen games).
+- **Zero-Trust AI:** Structured scene graph + MCP `2026-07-28` with capability-typed tools (`needs`/`fails`/`provide`), protected-surface redaction, and hard bans on `luks`, `keys`, `polkit`, and `history`.
+- **Arch Native:** `pacman`, `makepkg`, `mkinitcpio` UKIs, `systemd-boot`, and `polkit`. Unaudited crypto is quarantined in the [Substrate Ledger](docs/substrate-ledger.md).
+
+---
+
+## 🖼️ Status & Previews
+
+12 phases in tree — the sheet plans, Arch performs, and `/usr/bin/vapour` boots live on Arch `linux-lts` UEFI ISOs in QEMU + OVMF. The live desktop window (`vapour-desk`) exits `2` until Blood `ui` links `wgpu-native v29`. See [`docs/progress.md`](docs/progress.md).
 
 <p align="center">
-  <img src="docs/look/tracker.png" alt="11 of 11 phases: Spine, Look, Shell, Contain, Index, Boot, Session, Modules, Install, Sheet, Wish" width="920">
+  <img src="docs/look/tracker.png" alt="VapourOS phase tracker" width="880">
 </p>
 
 <details>
-<summary>Stardust · Keys</summary>
+<summary>Session & Boot Previews (Stardust · Lilywater · Boot Scene)</summary>
 
-<img src="docs/look/stardust.png" alt="Stardust session. The control sheet is open on Keys." width="920">
-
-</details>
-
-<details>
-<summary>Lilywater · rooms</summary>
-
-<img src="docs/look/lilywater.png" alt="Lilywater session. The sheet lists the eight rooms." width="920">
+<img src="docs/look/stardust.png" alt="Stardust session with control sheet open on Keys" width="880">
+<img src="docs/look/lilywater.png" alt="Lilywater session with eight-room control sheet" width="880">
+<img src="docs/look/boot.png" alt="Stardust four-stage boot scene" width="880">
 
 </details>
-
-<details>
-<summary>Boot scene</summary>
-
-<img src="docs/look/boot.png" alt="Stardust boot scene across Firmware, Unlock, Services, and Desktop." width="920">
-
-</details>
-
-These frames use the session colours in `packages/vapour-desk/paint.blood` and the shipped boot scene. The live window still exits 2 until Blood `ui` is built with wgpu-native v29.
 
 ---
 
-## 📦 Live Workspace Packages *(Auto-Updated by Pure Blood)*
+## 🎨 Living Themes ([Theme Plan](docs/theme-plan.md))
+
+| Theme | Archetype | Voice Reaction |
+| :--- | :--- | :---: |
+| **Stardust** | Galaxy (Webb Cosmic Cliffs) | **Flare** |
+| **Mosslight** | Organic (Moss forest) | **Canopy** |
+| **Lilywater** | Monet (*Water Lilies*, 1906) | **Ripple** |
+| **Stormglow** | Turner (Storm horizon) | **Squall** |
+
+*Heartbeat stays out of the picker and answers with a pulse. Nothing opens a microphone.*
+
+---
+
+## 📦 Workspace Packages *(Auto-Synced by Blood)*
 
 <!-- VAPOUR:DYNAMIC:START -->
-> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.25` · **38 packages** · **227 `.blood` files** · **13245 lines of Pure Blood** · **0 lines of Rust/C/Python/JS**
+> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.25` · **38 packages** · **227 `.blood` files** · **13247 lines of Pure Blood** · **0 lines of Rust/C/Python/JS**
+
+<details>
+<summary>View all 38 Pure Blood packages</summary>
 
 | Package | Files | Lines | Sandbox | Responsibility |
 | :--- | :---: | :---: | :---: | :--- |
@@ -111,7 +101,7 @@ These frames use the session colours in `packages/vapour-desk/paint.blood` and t
 | [`vapour-flatpak`](packages/vapour-flatpak/package.blood) | 3 | 73 | `caps: []` | Flathub-only policy: Wayland and portals, no host or home filesystem; does not call flatpak |
 | [`vapour-apps`](packages/vapour-apps/package.blood) | 6 | 371 | `caps: []` | Install planner for Official, AUR, Flathub, and AppImage snapshots; one origin per plan; never executes them |
 | [`vapour-agent-tools`](packages/vapour-agent-tools/package.blood) | 5 | 175 | `caps: []` | Tool dispatch plus five session skills that stay inert when no AI is installed |
-| [`vapour-index`](packages/vapour-index/package.blood) | 6 | 308 | `caps: [Fs, Stdio]` | Fuzzy matcher, README sync, and the Arch recipe text written for makepkg |
+| [`vapour-index`](packages/vapour-index/package.blood) | 6 | 310 | `caps: [Fs, Stdio]` | Fuzzy matcher, README sync, and the Arch recipe text written for makepkg |
 | [`vapour-usb`](packages/vapour-usb/package.blood) | 8 | 369 | `caps: []` | USB creator: Linux and Windows both fetch the Arch ISO, three UKI names, GPT header, Polkit; writes nothing and ships no Windows writer |
 | [`vapour-hwmatch`](packages/vapour-hwmatch/package.blood) | 5 | 165 | `caps: []` | Hardware profile choice, x86-64 level, microcode package name, and amd_pstate families; writes nothing |
 | [`vapour-install`](packages/vapour-install/package.blood) | 14 | 909 | `caps: []` | Installer questions and answers, an Omarchy carry that keeps home, display arrangement, 32 GiB floor, early paths, and a live image that names mkinitcpio-archiso; writes no disk and does not run mkarchiso |
@@ -126,35 +116,16 @@ These frames use the session colours in `packages/vapour-desk/paint.blood` and t
 | [`vapour-daemon`](packages/vapour-daemon/package.blood) | 7 | 129 | `caps: []` | Named parts, vapour verbs, and host unit names; runs no command and starts no unit |
 | [`applets-wasm`](packages/applets-wasm/package.blood) | 3 | 46 | `allow_ffi: false` | Sandboxed reference ultrawide layout & battery widget (`allow_ffi: false`) |
 
+</details>
+
 <!-- VAPOUR:DYNAMIC:END -->
 
-> Regenerate this table at any time straight from the live Blood source tree:
-> ```sh
-> BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood run vapour_index.main
-> ```
-
 ---
 
-## 🎨 Living Themes ([Theme Plan](docs/theme-plan.md))
-
-| Theme | Archetype | Character | Voice-Reactive |
-| :--- | :--- | :--- | :---: |
-| **Stardust** | Galaxy | Webb Cosmic Cliffs. Speech flares the starlight. | **Flare** |
-| **Mosslight** | Organic | A moss forest. Speech lifts the canopy. | **Canopy** |
-| **Lilywater** | Monet | Water Lilies, 1906. Speech is a pale ripple. | **Ripple** |
-| **Stormglow** | Turner | A real storm. Speech drives the amber horizon. | **Squall** |
-
-*Heartbeat stays out of the picker. It answers with a pulse. Nothing opens a microphone.*
-
----
-
-## 🚀 Quickstart (Arch Linux `x86_64`)
-
-**Pinned Toolchain:** `blood-0.0.25-linux-x86_64.tar.gz`  
-**SHA-256:** `0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84`
+## 🚀 Build & Verify
 
 ```sh
-# Typecheck, lint (must be 0 findings), and run all sanitised test suites
+# 1. Check, lint (0 findings), and run all sanitised tests (Tangled CI runs check/lint/test/--guard)
 BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood check
 BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood lint
 BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test
@@ -162,35 +133,16 @@ BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test --guard
 BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test --asan
 BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test --ubsan
 
-Tangled runs `check`, `lint`, `test`, `test --guard`, and the README sync. `--asan` and `--ubsan` stay local.
+# 2. Build the native /usr/bin/vapour CLI binary
+BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood build vapour_cli.main --release -o vapour
 
-# Dynamically sync README.md from the live release packages
-BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood run vapour_index.main
-
-# Open the session on the host Wayland display.
-# It plans Wayland configures. It does not take the DRM seat.
-# Exit 2 means the Blood ui renderer was built without wgpu-native v29.
-BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood run vapour_desk.main
-```
-
-### Arch Linux Packaging
-
-`blood run vapour_index.main` writes `packaging/arch/PKGBUILD` and `packaging/arch/iso/profiledef.sh`. Those names are not in git, so the language bar stays Blood. The live loader boots `linux` and `linux-lts`. The installed preset keeps the three UKIs. The command does not run `makepkg` or `mkarchiso`.
-
-```sh
+# 3. Sync README.md and generate Arch PKGBUILD + ISO profiledef.sh (untracked to keep repo 100% Blood)
 BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood run vapour_index.main
 cd packaging/arch && makepkg -s
 ```
 
 ---
 
-## 📚 Authoritative Docs
+## 📚 Docs
 
-- [`SCOPE.md`](SCOPE.md) — Core compositor/shell vs. sandboxed `wasm32` applet boundary (`allow_ffi: false`)
-- [`docs/security-plan.md`](docs/security-plan.md) — Zero-Trust AI containment, crypto quarantine, USB safety & CI gates
-- [`docs/boot-and-eac.md`](docs/boot-and-eac.md) — Pure Blood `vapouros-boot` manager and the 7-fact Easy Anti-Cheat check
-- [`docs/substrate-ledger.md`](docs/substrate-ledger.md) — External Arch Linux substrates & crypto quarantine
-- [`docs/theme-plan.md`](docs/theme-plan.md) — four themes plus Heartbeat, OKLCH/WCAG 2.2 AA contrast & 5-state OLED governor
-- [`docs/decisions.md`](docs/decisions.md) — Architectural Decision Records (ADRs)
-- [`docs/progress.md`](docs/progress.md) — Phase 1–11 roadmap & status
-- Branch `vapour-build` holds the installable system, `linux-vapour`, and the 15-stage plan. This branch builds neither kernel.
+[`SCOPE.md`](SCOPE.md) · [`security-plan.md`](docs/security-plan.md) · [`boot-and-eac.md`](docs/boot-and-eac.md) · [`substrate-ledger.md`](docs/substrate-ledger.md) · [`theme-plan.md`](docs/theme-plan.md) · [`decisions.md`](docs/decisions.md) · [`progress.md`](docs/progress.md)
