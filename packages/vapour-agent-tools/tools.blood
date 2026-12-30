@@ -24,8 +24,11 @@ pub fn dispatch(call: ToolCall) -> bool
     needs { ToolClock }
 {
     if vapour_ai.is_forbidden_area(call.area) { return false }
-    if (call.granted_caps & call.required_cap) != call.required_cap { return false }
+    if call.required_cap == 0 || (call.granted_caps & call.required_cap) != call.required_cap {
+        return false
+    }
     let now = ToolClock.now_seconds()
-    let elapsed = if now >= call.started_at_s { now - call.started_at_s } else { 0 }
+    if now < call.started_at_s { return false }
+    let elapsed = now - call.started_at_s
     !vapour_policy.rollback_expired(elapsed, false)
 }

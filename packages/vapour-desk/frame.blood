@@ -73,11 +73,15 @@ pub fn plan_session(desk: Desk) -> FramePlan {
             fh = rect.h
         }
     }
+    let focused_idx: u32 = 0
+    for fi in 0..vis.count {
+        if vis.ids[fi.to_u64()] == desk.focus_id { focused_idx = fi }
+    }
     let ws = vapour_layout.Workspace {
         output_id: 1,
         workspace_id: desk.workspace.to_u32(),
         window_count: vis.count,
-        focused_index: 0,
+        focused_index: focused_idx,
         scratchpad_open: desk.scratch_open,
         policy: policy,
     }

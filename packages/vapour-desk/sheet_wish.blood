@@ -208,6 +208,12 @@ pub fn local_build_plan(desk: Desk) -> vapour_usb.LocalBuildPlan {
 }
 
 pub fn stage_media(desk: Desk) -> Desk {
+    let ok = if desk.wish.media_source is .BuildLocal {
+        local_build_plan(desk).verdict is .Ready
+    } else {
+        media_plan(desk).verdict is .Ready
+    }
+    if !ok { return with_wish(desk, SessionWish { media_staged: false, ..desk.wish }) }
     with_wish(desk, SessionWish { media_staged: true, ..desk.wish })
 }
 

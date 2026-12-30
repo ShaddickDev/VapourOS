@@ -95,7 +95,8 @@ pub fn paint_media(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleI
     v.row("media-kind", ui.Box { gap: 4.0 }) { mut v =>
         v.button_styled("img-iso", "ISO", if desk.wish.image_kind is .Iso { hot } else { chip }, .ImageKindPick(0))
         v.button_styled("img-uki", "UKI", if desk.wish.image_kind is .Uki { hot } else { chip }, .ImageKindPick(1))
-        v.button_styled("img-stage", "Stage", hot, .StageMedia)
+        let stage_label = if desk.wish.media_staged { "Staged" } else { "Stage" }
+        v.button_styled("img-stage", stage_label, if desk.wish.media_staged { hot } else { chip }, .StageMedia)
     }
     v.text("media-n", "${vapour_usb.ESP_FILE} · ${vapour_usb.ROOT_FS} · not written", ink)
 }

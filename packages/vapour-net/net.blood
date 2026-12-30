@@ -106,14 +106,17 @@ priv fn ipv4_ok(text: str) -> bool {
 }
 
 priv fn ipv6_ok(text: str) -> bool {
-    if text.len() < 2 || text.len() > 39 { return false }
+    let n = text.len()
+    if n < 2 || n > 39 { return false }
+    if text.byte(0) == 58 && text.byte(1) != 58 { return false }
+    if text.byte(n - 1) == 58 && text.byte(n - 2) != 58 { return false }
     let groups: u32 = 0
     let hex_in_group: u32 = 0
     let double_colons: u32 = 0
     let colons: u32 = 0
     let prev_colon = false
     let i: u64 = 0
-    while i < text.len() {
+    while i < n {
         let b = text.byte(i)
         let hex = (b >= 48 && b <= 57) || (b >= 97 && b <= 102) || (b >= 65 && b <= 70)
         if b == 58 {
@@ -190,11 +193,12 @@ pub fn plan_dns(service: DnsService, own_ok: u32) -> ResolvePlan
         return ResolvePlan { writes_file: false, dns_over_tls: false, catch_all: false, fallback_empty: false, servers: 0 }
     }
     let servers = if service is .Own { own_ok } else { known_servers(service) }
+    let active = servers > 0
     ResolvePlan {
-        writes_file: servers > 0,
-        dns_over_tls: true,
-        catch_all: servers > 0,
-        fallback_empty: true,
+        writes_file: active,
+        dns_over_tls: active,
+        catch_all: active,
+        fallback_empty: active,
         servers: servers,
     }
 }

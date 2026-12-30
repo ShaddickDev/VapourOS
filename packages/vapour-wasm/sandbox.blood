@@ -14,6 +14,9 @@ priv fn read_leb128_u32(bytes: [u8], pos: u64) -> (u32, u64)
     let i = pos
     while i < bytes.len() && shift < 35 {
         let b = bytes[i]
+        if shift == 28 && (b & 240) != 0 {
+            fail std.Malformed { at: i }
+        }
         result = result | ((b & 127).to_u32() << shift)
         i = i + 1
         if (b & 128) == 0 {
@@ -24,8 +27,8 @@ priv fn read_leb128_u32(bytes: [u8], pos: u64) -> (u32, u64)
     fail std.Malformed { at: pos }
 }
 
-/// Scans a raw WASM binary and returns the declared import count from Section 2.
-/// Fails on invalid magic/version or truncated/overflowing section bounds.
+/// Scans a raw WASM binary to EOF and returns the declared import count from Section 2.
+/// Fails on invalid magic/version, duplicate/empty Import sections, or overflowing bounds.
 pub fn scan_wasm_import_count(bytes: [u8]) -> u32
     fails { std.Malformed }
 {
@@ -33,6 +36,8 @@ pub fn scan_wasm_import_count(bytes: [u8]) -> u32
         fail std.Malformed { at: 0 }
     }
     let pos: u64 = 8
+    let seen_import = false
+    let imports: u32 = 0
     while pos < bytes.len() {
         let sec_id = bytes[pos]
         pos = pos + 1
@@ -41,14 +46,21 @@ pub fn scan_wasm_import_count(bytes: [u8]) -> u32
         if sec_len_u64 > bytes.len() - payload_start {
             fail std.Malformed { at: payload_start }
         }
+        let sec_end = payload_start + sec_len_u64
         if sec_id == WASM_SECTION_IMPORT {
-            if sec_len_u64 == 0 { return 0 }
-            let (count, _next) = read_leb128_u32(bytes, payload_start)?
-            return count
+            if seen_import || sec_len_u64 == 0 {
+                fail std.Malformed { at: payload_start }
+            }
+            seen_import = true
+            let (count, next) = read_leb128_u32(bytes, payload_start)?
+            if next > sec_end || (count == 0 && next != sec_end) {
+                fail std.Malformed { at: payload_start }
+            }
+            imports = count
         }
-        pos = payload_start + sec_len_u64
+        pos = sec_end
     }
-    0
+    imports
 }
 
 /// Deducts `cost` from `remaining_fuel`; fails with `std.Malformed` if budget is exhausted.

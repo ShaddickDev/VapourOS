@@ -78,6 +78,7 @@ priv fn bloom_for(where: JourneyWhere) -> u32 {
 }
 
 pub fn stage_span(scene: BootScene, index: u64) -> u32 {
+    if index >= 4 { return 0 }
     let clamped = clamp_scene(scene)
     clamped.hold_ms[index] + clamped.dissolve[index]
 }

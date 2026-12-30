@@ -64,7 +64,7 @@ priv fn boxes_overlap(a: LogicalOutput, b: LogicalOutput) -> bool {
 }
 
 pub fn arrangement(seats: [Seat], count: u32) -> ArrangeVerdict {
-    if count == 0 || count > MAX_SEATS { return .Empty }
+    if count == 0 || count > MAX_SEATS || count.to_u64() > seats.len() { return .Empty }
     let primaries: u32 = 0
     let i: u32 = 0
     while i < count {
@@ -72,23 +72,42 @@ pub fn arrangement(seats: [Seat], count: u32) -> ArrangeVerdict {
         if seat.w == 0 || seat.h == 0 { return .ZeroSize }
         if seat.primary { primaries = primaries + 1 }
         let box = as_box(seat)
-        let touched = i == 0
         let j: u32 = 0
         while j < i {
             let other = as_box(seats[j.to_u64()])
             if boxes_overlap(box, other) { return .Overlap }
-            if outputs_disjoint_and_touching(box, other) { touched = true }
             j = j + 1
         }
-        if !touched { return .Detached }
         i = i + 1
     }
+    // Order-independent connectivity check via bitmask reachability (MAX_SEATS <= 8).
+    let reached: u32 = 1
+    let step: u32 = 0
+    while step < count {
+        let a: u32 = 0
+        while a < count {
+            if (reached & (1 << a)) != 0 {
+                let box_a = as_box(seats[a.to_u64()])
+                let b: u32 = 0
+                while b < count {
+                    if (reached & (1 << b)) == 0 && outputs_disjoint_and_touching(box_a, as_box(seats[b.to_u64()])) {
+                        reached = reached | (1 << b)
+                    }
+                    b = b + 1
+                }
+            }
+            a = a + 1
+        }
+        step = step + 1
+    }
+    let full_mask: u32 = (1 << count) - 1
+    if reached != full_mask { return .Detached }
     if primaries != 1 { return .NoPrimary }
     .Ok
 }
 
 pub fn sync_refresh(seats: [Seat], count: u32) -> u32 {
-    if count == 0 || !SHARED_CLOCK { return 0 }
+    if count == 0 || count.to_u64() > seats.len() || !SHARED_CLOCK { return 0 }
     let least = seats[0].refresh_mhz
     let i: u32 = 1
     while i < count {

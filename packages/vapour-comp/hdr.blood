@@ -61,10 +61,10 @@ pub fn shipped_hdr() -> HdrOutput {
 
 pub fn hdr_verdict(output: HdrOutput) -> HdrVerdict {
     if !output.enabled { return .Off }
-    if output.reference_nits > output.peak_nits || output.peak_nits < REF_NITS_MIN {
+    if output.reference_nits < REF_NITS_MIN || output.reference_nits > output.peak_nits || output.peak_nits < REF_NITS_MIN {
         return .PeakBelowWhite
     }
-    if output.max_cll == output.reference_nits || output.max_fall == output.reference_nits {
+    if output.max_cll <= output.reference_nits || output.max_fall <= output.reference_nits {
         return .ClippedHighlights
     }
     .Ready
@@ -97,7 +97,8 @@ pub fn hdr_sentence(output: HdrOutput) -> str {
 pub fn clamp_reference(output: HdrOutput, nits: u32) -> u32 {
     let lo = REF_NITS_MIN
     let hi = output.peak_nits
+    if hi < lo { return lo }
     if nits < lo { return lo }
-    if hi >= lo && nits > hi { return hi }
+    if nits > hi { return hi }
     nits
 }

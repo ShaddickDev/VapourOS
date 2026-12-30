@@ -30,14 +30,11 @@ pub fn plan_usb_flash(cand: vapour_policy.UsbCandidate, uki_bytes: u64) -> Flash
     if vapour_policy.validate_usb_target(cand, min_disk) != .Safe {
         fail std.Malformed { at: 0 }
     }
-    let esp_bytes = if uki_bytes > esp_min_bytes {
-        uki_bytes + (64 * 1024 * 1024)
-    } else {
-        esp_min_bytes
-    }
+    let needed = uki_bytes + (64 * 1024 * 1024)
+    let esp_bytes = if needed > esp_min_bytes { needed } else { esp_min_bytes }
     FlashPlan {
         esp_start_lba: ESP_START_LBA,
-        esp_sectors: esp_bytes / SECTOR_BYTES,
+        esp_sectors: (esp_bytes + SECTOR_BYTES - 1) / SECTOR_BYTES,
         uki_bytes: uki_bytes,
         requires_polkit: true,
     }

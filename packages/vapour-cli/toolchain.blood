@@ -1,8 +1,8 @@
 namespace vapour_cli
 
 // Dynamic `anomalyco/blood` toolchain updater (`vapour toolchain [status|check|update]`).
-// Queries GitHub Releases for `anomalyco/blood`, verifies official `SHA256SUMS.txt`,
-// installs the newest Blood toolchain into `$HOME/.cache/vapour-blood/<ver>`, updates
+// Queries GitHub Releases for `anomalyco/blood`, verifies official `SHA256SUMS.txt`
+// without invoking a shell, installs into `$HOME/.cache/vapour-blood/<ver>`, updates
 // `Blood.toml` + `workspace.blood`, and runs `blood pkg update` + workspace verification.
 
 pub const UPSTREAM_LATEST: str = "https://github.com/anomalyco/blood/releases/latest"
@@ -12,6 +12,30 @@ pub const TOOLCHAIN_HELP: str = "vapour toolchain — dynamic anomalyco/blood to
   vapour toolchain status    show workspace Blood.toml pin and active blood binary
   vapour toolchain check     check GitHub Releases for a newer anomalyco/blood version
   vapour toolchain update    download, verify SHA-256, pin, and sync to newest Blood release"
+
+/// Returns true iff `ver` is a safe version token (`[0-9A-Za-z._-]`, no `..`, non-empty).
+pub fn is_safe_version(ver: str) -> bool {
+    if ver.len() == 0 || ver.len() > 32 || ver.contains("..") { return false }
+    if ver.byte(0) == 46 || ver.byte(0) == 45 { return false }
+    for i in 0..ver.len() {
+        let b = ver.byte(i)
+        let ok = (b >= 48 && b <= 57) || (b >= 65 && b <= 90) || (b >= 97 && b <= 122)
+            || b == 46 || b == 45 || b == 95
+        if !ok { return false }
+    }
+    true
+}
+
+/// Returns true iff `hex` is exactly 64 ASCII hexadecimal characters.
+pub fn is_hex64(hex: str) -> bool {
+    if hex.len() != 64 { return false }
+    for i in 0..64 {
+        let b = hex.byte(i)
+        let ok = (b >= 48 && b <= 57) || (b >= 65 && b <= 70) || (b >= 97 && b <= 102)
+        if !ok { return false }
+    }
+    true
+}
 
 /// Extracts a quoted `key = "value"` string from `Blood.toml`.
 pub fn toml_field(toml: str, key: str) -> str {
@@ -25,14 +49,24 @@ pub fn toml_field(toml: str, key: str) -> str {
     ""
 }
 
+priv fn is_tag_delim(b: u8) -> bool {
+    b <= 32 || b == 34 || b == 47 || b == 63 || b == 35
+}
+
 /// Extracts the release version (without leading `v`) from a GitHub release redirect URL or JSON.
 pub fn parse_latest_version(body: str) -> str {
     let tag_marker = "/releases/tag/"
     let url_found: Option<u64> = try body.find(tag_marker)
     if url_found is .Some(pos) {
-        let tail = body[pos + tag_marker.len()..body.len()].trim()
-        if tail.starts_with("v") { return tail[1..tail.len()].clone() }
-        return tail.clone()
+        let start = pos + tag_marker.len()
+        let end = start
+        while end < body.len() && !is_tag_delim(body.byte(end)) { end = end + 1 }
+        if end > start {
+            let tail = body[start..end].clone()
+            let clean = if tail.starts_with("v") { tail[1..tail.len()].clone() } else { tail }
+            if is_safe_version(clean) { return clean }
+        }
+        return ""
     }
     let needle = "\"tag_name\""
     let found: Option<u64> = try body.find(needle)
@@ -48,16 +82,21 @@ pub fn parse_latest_version(body: str) -> str {
     while end < body.len() && body.byte(end) != 34 { end = end + 1 }
     if end <= start { return "" }
     let tag = body[start..end].clone()
-    if tag.starts_with("v") { return tag[1..tag.len()].clone() }
-    tag
+    let clean = if tag.starts_with("v") { tag[1..tag.len()].clone() } else { tag }
+    if is_safe_version(clean) { clean } else { "" }
 }
 
-/// Extracts the 64-hex SHA-256 digest for `asset_name` from `SHA256SUMS.txt`.
+/// Extracts the exact 64-hex SHA-256 digest for `asset_name` from `SHA256SUMS.txt`.
 pub fn parse_sha256_for_asset(sums_txt: str, asset_name: str) -> str {
+    let expected_len = 66 + asset_name.len()
     for raw in sums_txt.lines() {
         let line = raw.trim()
-        if line.ends_with(asset_name) && line.len() >= 66 {
-            return line[0..64].clone()
+        if line.len() == expected_len && line.ends_with(asset_name) {
+            let sep0 = line.byte(64)
+            let sep1 = line.byte(65)
+            let sep_ok = sep0 == 32 && (sep1 == 32 || sep1 == 42)
+            let hex = line[0..64].clone()
+            if sep_ok && is_hex64(hex) { return hex }
         }
     }
     ""
@@ -114,7 +153,18 @@ priv fn toolchain_status() -> str
         .Some(s) => s.trim(),
         .None => "not on PATH",
     }
-    "VapourOS Blood toolchain:\n  pinned (Blood.toml): v${pinned}\n  active (`blood`):    ${active}\n  upstream:            https://github.com/anomalyco/blood/releases/latest\n"
+    "VapourOS Blood toolchain:\n  pinned (Blood.toml): v${pinned}\n  active (`blood`):    ${active}\n  upstream:            ${UPSTREAM_LATEST}\n"
+}
+
+priv fn verify_sha256_file(path: str, expected_hex: str) -> bool
+    needs { std.sys.Process }
+{
+    if !is_hex64(expected_hex) { return false }
+    let out_opt = run_step("sha256sum", [path.clone()])
+    let .Some(out) = out_opt else { return false }
+    let line = out.trim()
+    if line.len() < 64 { return false }
+    line[0..64] == expected_hex
 }
 
 priv fn toolchain_sync(apply: bool) -> str
@@ -130,8 +180,8 @@ priv fn toolchain_sync(apply: bool) -> str
         return "error: could not query ${UPSTREAM_LATEST}\n"
     }
     let latest = parse_latest_version(latest_url)
-    if latest.len() == 0 {
-        return "error: could not parse latest release tag from GitHub response\n"
+    if !is_safe_version(latest) {
+        return "error: could not parse a valid release tag from GitHub response\n"
     }
     if latest == current {
         return "ok: VapourOS is already on the newest anomalyco/blood release (v${current})\n"
@@ -147,8 +197,8 @@ priv fn toolchain_sync(apply: bool) -> str
         return "error: could not fetch ${sums_url}\n"
     }
     let sha = parse_sha256_for_asset(sums_txt, asset)
-    if sha.len() != 64 {
-        return "error: could not find SHA-256 for ${asset} in SHA256SUMS.txt\n"
+    if !is_hex64(sha) {
+        return "error: could not find valid SHA-256 for ${asset} in SHA256SUMS.txt\n"
     }
 
     let home = std.sys.Env.var("HOME") ?? "/tmp"
@@ -156,13 +206,12 @@ priv fn toolchain_sync(apply: bool) -> str
     if !ensure_dir(install_dir) {
         return "error: could not create ${install_dir}\n"
     }
-    let tarball = "/tmp/${asset}"
+    let tarball = "${install_dir}/${asset}"
     let dl_url = "${UPSTREAM_DL}/v${latest}/${asset}"
     if run_step("curl", ["-fsSL", "-o", tarball.clone(), dl_url]) is .None {
         return "error: failed downloading ${asset}\n"
     }
-    let check_cmd = "echo '${sha}  ${tarball}' | sha256sum -c -"
-    if run_step("sh", ["-c", check_cmd]) is .None {
+    if !verify_sha256_file(tarball, sha) {
         return "error: SHA-256 verification failed for ${tarball}\n"
     }
     if run_step("tar", ["-xzf", tarball, "-C", install_dir.clone()]) is .None {
@@ -184,7 +233,9 @@ priv fn toolchain_sync(apply: bool) -> str
     if run_step(new_blood, ["check"]) is .None {
         return "warn: updated pin to v${latest}, but `blood check` reported breaking changes\n"
     }
-    let _synced = run_step(new_blood, ["run", "vapour_index.main"])
+    if run_step(new_blood, ["run", "vapour_index.main"]) is .None {
+        return "warn: updated pin to v${latest}, but `blood run vapour_index.main` failed\n"
+    }
     "ok: updated VapourOS Blood toolchain v${current} -> v${latest} (sha256: ${sha})\n"
 }
 

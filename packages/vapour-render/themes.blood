@@ -121,12 +121,13 @@ pub fn theme_spec(id: u32) -> ThemeSpec {
 /// Enforces VapourOS OKLCH legibility guardrails (dark L<=0.15/text>=0.85,
 /// light L>=0.94/text<=0.30 & C<=0.05, no mid-lightness accent [0.55, 0.65], scrim>=35%).
 pub fn meets_oklch_legibility(spec: ThemeSpec) -> bool {
+    let bounds_ok = spec.canvas.l <= 1000 && spec.text.l <= 1000 && spec.accent.l <= 1000
     let accent_ok = spec.accent.l < 550 || spec.accent.l > 650
-    let scrim_ok = spec.scrim_percent >= GLASS_SCRIM_MIN_PERCENT
+    let scrim_ok = spec.scrim_percent >= GLASS_SCRIM_MIN_PERCENT && spec.scrim_percent <= 100
     let contrast_ok = if spec.is_dark {
         spec.canvas.l <= 150 && spec.text.l >= 850
     } else {
         spec.canvas.l >= 940 && spec.text.l <= 300 && spec.text.c <= 50
     }
-    accent_ok && scrim_ok && contrast_ok
+    bounds_ok && accent_ok && scrim_ok && contrast_ok
 }

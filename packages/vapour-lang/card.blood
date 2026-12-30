@@ -154,14 +154,15 @@ pub fn command_count(launch: str) -> u32 {
 /// While a game is focused, the plan asks for the gaming scheduler and performance power.
 /// The card keeps the previous choice. Nothing is started.
 pub fn hold_for(card: SessionCard, play: Play, fence_signaled: bool) -> GameHold {
-    let sched = if play is .Game { Sched.Gaming } else { card.sched }
-    let power = if play is .Game { vapour_policy.PowerProfile.Performance } else { vapour_policy.PowerProfile.Balanced }
+    let is_game = play is .Game
+    let sched = if is_game { Sched.Gaming } else { card.sched }
+    let power = if is_game { vapour_policy.PowerProfile.Performance } else { vapour_policy.PowerProfile.Balanced }
     let profile = vapour_games.fastest_stable(fence_signaled)
     GameHold {
         sched: sched,
         nice: card.nice,
         power: power,
-        allow_tearing: profile.allow_tearing,
+        allow_tearing: is_game && profile.allow_tearing,
         background_hz: profile.background_hz,
     }
 }

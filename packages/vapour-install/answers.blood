@@ -98,7 +98,12 @@ priv fn secret_ok(len: u64, control: bool) -> bool {
 pub fn identity_ok(answers: InstallAnswers) -> AnswerVerdict {
     if !made_of(answers.language, 24, "_@") || !starts_small(answers.language) { return .Language }
     if !made_of(answers.keyboard, 48, "_-()") || !starts_small(answers.keyboard) { return .Keyboard }
-    if !made_of(answers.time_zone, 64, "/_+-") || answers.time_zone.starts_with("/") || answers.time_zone.contains("//") {
+    if !made_of(answers.time_zone, 64, "/_+-")
+        || answers.time_zone.starts_with("/")
+        || answers.time_zone.ends_with("/")
+        || answers.time_zone.starts_with("-")
+        || answers.time_zone.contains("//")
+    {
         return .TimeZone
     }
     if !full_name_ok(answers.full_name) { return .FullName }
@@ -125,6 +130,8 @@ pub fn check_answers(answers: InstallAnswers) -> AnswerVerdict {
         return .Secret
     }
     if !theme_offered(answers.theme) { return .Theme }
-    if answers.disk_name.len() == 0 || answers.disk_name != answers.disk_confirm { return .Disk }
+    if !made_of(answers.disk_name, 64, "_-") || answers.disk_name.starts_with("-") || answers.disk_name != answers.disk_confirm {
+        return .Disk
+    }
     .Ok
 }

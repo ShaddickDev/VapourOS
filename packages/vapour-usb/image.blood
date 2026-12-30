@@ -54,9 +54,14 @@ pub struct ImagePlan {
 }
 
 pub fn image_name_ok(name: str) -> bool {
-    if name.len() == 0 { return false }
-    if name.contains("/") { return false }
-    if name.contains("..") { return false }
+    if name.len() == 0 || name == "." || name.contains("/") || name.contains("\\") || name.contains("..") {
+        return false
+    }
+    if name.byte(0) == 45 { return false }
+    for i in 0..name.len() {
+        let b = name.byte(i)
+        if b < 32 || b == 127 { return false }
+    }
     true
 }
 
@@ -74,12 +79,13 @@ priv fn refused(verdict: ImageVerdict, usb: vapour_policy.UsbVerdict, kind: Imag
 }
 
 pub fn plan_image(name: str, facts: ImageFacts, cand: vapour_policy.UsbCandidate) -> ImagePlan {
-    if !image_name_ok(name) { return refused(.BadName, .TooSmall, facts.kind) }
-    if facts.checksum is .Mismatch { return refused(.ChecksumMismatch, .TooSmall, facts.kind) }
-    if facts.checksum is .Missing && !facts.accept_unnamed {
-        return refused(.ChecksumMissing, .TooSmall, facts.kind)
-    }
     let usb = vapour_policy.validate_usb_target(cand, facts.bytes)
+    if usb is .UnattendedAgent { return refused(.UnsafeStick, usb, facts.kind) }
+    if !image_name_ok(name) { return refused(.BadName, usb, facts.kind) }
+    if facts.checksum is .Mismatch { return refused(.ChecksumMismatch, usb, facts.kind) }
+    if facts.checksum is .Missing && !facts.accept_unnamed {
+        return refused(.ChecksumMissing, usb, facts.kind)
+    }
     if !(usb is .Safe) { return refused(.UnsafeStick, usb, facts.kind) }
     ImagePlan {
         verdict: .Ready,

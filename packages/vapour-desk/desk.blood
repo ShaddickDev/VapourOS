@@ -152,7 +152,9 @@ pub fn cycle_layout(desk: Desk) -> Desk {
 pub fn set_theme(desk: Desk, id: u32) -> Desk {
     let spec = vapour_render.theme_spec(id)
     if !spec.listed_in_picker { return desk }
-    Desk { theme: spec.id, ..desk }
+    let boot = vapour_stage.BootScene { theme_id: spec.id, ..desk.wish.boot }
+    let wish = SessionWish { boot: boot, ..desk.wish }
+    Desk { theme: spec.id, wish: wish, ..desk }
 }
 
 pub fn cycle_theme(desk: Desk) -> Desk {

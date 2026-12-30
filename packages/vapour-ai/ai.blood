@@ -38,7 +38,8 @@ pub struct PortalGate {
 
 /// Returns true iff a semantic node may cross the AI portal boundary.
 pub fn portal_allows_read(gate: PortalGate) -> bool {
-    gate.mode != MODE_NO_AI && gate.user_asked && !gate.game_active && !gate.surface_protected
+    let mode_ok = gate.mode == MODE_LOCAL_ONLY || gate.mode == MODE_CLOUD_ALLOWED
+    mode_ok && gate.user_asked && !gate.game_active && !gate.surface_protected
 }
 
 /// Projects a semantic node for AT-SPI2 / MCP, redacting protected surfaces unconditionally.
@@ -54,12 +55,23 @@ pub fn is_valid_mcp_request(req: McpRequest) -> bool {
     req.jsonrpc == "2.0" && req.protocol == MCP_PROTOCOL_VERSION && !req.method.is_empty()
 }
 
+priv fn eq_lower(a: str, lower_lit: str) -> bool {
+    if a.len() != lower_lit.len() { return false }
+    for i in 0..a.len() {
+        let b = a.byte(i)
+        let lb = if b >= 65 && b <= 90 { b + 32 } else { b }
+        if lb != lower_lit.byte(i) { return false }
+    }
+    true
+}
+
 /// Areas permanently closed to AI tools (crypto, keys, LUKS, Polkit, history).
-pub fn is_forbidden_area(area: str) -> bool {
-    area == "encryption"
-        || area == "luks"
-        || area == "keys"
-        || area == "polkit"
-        || area == "history"
-        || area == "signatures"
+pub fn is_forbidden_area(raw_area: str) -> bool {
+    let area = raw_area.trim()
+    eq_lower(area, "encryption")
+        || eq_lower(area, "luks")
+        || eq_lower(area, "keys")
+        || eq_lower(area, "polkit")
+        || eq_lower(area, "history")
+        || eq_lower(area, "signatures")
 }

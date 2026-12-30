@@ -103,13 +103,17 @@ pub fn battery_saves(facts: BatteryFacts, saver_below: u32) -> bool {
     facts.system_battery && facts.discharging && saver_below > 0 && facts.percent < saver_below
 }
 
+priv fn is_ws(b: u8) -> bool {
+    b == 32 || (b >= 9 && b <= 13)
+}
+
 priv fn word_present(offered: str, word: str) -> bool {
     let n = word.len()
     if n == 0 || offered.len() < n { return false }
     let last = offered.len() - n
     let i: u64 = 0
     while i <= last {
-        let start_ok = i == 0 || offered.byte(i - 1) == 32
+        let start_ok = i == 0 || is_ws(offered.byte(i - 1))
         if start_ok {
             let same = true
             let j: u64 = 0
@@ -118,7 +122,7 @@ priv fn word_present(offered: str, word: str) -> bool {
                 j = j + 1
             }
             let end = i + n
-            let end_ok = end == offered.len() || offered.byte(end) == 32
+            let end_ok = end == offered.len() || is_ws(offered.byte(end))
             if same && end_ok { return true }
         }
         i = i + 1

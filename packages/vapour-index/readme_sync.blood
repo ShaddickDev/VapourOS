@@ -29,10 +29,12 @@ priv fn splice_between(readme: str, markers: MarkerPair, generated: str) -> str
 {
     let start_idx: Option<u64> = try readme.find(markers.start_mark)
     let .Some(s) = start_idx else { fail std.Malformed { at: 0 } }
-    let end_idx: Option<u64> = try readme.find(markers.end_mark)
-    let .Some(e) = end_idx else { fail std.Malformed { at: s } }
-    if e < s { fail std.Malformed { at: e } }
-    let prefix = readme[0..s + markers.start_mark.len()]
+    let after_start = s + markers.start_mark.len()
+    let tail = readme[after_start..readme.len()]
+    let rel_end: Option<u64> = try tail.find(markers.end_mark)
+    let .Some(rel) = rel_end else { fail std.Malformed { at: after_start } }
+    let e = after_start + rel
+    let prefix = readme[0..after_start]
     let suffix = readme[e..readme.len()]
     "${prefix}\n${generated}\n${suffix}"
 }

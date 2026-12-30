@@ -49,7 +49,8 @@ pub struct BootHandoff {
 /// Consumes one boot attempt before launching the kernel (`tries_left` decrements, `tries_done` increments).
 pub fn consume_boot_try(c: BootCounter) -> BootCounter {
     if c.tries_left == 0 { return c }
-    BootCounter { tries_left: c.tries_left - 1, tries_done: c.tries_done + 1 }
+    let next_done = if c.tries_done < 4294967295 { c.tries_done + 1 } else { 4294967295 }
+    BootCounter { tries_left: c.tries_left - 1, tries_done: next_done }
 }
 
 /// Renews boot tries back to `DEFAULT_BOOT_TRIES` (3) after a healthy desktop start.
@@ -98,12 +99,10 @@ pub fn encode_handoff_v2(h: BootHandoff) -> Vec<u8> {
 /// Verifies a 60-byte `BootHandoff` v2 buffer's magic, version and IEEE CRC32.
 pub fn verify_handoff_v2(bytes: [u8]) -> bool {
     if bytes.len() != HANDOFF_BYTES { return false }
+    if read_u32_le(bytes, 0) != HANDOFF_MAGIC { return false }
+    if read_u32_le(bytes, 4) != HANDOFF_VERSION { return false }
     let expected = vapour_usb.crc32_ieee(bytes[0..56])
-    let actual: u32 = bytes[56].to_u32()
-        | (bytes[57].to_u32() << 8)
-        | (bytes[58].to_u32() << 16)
-        | (bytes[59].to_u32() << 24)
-    actual == expected
+    read_u32_le(bytes, 56) == expected
 }
 
 priv fn read_u32_le(bytes: [u8], at: u64) -> u32 {

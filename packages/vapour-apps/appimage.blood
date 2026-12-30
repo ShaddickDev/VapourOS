@@ -16,9 +16,14 @@ pub enum ChecksumFact {
 }
 
 pub fn basename_ok(name: str) -> bool {
-    if name.len() == 0 { return false }
-    if name.contains("/") { return false }
-    if name.contains("..") { return false }
+    if name.len() == 0 || name == "." || name.contains("/") || name.contains("\\") || name.contains("..") {
+        return false
+    }
+    if name.byte(0) == 45 { return false }
+    for i in 0..name.len() {
+        let b = name.byte(i)
+        if b < 32 || b == 127 { return false }
+    }
     true
 }
 

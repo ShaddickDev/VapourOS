@@ -84,6 +84,10 @@ pub fn parse_entry(file: str) -> Option<BootEntry> {
     let .Some(dot) = rfind_byte(file, 0, file.len(), 46) else { return .None }
     if dot == 0 || !is_efi_ext(file, dot + 1, file.len()) { return .None }
     if file.byte(0) == 46 { return .None }
+    for idx in 0..file.len() {
+        let b = file.byte(idx)
+        if b < 32 || b == 127 || b == 47 || b == 92 { return .None }
+    }
     let stem_end = dot
     let counted = rfind_byte(file, 0, stem_end, 43)
     let title_end = stem_end
@@ -94,14 +98,13 @@ pub fn parse_entry(file: str) -> Option<BootEntry> {
         let counter_from = plus + 1
         let dash = rfind_byte(file, counter_from, stem_end, 45)
         let left_end = stem_end
-        let done_from = stem_end
-        let done_end = stem_end
+        let done_text = "0"
         if dash is .Some(d) {
+            if d + 1 >= stem_end { return .None }
             left_end = d
-            done_from = d + 1
+            done_text = file[d + 1..stem_end].clone()
         }
         let left_text = file[counter_from..left_end].clone()
-        let done_text = if done_from == done_end { "0" } else { file[done_from..done_end].clone() }
         let .Some(left) = parse_counter(left_text) else { return .None }
         let .Some(done) = parse_counter(done_text) else { return .None }
         title_end = plus

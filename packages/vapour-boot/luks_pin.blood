@@ -82,13 +82,19 @@ priv fn recovery_hex_digit(b: u8) -> bool {
     (b >= 48 && b <= 57) || (b >= 65 && b <= 70) || (b >= 97 && b <= 102)
 }
 
+priv fn lower_hex(b: u8) -> u8 {
+    if b >= 65 && b <= 70 { return b + 32 }
+    b
+}
+
 /// Checks a LUKS2 recovery key: exactly 32 hex characters, not a single repeated character.
 pub fn validate_recovery_key(key: [u8]) -> RecoveryVerdict {
     if key.len() != RECOVERY_KEY_LEN { return .WrongLength }
+    let first = lower_hex(key[0])
     let all_same = true
     for i in 0..key.len() {
         if !recovery_hex_digit(key[i]) { return .BadChar }
-        if i > 0 && key[i] != key[0] { all_same = false }
+        if i > 0 && lower_hex(key[i]) != first { all_same = false }
     }
     if all_same { return .Trivial }
     .Valid

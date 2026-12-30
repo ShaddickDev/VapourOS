@@ -42,12 +42,19 @@ priv fn eq_ignore(left: str, right: str) -> bool {
     true
 }
 
-pub fn classify_key(key: str) -> KeyClass {
+pub fn classify_key(raw_key: str) -> KeyClass {
+    let key = raw_key.trim()
     if eq_ignore(key, "PreUp") || eq_ignore(key, "PostUp") || eq_ignore(key, "PreDown") || eq_ignore(key, "PostDown") {
         return .Hook
     }
-    if eq_ignore(key, "FwMark") || eq_ignore(key, "Table") { return .Ignored }
-    .Kept
+    if eq_ignore(key, "PrivateKey") || eq_ignore(key, "Address") || eq_ignore(key, "DNS")
+        || eq_ignore(key, "MTU") || eq_ignore(key, "ListenPort") || eq_ignore(key, "PublicKey")
+        || eq_ignore(key, "PresharedKey") || eq_ignore(key, "Endpoint")
+        || eq_ignore(key, "AllowedIPs") || eq_ignore(key, "PersistentKeepalive")
+    {
+        return .Kept
+    }
+    .Ignored
 }
 
 pub fn runs_hook(key: str) -> bool {

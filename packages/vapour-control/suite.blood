@@ -179,7 +179,8 @@ pub fn empty_mark() -> StagedMark {
 }
 
 pub fn bytes_text(bytes: [u8; 64], len: u8) -> str {
-    let n = len.to_u64()
+    let raw = len.to_u64()
+    let n = if raw > 64 { 64 } else { raw }
     if n == 0 { return "" }
     std.bytes.to_str(bytes[0..n]) ?? ""
 }

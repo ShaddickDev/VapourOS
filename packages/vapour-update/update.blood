@@ -24,6 +24,19 @@ pub enum Verdict {
     NotAgreed,
 }
 
+priv fn digit_val(b: u8) -> u32 {
+    (b - 48).to_u32()
+}
+
+priv fn days_in_month(year: u32, month: u32) -> u32 {
+    if month == 2 {
+        let leap = (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0)
+        return if leap { 29 } else { 28 }
+    }
+    if month == 4 || month == 6 || month == 9 || month == 11 { return 30 }
+    31
+}
+
 priv fn is_ymd(text: str) -> bool {
     if text.len() != 10 { return false }
     let i: u64 = 0
@@ -36,7 +49,11 @@ priv fn is_ymd(text: str) -> bool {
         }
         i = i + 1
     }
-    true
+    let year = digit_val(text.byte(0)) * 1000 + digit_val(text.byte(1)) * 100
+        + digit_val(text.byte(2)) * 10 + digit_val(text.byte(3))
+    let month = digit_val(text.byte(5)) * 10 + digit_val(text.byte(6))
+    let day = digit_val(text.byte(8)) * 10 + digit_val(text.byte(9))
+    month >= 1 && month <= 12 && day >= 1 && day <= days_in_month(year, month)
 }
 
 priv fn is_sha256_hex(digest: str) -> bool {
