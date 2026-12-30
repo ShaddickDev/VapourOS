@@ -99,7 +99,7 @@ pub fn main()
             scan_package("vapour-flatpak", "Flathub-only policy: Wayland and portals, no host or home filesystem; does not call flatpak", "caps: []")?,
             scan_package("vapour-apps", "Install planner for Official, AUR, Flathub, and AppImage snapshots; one origin per plan; never executes them", "caps: []")?,
             scan_package("vapour-agent-tools", "Tool dispatch plus five session skills that stay inert when no AI is installed", "caps: []")?,
-            scan_package("vapour-index", "Fuzzy matcher & live Pure-Blood `README.md` release synchroniser", "caps: [Fs, Stdio]")?,
+            scan_package("vapour-index", "Fuzzy matcher, README sync, and the Arch recipe text written for makepkg", "caps: [Fs, Stdio]")?,
             scan_package("vapour-usb", "USB and image planner: three UKI names, IEEE CRC32, GPT header, Polkit; writes nothing", "caps: []")?,
             scan_package("vapour-hwmatch", "Hardware profile choice: laptop, kernel variant, pstate, sched_ext, GPU driver, I/O scheduler; writes nothing", "caps: []")?,
             scan_package("vapour-install", "Disk identity, swap check, EFI reuse, GPT layout, passphrase, 20s budget; writes no disk", "caps: []")?,
@@ -118,6 +118,8 @@ pub fn main()
         let block = render_dynamic_block("0.1.0", "0.0.25", metrics)
         let updated = splice_dynamic_section(readme, block)?
         std.sys.write_text("README.md", updated)?
+        std.sys.write_text("packaging/arch/PKGBUILD", ARCH_PKGBUILD)?
+        std.sys.write_text("packaging/arch/iso/profiledef.sh", ISO_PROFILE)?
         let core_matches: u64 = 0
         for m in metrics {
             if fuzzy_score("vapour", m.dir) > 0 { core_matches = core_matches + 1 }

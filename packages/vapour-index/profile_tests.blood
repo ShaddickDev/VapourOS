@@ -15,8 +15,12 @@ test "the preset and the iso profile share the image plan names" {
         assert fallback.contains(vapour_usb.FALLBACK_UKI)
         let loader = std.sys.Fs.read_text("packaging/arch/iso/efiboot/loader/loader.conf")?
         assert loader.contains("default vapour.conf")
-        let profile = std.sys.Fs.read_text("packaging/arch/iso/profiledef.sh")?
+        let profile = ISO_PROFILE
+        assert profile.starts_with("#!/usr/bin/env bash\n")
         assert profile.contains("vapouros") && profile.contains("squashfs") && profile.contains("x86_64")
+        assert ARCH_PKGBUILD.contains("pkgname=vapouros-blood")
+        assert ARCH_PKGBUILD.contains("0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84")
+        assert !ARCH_PKGBUILD.contains(r"$$")
         let packages = std.sys.Fs.read_text("packaging/arch/iso/packages.x86_64")?
         assert packages.contains("linux") && packages.contains("wayland")
     }

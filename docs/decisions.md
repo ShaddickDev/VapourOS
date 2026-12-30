@@ -6,7 +6,7 @@
 - **Rejected:** Mixing Rust and Blood crates across the same domain, or using `jkindrix/blood` algebraic-effect syntax.
 
 ## ADR-002: Arch Linux (`x86_64`) Only
-- **Decision:** Target Arch Linux `x86_64` exclusively via `packaging/arch/PKGBUILD`, `packaging/arch/vapour.preset` (`mkinitcpio` UKI + `systemd-boot`), `packaging/arch/polkit/org.vapouros.usb.policy`, and an Arch Linux Tangled CI workflow.
+- **Decision:** Target Arch Linux `x86_64` exclusively via `packaging/arch/PKGBUILD`, `packaging/arch/vapour.preset` (`mkinitcpio` UKI + `systemd-boot`), `packaging/arch/polkit/org.vapouros.usb.policy`, and an Arch Linux Tangled CI workflow. The PKGBUILD and `packaging/arch/iso/profiledef.sh` texts live in `vapour_index` and are written by `blood run vapour_index.main`. Those two names are not committed, because the knot counts them as Shell. The preset, the polkit policy, and the rest of the ISO profile stay in the tree. Blood does not run `makepkg` or `mkarchiso`.
 - **Rejected:** Nix (`flake.nix`), Debian/Ubuntu, Fedora, macOS, Windows, and non-`x86_64` shims.
 
 ## ADR-003: Telemetry-First Display Manager, `Scale120` & 15-Second Rollback

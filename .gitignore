@@ -9,4 +9,7 @@
 keys/
 packaging/arch/pkg/
 packaging/arch/src/
+# The knot counts these filenames as Shell. The text is vapour_index.ARCH_PKGBUILD and ISO_PROFILE.
+packaging/arch/PKGBUILD
+packaging/arch/iso/profiledef.sh
 *.pkg.tar.zst

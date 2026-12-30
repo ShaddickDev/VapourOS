@@ -83,7 +83,7 @@ These frames use the session colours in `packages/vapour-desk/paint.blood` and t
 ## 📦 Live Workspace Packages *(Auto-Updated by Pure Blood)*
 
 <!-- VAPOUR:DYNAMIC:START -->
-> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.25` · **36 packages** · **173 `.blood` files** · **9838 lines of Pure Blood** · **0 lines of Rust/C/Python/JS**
+> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.25` · **36 packages** · **174 `.blood` files** · **9902 lines of Pure Blood** · **0 lines of Rust/C/Python/JS**
 
 | Package | Files | Lines | Sandbox | Responsibility |
 | :--- | :---: | :---: | :---: | :--- |
@@ -109,7 +109,7 @@ These frames use the session colours in `packages/vapour-desk/paint.blood` and t
 | [`vapour-flatpak`](packages/vapour-flatpak/package.blood) | 3 | 73 | `caps: []` | Flathub-only policy: Wayland and portals, no host or home filesystem; does not call flatpak |
 | [`vapour-apps`](packages/vapour-apps/package.blood) | 6 | 371 | `caps: []` | Install planner for Official, AUR, Flathub, and AppImage snapshots; one origin per plan; never executes them |
 | [`vapour-agent-tools`](packages/vapour-agent-tools/package.blood) | 5 | 175 | `caps: []` | Tool dispatch plus five session skills that stay inert when no AI is installed |
-| [`vapour-index`](packages/vapour-index/package.blood) | 5 | 206 | `caps: [Fs, Stdio]` | Fuzzy matcher & live Pure-Blood `README.md` release synchroniser |
+| [`vapour-index`](packages/vapour-index/package.blood) | 6 | 270 | `caps: [Fs, Stdio]` | Fuzzy matcher, README sync, and the Arch recipe text written for makepkg |
 | [`vapour-usb`](packages/vapour-usb/package.blood) | 6 | 317 | `caps: []` | USB and image planner: three UKI names, IEEE CRC32, GPT header, Polkit; writes nothing |
 | [`vapour-hwmatch`](packages/vapour-hwmatch/package.blood) | 3 | 101 | `caps: []` | Hardware profile choice: laptop, kernel variant, pstate, sched_ext, GPU driver, I/O scheduler; writes nothing |
 | [`vapour-install`](packages/vapour-install/package.blood) | 3 | 190 | `caps: []` | Disk identity, swap check, EFI reuse, GPT layout, passphrase, 20s budget; writes no disk |
@@ -173,7 +173,10 @@ BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood run vapour_desk.main
 
 ### Arch Linux Packaging
 
+`blood run vapour_index.main` writes `packaging/arch/PKGBUILD` and `packaging/arch/iso/profiledef.sh`. Those names are not in git, so the language bar stays Blood. The command does not run `makepkg` or `mkarchiso`.
+
 ```sh
+BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood run vapour_index.main
 cd packaging/arch && makepkg -s
 ```
 
