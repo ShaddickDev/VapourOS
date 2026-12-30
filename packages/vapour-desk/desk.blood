@@ -88,25 +88,26 @@ pub fn tick_stage(current: StageDisplay, dt_s: u64) -> StageDisplay {
 
 pub fn fresh() -> Desk {
     let pop = session_popover()
+    let card = vapour_lang.default_card()
     Desk {
         clients: fresh_clients(),
         count: 0,
         next_id: 1,
         focus_id: 0,
         workspace: 1,
-        mode: .Dwindle,
-        gap_px: 12,
+        mode: card.layout,
+        gap_px: card.gap_px,
         master_permille: 550,
         theme: vapour_render.THEME_STARDUST,
         power: .Balanced,
         panel: .Look,
         centre: false,
         scratch_open: false,
-        bar: true,
-        bar_style: .Solid,
-        bar_edge: .Top,
-        border_px: 2,
-        radius_px: 12,
+        bar: !(card.bar is .Hidden),
+        bar_style: card.bar,
+        bar_edge: card.edge,
+        border_px: card.border_px,
+        radius_px: card.radius_px,
         gaming: false,
         on_battery: false,
         media: false,

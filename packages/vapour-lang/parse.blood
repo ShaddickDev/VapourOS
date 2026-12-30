@@ -1,0 +1,165 @@
+namespace vapour_lang
+
+// Line language for one session card. A key is set once. Unknown keys fail.
+
+struct Memo {
+    text: str
+}
+
+priv fn note(memo: Memo, key: str) -> Memo
+    fails { std.Malformed }
+{
+    let mark = " ${key} "
+    if memo.text.contains(mark) { fail std.Malformed { at: 0 } }
+    Memo { text: "${memo.text}${mark}" }
+}
+
+priv fn split_kv(line: str) -> (str, str)
+    fails { std.Malformed }
+{
+    let i: u64 = 0
+    while i < line.len() && line.byte(i) != 32 { i = i + 1 }
+    if i == 0 || i >= line.len() { fail std.Malformed { at: i } }
+    let val = line[i + 1..line.len()].trim().clone()
+    if val.len() == 0 { fail std.Malformed { at: i } }
+    (line[0..i].clone(), val)
+}
+
+priv fn parse_u32(text: str) -> u32
+    fails { std.Malformed }
+{
+    if text.len() == 0 || text.len() > 9 { fail std.Malformed { at: 0 } }
+    let n: u32 = 0
+    let i: u64 = 0
+    while i < text.len() {
+        let b = text.byte(i)
+        if b < 48 || b > 57 { fail std.Malformed { at: i } }
+        n = n * 10 + (b - 48).to_u32()
+        i = i + 1
+    }
+    n
+}
+
+priv fn parse_shader(text: str) -> u64
+    fails { std.Malformed }
+{
+    if text.ends_with("G") {
+        let n = parse_u32(text[0..text.len() - 1])?
+        if n > 32 { fail std.Malformed { at: 0 } }
+        return n.to_u64() * SHADER_GIB
+    }
+    parse_u32(text)?.to_u64()
+}
+
+priv fn parse_gap(val: str) -> u32
+    fails { std.Malformed }
+{
+    if val == "none" { return vapour_policy.GAP_NONE }
+    if val == "tight" { return vapour_policy.GAP_TIGHT }
+    if val == "room" { return vapour_policy.GAP_ROOM }
+    if val == "wide" { return vapour_policy.GAP_WIDE }
+    parse_u32(val)?
+}
+
+priv fn yes_no(val: str) -> bool
+    fails { std.Malformed }
+{
+    if val == "yes" || val == "on" { return true }
+    if val == "no" || val == "off" { return false }
+    fail std.Malformed { at: 0 }
+}
+
+priv fn apply_line(move card: SessionCard, move memo: Memo, line: str) -> (SessionCard, Memo)
+    fails { std.Malformed }
+{
+    let (key, val) = split_kv(line)?
+    let marked = note(memo, key)?
+    if key == "seat" {
+        if val == "host" { return (SessionCard { seat: .Host, ..card }, marked) }
+        if val == "drm" { return (SessionCard { seat: .Drm, ..card }, marked) }
+    } else if key == "compositor" {
+        if val == vapour_comp.COMPOSITOR_NAME { return (SessionCard { compositor: .VapourWc, ..card }, marked) }
+        if val == "hyprland" || val == "sway" || val == "niri" || val == "kwin" {
+            return (SessionCard { compositor: .Foreign, ..card }, marked)
+        }
+    } else if key == "manager" {
+        if val == vapour_comp.MANAGER_NAME { return (SessionCard { manager: .VapourWm, ..card }, marked) }
+        if val == "hyprland" || val == "sway" || val == "niri" || val == "kwin" {
+            return (SessionCard { manager: .Foreign, ..card }, marked)
+        }
+    } else if key == "gap" {
+        return (SessionCard { gap_px: parse_gap(val)?, ..card }, marked)
+    } else if key == "bar" {
+        if val == "solid" { return (SessionCard { bar: .Solid, ..card }, marked) }
+        if val == "glass" { return (SessionCard { bar: .Glass, ..card }, marked) }
+        if val == "slim" { return (SessionCard { bar: .Slim, ..card }, marked) }
+        if val == "hidden" { return (SessionCard { bar: .Hidden, ..card }, marked) }
+    } else if key == "edge" {
+        if val == "top" { return (SessionCard { edge: .Top, ..card }, marked) }
+        if val == "bottom" { return (SessionCard { edge: .Bottom, ..card }, marked) }
+    } else if key == "border" {
+        return (SessionCard { border_px: parse_u32(val)?, ..card }, marked)
+    } else if key == "radius" {
+        return (SessionCard { radius_px: parse_u32(val)?, ..card }, marked)
+    } else if key == "layout" {
+        if val == "dwindle" { return (SessionCard { layout: .Dwindle, ..card }, marked) }
+        if val == "master" { return (SessionCard { layout: .MasterStack, ..card }, marked) }
+        if val == "scroll" { return (SessionCard { layout: .Scrolling, ..card }, marked) }
+        if val == "monocle" { return (SessionCard { layout: .Monocle, ..card }, marked) }
+        if val == "float" { return (SessionCard { layout: .Float, ..card }, marked) }
+    } else if key == "proton" {
+        if val == "valve" { return (SessionCard { proton: .Valve, ..card }, marked) }
+        if val == "slr" { return (SessionCard { proton: .Slr, ..card }, marked) }
+        if val == "native" { return (SessionCard { proton: .Native, ..card }, marked) }
+    } else if key == "anticheat" {
+        return (SessionCard { anticheat: yes_no(val)?, ..card }, marked)
+    } else if key == "shader" {
+        return (SessionCard { shader_bytes: parse_shader(val)?, ..card }, marked)
+    } else if key == "gpu" {
+        if val == "amd" { return (SessionCard { gpu: .Amd, ..card }, marked) }
+        if val == "intel" { return (SessionCard { gpu: .Intel, ..card }, marked) }
+        if val == "nvidia" { return (SessionCard { gpu: .Nvidia, ..card }, marked) }
+    } else if key == "sched" {
+        if val == "auto" { return (SessionCard { sched: .Auto, ..card }, marked) }
+        if val == "gaming" { return (SessionCard { sched: .Gaming, ..card }, marked) }
+        if val == "latency" { return (SessionCard { sched: .Latency, ..card }, marked) }
+        if val == "save" { return (SessionCard { sched: .Save, ..card }, marked) }
+    } else if key == "nice" {
+        if val == "off" { return (SessionCard { nice: .Off, ..card }, marked) }
+        if val == "gamemode" { return (SessionCard { nice: .Gamemode, ..card }, marked) }
+        if val == "ananicy" { return (SessionCard { nice: .Ananicy, ..card }, marked) }
+    } else if key == "ntsync" {
+        return (SessionCard { ntsync: yes_no(val)?, ..card }, marked)
+    } else if key == "disk" {
+        if val == "linux" { return (SessionCard { disk: .Linux, ..card }, marked) }
+        if val == "ntfs" { return (SessionCard { disk: .Ntfs, ..card }, marked) }
+    } else if key == "launch" {
+        return (SessionCard { launch: val, ..card }, marked)
+    } else if key == "agent" {
+        if val == "none" { return (SessionCard { agent: .None, ..card }, marked) }
+        if val == "wish" { return (SessionCard { agent: .Wish, ..card }, marked) }
+    } else if key == "voice" {
+        if val == "off" { return (SessionCard { voice: .Off, ..card }, marked) }
+        if val == "on" { return (SessionCard { voice: .On, ..card }, marked) }
+    }
+    fail std.Malformed { at: 0 }
+}
+
+/// Reads a session card. Omitted keys keep the Vapour defaults. A repeated key fails.
+pub fn parse(text: str) -> SessionCard
+    fails { std.Malformed }
+{
+    let card = default_card()
+    let memo = Memo { text: " " }
+    let lines = text.lines()
+    let i: u64 = 0
+    while i < lines.len() {
+        let line = lines[i].trim()
+        i = i + 1
+        if line.len() == 0 || line.starts_with("#") { continue }
+        let (next_card, next_memo) = apply_line(move card, move memo, line)?
+        card = next_card
+        memo = next_memo
+    }
+    card
+}

@@ -4,6 +4,8 @@ namespace vapour_comp
 // explicit sync readiness and Blackbox headless test surface tracking.
 
 pub const WAYLAND_PROTOCOL_MINOR: u32 = 26
+pub const COMPOSITOR_NAME: str = "vapourwc"
+pub const MANAGER_NAME: str = "vapourwm"
 
 /// Surface flags enforced by the compositor before atomic commit or AI readout.
 @derive(Copy)

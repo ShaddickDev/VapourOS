@@ -1,0 +1,167 @@
+namespace vapour_lang
+
+// Session card. vapourwc plans frames. vapourwm places windows. Arch performs the effect.
+
+pub const WRITES_ENV: bool = false
+pub const STARTS_SCHED: bool = false
+pub const CALLS_GAMEMODE: bool = false
+pub const INSTALLS_AGENT: bool = false
+pub const STORES_KEYS: bool = false
+pub const HEARS_MICROPHONE: bool = false
+pub const TAKES_SEAT: bool = false
+pub const SHADER_GIB: u64 = 1024 * 1024 * 1024
+pub const SHADER_DEFAULT: u64 = 12 * SHADER_GIB
+pub const SHADER_MAX: u64 = 32 * SHADER_GIB
+
+pub const DEFAULT_TEXT: str = "seat host\ncompositor vapourwc\nmanager vapourwm\ngap room\nbar solid\nedge top\nborder 2\nradius 12\nlayout dwindle\nproton valve\nanticheat no\nshader 12G\ngpu amd\nsched auto\nnice off\nntsync on\ndisk linux\nagent none\nvoice off\n"
+
+@derive(Copy, Eq)
+pub enum Seat { Host, Drm }
+
+@derive(Copy, Eq)
+pub enum CompositorId { VapourWc, Foreign }
+
+@derive(Copy, Eq)
+pub enum ManagerId { VapourWm, Foreign }
+
+@derive(Copy, Eq)
+pub enum Proton { Valve, Slr, Native }
+
+@derive(Copy, Eq)
+pub enum Gpu { Amd, Intel, Nvidia }
+
+@derive(Copy, Eq)
+pub enum Sched { Auto, Gaming, Latency, Save }
+
+@derive(Copy, Eq)
+pub enum Nice { Off, Gamemode, Ananicy }
+
+@derive(Copy, Eq)
+pub enum Disk { Linux, Ntfs }
+
+@derive(Copy, Eq)
+pub enum Agent { None, Wish }
+
+@derive(Copy, Eq)
+pub enum Voice { Off, On }
+
+@derive(Copy, Eq)
+pub enum Play { Desktop, Game }
+
+pub struct SessionCard {
+    pub seat: Seat
+    pub compositor: CompositorId
+    pub manager: ManagerId
+    pub gap_px: u32
+    pub bar: vapour_policy.BarStyle
+    pub edge: vapour_policy.BarEdge
+    pub border_px: u32
+    pub radius_px: u32
+    pub layout: vapour_policy.LayoutMode
+    pub proton: Proton
+    pub anticheat: bool
+    pub shader_bytes: u64
+    pub gpu: Gpu
+    pub sched: Sched
+    pub nice: Nice
+    pub ntsync: bool
+    pub disk: Disk
+    pub launch: str
+    pub agent: Agent
+    pub voice: Voice
+}
+
+@derive(Copy, Eq)
+pub struct GameHold {
+    pub sched: Sched
+    pub nice: Nice
+    pub power: vapour_policy.PowerProfile
+    pub allow_tearing: bool
+    pub background_hz: u32
+}
+
+pub fn default_card() -> SessionCard {
+    SessionCard {
+        seat: .Host,
+        compositor: .VapourWc,
+        manager: .VapourWm,
+        gap_px: vapour_policy.GAP_ROOM,
+        bar: .Solid,
+        edge: .Top,
+        border_px: 2,
+        radius_px: 12,
+        layout: .Dwindle,
+        proton: .Valve,
+        anticheat: false,
+        shader_bytes: SHADER_DEFAULT,
+        gpu: .Amd,
+        sched: .Auto,
+        nice: .Off,
+        ntsync: true,
+        disk: .Linux,
+        launch: "",
+        agent: .None,
+        voice: .Off,
+    }
+}
+
+pub fn card_chrome(card: SessionCard) -> vapour_policy.ChromePolicy {
+    vapour_policy.normalise_chrome(vapour_policy.ChromePolicy {
+        bar: card.bar,
+        edge: card.edge,
+        border_px: card.border_px,
+        radius_px: card.radius_px,
+    })
+}
+
+/// Anti-cheat uses the Steam Linux Runtime build. The global default stays Valve.
+pub fn proton_for(card: SessionCard) -> Proton {
+    if card.anticheat { return .Slr }
+    card.proton
+}
+
+pub fn shader_env(gpu: Gpu) -> str {
+    if gpu is .Nvidia { return "__GL_SHADER_DISK_CACHE_SIZE" }
+    "MESA_SHADER_CACHE_MAX_SIZE"
+}
+
+pub fn ntsync_off_switch(card: SessionCard) -> str {
+    if card.ntsync { return "" }
+    "PROTON_NO_NTSYNC=1"
+}
+
+/// Nvidia's DX12 scheduling drop has no known workaround. The card does not invent one.
+pub fn nvidia_dx12_workaround() -> bool { false }
+
+/// Gamemode and ananicy-cpp both set niceness. The card can name only one.
+pub fn combines_niceness() -> bool { false }
+
+pub fn command_count(launch: str) -> u32 {
+    let needle = "%command%"
+    let n: u32 = 0
+    let i: u64 = 0
+    while i + needle.len() <= launch.len() {
+        if launch[i..i + needle.len()] == needle {
+            n = n + 1
+            i = i + needle.len()
+        } else {
+            i = i + 1
+        }
+    }
+    n
+}
+
+/// While a game is focused, the plan asks for the gaming scheduler and performance power.
+/// The card keeps the previous choice. Nothing is started.
+pub fn hold_for(card: SessionCard, play: Play, fence_signaled: bool) -> GameHold {
+    let sched = if play is .Game { Sched.Gaming } else { card.sched }
+    let power = if play is .Game { vapour_policy.PowerProfile.Performance } else { vapour_policy.PowerProfile.Balanced }
+    let profile = vapour_games.fastest_stable(fence_signaled)
+    GameHold {
+        sched: sched,
+        nice: card.nice,
+        power: power,
+        allow_tearing: profile.allow_tearing,
+        background_hz: profile.background_hz,
+    }
+}

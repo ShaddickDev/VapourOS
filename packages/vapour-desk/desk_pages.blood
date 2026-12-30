@@ -20,6 +20,7 @@ priv fn paint_look(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleI
     let dark = if spec.is_dark { "dark" } else { "light" }
     v.text("look-h", "${theme_title(desk.theme)} · ${dark} · scrim ${spec.scrim_percent}%", ink)
     v.text("look-v", "Voice ${vapour_render.voice_way(desk.theme)}. Nothing opens a microphone.", ink)
+    v.text("look-wm", "Compositor ${vapour_comp.COMPOSITOR_NAME} · manager ${vapour_comp.MANAGER_NAME}", ink)
     v.row("themes", ui.Box { gap: 4.0 }) { mut v =>
         v.button_styled("th-0", "Stardust", chip, .Theme(vapour_render.THEME_STARDUST))
         v.button_styled("th-1", "Mosslight", chip, .Theme(vapour_render.THEME_MOSSLIGHT))

@@ -1,0 +1,62 @@
+namespace vapour_lang
+
+test "session card names vapourwc and vapourwm and refuses unsafe gaming mixes" {
+    assert vapour_comp.COMPOSITOR_NAME == "vapourwc" && vapour_comp.MANAGER_NAME == "vapourwm"
+    assert !TAKES_SEAT && !WRITES_ENV && !STARTS_SCHED && !CALLS_GAMEMODE
+    assert !INSTALLS_AGENT && !STORES_KEYS && !HEARS_MICROPHONE && !combines_niceness()
+    assert !nvidia_dx12_workaround()
+    assert SHADER_DEFAULT == 12884901888
+
+    let home = parse(DEFAULT_TEXT)?
+    assert check(home) is .Ready
+    assert home.seat is .Host && home.compositor is .VapourWc && home.manager is .VapourWm
+    assert home.gap_px == vapour_policy.GAP_ROOM && home.border_px == 2 && home.radius_px == 12
+    assert home.bar is .Solid && home.edge is .Top && home.layout is .Dwindle
+    assert home.proton is .Valve && proton_for(home) is .Valve && home.ntsync && home.voice is .Off
+    assert home.shader_bytes == SHADER_DEFAULT && shader_env(home.gpu) == "MESA_SHADER_CACHE_MAX_SIZE"
+    assert ntsync_off_switch(home).len() == 0
+    assert card_chrome(home).border_px == 2
+
+    let wide = parse("gap wide\nbar glass\nedge bottom\nborder 4\nradius 8\nlayout master\n")?
+    assert check(wide) is .Ready && wide.gap_px == vapour_policy.GAP_WIDE && wide.bar is .Glass
+    assert wide.layout is .MasterStack && wide.edge is .Bottom
+
+    let both = try parse("nice gamemode\nnice ananicy\n")
+    assert both.is_err()
+    let mode = parse("nice gamemode\nsched save\n")?
+    assert mode.nice is .Gamemode
+    let playing = hold_for(mode, .Game, true)
+    assert playing.sched is .Gaming && playing.nice is .Gamemode && playing.power is .Performance
+    assert playing.background_hz == 0 && playing.allow_tearing
+    let idle = hold_for(mode, .Desktop, false)
+    assert idle.sched is .Save && idle.power is .Balanced && !idle.allow_tearing
+
+    let wrapped = parse("launch gamescope -- game-performance %command%\n")?
+    assert check(wrapped) is .Ready && command_count(wrapped.launch) == 1
+    let twice = parse("launch %command% -dx11 %command%\n")?
+    assert check(twice) is .RefusedCommand
+    let bare = parse("launch gamescope --\n")?
+    assert check(bare) is .RefusedCommand
+
+    let native = parse("proton native\nanticheat yes\n")?
+    assert check(native) is .RefusedProton
+    let slr = parse("proton valve\nanticheat yes\n")?
+    assert check(slr) is .Ready && proton_for(slr) is .Slr
+    assert check(parse("disk ntfs\n")?) is .RefusedNtfs
+    assert check(parse("compositor hyprland\n")?) is .RefusedCompositor
+    assert check(parse("manager sway\n")?) is .RefusedManager
+    assert check(parse("seat drm\n")?) is .RefusedSeat
+    assert check(parse("voice on\n")?) is .RefusedVoice
+    assert check(parse("border 9\n")?) is .RefusedRange
+    assert check(parse("gap 80\n")?) is .RefusedRange
+    let huge = try parse("shader 40G\n")
+    assert huge.is_err()
+
+    let nv = parse("gpu nvidia\nntsync off\nagent wish\n")?
+    assert check(nv) is .Ready
+    assert shader_env(nv.gpu) == "__GL_SHADER_DISK_CACHE_SIZE"
+    assert ntsync_off_switch(nv) == "PROTON_NO_NTSYNC=1"
+    assert nv.agent is .Wish && !INSTALLS_AGENT
+    let unknown = try parse("weston please\n")
+    assert unknown.is_err()
+}

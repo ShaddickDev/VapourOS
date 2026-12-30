@@ -1,0 +1,33 @@
+namespace vapour_lang
+
+// Cross-field rules. A card that fails one of these is not applied.
+
+@derive(Copy, Eq, Show)
+pub enum Verdict {
+    Ready,
+    RefusedSeat,
+    RefusedCompositor,
+    RefusedManager,
+    RefusedRange,
+    RefusedCommand,
+    RefusedProton,
+    RefusedNtfs,
+    RefusedVoice,
+}
+
+pub fn check(card: SessionCard) -> Verdict {
+    if card.seat is .Drm || TAKES_SEAT { return .RefusedSeat }
+    if card.compositor is .Foreign { return .RefusedCompositor }
+    if card.manager is .Foreign { return .RefusedManager }
+    if card.gap_px > vapour_policy.MAX_GAP_PX { return .RefusedRange }
+    if card.border_px > vapour_policy.MAX_BORDER_PX { return .RefusedRange }
+    if card.radius_px > vapour_policy.MAX_RADIUS_PX { return .RefusedRange }
+    if card.shader_bytes > SHADER_MAX { return .RefusedRange }
+    let launch = card.launch.clone()
+    let commands = command_count(launch)
+    if launch.len() != 0 && commands != 1 { return .RefusedCommand }
+    if card.anticheat && card.proton is .Native { return .RefusedProton }
+    if card.disk is .Ntfs { return .RefusedNtfs }
+    if card.voice is .On || HEARS_MICROPHONE { return .RefusedVoice }
+    .Ready
+}

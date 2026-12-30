@@ -15,6 +15,7 @@ members = [
   "packages/vapour-wall",
   "packages/vapour-input",
   "packages/vapour-comp",
+  "packages/vapour-lang",
   "packages/vapour-hdr-io",
   "packages/vapour-render",
   "packages/vapour-stage",
