@@ -3,7 +3,7 @@ namespace vapour_install
 // Packages of the live image and the installed root. Arch installs them.
 // This package does not run mkarchiso or write a disk.
 
-pub const IMAGE_PACKAGE_COUNT: u32 = 41
+pub const IMAGE_PACKAGE_COUNT: u32 = 49
 pub const RUNS_MKARCHISO: bool = false
 pub const BUILDS_ISO: bool = false
 
@@ -49,6 +49,14 @@ pub fn image_package(index: u32) -> str {
     if index == 38 { return "parted" }
     if index == 39 { return "amd-ucode" }
     if index == 40 { return "intel-ucode" }
+    if index == 41 { return "syslinux" }
+    if index == 42 { return "cage" }
+    if index == 43 { return "libxcb" }
+    if index == 44 { return "vulkan-swrast" }
+    if index == 45 { return "vulkan-virtio" }
+    if index == 46 { return "vulkan-icd-loader" }
+    if index == 47 { return "freetype2" }
+    if index == 48 { return "harfbuzz" }
     ""
 }
 
@@ -66,5 +74,6 @@ pub fn live_medium_ready() -> bool {
     if !image_has("linux") || !image_has("linux-lts") { return false }
     if !image_has("mkinitcpio") || !image_has("mkinitcpio-archiso") { return false }
     if !image_has("arch-install-scripts") || !image_has("parted") { return false }
+    if !image_has("syslinux") || !image_has("cage") || !image_has("vulkan-icd-loader") { return false }
     image_has("amd-ucode") && image_has("intel-ucode")
 }

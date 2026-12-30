@@ -6,13 +6,13 @@ VapourOS divides execution into three strict trust domains:
 
 | Domain | Scope | Enforcement Mechanism |
 | --- | --- | --- |
-| **Core Spine** | `packages/vapour-*` | `anomalyco/blood` `v0.0.25` ownership, checked arithmetic, exhaustive enums, `caps: []` on pure packages. Tangled runs `--guard`. `--asan` and `--ubsan` are local gates |
+| **Core Spine** | `packages/vapour-*` | `anomalyco/blood` `v0.0.28` ownership, checked arithmetic, exhaustive enums, `caps: []` on pure packages. Tangled runs `--guard`. `--asan` and `--ubsan` are local gates |
 | **Plugin Sandbox** | `packages/applets-wasm`, third-party applets | `wasm32-unknown-unknown`, `caps: []`, `allow_ffi: false`, binary Import-section scanner (`0` host imports), fuel budget, 3-crashes/min circuit breaker |
 | **Arch Linux Substrate** | Kernel, DRM/KMS, Polkit, LUKS2, TLS, UKI | OS-verified primitives documented in [`docs/substrate-ledger.md`](substrate-ledger.md); never re-implemented in unaudited Blood crypto |
 
 ## 2. Cryptographic Quarantine (Hard Ban)
 
-`anomalyco/blood` `v0.0.25` marks its built-in crypto packages as **unaudited**. VapourOS enforces a permanent quarantine:
+`anomalyco/blood` `v0.0.28` marks its built-in crypto packages as **unaudited**. VapourOS enforces a permanent quarantine:
 - **Forbidden in production auth, TLS, signing, and disk verification:** `std.crypto`, `pkg/tls`, `pkg/jwt`, `pkg/bls`, `pkg/kzg`, `pkg/merkle`, `pkg/secp256k1`.
 - **Mandated Arch Linux substrates:**
   - Disk encryption & integrity: `cryptsetup` (LUKS2 / Argon2id / AES-XTS) and `dm-verity`.

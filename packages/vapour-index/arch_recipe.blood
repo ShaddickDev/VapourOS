@@ -14,7 +14,7 @@ pub fn render_pkgbuild(blood_ver: str, blood_sha256: str) -> str {
     arch=('x86_64')
     url="https://tangled.org/shaddickdev.tngl.sh/VapourOS"
     license=('MIT')
-    depends=('glibc' 'mesa' 'pipewire' 'systemd' 'dbus-broker' 'polkit' 'wayland')
+    depends=('glibc' 'mesa' 'pipewire' 'systemd' 'dbus-broker' 'polkit' 'wayland' 'cage' 'libxcb' 'libxkbcommon' 'fontconfig' 'freetype2' 'harfbuzz' 'vulkan-icd-loader')
     makedepends=('clang' 'lld')
     _bloodver=${blood_ver}
     source=("blood-$${_bloodver}-linux-x86_64.tar.gz::https://github.com/anomalyco/blood/releases/download/v$${_bloodver}/blood-$${_bloodver}-linux-x86_64.tar.gz")
@@ -23,6 +23,7 @@ pub fn render_pkgbuild(blood_ver: str, blood_sha256: str) -> str {
     build() {
       local blood_bin="$${srcdir}/blood"
       cd "$${startdir}/../.."
+      export CPATH="/usr/include/freetype2:/usr/include/harfbuzz:/usr/include/dbus-1.0:/usr/lib/dbus-1.0/include"
       BLOOD_TOOLCHAIN=local "$${blood_bin}" pkg fetch
       BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 "$${blood_bin}" build vapour_cli.main --release -o "$${srcdir}/vapour"
       BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 "$${blood_bin}" build vapour_desk.main --release -o "$${srcdir}/vapour-desk"
@@ -52,7 +53,7 @@ pub fn render_pkgbuild(blood_ver: str, blood_sha256: str) -> str {
     [Desktop Entry]
     Name=VapourOS
     Comment=VapourOS Pure Blood Wayland Session
-    Exec=/usr/bin/vapour-desk
+    Exec=/usr/bin/cage -s -- /usr/bin/vapour-desk
     Type=Application
     DesktopNames=VapourOS
     SESSION

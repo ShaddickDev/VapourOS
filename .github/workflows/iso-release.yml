@@ -103,7 +103,7 @@ jobs:
           {
             echo "VapourOS ${tag}"
             echo
-            echo "Arch Linux x86_64 UEFI live image."
+            echo "Arch Linux x86_64 BIOS + UEFI live image (syslinux + systemd-boot, cage + vapour-desk)."
             echo
             echo "Direct download: https://github.com/ShaddickDev/VapourOS/releases/download/${tag}/vapouros-0.1.0-x86_64.iso"
             echo

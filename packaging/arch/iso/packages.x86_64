@@ -44,5 +44,6 @@ cage
 libxcb
 vulkan-swrast
 vulkan-virtio
+vulkan-icd-loader
 freetype2
 harfbuzz
