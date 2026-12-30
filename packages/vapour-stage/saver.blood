@@ -1,0 +1,217 @@
+namespace vapour_stage
+
+// Idle picture in the spirit of an Omarchy screensaver. The theme plate, or
+// the theme's name, covers every seat after the idle clock. Lock is reported
+// and not performed. The session supplies the clock. Nothing is launched.
+
+pub const LAUNCHES_PROCESS: bool = false
+pub const BLANKS_OUTPUT: bool = false
+pub const READS_INPUT: bool = false
+pub const DEFAULT_AFTER: u32 = 150
+pub const DEFAULT_LOCK: u32 = 300
+pub const GRACE_MS: u32 = 3000
+pub const ON_EVERY_OUTPUT: bool = true
+
+@derive(Copy, Eq, Show)
+pub enum SaverMark {
+    Plate,
+    Word,
+}
+
+@derive(Copy, Eq, Show)
+pub enum BrandPick {
+    Plate,
+    Word,
+    Reset,
+}
+
+@derive(Copy, Eq, Show)
+pub enum SaverWhere {
+    Hidden,
+    Showing,
+    Locked,
+}
+
+@derive(Copy, Eq, Show)
+pub enum SaverEffect {
+    Fade,
+    Pour,
+    Drift,
+}
+
+@derive(Copy, Eq)
+pub struct SaverAsk {
+    pub theme_id: u32
+    pub idle_seconds: u32
+    pub after_seconds: u32
+    pub lock_seconds: u32
+    pub elapsed_ms: u32
+    pub level: u32
+    pub phase: vapour_render.VoicePhase
+    pub reduce_motion: bool
+    pub enabled: bool
+    pub stay_awake: bool
+    pub game: bool
+    pub media: bool
+    pub already_locked: bool
+    pub user_back: bool
+    pub in_grace: bool
+    pub mark: SaverMark
+}
+
+@derive(Copy, Eq)
+pub struct SaverFrame {
+    pub where: SaverWhere
+    pub theme_id: u32
+    pub mark: SaverMark
+    pub drift_x: i32
+    pub drift_y: i32
+    pub bloom: u32
+    pub opacity: u32
+    pub reveal: u32
+    pub effect: SaverEffect
+}
+
+pub fn chosen_mark(pick: BrandPick) -> SaverMark {
+    if pick is .Word { return .Word }
+    .Plate
+}
+
+pub fn saver_word(theme_id: u32) -> str {
+    let id = vapour_render.theme_spec(theme_id).id
+    vapour_render.theme_name(id)
+}
+
+pub fn first_idle(after_seconds: u32, lock_seconds: u32) -> u32 {
+    if after_seconds == 0 { return lock_seconds }
+    if lock_seconds == 0 { return after_seconds }
+    if after_seconds < lock_seconds { after_seconds } else { lock_seconds }
+}
+
+pub fn delay_after(timeout: u32, first: u32) -> u32 {
+    if timeout == 0 || timeout <= first { return 0 }
+    timeout - first
+}
+
+pub fn grace_open(since_show_ms: u32) -> bool {
+    since_show_ms < GRACE_MS
+}
+
+pub fn saver_presents(index: u32, count: u32) -> bool {
+    ON_EVERY_OUTPUT && count > 0 && index < count
+}
+
+pub fn saver_where(ask: SaverAsk) -> SaverWhere {
+    if ask.already_locked { return .Locked }
+    if ask.stay_awake || ask.game || ask.media { return .Hidden }
+    if ask.user_back && !ask.in_grace { return .Hidden }
+    if ask.lock_seconds > 0 && ask.idle_seconds >= ask.lock_seconds { return .Locked }
+    if !ask.enabled || ask.after_seconds == 0 { return .Hidden }
+    if ask.idle_seconds >= ask.after_seconds { return .Showing }
+    .Hidden
+}
+
+pub fn saver_hold(theme_id: u32, idle_seconds: u64, held: bool) -> SaverWhere {
+    let seconds = if idle_seconds > 100000 { 100000 } else { idle_seconds.to_u32() }
+    saver_where(SaverAsk {
+        theme_id: theme_id,
+        idle_seconds: seconds,
+        after_seconds: DEFAULT_AFTER,
+        lock_seconds: DEFAULT_LOCK,
+        elapsed_ms: seconds * 1000,
+        level: 0,
+        phase: .Silent,
+        reduce_motion: false,
+        enabled: true,
+        stay_awake: false,
+        game: held,
+        media: false,
+        already_locked: false,
+        user_back: false,
+        in_grace: false,
+        mark: .Plate,
+    })
+}
+
+priv fn mark_used(ask: SaverAsk) -> SaverMark {
+    let id = vapour_render.theme_spec(ask.theme_id).id
+    if ask.mark is .Word || vapour_render.plate_width(id) == 0 { return .Word }
+    .Plate
+}
+
+priv fn effect_at(elapsed_ms: u32, mark: SaverMark, still: bool) -> SaverEffect {
+    if mark is .Plate { return .Drift }
+    if still { return .Fade }
+    let step = (elapsed_ms / 8000) % 2
+    if step == 1 { return .Pour }
+    .Fade
+}
+
+priv fn reveal_at(elapsed_ms: u32, effect: SaverEffect, still: bool) -> u32 {
+    if still || effect is .Drift { return 1000 }
+    if effect is .Pour {
+        let p = elapsed_ms % 4000
+        return (p * 1000) / 4000
+    }
+    wave(elapsed_ms, 8000)
+}
+
+priv fn down_frame(where: SaverWhere, theme_id: u32, mark: SaverMark) -> SaverFrame {
+    SaverFrame {
+        where: where,
+        theme_id: theme_id,
+        mark: mark,
+        drift_x: 0,
+        drift_y: 0,
+        bloom: 0,
+        opacity: 0,
+        reveal: 0,
+        effect: .Fade,
+    }
+}
+
+pub fn saver_frame(ask: SaverAsk) -> SaverFrame {
+    let where = saver_where(ask)
+    let journey = journey_frame(JourneyAsk {
+        theme_id: ask.theme_id,
+        elapsed_ms: ask.elapsed_ms,
+        level: ask.level,
+        phase: ask.phase,
+        reduce_motion: ask.reduce_motion,
+    })
+    let mark = mark_used(ask)
+    if !(where is .Showing) { return down_frame(where, journey.theme_id, mark) }
+    let effect = effect_at(ask.elapsed_ms, mark, ask.reduce_motion)
+    let reveal = reveal_at(ask.elapsed_ms, effect, ask.reduce_motion)
+    let drifting = mark is .Plate && !ask.reduce_motion
+    SaverFrame {
+        where: .Showing,
+        theme_id: journey.theme_id,
+        mark: mark,
+        drift_x: if drifting { journey.drift_x } else { 0 },
+        drift_y: if drifting { journey.drift_y } else { 0 },
+        bloom: journey.bloom,
+        opacity: if mark is .Word { reveal } else { 1000 },
+        reveal: reveal,
+        effect: effect,
+    }
+}
+
+pub fn saver_cover(ask: SaverAsk, out_w: u32, out_h: u32) -> vapour_render.Cover {
+    let frame = saver_frame(ask)
+    if !(frame.where is .Showing) || !(frame.mark is .Plate) {
+        return vapour_render.Cover { src_x: 0, src_y: 0, src_w: 0, src_h: 0 }
+    }
+    let pw = vapour_render.plate_width(frame.theme_id)
+    let ph = vapour_render.plate_height(frame.theme_id)
+    let fit = vapour_render.cover_fit(pw, ph, out_w, out_h)
+    vapour_render.drift_cover(fit, pw, ph, frame.drift_x, frame.drift_y)
+}
+
+pub fn saver_line(where: SaverWhere) -> str {
+    match where {
+        .Hidden => "Screensaver waits. Lock is a later plan. Nothing is launched.",
+        .Showing => "The plate covers every display. Lock is a later plan. Nothing is launched.",
+        .Locked => "Lock is the plan. The screensaver stays down. Nothing is launched.",
+    }
+}

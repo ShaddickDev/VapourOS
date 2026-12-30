@@ -74,6 +74,10 @@ test "session desk tiles, configures Wayland frames, and stages control-centre p
     assert oled_now(Desk { idle_seconds: 30, ..fresh_desk }) is .Dim
     assert oled_now(Desk { idle_seconds: 600, ..fresh_desk }) is .ScreenOff
     assert oled_now(Desk { idle_seconds: 600, media: true, ..fresh_desk }) is .Active
+    assert vapour_stage.saver_hold(fresh_desk.theme, 150, false) is .Showing
+    assert oled_now(Desk { idle_seconds: 150, ..fresh_desk }) is .PixelShift
+    assert vapour_stage.saver_hold(fresh_desk.theme, 150, true) is .Hidden
+    assert vapour_stage.saver_hold(fresh_desk.theme, 300, false) is .Locked
     assert reduce(low, .ApplyGovernor).power is .Saver
     assert reduce(fresh_desk, .Quit).count == 0
     let desk_back = apply_preset(game, 0)

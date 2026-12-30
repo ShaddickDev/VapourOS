@@ -88,7 +88,7 @@ pub fn main()
             scan_package("vapour-comp", "Wayland `1.26.0` wire codec, atomic KMS, explicit sync, and `wp_color_manager_v1` version 3", "caps: []")?,
             scan_package("vapour-hdr-io", "Native FITS 4.0 (JWST `*i2d.fits`) `NAXIS` parser, OpenEXR header, `.cube` 3D LUT validator", "caps: []")?,
             scan_package("vapour-render", "Four plates and themes, voice reaction, cover fit, optional HDR grade, contrast gate", "caps: []")?,
-            scan_package("vapour-stage", "Boot scene that continues into the desktop, plus loader letter sizes; no Plymouth", "caps: []")?,
+            scan_package("vapour-stage", "Boot scene that continues into the desktop, idle screensaver of the plate or a word, loader letter sizes; no Plymouth", "caps: []")?,
             scan_package("vapour-shell", "Control Centre, Display Manager telemetry & magnetic canvas, rollback tick, Settings search", "caps: [Fs, Stdio]")?,
             scan_package("vapour-desk", "Session window and control sheet: keys, motion, HDR, boot scene, and the image row", "caps: []")?,
             scan_package("vapour-control", "Eight-room sheet, word-prefix search, and one-origin installer; stages wishes and applies nothing", "caps: []")?,

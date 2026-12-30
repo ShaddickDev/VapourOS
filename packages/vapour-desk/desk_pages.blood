@@ -82,6 +82,9 @@ priv fn paint_power(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.Style
         v.button_styled("idle0", "Idle 0", chip, .IdleReset)
     }
     v.text("pow-note", "The profile is session state. Apply governor reads vapour_policy. It does not write sysctl.", ink)
+    let held = desk.gaming || desk.media
+    let where = vapour_stage.saver_hold(desk.theme, desk.idle_seconds, held)
+    v.text("pow-saver", vapour_stage.saver_line(where), ink)
 }
 
 priv fn paint_gaming(desk: Desk, chip: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {

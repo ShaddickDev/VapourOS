@@ -1,0 +1,79 @@
+namespace vapour_stage
+
+priv fn resting() -> SaverAsk {
+    SaverAsk {
+        theme_id: vapour_render.THEME_STARDUST,
+        idle_seconds: 0,
+        after_seconds: DEFAULT_AFTER,
+        lock_seconds: DEFAULT_LOCK,
+        elapsed_ms: 0,
+        level: 0,
+        phase: .Silent,
+        reduce_motion: false,
+        enabled: true,
+        stay_awake: false,
+        game: false,
+        media: false,
+        already_locked: false,
+        user_back: false,
+        in_grace: false,
+        mark: .Plate,
+    }
+}
+
+test "the screensaver waits, covers, then leaves the lock for later" {
+    let rest = resting()
+    assert !LAUNCHES_PROCESS && !BLANKS_OUTPUT && !READS_INPUT && ON_EVERY_OUTPUT
+    assert DEFAULT_AFTER == 150 && DEFAULT_LOCK == 300 && GRACE_MS == 3000
+    assert saver_where(SaverAsk { idle_seconds: 149, ..rest }) is .Hidden
+    assert saver_where(SaverAsk { idle_seconds: 150, ..rest }) is .Showing
+    assert saver_where(SaverAsk { idle_seconds: 299, ..rest }) is .Showing
+    assert saver_where(SaverAsk { idle_seconds: 300, ..rest }) is .Locked
+    assert saver_where(SaverAsk { enabled: false, idle_seconds: 200, ..rest }) is .Hidden
+    assert saver_where(SaverAsk { enabled: false, idle_seconds: 300, ..rest }) is .Locked
+    assert saver_where(SaverAsk { after_seconds: 0, lock_seconds: 0, idle_seconds: 400, ..rest }) is .Hidden
+    assert saver_where(SaverAsk { lock_seconds: 100, idle_seconds: 100, ..rest }) is .Locked
+    assert saver_where(SaverAsk { game: true, idle_seconds: 200, ..rest }) is .Hidden
+    assert saver_where(SaverAsk { media: true, idle_seconds: 200, ..rest }) is .Hidden
+    assert saver_where(SaverAsk { stay_awake: true, idle_seconds: 400, ..rest }) is .Hidden
+    assert saver_where(SaverAsk { already_locked: true, ..rest }) is .Locked
+    assert saver_where(SaverAsk { idle_seconds: 200, user_back: true, ..rest }) is .Hidden
+    assert saver_where(SaverAsk { idle_seconds: 200, user_back: true, in_grace: true, ..rest }) is .Showing
+    assert grace_open(2999) && !grace_open(3000)
+    assert first_idle(150, 300) == 150 && delay_after(300, 150) == 150 && delay_after(150, 150) == 0
+    assert first_idle(0, 300) == 300 && first_idle(0, 0) == 0
+    assert saver_presents(0, 2) && saver_presents(1, 2) && !saver_presents(2, 2)
+    assert chosen_mark(.Word) is .Word && chosen_mark(.Reset) is .Plate
+    assert saver_word(vapour_render.THEME_HEARTBEAT) == "heartbeat"
+    assert saver_word(99) == "stardust"
+    assert saver_line(.Showing).contains("Nothing is launched")
+    assert saver_hold(vapour_render.THEME_STARDUST, 150, false) is .Showing
+    assert saver_hold(vapour_render.THEME_STARDUST, 150, true) is .Hidden
+    assert saver_hold(vapour_render.THEME_STARDUST, 300, false) is .Locked
+}
+
+test "the plate keeps drifting and a word fades or pours" {
+    let rest = resting()
+    let shown = saver_frame(SaverAsk { idle_seconds: 150, elapsed_ms: 150000, ..rest })
+    assert shown.where is .Showing && shown.effect is .Drift && shown.opacity == 1000
+    assert shown.drift_x != 0 && shown.theme_id == vapour_render.THEME_STARDUST
+    let still = saver_frame(SaverAsk { idle_seconds: 150, reduce_motion: true, ..rest })
+    assert still.drift_x == 0 && still.drift_y == 0
+    let spoken = saver_frame(SaverAsk { idle_seconds: 150, phase: .Speaking, level: 400, ..rest })
+    let quiet = saver_frame(SaverAsk { idle_seconds: 150, ..rest })
+    assert spoken.bloom == quiet.bloom + 400
+    let fade = saver_frame(SaverAsk { idle_seconds: 150, mark: .Word, elapsed_ms: 2000, ..rest })
+    let pour = saver_frame(SaverAsk { idle_seconds: 150, mark: .Word, elapsed_ms: 10000, ..rest })
+    assert fade.effect is .Fade && fade.opacity == 250 && pour.effect is .Pour && pour.reveal == 500
+    assert pour.mark is .Word && pour.drift_x == 0
+    let steady = saver_frame(SaverAsk { idle_seconds: 150, mark: .Word, reduce_motion: true, ..rest })
+    assert steady.reveal == 1000
+    let beat = saver_frame(SaverAsk { theme_id: vapour_render.THEME_HEARTBEAT, idle_seconds: 150, ..rest })
+    assert beat.mark is .Word && beat.effect is .Fade
+    let cover = saver_cover(SaverAsk { idle_seconds: 150, ..rest }, 1920, 1080)
+    assert cover.src_w == 1920 && cover.src_h == 1080
+    let hidden = saver_cover(rest, 1920, 1080)
+    assert hidden.src_w == 0
+    let word = saver_cover(SaverAsk { idle_seconds: 150, mark: .Word, ..rest }, 1920, 1080)
+    assert word.src_w == 0
+}
