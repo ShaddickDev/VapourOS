@@ -56,3 +56,7 @@
 ## ADR-014: The Media Creator Names the Download and Does Not Write
 - **Decision:** The Disk room is the media creator. Linux and Windows both name `vapouros-0.1.0-x86_64.iso`. The stick plan still refuses an unsafe target. `WRITES_DISK`, `CALLS_DD`, and `SHIPS_WINDOWS_WRITER` stay false. A chosen Look, layout, gap, bar, power, DNS, or stop control is drawn as the selected chip. The room list keeps the name on the button and the sentence under it.
 - **Rejected:** A Windows writer binary, a second operating system in this tree, and a button that hides the value it already holds.
+
+## ADR-015: The Annotated Tag Builds the Live Image
+- **Decision:** ADR-013 keeps `RUNS_MKARCHISO` and `BUILDS_ISO` false in Blood. The annotated tag `v0.1.0` is the spindle job that builds `vapour`, `vapour-desk`, and `vapouros-0.1.0-x86_64.iso`, then checks the image with `sha256sum -c`. The knot blob limit is 50 MiB, so the published artifact is `SHA256SUMS.txt`, not the image. A push to `main` does not build the image.
+- **Rejected:** An `mkarchiso` job on every push to `main`, uploading the image as a knot blob, and hashing the image in Blood.
