@@ -47,6 +47,39 @@
 
 ---
 
+## Now
+
+Eleven phases are in the tree. The sheet plans. Arch performs. The full list is [`docs/progress.md`](docs/progress.md).
+
+<p align="center">
+  <img src="docs/look/tracker.png" alt="11 of 11 phases: Spine, Look, Shell, Contain, Index, Boot, Session, Modules, Install, Sheet, Wish" width="920">
+</p>
+
+<details>
+<summary>Stardust · Keys</summary>
+
+<img src="docs/look/stardust.png" alt="Stardust session. The control sheet is open on Keys." width="920">
+
+</details>
+
+<details>
+<summary>Lilywater · rooms</summary>
+
+<img src="docs/look/lilywater.png" alt="Lilywater session. The sheet lists the eight rooms." width="920">
+
+</details>
+
+<details>
+<summary>Boot scene</summary>
+
+<img src="docs/look/boot.png" alt="Stardust boot scene across Firmware, Unlock, Services, and Desktop." width="920">
+
+</details>
+
+These frames use the session colours in `packages/vapour-desk/paint.blood` and the shipped boot scene. The live window still exits 2 until Blood `ui` is built with wgpu-native v29.
+
+---
+
 ## 📦 Live Workspace Packages *(Auto-Updated by Pure Blood)*
 
 <!-- VAPOUR:DYNAMIC:START -->
@@ -154,5 +187,5 @@ cd packaging/arch && makepkg -s
 - [`docs/substrate-ledger.md`](docs/substrate-ledger.md) — External Arch Linux substrates & crypto quarantine
 - [`docs/theme-plan.md`](docs/theme-plan.md) — four themes plus Heartbeat, OKLCH/WCAG 2.2 AA contrast & 5-state OLED governor
 - [`docs/decisions.md`](docs/decisions.md) — Architectural Decision Records (ADRs)
-- [`docs/progress.md`](docs/progress.md) — Phase 1–8 roadmap & status
+- [`docs/progress.md`](docs/progress.md) — Phase 1–11 roadmap & status
 - Branch `vapour-build` holds the installable system, `linux-vapour`, and the 15-stage plan. This branch builds neither kernel.
