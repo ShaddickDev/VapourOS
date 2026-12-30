@@ -23,7 +23,8 @@ test "the preset and the iso profile share the image plan names" {
         assert !fallback.contains("\nefi ") && !fallback.starts_with("efi ")
         let hooks = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/mkinitcpio.conf.d/archiso.conf")?
         assert hooks.contains("archiso") && hooks.contains("archiso_loop_mnt") && hooks.contains("block")
-        assert !hooks.contains("memdisk") && !hooks.contains("archiso_pxe") && hooks.contains("zstd")
+        assert !hooks.contains("memdisk") && !hooks.contains("archiso_pxe") && !hooks.contains("kms")
+        assert hooks.contains("zstd") && hooks.contains("-19") && hooks.contains("simpledrm")
         let login = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/systemd/system/getty@tty1.service.d/autologin.conf")?
         assert login.contains("autologin root") && !login.contains("hyprland")
         let host = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/hostname")?

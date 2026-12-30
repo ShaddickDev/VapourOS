@@ -78,6 +78,12 @@ jobs:
             echo "initramfs is incomplete"
             exit 1
           fi
+          iso_bytes=$(stat -c %s release-out/vapouros-0.1.0-x86_64.iso)
+          echo "iso bytes ${iso_bytes}"
+          if [ "$iso_bytes" -ge 2147483648 ]; then
+            echo "iso is too large for a GitHub release asset"
+            exit 1
+          fi
 
       - name: publish release
         env:
