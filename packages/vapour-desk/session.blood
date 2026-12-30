@@ -91,12 +91,15 @@ priv fn bind_keys(desk: Desk, mut v: ui.View<Msg>) {
 fn draw(desk: Desk, mut v: ui.View<Msg>) {
     bind_keys(desk, mut v)
     let canvas = canvas_style(mut v, desk.theme)
+    let chrome = chrome_of(desk)
+    let show = chrome.bar is .Solid | .Glass | .Slim
     v.col("root", ui.Box { h: .Fill, gap: 0.0, style: canvas }) { mut v =>
-        paint_bar(desk, mut v)
+        if show && chrome.edge is .Top { paint_bar(desk, mut v) }
         v.row("body", ui.Box { h: .Fill, gap: 0.0 }) { mut v =>
             paint_stage(desk, mut v)
             if desk.centre { paint_centre(desk, mut v) }
         }
+        if show && chrome.edge is .Bottom { paint_bar(desk, mut v) }
     }
 }
 

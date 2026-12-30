@@ -19,13 +19,15 @@ The paints stay the four picker themes. Radius 12, frost 14, glass Surface. The 
 
 This desk keeps Look, Display, Power, Gaming, Session, About, Keys, and Motion. Display still stages for 15 seconds, then Keep or Revert. Power still reads `vapour-policy` and does not write sysctl. Heartbeat still refuses to replace Stardust.
 
+Look sets the gap to none (0), tight (8), room (12), or wide (24), and can still step by four pixels. The clamp stays 0 through 64. The bar is Solid (48), Glass (40), Slim (28), or Hidden, on the top or the bottom edge. Border steps by one pixel up to 8. Radius steps by two up to 24. A tiled window is inset by the border. A fullscreen window, including the only window on a workspace, keeps the tile. Glass is the sheet surface. It does not sample the wallpaper. The session still does not take the DRM seat.
+
 Escape steps back one level: a room, then the sheet. Letters append to the search line while the sheet is open. Backspace removes one letter. The line is key-fed text. It is not a new text field.
 
 ## Search
 
 Room search matches a case-insensitive prefix of one word in the room label or its keywords. An empty query lists all eight rooms. `ssh` and `firewall` resolve to Network only. `heartbeat` matches nothing. `hdr` resolves to This desk only: a prefix does not treat those letters as a hit inside `hardware`. `scene` resolves to Boot. `iso` resolves to Disk.
 
-`score_query` remains the subsequence score the installer uses. It is the same single-pass score as `vapour_index.fuzzy_score`. `vapour-control` keeps `caps: []`, so it does not depend on `vapour-index`. That package needs `Fs` and `Stdio`, which would exceed this ceiling. The score is copied for that reason.
+`bar`, `border`, and `radius` resolve to This desk. `score_query` remains the subsequence score the installer uses. It is the same single-pass score as `vapour_index.fuzzy_score`. `vapour-control` keeps `caps: []`, so it does not depend on `vapour-index`. That package needs `Fs` and `Stdio`, which would exceed this ceiling. The score is copied for that reason.
 
 Desk keywords omit `theme`, `snapshot`, and `splash`. The boot words are `scene`, `dissolve`, and `caption`.
 

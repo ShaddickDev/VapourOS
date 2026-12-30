@@ -24,7 +24,10 @@ pub fn paint_bar(desk: Desk, mut v: ui.View<Msg>) {
     let ink = ink_style(mut v, desk.theme)
     let chip = chip_style(mut v, desk.theme, 3)
     let hot = chip_style(mut v, desk.theme, 2)
-    v.row("bar", ui.Box { gap: 6.0, pad: ui.Insets { left: 10.0, top: 8.0, right: 10.0, bottom: 8.0 } }) { mut v =>
+    let slim = desk.bar_style is .Slim
+    let pad_y = if slim { 2.0 } else { 8.0 }
+    let look = if desk.bar_style is .Glass { panel_style(mut v, desk.theme) } else { canvas_style(mut v, desk.theme) }
+    v.row("bar", ui.Box { gap: 6.0, pad: ui.Insets { left: 10.0, top: pad_y, right: 10.0, bottom: pad_y }, style: look }) { mut v =>
         v.text("mark", "VapourOS", ink)
         for n in 1..10 {
             let ws = n.to_u8()
@@ -74,10 +77,11 @@ pub fn paint_stage(desk: Desk, mut v: ui.View<Msg>) {
     let ink = ink_style(mut v, desk.theme)
     let chip = chip_style(mut v, desk.theme, 3)
     let plan = plan_session(desk)
+    let chrome = chrome_of(desk)
     let scan = if plan.scanout_eligible { "eligible" } else { "no" }
     let seat = if OWNS_DRM_SEAT { "drm seat" } else { "host Wayland" }
     v.col("stage", ui.Box { h: .Fill, gap: 8.0, pad: ui.Insets { left: 12.0, top: 8.0, right: 12.0, bottom: 12.0 } }) { mut v =>
-        v.text("frame", "${mode_name(desk.mode)} · ${plan.configure_bytes} B configure · ${plan.commits} commits · scanout ${scan} · ${seat}", ink)
+        v.text("frame", "${mode_name(desk.mode)} · gap ${desk.gap_px} · ${vapour_policy.bar_name(chrome.bar)} ${vapour_policy.edge_name(chrome.edge)} · border ${chrome.border_px} · radius ${chrome.radius_px} · ${plan.configure_bytes} B configure · ${plan.commits} commits · scanout ${scan} · ${seat}", ink)
         v.row("tools", ui.Box { gap: 6.0 }) { mut v =>
             v.button_styled("open", "Terminal", chip, .OpenTerminal)
             v.button_styled("files", "Files", chip, .OpenFiles)

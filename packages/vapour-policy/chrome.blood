@@ -1,0 +1,99 @@
+namespace vapour_policy
+
+// Window chrome for the compositor plan. The session does not take the DRM seat.
+
+pub const MAX_BORDER_PX: u32 = 8
+pub const MAX_RADIUS_PX: u32 = 24
+pub const BAR_SOLID_PX: u32 = 48
+pub const BAR_GLASS_PX: u32 = 40
+pub const BAR_SLIM_PX: u32 = 28
+pub const GAP_NONE: u32 = 0
+pub const GAP_TIGHT: u32 = 8
+pub const GAP_ROOM: u32 = 12
+pub const GAP_WIDE: u32 = 24
+
+@derive(Copy, Eq, Show)
+pub enum BarStyle {
+    Solid,
+    Glass,
+    Slim,
+    Hidden,
+}
+
+@derive(Copy, Eq, Show)
+pub enum BarEdge {
+    Top,
+    Bottom,
+}
+
+@derive(Copy, Eq)
+pub struct ChromePolicy {
+    pub bar: BarStyle
+    pub edge: BarEdge
+    pub border_px: u32
+    pub radius_px: u32
+}
+
+@derive(Copy, Eq)
+pub struct BarBand {
+    pub top: u32
+    pub bottom: u32
+    pub height: u32
+}
+
+/// Clamps border and radius. Bar style and edge pass through.
+pub fn normalise_chrome(policy: ChromePolicy) -> ChromePolicy
+    ensures { r => r.border_px <= MAX_BORDER_PX && r.radius_px <= MAX_RADIUS_PX }
+{
+    ChromePolicy {
+        border_px: std.num.min(policy.border_px, MAX_BORDER_PX),
+        radius_px: std.num.min(policy.radius_px, MAX_RADIUS_PX),
+        ..policy
+    }
+}
+
+pub fn bar_height(style: BarStyle) -> u32 {
+    match style {
+        .Solid => BAR_SOLID_PX,
+        .Glass => BAR_GLASS_PX,
+        .Slim => BAR_SLIM_PX,
+        .Hidden => 0,
+    }
+}
+
+/// Exclusive band reserved by the bar. Hidden reserves nothing.
+pub fn bar_band(policy: ChromePolicy) -> BarBand {
+    let height = bar_height(policy.bar)
+    if height == 0 {
+        return BarBand { top: 0, bottom: 0, height: 0 }
+    }
+    if policy.edge is .Bottom {
+        BarBand { top: 0, bottom: height, height: height }
+    } else {
+        BarBand { top: height, bottom: 0, height: height }
+    }
+}
+
+/// Named gap steps: 0 none, 1 tight, 2 room, 3 wide. Anything else is none.
+pub fn gap_step(which: u8) -> u32 {
+    if which == 1 { return GAP_TIGHT }
+    if which == 2 { return GAP_ROOM }
+    if which == 3 { return GAP_WIDE }
+    GAP_NONE
+}
+
+pub fn bar_name(style: BarStyle) -> str {
+    match style {
+        .Solid => "Solid",
+        .Glass => "Glass",
+        .Slim => "Slim",
+        .Hidden => "Hidden",
+    }
+}
+
+pub fn edge_name(edge: BarEdge) -> str {
+    match edge {
+        .Top => "Top",
+        .Bottom => "Bottom",
+    }
+}

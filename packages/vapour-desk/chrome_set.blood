@@ -1,0 +1,73 @@
+namespace vapour_desk
+
+// Look setters. Gap, bar, border, and radius stay inside vapour-policy clamps.
+
+pub fn chrome_of(desk: Desk) -> vapour_policy.ChromePolicy {
+    let style = if !desk.bar || desk.bar_style is .Hidden {
+        vapour_policy.BarStyle.Hidden
+    } else {
+        desk.bar_style
+    }
+    vapour_policy.normalise_chrome(vapour_policy.ChromePolicy {
+        bar: style,
+        edge: desk.bar_edge,
+        border_px: desk.border_px,
+        radius_px: desk.radius_px,
+    })
+}
+
+priv fn shift_px(base: u32, delta: i32) -> u32 {
+    if delta >= 0 {
+        base + delta.to_u32()
+    } else {
+        let down = (0 - delta).to_u32()
+        if base > down { base - down } else { 0 }
+    }
+}
+
+pub fn set_gap_px(desk: Desk, gap_px: u32) -> Desk {
+    set_mode(Desk { gap_px: gap_px, ..desk }, desk.mode)
+}
+
+pub fn set_bar_style(desk: Desk, style: vapour_policy.BarStyle) -> Desk {
+    Desk { bar: !(style is .Hidden), bar_style: style, ..desk }
+}
+
+pub fn set_bar_edge(desk: Desk, edge: vapour_policy.BarEdge) -> Desk {
+    Desk { bar_edge: edge, ..desk }
+}
+
+pub fn toggle_bar(desk: Desk) -> Desk {
+    if desk.bar {
+        return Desk { bar: false, ..desk }
+    }
+    let style = if desk.bar_style is .Hidden { vapour_policy.BarStyle.Solid } else { desk.bar_style }
+    Desk { bar: true, bar_style: style, ..desk }
+}
+
+pub fn nudge_border(desk: Desk, delta: i32) -> Desk {
+    let capped = std.num.min(shift_px(desk.border_px, delta), vapour_policy.MAX_BORDER_PX)
+    Desk { border_px: capped, ..desk }
+}
+
+pub fn nudge_radius(desk: Desk, delta: i32) -> Desk {
+    let capped = std.num.min(shift_px(desk.radius_px, delta), vapour_policy.MAX_RADIUS_PX)
+    Desk { radius_px: capped, ..desk }
+}
+
+pub fn pick_bar(desk: Desk, id: u8) -> Desk {
+    let style = if id == 1 { vapour_policy.BarStyle.Glass }
+        else if id == 2 { vapour_policy.BarStyle.Slim }
+        else if id == 3 { vapour_policy.BarStyle.Hidden }
+        else { vapour_policy.BarStyle.Solid }
+    set_bar_style(desk, style)
+}
+
+pub fn pick_edge(desk: Desk, id: u8) -> Desk {
+    let edge = if id == 1 { vapour_policy.BarEdge.Bottom } else { vapour_policy.BarEdge.Top }
+    set_bar_edge(desk, edge)
+}
+
+pub fn pick_gap(desk: Desk, which: u8) -> Desk {
+    set_gap_px(desk, vapour_policy.gap_step(which))
+}

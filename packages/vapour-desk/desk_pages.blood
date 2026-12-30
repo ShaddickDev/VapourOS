@@ -33,12 +33,35 @@ priv fn paint_look(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleI
         v.button_styled("m-o", "Monocle", chip, .ModeMonocle)
         v.button_styled("m-f", "Float", chip, .ModeFloat)
     }
-    v.text("gap", "Gap ${desk.gap_px} px · master ${desk.master_permille}", ink)
+    v.text("gap", "Gap ${desk.gap_px} px · 0–${vapour_policy.MAX_GAP_PX} · master ${desk.master_permille}", ink)
+    v.row("gap-set", ui.Box { gap: 4.0 }) { mut v =>
+        v.button_styled("g-0", "None", chip, .GapPick(0))
+        v.button_styled("g-8", "Tight", chip, .GapPick(1))
+        v.button_styled("g-12", "Room", chip, .GapPick(2))
+        v.button_styled("g-24", "Wide", chip, .GapPick(3))
+    }
     v.row("gaps", ui.Box { gap: 4.0 }) { mut v =>
         v.button_styled("g-d", "Gap -", chip, .GapDown)
         v.button_styled("g-u", "Gap +", chip, .GapUp)
         v.button_styled("p-d", "Master -", chip, .MasterDown)
         v.button_styled("p-u", "Master +", hot, .MasterUp)
+    }
+    let chrome = chrome_of(desk)
+    let place = if desk.bar { vapour_policy.edge_name(desk.bar_edge) } else { "off" }
+    v.text("chrome", "Bar ${vapour_policy.bar_name(desk.bar_style)} · ${place} · border ${chrome.border_px} · radius ${chrome.radius_px}", ink)
+    v.row("bars", ui.Box { gap: 4.0 }) { mut v =>
+        v.button_styled("bar-s", "Solid", chip, .BarPick(0))
+        v.button_styled("bar-g", "Glass", chip, .BarPick(1))
+        v.button_styled("bar-l", "Slim", chip, .BarPick(2))
+        v.button_styled("bar-h", "Hidden", chip, .BarPick(3))
+    }
+    v.row("edges", ui.Box { gap: 4.0 }) { mut v =>
+        v.button_styled("edge-t", "Top", chip, .EdgePick(0))
+        v.button_styled("edge-b", "Bottom", chip, .EdgePick(1))
+        v.button_styled("bd-d", "Border -", chip, .BorderNudge(false))
+        v.button_styled("bd-u", "Border +", chip, .BorderNudge(true))
+        v.button_styled("rd-d", "Radius -", chip, .RadiusNudge(false))
+        v.button_styled("rd-u", "Radius +", hot, .RadiusNudge(true))
     }
 }
 
@@ -96,7 +119,7 @@ priv fn paint_gaming(desk: Desk, chip: ui.StyleId, ink: ui.StyleId, mut v: ui.Vi
     v.text("game-n", "Now ${mode_name(desk.mode)} · gap ${desk.gap_px} · ${power_name(desk.power)}", ink)
 }
 
-priv fn paint_session(chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+priv fn paint_session(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
     v.row("apps", ui.Box { gap: 4.0 }) { mut v =>
         v.button_styled("a-t", "Terminal", chip, .OpenTerminal)
         v.button_styled("a-f", "Files", chip, .OpenFiles)
@@ -107,7 +130,8 @@ priv fn paint_session(chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v:
     v.row("sess", ui.Box { gap: 4.0 }) { mut v =>
         v.button_styled("s-c", "Close", chip, .CloseFocus)
         v.button_styled("s-p", "Scratch", chip, .ToggleScratch)
-        v.button_styled("s-b", "Bar", chip, .ToggleBar)
+        let bar_label = if desk.bar { "Hide bar" } else { "Show bar" }
+        v.button_styled("s-b", bar_label, chip, .ToggleBar)
         v.button_styled("quit", "Quit", hot, .Quit)
     }
     v.text("keys", "Letters search while Control is open. Esc steps back.", ink)
@@ -119,6 +143,7 @@ priv fn paint_about(ink: ui.StyleId, mut v: ui.View<Msg>) {
     v.text("a3", "It does not take the DRM seat or replace the host compositor.", ink)
     v.text("a4", "The sheet plans the machine. Arch performs the effect.", ink)
     v.text("a5", "Glass is theme session paint on the Blood surface. Wallpaper sampling is not wired.", ink)
+    v.text("a5b", "The bar is Solid, Glass, Slim, or Hidden. A tiled window is inset by the border.", ink)
     v.text("a6", "Stardust, Mosslight, Lilywater, and Stormglow. Heartbeat stays out of the picker.", ink)
 }
 
@@ -131,7 +156,7 @@ pub fn paint_this_desk(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.St
     } else if desk.panel is .Gaming {
         paint_gaming(desk, chip, ink, mut v)
     } else if desk.panel is .Session {
-        paint_session(chip, hot, ink, mut v)
+        paint_session(desk, chip, hot, ink, mut v)
     } else if desk.panel is .About {
         paint_about(ink, mut v)
     } else if desk.panel is .Keys {

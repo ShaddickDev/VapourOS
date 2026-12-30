@@ -26,6 +26,17 @@ pub struct AtomicCommit {
     pub color: u32
 }
 
+/// Insets a tiled window by the planned border. Fullscreen keeps the tile.
+pub fn content_rect(outer: vapour_layout.Rect, border_px: u32, fullscreen: bool) -> vapour_layout.Rect {
+    if fullscreen { return outer }
+    let b = std.num.min(border_px, vapour_policy.MAX_BORDER_PX).to_i32()
+    if b <= 0 { return outer }
+    let twice = b * 2
+    let w = if outer.w > twice { outer.w - twice } else { 0 }
+    let h = if outer.h > twice { outer.h - twice } else { 0 }
+    vapour_layout.Rect { x: outer.x + b, y: outer.y + b, w: w, h: h }
+}
+
 /// Plans an atomic DRM/KMS commit using explicit sync readiness and tearing rules.
 pub fn plan_atomic_commit(output_id: u32, surf: SurfaceMeta, rect: vapour_layout.Rect) -> AtomicCommit {
     let async_flip = surf.fullscreen && surf.allow_tearing

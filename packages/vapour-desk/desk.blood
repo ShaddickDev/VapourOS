@@ -29,6 +29,10 @@ pub struct Desk {
     pub centre: bool
     pub scratch_open: bool
     pub bar: bool
+    pub bar_style: vapour_policy.BarStyle
+    pub bar_edge: vapour_policy.BarEdge
+    pub border_px: u32
+    pub radius_px: u32
     pub gaming: bool
     pub on_battery: bool
     pub media: bool
@@ -99,6 +103,10 @@ pub fn fresh() -> Desk {
         centre: false,
         scratch_open: false,
         bar: true,
+        bar_style: .Solid,
+        bar_edge: .Top,
+        border_px: 2,
+        radius_px: 12,
         gaming: false,
         on_battery: false,
         media: false,

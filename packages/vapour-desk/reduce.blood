@@ -31,8 +31,13 @@ pub enum Msg {
     PresetBalanced
     GapDown
     GapUp
+    GapPick { which: u8 }
     MasterDown
     MasterUp
+    BarPick { id: u8 }
+    EdgePick { id: u8 }
+    BorderNudge { up: bool }
+    RadiusNudge { up: bool }
     BrightDown
     BrightUp
     TextDown
@@ -115,8 +120,13 @@ pub fn reduce(desk: Desk, msg: Msg) -> Desk {
         .PresetBalanced => apply_preset(desk, 2),
         .GapDown => nudge_gap(desk, -4),
         .GapUp => nudge_gap(desk, 4),
+        .GapPick(which) => pick_gap(desk, which),
         .MasterDown => nudge_master(desk, -50),
         .MasterUp => nudge_master(desk, 50),
+        .BarPick(id) => pick_bar(desk, id),
+        .EdgePick(id) => pick_edge(desk, id),
+        .BorderNudge(up) => nudge_border(desk, if up { 1 } else { -1 }),
+        .RadiusNudge(up) => nudge_radius(desk, if up { 2 } else { -2 }),
         .BrightDown => nudge_display(desk, -10, 0, 0),
         .BrightUp => nudge_display(desk, 10, 0, 0),
         .TextDown => nudge_display(desk, 0, -25, 0),
@@ -138,7 +148,7 @@ pub fn reduce(desk: Desk, msg: Msg) -> Desk {
         .IdleUp => Desk { idle_seconds: desk.idle_seconds + 30, ..desk },
         .IdleReset => Desk { idle_seconds: 0, ..desk },
         .ToggleScratch => Desk { scratch_open: !desk.scratch_open, ..desk },
-        .ToggleBar => Desk { bar: !desk.bar, ..desk },
+        .ToggleBar => toggle_bar(desk),
         .Query(ch) => query_key(desk, ch),
         .QueryPop => pop_search(desk),
         .SuiteBack => suite_back(desk),

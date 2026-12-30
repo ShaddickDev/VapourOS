@@ -83,24 +83,24 @@ These frames use the session colours in `packages/vapour-desk/paint.blood` and t
 ## 📦 Live Workspace Packages *(Auto-Updated by Pure Blood)*
 
 <!-- VAPOUR:DYNAMIC:START -->
-> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.25` · **36 packages** · **213 `.blood` files** · **12175 lines of Pure Blood** · **0 lines of Rust/C/Python/JS**
+> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.25` · **36 packages** · **216 `.blood` files** · **12481 lines of Pure Blood** · **0 lines of Rust/C/Python/JS**
 
 | Package | Files | Lines | Sandbox | Responsibility |
 | :--- | :---: | :---: | :---: | :--- |
 | [`vapour-boot`](packages/vapour-boot/package.blood) | 12 | 1346 | `caps: []` | Pure Blood `vapouros-boot` commands: entry order, LUKS2 PIN direct-session, 60B handoff v2, and an EAC gate for keys, measured boot, IOMMU, and BPF |
 | [`vapour-kernel`](packages/vapour-kernel/package.blood) | 3 | 194 | `caps: []` | Kernel image contract: `linux-vapour` keeps lockdown, BPF, and IOMMU passthrough off; `linux-cachyos-eac` is recognised. Names the six UKI sections and joins none |
-| [`vapour-policy`](packages/vapour-policy/package.blood) | 7 | 379 | `caps: []` | Typed invariants: layout, OLED, power, lid, idle, USB, and scale |
+| [`vapour-policy`](packages/vapour-policy/package.blood) | 9 | 500 | `caps: []` | Typed invariants: layout, gaps, bar, border, radius, OLED, power, lid, idle, USB, and scale |
 | [`vapour-ipc`](packages/vapour-ipc/package.blood) | 3 | 107 | `caps: []` | Canonical 4-byte LE framed Unix-socket JSON `Envelope`/`Response` + stream peeking |
 | [`vapour-layout`](packages/vapour-layout/package.blood) | 4 | 236 | `caps: []` | Flat-arena tiling solver, exclusive zones, tiled edges, mullion snap, Direct Scanout |
 | [`vapour-display`](packages/vapour-display/package.blood) | 6 | 356 | `caps: []` | EDID, scale, matrix, seat arrangement, shared clock; boot and installer on every output |
 | [`vapour-wall`](packages/vapour-wall/package.blood) | 4 | 124 | `caps: []` | Caliper bezel math, mullion zones, multi-CRTC fan-out, diagonal calibration line, FFV1 plates |
 | [`vapour-input`](packages/vapour-input/package.blood) | 6 | 329 | `caps: []` | Linux 24-byte `evdev` decoder, XKB modifiers, and a 16-row session bind table |
-| [`vapour-comp`](packages/vapour-comp/package.blood) | 6 | 343 | `caps: []` | Wayland `1.26.0` wire codec, atomic KMS, explicit sync, and `wp_color_manager_v1` version 3 |
+| [`vapour-comp`](packages/vapour-comp/package.blood) | 6 | 363 | `caps: []` | Wayland `1.26.0` wire codec, atomic KMS, explicit sync, tiled border inset, and `wp_color_manager_v1` version 3 |
 | [`vapour-hdr-io`](packages/vapour-hdr-io/package.blood) | 4 | 146 | `caps: []` | Native FITS 4.0 (JWST `*i2d.fits`) `NAXIS` parser, OpenEXR header, `.cube` 3D LUT validator |
 | [`vapour-render`](packages/vapour-render/package.blood) | 15 | 877 | `caps: []` | Four plates and themes, a flare, canopy, ripple, or squall for the voice, cover fit, optional HDR grade, contrast gate |
 | [`vapour-stage`](packages/vapour-stage/package.blood) | 11 | 707 | `caps: []` | Boot scene that continues into the desktop, idle screensaver of the plate or a word, loader letter sizes; no Plymouth |
 | [`vapour-shell`](packages/vapour-shell/package.blood) | 4 | 152 | `caps: [Fs, Stdio]` | Control Centre, Display Manager telemetry & magnetic canvas, rollback tick, Settings search |
-| [`vapour-desk`](packages/vapour-desk/package.blood) | 17 | 1743 | `caps: []` | Session window and control sheet: keys, motion, HDR, boot scene, and the image row |
+| [`vapour-desk`](packages/vapour-desk/package.blood) | 18 | 1908 | `caps: []` | Session window and control sheet: gaps, bar styles, border, keys, motion, HDR, boot scene, and the image row |
 | [`vapour-control`](packages/vapour-control/package.blood) | 7 | 579 | `caps: []` | Eight-room sheet, word-prefix search, and one-origin installer; stages wishes and applies nothing |
 | [`vapour-session`](packages/vapour-session/package.blood) | 4 | 258 | `caps: []` | Session manager: kernel, theme, tile, Wayland configure, and one unexecuted host tick; does not own the DRM seat |
 | [`vapour-wasm`](packages/vapour-wasm/package.blood) | 8 | 234 | `caps: []` | Zero-host-import wasm check, 16 MiB module room, crash breaker, and the bar clock text |

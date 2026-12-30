@@ -87,4 +87,39 @@ test "session desk tiles, configures Wayland frames, and stages control-centre p
     assert cycled.mode is .Dwindle
     let bare = Desk { bar: false, ..one }
     assert tile_rect(bare, 0, 1).h > tile_rect(one, 0, 1).h
+
+    assert fresh_desk.bar && fresh_desk.bar_style is .Solid && fresh_desk.bar_edge is .Top
+    assert fresh_desk.border_px == 2 && fresh_desk.radius_px == 12 && fresh_desk.gap_px == 12
+    let wide = reduce(fresh_desk, .GapPick(3))
+    assert wide.gap_px == vapour_policy.GAP_WIDE
+    let none = reduce(wide, .GapPick(0))
+    assert none.gap_px == 0
+    let clamped = nudge_gap(Desk { gap_px: 60, ..fresh_desk }, 8)
+    assert clamped.gap_px == vapour_policy.MAX_GAP_PX
+    let glass = reduce(one, .BarPick(1))
+    assert glass.bar && glass.bar_style is .Glass
+    assert tile_rect(glass, 0, 1).h > tile_rect(one, 0, 1).h
+    let slim = reduce(one, .BarPick(2))
+    assert slim.bar_style is .Slim && tile_rect(slim, 0, 1).h > tile_rect(glass, 0, 1).h
+    let hidden = reduce(one, .BarPick(3))
+    assert !hidden.bar && tile_rect(hidden, 0, 1).h == tile_rect(bare, 0, 1).h
+    let back = reduce(hidden, .ToggleBar)
+    assert back.bar && back.bar_style is .Solid
+    let kept = reduce(glass, .ToggleBar)
+    assert !kept.bar && kept.bar_style is .Glass
+    assert reduce(kept, .ToggleBar).bar_style is .Glass
+    let bottom = reduce(one, .EdgePick(1))
+    assert bottom.bar_edge is .Bottom
+    assert tile_rect(bottom, 0, 1).y < tile_rect(one, 0, 1).y
+    assert tile_rect(bottom, 0, 1).h == tile_rect(one, 0, 1).h
+    let pair = open_client(one, .Files)
+    let thick = nudge_border(pair, 2)
+    let flat = Desk { border_px: 0, ..pair }
+    assert thick.border_px == 4
+    assert plan_session(thick).focused_w < plan_session(flat).focused_w
+    assert plan_session(nudge_border(one, 6)).focused_w == plan_session(one).focused_w
+    assert nudge_border(fresh_desk, 100).border_px == vapour_policy.MAX_BORDER_PX
+    assert nudge_radius(fresh_desk, 100).radius_px == vapour_policy.MAX_RADIUS_PX
+    assert reduce(fresh_desk, .BorderNudge(false)).border_px == 1
+    assert reduce(fresh_desk, .RadiusNudge(true)).radius_px == 14
 }

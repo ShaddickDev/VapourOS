@@ -1,0 +1,22 @@
+namespace vapour_policy
+
+test "chrome clamps border and radius and reserves the bar band" {
+    let wide = normalise_chrome(ChromePolicy { bar: .Solid, edge: .Top, border_px: 40, radius_px: 80 })
+    assert wide.border_px == MAX_BORDER_PX && wide.radius_px == MAX_RADIUS_PX
+    assert wide.bar is .Solid && wide.edge is .Top
+
+    let top = bar_band(ChromePolicy { bar: .Solid, edge: .Top, border_px: 2, radius_px: 12 })
+    assert top.top == BAR_SOLID_PX && top.bottom == 0 && top.height == BAR_SOLID_PX
+    let glass = bar_band(ChromePolicy { bar: .Glass, edge: .Bottom, border_px: 0, radius_px: 0 })
+    assert glass.top == 0 && glass.bottom == BAR_GLASS_PX && glass.height == BAR_GLASS_PX
+    let slim = bar_band(ChromePolicy { bar: .Slim, edge: .Top, border_px: 0, radius_px: 0 })
+    assert slim.top == BAR_SLIM_PX && slim.height == BAR_SLIM_PX
+    let gone = bar_band(ChromePolicy { bar: .Hidden, edge: .Bottom, border_px: 2, radius_px: 12 })
+    assert gone.top == 0 && gone.bottom == 0 && gone.height == 0
+
+    assert gap_step(0) == GAP_NONE && gap_step(1) == GAP_TIGHT
+    assert gap_step(2) == GAP_ROOM && gap_step(3) == GAP_WIDE && gap_step(9) == GAP_NONE
+    assert GAP_ROOM <= MAX_GAP_PX && GAP_WIDE <= MAX_GAP_PX
+    assert bar_name(.Glass) == "Glass" && bar_name(.Hidden) == "Hidden"
+    assert edge_name(.Top) == "Top" && edge_name(.Bottom) == "Bottom"
+}

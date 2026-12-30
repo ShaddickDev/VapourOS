@@ -42,4 +42,12 @@ test "Phase 1 compositor: Wayland 1.26.0 wire codec, globals, atomic DRM/KMS and
     let f1 = blackbox_step(f0, c1)
     let f2 = blackbox_step(f1, c2)
     assert f2.frame_number == 2 && f2.committed_surfaces == 1 && f2.skipped_unsignaled == 1
+
+    let tile = vapour_layout.Rect { x: 10, y: 20, w: 200, h: 100 }
+    let inner = content_rect(tile, 4, false)
+    assert inner.x == 14 && inner.y == 24 && inner.w == 192 && inner.h == 92
+    let full = content_rect(tile, 4, true)
+    assert full.x == 10 && full.w == 200 && full.h == 100
+    let clamped = content_rect(tile, 40, false)
+    assert clamped.x == 18 && clamped.w == 184 && clamped.h == 84
 }
