@@ -22,7 +22,8 @@ test "the preset and the iso profile share the image plan names" {
         assert fallback.contains("initrd /%INSTALL_DIR%/boot/x86_64/initramfs-linux-lts.img\n")
         assert !fallback.contains("\nefi ") && !fallback.starts_with("efi ")
         let hooks = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/mkinitcpio.conf.d/archiso.conf")?
-        assert hooks.contains("archiso") && hooks.contains("memdisk") && hooks.contains("block")
+        assert hooks.contains("archiso") && hooks.contains("archiso_loop_mnt") && hooks.contains("block")
+        assert !hooks.contains("memdisk") && !hooks.contains("archiso_pxe") && hooks.contains("zstd")
         let login = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/systemd/system/getty@tty1.service.d/autologin.conf")?
         assert login.contains("autologin root") && !login.contains("hyprland")
         let host = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/hostname")?

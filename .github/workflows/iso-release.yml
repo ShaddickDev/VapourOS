@@ -38,7 +38,7 @@ jobs:
             --volume "$PWD:/source:ro" \
             --volume "$PWD/release-out:/out" \
             docker.io/library/archlinux:base-devel-20261220.0.641360@sha256:754e5935939a70ad97ee24578ecab61bd0d04575d9d6ad0a4063bda57c825d36 \
-            bash -s <<'BUILD'
+            bash -s <<'BUILD' | tee release-out/build.log
           set -euo pipefail
           pacman --config /source/.tangled/ci/pacman.conf -Syyuu --noconfirm --needed --quiet --noprogressbar git clang lld curl tar unzip archiso wayland libxcb libxkbcommon dbus fontconfig freetype2 harfbuzz
           BLOOD_VER=$(sed -n 's/^toolchain = "\(.*\)"/\1/p' /source/Blood.toml)
@@ -74,6 +74,10 @@ jobs:
           test -s /out/vapouros-0.1.0-x86_64.iso
           ls -lh /out
           BUILD
+          if grep -E '==> ERROR:|image may not be complete' release-out/build.log; then
+            echo "initramfs is incomplete"
+            exit 1
+          fi
 
       - name: publish release
         env:
