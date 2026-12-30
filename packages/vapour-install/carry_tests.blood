@@ -1,0 +1,42 @@
+namespace vapour_install
+
+priv fn machine() -> OmarchyFacts {
+    OmarchyFacts {
+        os_id: "omarchy", id_like: "arch", fstype: "btrfs", root_subvol: "@", home_subvol: "@home",
+        same_volume: true, efi_vfat: true, luks: true, user: "luke", uid: 1000, home: "/home/luke",
+        language: "en_US", keyboard: "gb", time_zone: "Europe/London", theme: "ristretto",
+        theme_light: false, computer: "tulip", full_name: "", people: 1, is_install_media: false,
+    }
+}
+
+test "an omarchy machine keeps its home and becomes vapour" {
+    let plan = plan_carry(machine())
+    assert plan.kind is .Carry && plan.why is .Ready && !plan.executed && plan.keep_home && plan.keep_luks
+    assert plan.theme == "stormglow" && plan.new_root == "@vapour"
+    assert !FORMATS_HOME && !TOUCHES_LUKS && !CALLS_PACMAN && !EXECUTES && CARRY_STEPS == 10
+    assert OLD_ROOT == "@" && HOME_VOL == "@home" && NEW_ROOT == "@vapour"
+    assert carry_step(0) is .SnapshotSystem && carry_step(1) is .SnapshotHome && carry_step(2) is .KeepHome
+    assert carry_step(3) is .KeepLuks && carry_step(4) is .NewRoot && carry_step(5) is .ReuseEfi
+    assert carry_step(6) is .LeaveOldBoot && carry_step(7) is .CarryAccount && carry_step(8) is .CarryDesk
+    assert carry_step(9) is .Session
+    assert carry_asks(.Carry, 11) && !carry_asks(.Carry, 0) && !carry_asks(.Carry, 8)
+    assert !carry_asks(.Refuse, 11) && carry_asks(.Fresh, 0) && !carry_asks(.Fresh, 12)
+    let answers = carried_answers(machine(), "nvme0n1")
+    assert identity_ok(answers) is .Ok && check_answers(answers) is .Secret
+    assert answers.user == "luke" && answers.keyboard == "gb" && answers.computer == "tulip"
+    assert answers.language == "en_US" && answers.time_zone == "Europe/London" && answers.theme == "stormglow"
+    assert theme_from_omarchy("catppuccin-latte", true) == "lilywater"
+    assert theme_from_omarchy("everforest", false) == "mosslight"
+    assert theme_from_omarchy("catppuccin", false) == "stardust"
+    assert theme_from_omarchy("unknown-dark", false) == "stardust"
+    assert theme_from_omarchy("unknown-light", true) == "lilywater"
+    assert theme_from_omarchy("heartbeat", false) == "stardust"
+    assert plan_carry(OmarchyFacts { os_id: "arch", ..machine() }).kind is .Fresh
+    assert plan_carry(OmarchyFacts { home_subvol: "@", ..machine() }).why is .HomeLayout
+    assert plan_carry(OmarchyFacts { people: 2, ..machine() }).why is .ManyPeople
+    assert plan_carry(OmarchyFacts { is_install_media: true, ..machine() }).why is .Media
+    assert plan_carry(OmarchyFacts { same_volume: false, ..machine() }).why is .HomeDisk
+    assert plan_carry(OmarchyFacts { fstype: "ext4", ..machine() }).why is .NotBtrfs
+    assert plan_carry(OmarchyFacts { id_like: "debian", ..machine() }).why is .NotArch
+    assert carry_sentence().contains("home")
+}

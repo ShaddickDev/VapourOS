@@ -105,7 +105,7 @@ pub fn room_keywords(room: Room) -> str {
     if room is .Desk { return "desk look display power layout gap key bind shortcut motion animation hdr screensaver" }
     if room is .Machine { return "machine hardware chassis cpu gpu daemon" }
     if room is .Boot { return "boot eac secure enrolment path tries scene dissolve caption" }
-    if room is .Disk { return "disk layout install usb efi partition copy iso image media" }
+    if room is .Disk { return "disk layout install usb efi partition copy iso image media omarchy carry home" }
     if room is .Network { return "network firewall ssh dns vpn" }
     if room is .Software { return "software installer official aur flatpak appimage catalogue package" }
     if room is .People { return "people lock password clipboard secret" }

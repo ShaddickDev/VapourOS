@@ -1,0 +1,211 @@
+namespace vapour_install
+
+// An Omarchy machine can become VapourOS without a new person and without a
+// new disk. Home stays on @home. The old root stays until the next boot.
+// Arch performs the copy. This package formats nothing and re-encrypts nothing.
+
+pub const FORMATS_HOME: bool = false
+pub const TOUCHES_LUKS: bool = false
+pub const CALLS_PACMAN: bool = false
+pub const EXECUTES: bool = false
+pub const CARRY_STEPS: u32 = 10
+pub const OLD_ROOT: str = "@"
+pub const HOME_VOL: str = "@home"
+pub const NEW_ROOT: str = "@vapour"
+
+@derive(Copy, Eq, Show)
+pub enum CarryKind {
+    Fresh,
+    Carry,
+    Refuse,
+}
+
+@derive(Copy, Eq, Show)
+pub enum CarryWhy {
+    Ready,
+    NotOmarchy,
+    NotArch,
+    NotBtrfs,
+    HomeLayout,
+    HomeDisk,
+    NoPerson,
+    ManyPeople,
+    HomePath,
+    NoEfi,
+    Media,
+    Language,
+    Keyboard,
+    TimeZone,
+    Name,
+    User,
+    Computer,
+}
+
+@derive(Copy, Eq, Show)
+pub enum CarryStep {
+    SnapshotSystem,
+    SnapshotHome,
+    KeepHome,
+    KeepLuks,
+    NewRoot,
+    ReuseEfi,
+    LeaveOldBoot,
+    CarryAccount,
+    CarryDesk,
+    Session,
+}
+
+pub struct OmarchyFacts {
+    pub os_id: str
+    pub id_like: str
+    pub fstype: str
+    pub root_subvol: str
+    pub home_subvol: str
+    pub same_volume: bool
+    pub efi_vfat: bool
+    pub luks: bool
+    pub user: str
+    pub uid: u32
+    pub home: str
+    pub language: str
+    pub keyboard: str
+    pub time_zone: str
+    pub theme: str
+    pub theme_light: bool
+    pub computer: str
+    pub full_name: str
+    pub people: u32
+    pub is_install_media: bool
+}
+
+pub struct CarryPlan {
+    pub kind: CarryKind
+    pub why: CarryWhy
+    pub theme: str
+    pub keep_home: bool
+    pub keep_luks: bool
+    pub new_root: str
+    pub executed: bool
+}
+
+pub fn theme_from_omarchy(name: str, light: bool) -> str {
+    if name == "catppuccin-latte" || name == "flexoki-light" { return "lilywater" }
+    if name == "everforest" || name == "jade-horse" { return "mosslight" }
+    if name == "gruvbox" || name == "ristretto" { return "stormglow" }
+    if name == "catppuccin" || name == "kanagawa" || name == "ethereal" || name == "hackerman" || name == "anduril-bluechip" {
+        return "stardust"
+    }
+    if light { return "lilywater" }
+    "stardust"
+}
+
+pub fn carry_step(index: u32) -> CarryStep {
+    if index == 0 { return .SnapshotSystem }
+    if index == 1 { return .SnapshotHome }
+    if index == 2 { return .KeepHome }
+    if index == 3 { return .KeepLuks }
+    if index == 4 { return .NewRoot }
+    if index == 5 { return .ReuseEfi }
+    if index == 6 { return .LeaveOldBoot }
+    if index == 7 { return .CarryAccount }
+    if index == 8 { return .CarryDesk }
+    .Session
+}
+
+pub fn carry_asks(kind: CarryKind, index: u32) -> bool {
+    if kind is .Fresh { return index < QUESTION_COUNT }
+    if kind is .Carry { return index == 11 }
+    false
+}
+
+priv fn arch_like(text: str) -> bool {
+    text == "arch" || text.starts_with("arch ") || text.ends_with(" arch") || text.contains(" arch ")
+}
+
+priv fn stopped(kind: CarryKind, why: CarryWhy) -> CarryPlan {
+    CarryPlan {
+        kind: kind,
+        why: why,
+        theme: "stardust",
+        keep_home: false,
+        keep_luks: false,
+        new_root: "",
+        executed: false,
+    }
+}
+
+priv fn why_of(verdict: AnswerVerdict) -> CarryWhy {
+    if verdict is .Language { return .Language }
+    if verdict is .Keyboard { return .Keyboard }
+    if verdict is .TimeZone { return .TimeZone }
+    if verdict is .FullName { return .Name }
+    if verdict is .Computer { return .Computer }
+    .User
+}
+
+pub fn plan_carry(facts: OmarchyFacts) -> CarryPlan
+    ensures { r => !r.executed && r.theme != "heartbeat" && (!(r.kind is .Carry) || r.keep_home) }
+{
+    if facts.is_install_media { return stopped(.Refuse, .Media) }
+    if facts.os_id != "omarchy" { return stopped(.Fresh, .NotOmarchy) }
+    if !arch_like(facts.id_like) { return stopped(.Refuse, .NotArch) }
+    if facts.fstype != "btrfs" { return stopped(.Refuse, .NotBtrfs) }
+    if facts.root_subvol != OLD_ROOT || facts.home_subvol != HOME_VOL { return stopped(.Refuse, .HomeLayout) }
+    if !facts.same_volume { return stopped(.Refuse, .HomeDisk) }
+    if facts.people == 0 || facts.uid < FIRST_USER { return stopped(.Refuse, .NoPerson) }
+    if facts.people != 1 { return stopped(.Refuse, .ManyPeople) }
+    if facts.home != "/home/${facts.user}" { return stopped(.Refuse, .HomePath) }
+    if !facts.efi_vfat { return stopped(.Refuse, .NoEfi) }
+    let who = identity_ok(InstallAnswers {
+        language: facts.language.clone(),
+        keyboard: facts.keyboard.clone(),
+        time_zone: facts.time_zone.clone(),
+        full_name: facts.full_name.clone(),
+        user: facts.user.clone(),
+        computer: facts.computer.clone(),
+        theme: "stardust",
+        disk_name: "disk",
+        disk_confirm: "disk",
+        beside: false,
+        secret_len: 0,
+        secret_control: false,
+        unlock_len: 0,
+        unlock_control: false,
+    })
+    if !(who is .Ok) { return stopped(.Refuse, why_of(who)) }
+    CarryPlan {
+        kind: .Carry,
+        why: .Ready,
+        theme: theme_from_omarchy(facts.theme, facts.theme_light),
+        keep_home: true,
+        keep_luks: facts.luks,
+        new_root: NEW_ROOT,
+        executed: false,
+    }
+}
+
+pub fn carried_answers(facts: OmarchyFacts, disk_name: str) -> InstallAnswers {
+    let plan = plan_carry(facts)
+    let theme = if plan.kind is .Carry { plan.theme } else { "" }
+    let user = if plan.kind is .Carry { facts.user.clone() } else { "" }
+    InstallAnswers {
+        language: facts.language.clone(),
+        keyboard: facts.keyboard.clone(),
+        time_zone: facts.time_zone.clone(),
+        full_name: facts.full_name.clone(),
+        user: user,
+        computer: facts.computer.clone(),
+        theme: theme,
+        disk_name: disk_name.clone(),
+        disk_confirm: disk_name.clone(),
+        beside: false,
+        secret_len: 0,
+        secret_control: false,
+        unlock_len: 0,
+        unlock_control: false,
+    }
+}
+
+pub fn carry_sentence() -> str {
+    "An Omarchy machine keeps its home, its person, and its disk. The next boot is VapourOS. Arch performs the copy."
+}

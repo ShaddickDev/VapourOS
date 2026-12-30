@@ -83,7 +83,7 @@ These frames use the session colours in `packages/vapour-desk/paint.blood` and t
 ## 📦 Live Workspace Packages *(Auto-Updated by Pure Blood)*
 
 <!-- VAPOUR:DYNAMIC:START -->
-> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.25` · **36 packages** · **211 `.blood` files** · **11916 lines of Pure Blood** · **0 lines of Rust/C/Python/JS**
+> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.25` · **36 packages** · **213 `.blood` files** · **12175 lines of Pure Blood** · **0 lines of Rust/C/Python/JS**
 
 | Package | Files | Lines | Sandbox | Responsibility |
 | :--- | :---: | :---: | :---: | :--- |
@@ -112,7 +112,7 @@ These frames use the session colours in `packages/vapour-desk/paint.blood` and t
 | [`vapour-index`](packages/vapour-index/package.blood) | 6 | 278 | `caps: [Fs, Stdio]` | Fuzzy matcher, README sync, and the Arch recipe text written for makepkg |
 | [`vapour-usb`](packages/vapour-usb/package.blood) | 6 | 317 | `caps: []` | USB and image planner: three UKI names, IEEE CRC32, GPT header, Polkit; writes nothing |
 | [`vapour-hwmatch`](packages/vapour-hwmatch/package.blood) | 5 | 165 | `caps: []` | Hardware profile choice, x86-64 level, microcode package name, and amd_pstate families; writes nothing |
-| [`vapour-install`](packages/vapour-install/package.blood) | 11 | 610 | `caps: []` | Installer questions and answers, display arrangement, 32 GiB floor, early paths; writes no disk |
+| [`vapour-install`](packages/vapour-install/package.blood) | 13 | 869 | `caps: []` | Installer questions and answers, an Omarchy carry that keeps home, display arrangement, 32 GiB floor, early paths; writes no disk |
 | [`vapour-fw`](packages/vapour-fw/package.blood) | 3 | 128 | `caps: []` | Firewall open-set: strict, local play, allow and deny; port 22 is limited; does not call nft |
 | [`vapour-net`](packages/vapour-net/package.blood) | 3 | 222 | `caps: []` | Encrypted DNS, device names, and a fixed cable; does not call networkd, iwd, or resolved |
 | [`vapour-vpn`](packages/vapour-vpn/package.blood) | 3 | 98 | `caps: []` | WireGuard kill switch and hook refusal; file commands never run; stores no keys |

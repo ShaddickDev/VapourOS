@@ -95,7 +95,7 @@ priv fn secret_ok(len: u64, control: bool) -> bool {
     len > 0 && len <= 512 && !control
 }
 
-pub fn check_answers(answers: InstallAnswers) -> AnswerVerdict {
+pub fn identity_ok(answers: InstallAnswers) -> AnswerVerdict {
     if !made_of(answers.language, 24, "_@") || !starts_small(answers.language) { return .Language }
     if !made_of(answers.keyboard, 48, "_-()") || !starts_small(answers.keyboard) { return .Keyboard }
     if !made_of(answers.time_zone, 64, "/_+-") || answers.time_zone.starts_with("/") || answers.time_zone.contains("//") {
@@ -115,6 +115,12 @@ pub fn check_answers(answers: InstallAnswers) -> AnswerVerdict {
     if !made_of(answers.computer, 63, "-") || answers.computer.starts_with("-") || answers.computer.ends_with("-") {
         return .Computer
     }
+    .Ok
+}
+
+pub fn check_answers(answers: InstallAnswers) -> AnswerVerdict {
+    let who = identity_ok(answers)
+    if !(who is .Ok) { return who }
     if !secret_ok(answers.secret_len, answers.secret_control) || !secret_ok(answers.unlock_len, answers.unlock_control) {
         return .Secret
     }
