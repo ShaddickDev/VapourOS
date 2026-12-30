@@ -15,6 +15,7 @@ pub struct SessionWish {
     pub boot: vapour_stage.BootScene
     pub boot_index: u8
     pub image_kind: vapour_usb.ImageKind
+    pub writer: vapour_usb.WriterHost
     pub checksum: vapour_usb.ChecksumFact
     pub accept_unnamed: bool
     pub image_bytes: u64
@@ -35,6 +36,7 @@ pub fn fresh_wish() -> SessionWish {
         boot: vapour_stage.shipped_scene(vapour_render.THEME_STARDUST),
         boot_index: 0,
         image_kind: .Iso,
+        writer: .Linux,
         checksum: .Match,
         accept_unnamed: false,
         image_bytes: 104857600,
@@ -179,6 +181,11 @@ pub fn pick_image_kind(desk: Desk, id: u8) -> Desk {
     with_wish(desk, SessionWish { image_kind: kind, media_staged: false, ..desk.wish })
 }
 
+pub fn pick_writer(desk: Desk, id: u8) -> Desk {
+    let host = if id == 1 { vapour_usb.WriterHost.Windows } else { vapour_usb.WriterHost.Linux }
+    with_wish(desk, SessionWish { writer: host, media_staged: false, ..desk.wish })
+}
+
 pub fn media_plan(desk: Desk) -> vapour_usb.ImagePlan {
     let facts = vapour_usb.ImageFacts {
         kind: desk.wish.image_kind,
@@ -186,7 +193,7 @@ pub fn media_plan(desk: Desk) -> vapour_usb.ImagePlan {
         accept_unnamed: desk.wish.accept_unnamed,
         bytes: desk.wish.image_bytes,
     }
-    vapour_usb.plan_image("vapouros.iso", facts, desk.wish.usb)
+    vapour_usb.plan_image(vapour_usb.download_for(desk.wish.writer), facts, desk.wish.usb)
 }
 
 pub fn stage_media(desk: Desk) -> Desk {

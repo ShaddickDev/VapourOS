@@ -20,7 +20,8 @@ pub fn paint_room_list(desk: Desk, chip: ui.StyleId, ink: ui.StyleId, mut v: ui.
         let room = rooms[i]
         let line = if room is .Desk { desk_home_line(desk) } else { vapour_control.line_for(room, desk.suite) }
         let label = vapour_control.room_label(room)
-        v.button_styled("room-${i}", "${label}    ${line}", chip, .OpenRoom(room_number(room)))
+        v.button_styled("room-${i}", label, chip, .OpenRoom(room_number(room)))
+        v.text("room-line-${i}", line, ink)
         i = i + 1
     }
 }
@@ -54,10 +55,11 @@ priv fn paint_software(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.St
 priv fn paint_network(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
     let line = vapour_control.line_for(.Network, desk.suite)
     v.text("net-h", line, ink)
+    let dns = desk.suite.net.staged
     v.row("dns", ui.Box { gap: 4.0 }) { mut v =>
-        v.button_styled("dns-q", "Quad9", chip, .DnsPick(0))
-        v.button_styled("dns-c", "Cloudflare", chip, .DnsPick(1))
-        v.button_styled("dns-m", "Mullvad", chip, .DnsPick(2))
+        v.button_styled("dns-q", "Quad9", if dns is .Quad9 { hot } else { chip }, .DnsPick(0))
+        v.button_styled("dns-c", "Cloudflare", if dns is .Cloudflare { hot } else { chip }, .DnsPick(1))
+        v.button_styled("dns-m", "Mullvad", if dns is .Mullvad { hot } else { chip }, .DnsPick(2))
     }
     v.row("net-keep", ui.Box { gap: 4.0 }) { mut v =>
         v.button_styled("net-k", "Keep", hot, .KeepDns)
@@ -68,10 +70,12 @@ priv fn paint_network(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.Sty
 
 priv fn paint_stop(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
     v.text("stop-line", vapour_control.line_for(.Stop, desk.suite), ink)
+    let chosen = desk.suite.stop_chosen
+    let verb = desk.suite.stop
     v.row("stop-v", ui.Box { gap: 4.0 }) { mut v =>
-        v.button_styled("stop-p", "Power off", chip, .StopPick(0))
-        v.button_styled("stop-h", "Halt", chip, .StopPick(1))
-        v.button_styled("stop-r", "Reboot", hot, .StopPick(2))
+        v.button_styled("stop-p", "Power off", if chosen && verb is .Poweroff { hot } else { chip }, .StopPick(0))
+        v.button_styled("stop-h", "Halt", if chosen && verb is .Halt { hot } else { chip }, .StopPick(1))
+        v.button_styled("stop-r", "Reboot", if !chosen || verb is .Reboot { hot } else { chip }, .StopPick(2))
     }
     v.text("stop-n", "Unmount comes first. kexec is not asked. The machine is not rebooted.", ink)
 }

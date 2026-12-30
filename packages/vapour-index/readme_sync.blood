@@ -101,7 +101,7 @@ pub fn main()
             scan_package("vapour-apps", "Install planner for Official, AUR, Flathub, and AppImage snapshots; one origin per plan; never executes them", "caps: []")?,
             scan_package("vapour-agent-tools", "Tool dispatch plus five session skills that stay inert when no AI is installed", "caps: []")?,
             scan_package("vapour-index", "Fuzzy matcher, README sync, and the Arch recipe text written for makepkg", "caps: [Fs, Stdio]")?,
-            scan_package("vapour-usb", "USB and image planner: three UKI names, IEEE CRC32, GPT header, Polkit; writes nothing", "caps: []")?,
+            scan_package("vapour-usb", "USB creator: Linux and Windows both fetch the Arch ISO, three UKI names, GPT header, Polkit; writes nothing and ships no Windows writer", "caps: []")?,
             scan_package("vapour-hwmatch", "Hardware profile choice, x86-64 level, microcode package name, and amd_pstate families; writes nothing", "caps: []")?,
             scan_package("vapour-install", "Installer questions and answers, an Omarchy carry that keeps home, display arrangement, 32 GiB floor, early paths, and a live image that names mkinitcpio-archiso; writes no disk and does not run mkarchiso", "caps: []")?,
             scan_package("vapour-fw", "Firewall open-set: strict, local play, allow and deny; port 22 is limited; does not call nft", "caps: []")?,

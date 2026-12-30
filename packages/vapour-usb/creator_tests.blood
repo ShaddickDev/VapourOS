@@ -1,0 +1,23 @@
+namespace vapour_usb
+
+test "both hosts download the arch image and nothing is written" {
+    assert LINUX_DOWNLOAD == "vapouros-0.1.0-x86_64.iso"
+    assert WINDOWS_DOWNLOAD == LINUX_DOWNLOAD
+    assert !SHIPS_WINDOWS_WRITER && !WRITES_DISK && !CALLS_DD
+    let safe = vapour_policy.UsbCandidate {
+        removable: true,
+        is_system_disk: false,
+        has_mounted_parts: false,
+        size_bytes: 16000000000,
+        has_serial: true,
+        initiated_by_agent: false,
+    }
+    let facts = ImageFacts { kind: .Iso, checksum: .Match, accept_unnamed: false, bytes: 104857600 }
+    let ready = plan_image(download_for(.Linux), facts, safe)
+    assert ready.verdict is .Ready && !ready.executed && !ready.writes_disk && !ready.calls_dd
+    let linux = creator_line(.Linux, ready)
+    let windows = creator_line(.Windows, ready)
+    assert linux.contains("Linux") && linux.contains(LINUX_DOWNLOAD) && linux.contains("not written")
+    assert windows.contains("Windows") && windows.contains("no Windows writer") && windows.contains(WINDOWS_DOWNLOAD)
+    assert download_for(.Windows) == WINDOWS_DOWNLOAD
+}

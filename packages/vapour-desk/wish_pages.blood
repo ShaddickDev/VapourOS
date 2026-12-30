@@ -36,7 +36,7 @@ pub fn paint_motion(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.Style
         v.button_styled("mot-d", "Shorter", chip, .MotionMs(false))
         v.button_styled("mot-u", "Longer", chip, .MotionMs(true))
         v.button_styled("mot-e", "Easing", chip, .MotionEase)
-        v.button_styled("mot-r", if reduced { "Motion on" } else { "Reduce" }, hot, .ToggleReduce)
+        v.button_styled("mot-r", if reduced { "Reduced" } else { "Motion" }, if reduced { hot } else { chip }, .ToggleReduce)
     }
     v.text("mot-note", "Reduce Motion sets every duration to 0. The spring step stays the integer spring.", ink)
 }
@@ -78,11 +78,17 @@ pub fn paint_boot_scene(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.S
 
 pub fn paint_media(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
     let plan = media_plan(desk)
-    v.text("media-h", vapour_usb.image_sentence(plan), ink)
+    let host = desk.wish.writer
+    v.text("media-h", vapour_usb.creator_line(host, plan), ink)
+    v.row("media-host", ui.Box { gap: 4.0 }) { mut v =>
+        v.button_styled("host-l", "Linux", if host is .Linux { hot } else { chip }, .WriterPick(0))
+        v.button_styled("host-w", "Windows", if host is .Windows { hot } else { chip }, .WriterPick(1))
+    }
+    v.text("media-file", vapour_usb.download_for(host), ink)
     v.row("media-kind", ui.Box { gap: 4.0 }) { mut v =>
         v.button_styled("img-iso", "ISO", if desk.wish.image_kind is .Iso { hot } else { chip }, .ImageKindPick(0))
         v.button_styled("img-uki", "UKI", if desk.wish.image_kind is .Uki { hot } else { chip }, .ImageKindPick(1))
         v.button_styled("img-stage", "Stage", hot, .StageMedia)
     }
-    v.text("media-n", "vapouros.iso · ${vapour_usb.ESP_FILE} · ${vapour_usb.ROOT_FS} · not written", ink)
+    v.text("media-n", "${vapour_usb.ESP_FILE} · ${vapour_usb.ROOT_FS} · not written", ink)
 }

@@ -1,0 +1,29 @@
+namespace vapour_usb
+
+// Names the image a Linux or Windows host fetches. Arch writes the stick.
+// This package does not ship a Windows writer and does not call dd.
+
+pub const SHIPS_WINDOWS_WRITER: bool = false
+
+@derive(Copy, Eq, Show)
+pub enum WriterHost {
+    Linux,
+    Windows,
+}
+
+pub const LINUX_DOWNLOAD: str = "vapouros-0.1.0-x86_64.iso"
+pub const WINDOWS_DOWNLOAD: str = "vapouros-0.1.0-x86_64.iso"
+
+pub fn download_for(host: WriterHost) -> str {
+    if host is .Windows { return WINDOWS_DOWNLOAD }
+    LINUX_DOWNLOAD
+}
+
+pub fn creator_line(host: WriterHost, plan: ImagePlan) -> str {
+    let name = download_for(host)
+    let verdict = image_sentence(plan)
+    if host is .Windows {
+        return "Windows · ${name} · no Windows writer · ${verdict}"
+    }
+    "Linux · ${name} · ${verdict}"
+}

@@ -52,3 +52,7 @@
 ## ADR-013: The Live Image Boots linux, and the UKIs Stay Installed
 - **Decision:** `packaging/arch/iso` is a UEFI systemd-boot profile an Arch host can build with `mkarchiso`. The live menu boots `linux` and `linux-lts` with `archisobasedir` and `archisosearchuuid`. The initramfs hooks include `archiso`. The image list names `mkinitcpio`, `mkinitcpio-archiso`, `arch-install-scripts`, `parted`, and both microcode packages. The three installed UKI paths stay in `packaging/arch/vapour.preset`. The live menu does not offer the EAC UKI, because this tree does not join one. `RUNS_MKARCHISO`, `BUILDS_ISO`, `JOINS_IMAGE`, `WRITES_DISK`, and `CALLS_DD` stay false. The live shell does not start `vapourwc`.
 - **Rejected:** A loader entry that points at a UKI the image does not contain, an `mkarchiso` job in CI, and a foreign compositor on the live seat.
+
+## ADR-014: The Media Creator Names the Download and Does Not Write
+- **Decision:** The Disk room is the media creator. Linux and Windows both name `vapouros-0.1.0-x86_64.iso`. The stick plan still refuses an unsafe target. `WRITES_DISK`, `CALLS_DD`, and `SHIPS_WINDOWS_WRITER` stay false. A chosen Look, layout, gap, bar, power, DNS, or stop control is drawn as the selected chip. The room list keeps the name on the button and the sentence under it.
+- **Rejected:** A Windows writer binary, a second operating system in this tree, and a button that hides the value it already holds.

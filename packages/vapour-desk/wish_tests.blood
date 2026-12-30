@@ -34,6 +34,9 @@ test "the sheet stages a chord, reduce motion, hdr, and an unwritten image" {
     assert vapour_comp.surface_transfer(vapour_comp.HdrOutput { ui_surface: true, ..hdr }) is .Srgb
     assert !vapour_comp.OWNS_DRM_SEAT
 
+    assert fresh_desk.wish.writer is .Linux
+    let windows = reduce(fresh_desk, .WriterPick(1))
+    assert windows.wish.writer is .Windows && !vapour_usb.SHIPS_WINDOWS_WRITER
     let media = reduce(fresh_desk, .StageMedia)
     assert media.wish.media_staged
     let plan = media_plan(media)
