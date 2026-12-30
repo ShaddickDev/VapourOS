@@ -1,0 +1,97 @@
+namespace vapour_control
+
+// One true sentence per room. Each sentence calls the planner that already decides.
+
+pub fn boot_sentence(known: bool, status: vapour_boot.EacStatus) -> str {
+    if !known { return "not checked" }
+    let name = vapour_boot.eac_name(status)
+    if status is .Ready { return "EAC ${name}" }
+    "EAC refused · ${name}"
+}
+
+pub fn enrol_sentence(verdict: vapour_boot.EnrolVerdict) -> str {
+    if verdict is .SteamDeck { return "Enrolment refused · Steam Deck" }
+    if verdict is .MissingMicrosoft { return "Enrolment refused · Microsoft certificates missing" }
+    if verdict is .NeedsSetupMode { return "Enrolment needs setup mode" }
+    if verdict is .NotConfirmed { return "Enrolment not confirmed · BitLocker" }
+    if verdict is .Outdated { return "Enrolment outdated" }
+    "Enrolment ready"
+}
+
+pub fn machine_sentence(known: bool, chassis: vapour_hwmatch.ChassisFacts, cpu: vapour_hwmatch.CpuFacts, disk_kind: u32) -> str {
+    if !known { return "facts not supplied" }
+    let kind = if vapour_hwmatch.is_laptop(chassis) { "laptop" } else { "desktop" }
+    let vendor = if cpu.vendor == vapour_hwmatch.CPU_AMD { "AMD" } else if cpu.vendor == vapour_hwmatch.CPU_INTEL { "Intel" } else { "other" }
+    let io = if disk_kind == vapour_hwmatch.DISK_NVME { "nvme" } else if disk_kind == vapour_hwmatch.DISK_SATA_SSD { "ssd" } else { "hdd" }
+    "${kind} · ${vendor} · ${io}"
+}
+
+pub fn disk_sentence(known: bool, verdict: vapour_install.DiskVerdict) -> str {
+    if !known { return "not checked" }
+    if verdict is .Ok { return "layout ready · ${vapour_snap.KEEP} snapshots kept" }
+    "layout refused"
+}
+
+pub fn firewall_sentence(settings: vapour_fw.Settings) -> str {
+    let limited = vapour_fw.ssh_is_limited(settings)
+    if limited {
+        return "SSH is open and counted. ${vapour_fw.SSH_TRIES} tries in ${vapour_fw.SSH_WINDOW_S} seconds."
+    }
+    "SSH is closed"
+}
+
+pub fn people_sentence(wrong: u32) -> str {
+    if wrong == 0 { return "lock clear" }
+    if wrong < vapour_lock.WITHOUT_WAIT {
+        let left = vapour_lock.WITHOUT_WAIT - wrong
+        return "${left} free tries"
+    }
+    let wait = vapour_lock.wait_seconds(wrong)
+    "wait ${wait}s"
+}
+
+pub fn stop_sentence(chosen: bool, verb: vapour_shutdown.Verb) -> str {
+    if !chosen { return "running" }
+    if verb is .Reboot { return "reboot · unmount first" }
+    if verb is .Halt { return "halt · unmount first" }
+    "power off · unmount first"
+}
+
+pub fn software_sentence(verdict: vapour_apps.OriginVerdict, staged_generation: u64, executed: bool, generation: u64) -> str {
+    if verdict is .Outdated || (verdict is .Ready && staged_generation != generation) {
+        return "The catalogue changed. Stage again."
+    }
+    if !(verdict is .Ready) || executed { return "installer · nothing staged" }
+    "installer · one plan staged"
+}
+
+pub fn staged_line(mark: StagedMark) -> str {
+    if !(mark.verdict is .Ready) { return "Waiting. Nothing has been installed." }
+    let package = bytes_text(mark.name, mark.name_len)
+    if mark.source is .AppImage {
+        let sum = if mark.checksum is .Match { "checksum matches" } else { "unnamed file accepted" }
+        return "AppImage · ${package} · ${vapour_apps.APPIMAGE_DIR} · ${sum} · not written"
+    }
+    if mark.source is .Flatpak { return "Flatpak · ${package} · sandbox closed · not installed" }
+    if mark.source is .Aur { return "AUR · ${package} · builds from a PKGBUILD. Nothing runs." }
+    "Official · ${package} · not installed"
+}
+
+pub fn update_lands() -> str {
+    vapour_update.lands_on()
+}
+
+pub fn line_for(room: Room, suite: Suite) -> str {
+    if room is .Machine { return machine_sentence(suite.machine_known, suite.chassis, suite.cpu, suite.disk_kind) }
+    if room is .Boot { return boot_sentence(suite.boot_known, suite.eac) }
+    if room is .Disk { return disk_sentence(suite.disk_known, suite.disk) }
+    if room is .Network {
+        return network_sentence(HomeNet { strict: suite.strict, kill: suite.kill_switch, pending: suite.net.pending })
+    }
+    if room is .Software {
+        return software_sentence(suite.mark.verdict, suite.mark.generation, suite.mark.executed, suite.generation)
+    }
+    if room is .People { return people_sentence(suite.wrong) }
+    if room is .Stop { return stop_sentence(suite.stop_chosen, suite.stop) }
+    "session"
+}

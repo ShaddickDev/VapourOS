@@ -1,0 +1,64 @@
+namespace vapour_control
+
+// Display keeps its rollback on the desk. A network wish uses the same rhythm.
+// DNS stays a plan. systemd-resolved is not called.
+
+@derive(Copy, Eq)
+pub struct NetWish {
+    pub kept: vapour_net.DnsService
+    pub staged: vapour_net.DnsService
+    pub pending: bool
+}
+
+@derive(Copy, Eq)
+pub struct HomeNet {
+    pub strict: bool
+    pub kill: bool
+    pub pending: bool
+}
+
+pub fn fresh_net() -> NetWish {
+    NetWish { kept: .Quad9, staged: .Quad9, pending: false }
+}
+
+pub fn stage_net(wish: NetWish, service: vapour_net.DnsService) -> NetWish {
+    NetWish { staged: service, pending: true, ..wish }
+}
+
+pub fn keep_net(wish: NetWish) -> NetWish {
+    if !wish.pending { return wish }
+    NetWish { kept: wish.staged, pending: false, ..wish }
+}
+
+pub fn revert_net(wish: NetWish) -> NetWish {
+    NetWish { staged: wish.kept, pending: false, ..wish }
+}
+
+pub fn dns_is_tls(service: vapour_net.DnsService) -> bool {
+    vapour_net.plan_dns(service, 1).dns_over_tls
+}
+
+pub fn apply_dns(suite: Suite, id: u8) -> Suite {
+    let service = if id == 1 { vapour_net.DnsService.Cloudflare } else if id == 2 { vapour_net.DnsService.Mullvad } else { vapour_net.DnsService.Quad9 }
+    Suite { net: stage_net(suite.net, service), ..suite }
+}
+
+pub fn apply_keep(suite: Suite) -> Suite {
+    Suite { net: keep_net(suite.net), ..suite }
+}
+
+pub fn apply_revert(suite: Suite) -> Suite {
+    Suite { net: revert_net(suite.net), ..suite }
+}
+
+pub fn apply_stop(suite: Suite, id: u8) -> Suite {
+    let verb = if id == 1 { vapour_shutdown.Verb.Halt } else if id == 2 { vapour_shutdown.Verb.Reboot } else { vapour_shutdown.Verb.Poweroff }
+    Suite { stop: verb, stop_chosen: true, ..suite }
+}
+
+pub fn network_sentence(facts: HomeNet) -> str {
+    let door = if facts.strict { "strict" } else { "local" }
+    let dns = if facts.pending { "DNS staged" } else { "DNS over TLS" }
+    let guard = if facts.kill { "kill switch on" } else { "kill switch off" }
+    "${door} · ${dns} · ${guard}"
+}

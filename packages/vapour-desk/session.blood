@@ -6,13 +6,23 @@ priv fn letter(mut v: ui.View<Msg>, ch: u32, move msg: Msg) {
     v.key(.Char(ch), ui.Mods {}, move msg)
 }
 
+priv fn bind_query(mut v: ui.View<Msg>) {
+    let alphabet = "abcdefghijklmnopqrstuvwxyz"
+    let i: u64 = 0
+    while i < alphabet.len() {
+        let ch = alphabet.byte(i).to_u32()
+        v.key(.Char(ch), ui.Mods {}, .Query(ch))
+        i = i + 1
+    }
+    v.key(.Backspace, ui.Mods {}, .QueryPop)
+}
+
 priv fn bind_keys(mut v: ui.View<Msg>) {
-    letter(mut v, 'n', .OpenTerminal)
-    letter(mut v, 'q', .CloseFocus)
+    bind_query(mut v)
     v.key(.Left, ui.Mods {}, .FocusPrev)
     v.key(.Right, ui.Mods {}, .FocusNext)
     v.key(.Tab, ui.Mods {}, .CycleLayout)
-    v.key(.Escape, ui.Mods {}, .CloseCentre)
+    v.key(.Escape, ui.Mods {}, .SuiteBack)
     v.key(.Space, ui.Mods { ctrl: true }, .ToggleCentre)
     v.key(.Char('w'), ui.Mods { ctrl: true }, .Quit)
     letter(mut v, '1', .Workspace(1))

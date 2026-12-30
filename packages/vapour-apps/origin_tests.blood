@@ -1,0 +1,55 @@
+namespace vapour_apps
+
+priv fn wish(source: Source, package: str, version: str) -> StageItem {
+    StageItem {
+        source: source,
+        package: package.clone(),
+        version: version.clone(),
+        sandbox: vapour_flatpak.baseline(),
+        checksum: .Match,
+        accept_unnamed: false,
+        installed_name: "",
+    }
+}
+
+test "one origin is staged and nothing is executed" {
+    assert !CALLS_PACMAN && !CALLS_FLATPAK && !CALLS_MAKEPKG && !RUNS_PKGBUILD && !FETCHES_CATALOGUE
+    assert !WRITES_APPIMAGE && !LAUNCHES_APPIMAGE && !HASHES_FILE
+    let mixed = stage_origin([wish(.Native, "foot", ""), wish(.Aur, "yay", "1.0")], 1)
+    assert mixed.verdict is .Mixed && !mixed.executed
+    let bare = stage_origin([wish(.Aur, "yay", "")], 1)
+    assert bare.verdict is .AurVersion
+    let two = stage_origin([wish(.Aur, "a", "1"), wish(.Aur, "b", "1")], 1)
+    assert two.verdict is .AurCount
+    let aur = stage_origin([wish(.Aur, "yay", "12.1")], 1)
+    assert aur.verdict is .Ready && aur.version == "12.1" && aur.step_count == 1 && !aur.executed
+
+    let unsafe_item = wish(.Flatpak, "org.example.Host", "")
+    let host = StageItem {
+        sandbox: vapour_flatpak.Sandbox { filesystem: .Host, ..unsafe_item.sandbox },
+        ..unsafe_item
+    }
+    assert stage_origin([host], 1).verdict is .UnsafeSandbox
+    let home_item = wish(.Flatpak, "org.example.Home", "")
+    let home = StageItem {
+        sandbox: vapour_flatpak.Sandbox { filesystem: .Home, ..home_item.sandbox },
+        ..home_item
+    }
+    assert stage_origin([home], 1).verdict is .UnsafeSandbox
+    let flat = stage_origin([wish(.Flatpak, "org.mozilla.firefox", "")], 4)
+    assert flat.verdict is .Ready && flat.package == "org.mozilla.firefox" && !flat.executed && is_current(flat, 4)
+
+    assert stage_origin([wish(.AppImage, "../evil.AppImage", "")], 1).verdict is .BadName
+    assert stage_origin([wish(.AppImage, "/tmp/app.AppImage", "")], 1).verdict is .BadName
+    let mismatch = wish(.AppImage, "Name.AppImage", "")
+    let bad_sum = StageItem { checksum: .Mismatch, ..mismatch }
+    assert stage_origin([bad_sum], 1).verdict is .ChecksumMismatch
+    let missing = wish(.AppImage, "Name.AppImage", "")
+    let unnamed = StageItem { checksum: .Missing, ..missing }
+    assert stage_origin([unnamed], 1).verdict is .ChecksumMissing
+    let image = stage_origin([wish(.AppImage, "Name.AppImage", "")], 3)
+    assert image.verdict is .Ready && image.destination == APPIMAGE_DIR && image.step_count == 1 && !image.executed && !WRITES_APPIMAGE
+    let stale = with_generation(move image, 4)
+    assert stale.verdict is .Outdated && !is_current(stale, 4)
+    assert official_listings().len() == 7
+}

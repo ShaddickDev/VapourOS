@@ -1,0 +1,55 @@
+namespace vapour_desk
+
+// The sheet's messages. The desk keeps a copy of the wish. The planners stay unexecuted.
+
+pub fn query_key(desk: Desk, ch: u32) -> Desk {
+    if desk.centre { return Desk { suite: vapour_control.type_query(desk.suite, ch), ..desk } }
+    if ch == 110 { return open_client(desk, .Terminal) }
+    if ch == 113 { return close_focused(desk) }
+    desk
+}
+
+pub fn pop_search(desk: Desk) -> Desk {
+    if !desk.centre { return desk }
+    Desk { suite: vapour_control.pop_query(desk.suite), ..desk }
+}
+
+pub fn suite_back(desk: Desk) -> Desk {
+    if !desk.centre { return desk }
+    if !desk.suite.inside { return Desk { centre: false, ..desk } }
+    Desk { suite: vapour_control.back_room(desk.suite), ..desk }
+}
+
+pub fn open_suite_room(desk: Desk, id: u8) -> Desk {
+    let room = vapour_control.room_from_id(id)
+    Desk { suite: vapour_control.open_room(desk.suite, room), centre: true, ..desk }
+}
+
+pub fn pick_origin(desk: Desk, id: u8) -> Desk {
+    let origin = vapour_control.origin_from_id(id)
+    Desk { suite: vapour_control.Suite { origin: origin, ..desk.suite }, ..desk }
+}
+
+pub fn stage_app(desk: Desk) -> Desk {
+    Desk { suite: vapour_control.stage_first(desk.suite), ..desk }
+}
+
+pub fn pick_dns(desk: Desk, id: u8) -> Desk {
+    Desk { suite: vapour_control.apply_dns(desk.suite, id), ..desk }
+}
+
+pub fn keep_dns(desk: Desk) -> Desk {
+    Desk { suite: vapour_control.apply_keep(desk.suite), ..desk }
+}
+
+pub fn revert_dns(desk: Desk) -> Desk {
+    Desk { suite: vapour_control.apply_revert(desk.suite), ..desk }
+}
+
+pub fn pick_stop(desk: Desk, id: u8) -> Desk {
+    Desk { suite: vapour_control.apply_stop(desk.suite, id), ..desk }
+}
+
+pub fn desk_home_line(desk: Desk) -> str {
+    "${theme_title(desk.theme)} · ${mode_name(desk.mode)} · gap ${desk.gap_px}"
+}

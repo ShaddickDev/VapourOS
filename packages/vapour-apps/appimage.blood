@@ -1,0 +1,28 @@
+namespace vapour_apps
+
+// An AppImage install names one file in Applications. The bytes are not hashed,
+// written, or launched here.
+
+pub const APPIMAGE_DIR: str = "Applications"
+pub const WRITES_APPIMAGE: bool = false
+pub const LAUNCHES_APPIMAGE: bool = false
+pub const HASHES_FILE: bool = false
+
+@derive(Copy, Eq, Show)
+pub enum ChecksumFact {
+    Match,
+    Missing,
+    Mismatch,
+}
+
+pub fn basename_ok(name: str) -> bool {
+    if name.len() == 0 { return false }
+    if name.contains("/") { return false }
+    if name.contains("..") { return false }
+    true
+}
+
+pub fn checksum_allows(fact: ChecksumFact, accept_unnamed: bool) -> bool {
+    if fact is .Match { return true }
+    fact is .Missing && accept_unnamed
+}

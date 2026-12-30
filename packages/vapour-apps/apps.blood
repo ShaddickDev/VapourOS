@@ -9,6 +9,8 @@ pub const CALLS_FLATPAK: bool = false
 pub enum Source {
     Native,
     Flatpak,
+    Aur,
+    AppImage,
 }
 
 pub struct AppRecord {
@@ -59,7 +61,8 @@ pub fn find_app(id: str) -> AppRecord
 }
 
 priv fn step_for(move app: AppRecord) -> InstallStep {
-    let safe = app.source is .Native || vapour_flatpak.is_safe(vapour_flatpak.for_app(app.needs))
+    let bundled = app.source is .Native || app.source is .Aur || app.source is .AppImage
+    let safe = bundled || vapour_flatpak.is_safe(vapour_flatpak.for_app(app.needs))
     InstallStep { source: app.source, package: app.package, executed: false, flatpak_safe: safe }
 }
 

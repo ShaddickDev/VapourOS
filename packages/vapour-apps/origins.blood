@@ -1,0 +1,176 @@
+namespace vapour_apps
+
+// One staged plan, one origin. Official, AUR, Flathub, and AppImage are visible.
+// Nothing in this file fetches a catalogue, runs a PKGBUILD, or marks a step executed.
+
+pub const CALLS_MAKEPKG: bool = false
+pub const RUNS_PKGBUILD: bool = false
+pub const FETCHES_CATALOGUE: bool = false
+
+@derive(Copy, Eq, Show)
+pub enum OriginVerdict {
+    Ready,
+    Empty,
+    Mixed,
+    AurVersion,
+    AurCount,
+    OneOnly,
+    UnsafeSandbox,
+    BadName,
+    ChecksumMismatch,
+    ChecksumMissing,
+    Outdated,
+}
+
+pub struct StageItem {
+    pub source: Source
+    pub package: str
+    pub version: str
+    pub sandbox: vapour_flatpak.Sandbox
+    pub checksum: ChecksumFact
+    pub accept_unnamed: bool
+    pub installed_name: str
+}
+
+pub struct Staged {
+    pub generation: u64
+    pub verdict: OriginVerdict
+    pub source: Source
+    pub package: str
+    pub version: str
+    pub destination: str
+    pub rollback_name: str
+    pub checksum: ChecksumFact
+    pub executed: bool
+    pub step_count: u64
+}
+
+pub struct Listing {
+    pub name: str
+    pub source: Source
+    pub version: str
+    pub detail: str
+    pub sandbox: vapour_flatpak.Sandbox
+    pub checksum: ChecksumFact
+    pub accept_unnamed: bool
+    pub installed_name: str
+}
+
+pub fn nothing_staged() -> Staged {
+    Staged {
+        generation: 0,
+        verdict: .Empty,
+        source: .Native,
+        package: "",
+        version: "",
+        destination: "",
+        rollback_name: "",
+        checksum: .Missing,
+        executed: false,
+        step_count: 0,
+    }
+}
+
+priv fn refuse(generation: u64, verdict: OriginVerdict) -> Staged {
+    Staged { generation: generation, verdict: verdict, ..nothing_staged() }
+}
+
+priv struct ReadyNames {
+    package: str
+    version: str
+    destination: str
+    rollback_name: str
+}
+
+priv fn accept(generation: u64, source: Source, move names: ReadyNames, checksum: ChecksumFact, step_count: u64) -> Staged {
+    Staged {
+        generation: generation,
+        verdict: .Ready,
+        source: source,
+        package: names.package,
+        version: names.version,
+        destination: names.destination,
+        rollback_name: names.rollback_name,
+        checksum: checksum,
+        executed: false,
+        step_count: step_count,
+    }
+}
+
+priv fn stage_aur(items: [StageItem], generation: u64) -> Staged {
+    if items.len() != 1 { return refuse(generation, .AurCount) }
+    let version = items[0].version.clone()
+    if version.len() == 0 { return refuse(generation, .AurVersion) }
+    let package = items[0].package.clone()
+    accept(generation, .Aur, ReadyNames { package: move package, version: move version, destination: "", rollback_name: "" }, .Match, 1)
+}
+
+priv fn stage_image(items: [StageItem], generation: u64) -> Staged {
+    if items.len() != 1 { return refuse(generation, .OneOnly) }
+    let name = items[0].package.clone()
+    if !basename_ok(name) { return refuse(generation, .BadName) }
+    let fact = items[0].checksum
+    let unnamed = items[0].accept_unnamed
+    if fact is .Mismatch { return refuse(generation, .ChecksumMismatch) }
+    if !checksum_allows(fact, unnamed) { return refuse(generation, .ChecksumMissing) }
+    let rollback = items[0].installed_name.clone()
+    accept(generation, .AppImage, ReadyNames { package: move name, version: "", destination: APPIMAGE_DIR, rollback_name: move rollback }, fact, 1)
+}
+
+priv fn stage_flatpak(items: [StageItem], generation: u64) -> Staged {
+    let i: u64 = 0
+    while i < items.len() {
+        if !vapour_flatpak.is_safe(items[i].sandbox) { return refuse(generation, .UnsafeSandbox) }
+        i = i + 1
+    }
+    let package = items[0].package.clone()
+    accept(generation, .Flatpak, ReadyNames { package: move package, version: "", destination: "", rollback_name: "" }, .Match, items.len())
+}
+
+priv fn stage_native(items: [StageItem], generation: u64) -> Staged {
+    let package = items[0].package.clone()
+    accept(generation, .Native, ReadyNames { package: move package, version: "", destination: "", rollback_name: "" }, .Match, items.len())
+}
+
+pub fn stage_origin(items: [StageItem], generation: u64) -> Staged {
+    if items.len() == 0 { return refuse(generation, .Empty) }
+    let origin = items[0].source
+    let i: u64 = 1
+    while i < items.len() {
+        if items[i].source != origin { return refuse(generation, .Mixed) }
+        i = i + 1
+    }
+    if origin is .Aur { return stage_aur(items, generation) }
+    if origin is .AppImage { return stage_image(items, generation) }
+    if origin is .Flatpak { return stage_flatpak(items, generation) }
+    stage_native(items, generation)
+}
+
+pub fn with_generation(move staged: Staged, generation: u64) -> Staged {
+    if staged.verdict is .Ready && generation != staged.generation {
+        return Staged { verdict: .Outdated, ..staged }
+    }
+    staged
+}
+
+pub fn is_current(staged: Staged, generation: u64) -> bool {
+    staged.verdict is .Ready && staged.generation == generation && !staged.executed
+}
+
+pub fn official_listings() -> Vec<Listing> {
+    let out: Vec<Listing> = []
+    for app in catalogue() {
+        let detail = if app.source is .Flatpak { "Flathub · sandbox closed" } else { "pacman" }
+        out.push(Listing {
+            name: app.id.clone(),
+            source: app.source,
+            version: "",
+            detail: detail,
+            sandbox: vapour_flatpak.for_app(app.needs),
+            checksum: .Match,
+            accept_unnamed: false,
+            installed_name: "",
+        })
+    }
+    out
+}

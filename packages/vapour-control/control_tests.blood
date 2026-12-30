@@ -1,0 +1,66 @@
+namespace vapour_control
+
+test "search opens firewall and ssh on Network alone" {
+    let ssh = rooms_for("ssh")
+    assert ssh.len() == 1 && ssh[0] is .Network
+    let firewall = rooms_for("firewall")
+    assert firewall.len() == 1 && firewall[0] is .Network
+    assert rooms_for("heartbeat").len() == 0
+    assert rooms_for("").len() == 8
+}
+
+test "boot, enrolment, firewall, and shutdown sentences stay unexecuted" {
+    let env = vapour_boot.EacEnvironment {
+        secure_boot_enabled: true,
+        boot_path: .EacRecognised,
+        keys: .OwnerKey,
+        kernel_lockdown_integrity: true,
+        all_modules_signed: true,
+        tpm2_present: true,
+        no_debug_or_kexec: true,
+        measured_recorded: true,
+        replay_matches: true,
+        iommu: .Translated,
+        bpf_lsm_active: true,
+        eac_runtime_present: true,
+    }
+    let status = vapour_boot.check_eac_ready(env)
+    assert status is .UnknownOwnerKey && !vapour_boot.is_eac_ready(env)
+    assert boot_sentence(true, status) == "EAC refused · unknown-owner-key"
+    let wish = vapour_boot.EnrolWish {
+        steam_deck: true,
+        microsoft_missing: false,
+        needs_setup_mode: false,
+        bitlocker_warning: false,
+        has_bitlocker_key: false,
+        state_matches: true,
+    }
+    assert vapour_boot.enrol_verdict(wish) is .SteamDeck
+    assert enrol_sentence(.SteamDeck) == "Enrolment refused · Steam Deck"
+    assert !vapour_boot.WRITES_EFI && !vapour_boot.SIGNS_VARIABLES
+
+    let allow: Vec<vapour_fw.PortSpan> = [vapour_fw.span(.Tcp, 22, 22)]
+    let settings = vapour_fw.Settings { strict: true, local_play: false, allow: move allow, deny: [] }
+    let line = firewall_sentence(settings)
+    assert line == "SSH is open and counted. 6 tries in 30 seconds."
+    assert !vapour_fw.CALLS_NFT
+
+    assert !vapour_shutdown.asks_kexec(.Reboot) && !vapour_shutdown.CALLS_REBOOT
+    assert stop_sentence(true, .Reboot) == "reboot · unmount first"
+    assert !vapour_vpn.STORES_KEYS && !vapour_clip.READS_SECRET_BYTES
+    assert vapour_clip.secret_mark("x-kde-passwordManagerHint")
+    assert people_sentence(0) == "lock clear"
+    assert vapour_update.lands_on() == "@update"
+}
+
+test "network keep and revert stay on the wish" {
+    let staged = stage_net(fresh_net(), .Mullvad)
+    assert staged.pending && staged.staged is .Mullvad && staged.kept is .Quad9
+    assert dns_is_tls(.Mullvad)
+    let kept = keep_net(staged)
+    assert !kept.pending && kept.kept is .Mullvad
+    let again = stage_net(kept, .Cloudflare)
+    let back = revert_net(again)
+    assert !back.pending && back.staged is .Mullvad && back.kept is .Mullvad
+    assert !vapour_net.CALLS_RESOLVED && !vapour_net.CALLS_NETWORKD && !vapour_net.CALLS_IWD
+}

@@ -20,6 +20,7 @@ members = [
   "packages/vapour-stage",
   "packages/vapour-shell",
   "packages/vapour-desk",
+  "packages/vapour-control",
   "packages/vapour-session",
   "packages/vapour-wasm",
   "packages/vapour-ai",

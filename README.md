@@ -50,7 +50,7 @@
 ## 📦 Live Workspace Packages *(Auto-Updated by Pure Blood)*
 
 <!-- VAPOUR:DYNAMIC:START -->
-> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.25` · **35 packages** · **144 `.blood` files** · **7544 lines of Pure Blood** · **0 lines of Rust/C/Python/JS**
+> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.25` · **36 packages** · **156 `.blood` files** · **8566 lines of Pure Blood** · **0 lines of Rust/C/Python/JS**
 
 | Package | Files | Lines | Sandbox | Responsibility |
 | :--- | :---: | :---: | :---: | :--- |
@@ -67,15 +67,16 @@
 | [`vapour-render`](packages/vapour-render/package.blood) | 7 | 472 | `caps: []` | Four themes plus Heartbeat, 4 living archetypes, OKLCH/AgX, WCAG 2.2 AA contrast gate, 5-state OLED Hz governor |
 | [`vapour-stage`](packages/vapour-stage/package.blood) | 3 | 124 | `caps: []` | Blood-drawn theme loop: firmware, unlock, services, desktop; no Plymouth; synced to the background |
 | [`vapour-shell`](packages/vapour-shell/package.blood) | 4 | 152 | `caps: [Fs, Stdio]` | Control Centre, Display Manager telemetry & magnetic canvas, rollback tick, Settings search |
-| [`vapour-desk`](packages/vapour-desk/package.blood) | 11 | 1086 | `caps: []` | Dynamic session window: tiling, xdg configure frames, and the Vapour control centre |
+| [`vapour-desk`](packages/vapour-desk/package.blood) | 14 | 1295 | `caps: []` | Dynamic session window: tiling, xdg configure frames, and the Vapour control sheet |
+| [`vapour-control`](packages/vapour-control/package.blood) | 6 | 550 | `caps: []` | Eight-room control sheet and one-origin installer wish; stages Official, AUR, Flathub, and AppImage; applies nothing |
 | [`vapour-session`](packages/vapour-session/package.blood) | 4 | 258 | `caps: []` | Session manager: kernel, theme, tile, Wayland configure, and one unexecuted host tick; does not own the DRM seat |
 | [`vapour-wasm`](packages/vapour-wasm/package.blood) | 4 | 128 | `caps: []` | Zero-host-import `wasm32-unknown-unknown` header validator & 3-crashes/min circuit breaker |
 | [`vapour-ai`](packages/vapour-ai/package.blood) | 7 | 322 | `caps: []` | Scene graph, MCP `2026-07-28`, nine model kinds, optional Odysseus helper with theme sync off |
 | [`vapour-games`](packages/vapour-games/package.blood) | 3 | 51 | `caps: []` | Fastest stable game profile: 0 Hz background, explicit-sync tearing, lockdown kept, no sysctl write |
 | [`vapour-flatpak`](packages/vapour-flatpak/package.blood) | 3 | 73 | `caps: []` | Flathub-only policy: Wayland and portals, no host or home filesystem; does not call flatpak |
-| [`vapour-apps`](packages/vapour-apps/package.blood) | 3 | 109 | `caps: []` | Native app catalogue and install planner for pacman names and Flatpak refs; never executes them |
+| [`vapour-apps`](packages/vapour-apps/package.blood) | 6 | 371 | `caps: []` | Install planner for Official, AUR, Flathub, and AppImage snapshots; one origin per plan; never executes them |
 | [`vapour-agent-tools`](packages/vapour-agent-tools/package.blood) | 3 | 75 | `caps: []` | Capability-typed tool dispatch with deterministic `ToolClock` service tests |
-| [`vapour-index`](packages/vapour-index/package.blood) | 4 | 179 | `caps: [Fs, Stdio]` | Fuzzy matcher & live Pure-Blood `README.md` release synchroniser |
+| [`vapour-index`](packages/vapour-index/package.blood) | 4 | 180 | `caps: [Fs, Stdio]` | Fuzzy matcher & live Pure-Blood `README.md` release synchroniser |
 | [`vapour-usb`](packages/vapour-usb/package.blood) | 4 | 182 | `caps: []` | Arch `x86_64` bootable USB planner, IEEE CRC32, 92B UEFI GPT header, Polkit boundary |
 | [`vapour-hwmatch`](packages/vapour-hwmatch/package.blood) | 3 | 101 | `caps: []` | Hardware profile choice: laptop, kernel variant, pstate, sched_ext, GPU driver, I/O scheduler; writes nothing |
 | [`vapour-install`](packages/vapour-install/package.blood) | 3 | 190 | `caps: []` | Disk identity, swap check, EFI reuse, GPT layout, passphrase, 20s budget; writes no disk |

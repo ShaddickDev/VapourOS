@@ -1,0 +1,235 @@
+namespace vapour_control
+
+// Eight rooms and one search line. The sheet plans. It does not apply.
+
+@derive(Copy, Eq, Show)
+pub enum Room {
+    Desk,
+    Machine,
+    Boot,
+    Disk,
+    Network,
+    Software,
+    People,
+    Stop,
+}
+
+@derive(Copy, Eq, Show)
+pub enum OriginFilter {
+    All,
+    Official,
+    Aur,
+    Flatpak,
+    Image,
+}
+
+@derive(Copy, Eq)
+pub struct StagedMark {
+    pub generation: u64
+    pub verdict: vapour_apps.OriginVerdict
+    pub source: vapour_apps.Source
+    pub checksum: vapour_apps.ChecksumFact
+    pub executed: bool
+    pub step_count: u64
+    pub name: [u8; 64]
+    pub name_len: u8
+}
+
+@derive(Copy, Eq)
+pub struct Suite {
+    pub inside: bool
+    pub room: Room
+    pub query: [u8; 64]
+    pub query_len: u8
+    pub origin: OriginFilter
+    pub net: NetWish
+    pub generation: u64
+    pub mark: StagedMark
+    pub catalogue_loaded: bool
+    pub boot_known: bool
+    pub eac: vapour_boot.EacStatus
+    pub enrol: vapour_boot.EnrolVerdict
+    pub machine_known: bool
+    pub chassis: vapour_hwmatch.ChassisFacts
+    pub cpu: vapour_hwmatch.CpuFacts
+    pub disk_kind: u32
+    pub disk_known: bool
+    pub disk: vapour_install.DiskVerdict
+    pub strict: bool
+    pub kill_switch: bool
+    pub wrong: u32
+    pub stop_chosen: bool
+    pub stop: vapour_shutdown.Verb
+}
+
+pub fn fresh_suite() -> Suite {
+    Suite {
+        inside: false,
+        room: .Desk,
+        query: [0; 64],
+        query_len: 0,
+        origin: .All,
+        net: fresh_net(),
+        generation: 0,
+        mark: empty_mark(),
+        catalogue_loaded: false,
+        boot_known: false,
+        eac: .SecureBootDisabled,
+        enrol: .Ready,
+        machine_known: false,
+        chassis: vapour_hwmatch.ChassisFacts { chassis_type: 0, has_system_battery: false, has_lid: false },
+        cpu: vapour_hwmatch.CpuFacts { vendor: 0, has_avx2_bmi2_fma: false, has_x3d_dual_cache: false, has_hybrid_cores: false },
+        disk_kind: vapour_hwmatch.DISK_HDD,
+        disk_known: false,
+        disk: .Ok,
+        strict: true,
+        kill_switch: true,
+        wrong: 0,
+        stop_chosen: false,
+        stop: .Poweroff,
+    }
+}
+
+pub fn room_label(room: Room) -> str {
+    if room is .Desk { return "This desk" }
+    if room is .Machine { return "Machine" }
+    if room is .Boot { return "Boot" }
+    if room is .Disk { return "Disk" }
+    if room is .Network { return "Network" }
+    if room is .Software { return "Software" }
+    if room is .People { return "People" }
+    "Stop"
+}
+
+pub fn room_keywords(room: Room) -> str {
+    if room is .Desk { return "desk look display power layout gap" }
+    if room is .Machine { return "machine hardware chassis cpu gpu daemon" }
+    if room is .Boot { return "boot eac secure enrolment path tries" }
+    if room is .Disk { return "disk layout install usb efi partition copy" }
+    if room is .Network { return "network firewall ssh dns vpn" }
+    if room is .Software { return "software installer official aur flatpak appimage catalogue package" }
+    if room is .People { return "people lock password clipboard secret" }
+    "stop poweroff halt reboot unmount running"
+}
+
+pub fn room_from_id(id: u8) -> Room {
+    if id == 1 { return .Machine }
+    if id == 2 { return .Boot }
+    if id == 3 { return .Disk }
+    if id == 4 { return .Network }
+    if id == 5 { return .Software }
+    if id == 6 { return .People }
+    if id == 7 { return .Stop }
+    .Desk
+}
+
+// Same subsequence score as vapour_index.fuzzy_score. This package stays caps: [],
+// so it cannot depend on vapour-index, which needs Fs and Stdio for the README sync.
+pub fn score_query(query: str, candidate: str) -> u32 {
+    if query.is_empty() { return 1 }
+    if candidate.len() < query.len() { return 0 }
+    let qi: u64 = 0
+    let ci: u64 = 0
+    let score: u32 = 0
+    let streak: u32 = 0
+    while qi < query.len() && ci < candidate.len() {
+        let qb = query.byte(qi)
+        let cb = candidate.byte(ci)
+        if qb >= 65 && qb <= 90 { qb = qb + 32 }
+        if cb >= 65 && cb <= 90 { cb = cb + 32 }
+        if qb == cb {
+            streak = streak + 1
+            score = score + 10 + (streak * 5)
+            qi = qi + 1
+        } else {
+            streak = 0
+        }
+        ci = ci + 1
+    }
+    if qi == query.len() { score } else { 0 }
+}
+
+pub fn room_hits(query: str, room: Room) -> bool {
+    if query.len() == 0 { return true }
+    let label = room_label(room)
+    let keys = room_keywords(room)
+    score_query(query, label) > 0 || score_query(query, keys) > 0
+}
+
+pub fn rooms_for(query: str) -> Vec<Room> {
+    let rooms = [Room.Desk, Room.Machine, Room.Boot, Room.Disk, Room.Network, Room.Software, Room.People, Room.Stop]
+    let out: Vec<Room> = []
+    let i: u64 = 0
+    while i < rooms.len() {
+        if room_hits(query, rooms[i]) { out.push(rooms[i]) }
+        i = i + 1
+    }
+    out
+}
+
+pub fn empty_mark() -> StagedMark {
+    StagedMark {
+        generation: 0,
+        verdict: .Empty,
+        source: .Native,
+        checksum: .Missing,
+        executed: false,
+        step_count: 0,
+        name: [0; 64],
+        name_len: 0,
+    }
+}
+
+pub fn bytes_text(bytes: [u8; 64], len: u8) -> str {
+    let n = len.to_u64()
+    if n == 0 { return "" }
+    std.bytes.to_str(bytes[0..n]) ?? ""
+}
+
+pub fn query_text(suite: Suite) -> str {
+    bytes_text(suite.query, suite.query_len)
+}
+
+pub fn mark_from(staged: vapour_apps.Staged) -> StagedMark {
+    let name: [u8; 64] = [0; 64]
+    let n = staged.package.len()
+    let keep = if n > 64 { 64 } else { n }
+    let i: u64 = 0
+    while i < keep {
+        name[i] = staged.package.byte(i)
+        i = i + 1
+    }
+    StagedMark {
+        generation: staged.generation,
+        verdict: staged.verdict,
+        source: staged.source,
+        checksum: staged.checksum,
+        executed: staged.executed,
+        step_count: staged.step_count,
+        name: name,
+        name_len: keep.to_u8(),
+    }
+}
+
+pub fn open_room(suite: Suite, room: Room) -> Suite {
+    Suite { inside: true, room: room, query_len: 0, ..suite }
+}
+
+pub fn back_room(suite: Suite) -> Suite {
+    if !suite.inside { return suite }
+    Suite { inside: false, query_len: 0, ..suite }
+}
+
+pub fn type_query(suite: Suite, ch: u32) -> Suite {
+    if ch < 32 || ch > 126 || suite.query_len >= 64 { return suite }
+    let next = suite
+    let i = next.query_len.to_u64()
+    next.query[i] = ch.to_u8()
+    next.query_len = next.query_len + 1
+    next
+}
+
+pub fn pop_query(suite: Suite) -> Suite {
+    if suite.query_len == 0 { return suite }
+    Suite { query_len: suite.query_len - 1, ..suite }
+}

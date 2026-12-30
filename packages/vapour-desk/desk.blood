@@ -35,6 +35,7 @@ pub struct Desk {
     pub committed: StageDisplay
     pub staged: StageDisplay
     pub display_pending: bool
+    pub suite: vapour_control.Suite
 }
 
 @derive(Copy)
@@ -103,6 +104,7 @@ pub fn fresh() -> Desk {
         committed: pop,
         staged: pop,
         display_pending: false,
+        suite: vapour_control.fresh_suite(),
     }
 }
 

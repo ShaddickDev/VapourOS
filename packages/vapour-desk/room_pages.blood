@@ -1,0 +1,102 @@
+namespace vapour_desk
+
+// The rooms beyond this desk. Each page is one column and one accent.
+
+priv fn room_number(room: vapour_control.Room) -> u8 {
+    if room is .Machine { return 1 }
+    if room is .Boot { return 2 }
+    if room is .Disk { return 3 }
+    if room is .Network { return 4 }
+    if room is .Software { return 5 }
+    if room is .People { return 6 }
+    if room is .Stop { return 7 }
+    0
+}
+
+pub fn paint_room_list(desk: Desk, chip: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+    let rooms = vapour_control.rooms_for(vapour_control.query_text(desk.suite))
+    let i: u64 = 0
+    while i < rooms.len() {
+        let room = rooms[i]
+        let line = if room is .Desk { desk_home_line(desk) } else { vapour_control.line_for(room, desk.suite) }
+        let label = vapour_control.room_label(room)
+        v.button_styled("room-${i}", "${label}    ${line}", chip, .OpenRoom(room_number(room)))
+        i = i + 1
+    }
+}
+
+priv fn paint_software(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+    let origin = desk.suite.origin
+    v.row("origins", ui.Box { gap: 4.0 }) { mut v =>
+        v.button_styled("o-all", "All", if origin is .All { hot } else { chip }, .Origin(0))
+        v.button_styled("o-off", "Official", if origin is .Official { hot } else { chip }, .Origin(1))
+        v.button_styled("o-aur", "AUR", if origin is .Aur { hot } else { chip }, .Origin(2))
+        v.button_styled("o-flat", "Flatpak", if origin is .Flatpak { hot } else { chip }, .Origin(3))
+        v.button_styled("o-img", "AppImage", if origin is .Image { hot } else { chip }, .Origin(4))
+    }
+    if vapour_control.snapshot_origin(origin) && !desk.suite.catalogue_loaded {
+        v.text("unloaded", "Catalogue not loaded.", ink)
+    } else {
+        let rows = vapour_control.shown_apps(origin, vapour_control.query_text(desk.suite), desk.suite.catalogue_loaded)
+        let i: u64 = 0
+        while i < rows.len() && i < 8 {
+            let name = rows[i].name.clone()
+            let detail = rows[i].detail.clone()
+            v.text("app-${i}", "${name} · ${detail}", ink)
+            i = i + 1
+        }
+    }
+    v.button_styled("stage", "Stage", hot, .StageApp)
+    v.text("staged", vapour_control.staged_line(desk.suite.mark), ink)
+    v.text("lands", "An admitted update lands on ${vapour_control.update_lands()}.", ink)
+}
+
+priv fn paint_network(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+    let line = vapour_control.line_for(.Network, desk.suite)
+    v.text("net-h", line, ink)
+    v.row("dns", ui.Box { gap: 4.0 }) { mut v =>
+        v.button_styled("dns-q", "Quad9", chip, .DnsPick(0))
+        v.button_styled("dns-c", "Cloudflare", chip, .DnsPick(1))
+        v.button_styled("dns-m", "Mullvad", chip, .DnsPick(2))
+    }
+    v.row("net-keep", ui.Box { gap: 4.0 }) { mut v =>
+        v.button_styled("net-k", "Keep", hot, .KeepDns)
+        v.button_styled("net-r", "Revert", chip, .RevertDns)
+    }
+    v.text("net-n", "The wish is staged here. systemd-resolved is not called.", ink)
+}
+
+priv fn paint_stop(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+    v.text("stop-line", vapour_control.line_for(.Stop, desk.suite), ink)
+    v.row("stop-v", ui.Box { gap: 4.0 }) { mut v =>
+        v.button_styled("stop-p", "Power off", chip, .StopPick(0))
+        v.button_styled("stop-h", "Halt", chip, .StopPick(1))
+        v.button_styled("stop-r", "Reboot", hot, .StopPick(2))
+    }
+    v.text("stop-n", "Unmount comes first. kexec is not asked. The machine is not rebooted.", ink)
+}
+
+pub fn paint_other_room(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+    let room = desk.suite.room
+    v.text("room-h", vapour_control.room_label(room), ink)
+    if room is .Software {
+        paint_software(desk, chip, hot, ink, mut v)
+    } else if room is .Network {
+        paint_network(desk, chip, hot, ink, mut v)
+    } else if room is .Stop {
+        paint_stop(desk, chip, hot, ink, mut v)
+    } else if room is .Boot {
+        v.text("boot-e", vapour_control.line_for(.Boot, desk.suite), ink)
+        v.text("boot-n", vapour_control.enrol_sentence(desk.suite.enrol), ink)
+        v.text("boot-w", "Facts are supplied. No EFI variable is written.", ink)
+    } else if room is .People {
+        v.text("people-h", vapour_control.line_for(.People, desk.suite), ink)
+        v.text("people-c", "A secret is refused before it is read.", ink)
+    } else if room is .Disk {
+        v.text("disk-h", vapour_control.line_for(.Disk, desk.suite), ink)
+        v.text("disk-n", "The layout is a plan. The disk is not written.", ink)
+    } else {
+        v.text("mach-h", vapour_control.line_for(.Machine, desk.suite), ink)
+        v.text("mach-n", "The class is a plan. No package is installed for it.", ink)
+    }
+}

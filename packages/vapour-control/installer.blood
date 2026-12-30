@@ -1,0 +1,68 @@
+namespace vapour_control
+
+// The software room sees the built-in catalogue immediately.
+// AUR, Flathub, and AppImage rows arrive with a snapshot. None is fetched here.
+
+pub fn origin_from_id(id: u8) -> OriginFilter {
+    if id == 1 { return .Official }
+    if id == 2 { return .Aur }
+    if id == 3 { return .Flatpak }
+    if id == 4 { return .Image }
+    .All
+}
+
+pub fn origin_allows(filter: OriginFilter, source: vapour_apps.Source) -> bool {
+    if filter is .All { return true }
+    if filter is .Official { return source is .Native }
+    if filter is .Aur { return source is .Aur }
+    if filter is .Flatpak { return source is .Flatpak }
+    source is .AppImage
+}
+
+pub fn snapshot_origin(filter: OriginFilter) -> bool {
+    filter is .Aur || filter is .Flatpak || filter is .Image
+}
+
+pub fn shown_apps(filter: OriginFilter, query: str, loaded: bool) -> Vec<vapour_apps.Listing> {
+    let out: Vec<vapour_apps.Listing> = []
+    if snapshot_origin(filter) && !loaded { return out }
+    for row in vapour_apps.official_listings() {
+        if origin_allows(filter, row.source) {
+            let name = row.name.clone()
+            let hit = query.len() == 0 || score_query(query, name) > 0
+            if hit {
+                out.push(vapour_apps.Listing {
+                    name: move name,
+                    source: row.source,
+                    version: row.version.clone(),
+                    detail: row.detail.clone(),
+                    sandbox: row.sandbox,
+                    checksum: row.checksum,
+                    accept_unnamed: row.accept_unnamed,
+                    installed_name: row.installed_name.clone(),
+                })
+            }
+        }
+    }
+    out
+}
+
+pub fn stage_listing(suite: Suite, row: vapour_apps.Listing) -> Suite {
+    let item = vapour_apps.StageItem {
+        source: row.source,
+        package: row.name.clone(),
+        version: row.version.clone(),
+        sandbox: row.sandbox,
+        checksum: row.checksum,
+        accept_unnamed: row.accept_unnamed,
+        installed_name: row.installed_name.clone(),
+    }
+    let staged = vapour_apps.stage_origin([item], suite.generation)
+    Suite { mark: mark_from(staged), ..suite }
+}
+
+pub fn stage_first(suite: Suite) -> Suite {
+    let rows = shown_apps(suite.origin, query_text(suite), suite.catalogue_loaded)
+    if rows.len() == 0 { return suite }
+    stage_listing(suite, rows[0])
+}
