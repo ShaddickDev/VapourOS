@@ -1,0 +1,26 @@
+namespace vapour_cli
+
+test "vapour CLI routes version, themes, boot commands and status formatting cleanly" {
+    assert route_pure(["version"]) == .Some("${VERSION_LINE}\n")
+    let themes_opt = route_pure(["themes"])
+    let .Some(themes) = themes_opt else { assert false; return }
+    assert themes.contains("stardust") && themes.contains("mosslight") && themes.contains("WCAG-AA")
+    assert !themes.contains("heartbeat")
+
+    let boot_opt = route_pure(["boot", "classify", "linux-cachyos-eac+3-0.efi"])
+    let .Some(boot_out) = boot_opt else { assert false; return }
+    assert boot_out.contains("eac")
+
+    let pin_opt = route_pure(["boot", "pin", "492817"])
+    let .Some(pin_out) = pin_opt else { assert false; return }
+    assert pin_out.contains("valid")
+
+    let status = format_status(HostFacts {
+        kernel_release: "6.18.0-vapour",
+        uefi_booted: true,
+        tpm2_present: true,
+        lockdown_integrity: true,
+        block_devices: 2,
+    })
+    assert status.contains("uefi: yes") && status.contains("tpm2: present") && status.contains("lockdown: integrity")
+}

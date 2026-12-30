@@ -1,6 +1,7 @@
 Workspace {
     members: [
         "packages/vapour-boot",
+        "packages/vapour-cli",
         "packages/vapour-kernel",
         "packages/vapour-policy",
         "packages/vapour-ipc",

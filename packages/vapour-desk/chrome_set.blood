@@ -17,12 +17,7 @@ pub fn chrome_of(desk: Desk) -> vapour_policy.ChromePolicy {
 }
 
 priv fn shift_px(base: u32, delta: i32) -> u32 {
-    if delta >= 0 {
-        base + delta.to_u32()
-    } else {
-        let down = (0 - delta).to_u32()
-        if base > down { base - down } else { 0 }
-    }
+    shift_u32(base, delta)
 }
 
 pub fn set_gap_px(desk: Desk, gap_px: u32) -> Desk {

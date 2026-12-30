@@ -171,12 +171,7 @@ pub fn apply_preset(desk: Desk, which: u8) -> Desk {
 }
 
 priv fn shift_u32(base: u32, delta: i32) -> u32 {
-    if delta >= 0 {
-        base + delta.to_u32()
-    } else {
-        let down = (0 - delta).to_u32()
-        if base > down { base - down } else { 0 }
-    }
+    std.num.clamp(base.to_i64() + delta.to_i64(), 0, 4294967295).to_u32()
 }
 
 pub fn nudge_display(desk: Desk, bright: i32, text: i32, scale: i32) -> Desk {

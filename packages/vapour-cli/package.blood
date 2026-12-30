@@ -1,0 +1,11 @@
+Package {
+    name: "vapour_cli"
+    entry: "vapour_cli.main"
+    caps: [.Env, .Fs, .Stdio]
+    deps: [
+        Dep { name: "vapour_boot", source: .Path { path: "../vapour-boot" } },
+        Dep { name: "vapour_policy", source: .Path { path: "../vapour-policy" } },
+        Dep { name: "vapour_render", source: .Path { path: "../vapour-render" } },
+        Dep { name: "vapour_usb", source: .Path { path: "../vapour-usb" } }
+    ]
+}

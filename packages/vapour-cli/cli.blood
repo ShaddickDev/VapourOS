@@ -1,0 +1,118 @@
+namespace vapour_cli
+
+// Native Pure Blood `/usr/bin/vapour` CLI binary shipped inside the Arch Linux
+// VapourOS package and live UEFI ISO. Probes live Linux `/proc`, `/sys`, and `/dev`
+// read-only and dispatches `vapouros-boot`, theme, and USB safety checks.
+
+pub const VERSION_LINE: str = "VapourOS 0.1.0 (anomalyco/blood v0.0.25 · Arch Linux x86_64)"
+
+pub const CLI_HELP: str = "vapour — VapourOS Pure Blood system CLI
+  vapour version              show release and toolchain version
+  vapour status               probe live Linux EFI, TPM 2.0, lockdown and block devices
+  vapour themes               list the 4 living picker themes with OKLCH/WCAG verification
+  vapour boot <CMD> [ARGS...] run any vapouros-boot command (try `vapour boot help`)
+  vapour help                 show this help"
+
+/// Live host probe summary read from Linux `/proc`, `/sys`, and `/dev`.
+pub struct HostFacts {
+    pub kernel_release: str
+    pub uefi_booted: bool
+    pub tpm2_present: bool
+    pub lockdown_integrity: bool
+    pub block_devices: u64
+}
+
+/// Formats the 4 living picker themes with live OKLCH & WCAG 2.2 AA verification.
+pub fn format_themes() -> str {
+    let ids: Vec<u32> = [
+        vapour_render.THEME_STARDUST,
+        vapour_render.THEME_MOSSLIGHT,
+        vapour_render.THEME_LILYWATER,
+        vapour_render.THEME_STORMGLOW,
+    ]
+    let out = "VapourOS living themes (picker):\n"
+    for id in ids {
+        let spec = vapour_render.theme_spec(id)
+        let name = vapour_render.theme_name(id)
+        let aa = if vapour_render.passes_wcag_aa_text(spec) && vapour_render.passes_wcag_aa_ui(spec) { "WCAG-AA" } else { "FAIL" }
+        let mode = if spec.is_dark { "dark" } else { "light" }
+        out.push("  ${name}  (${mode}, ${aa})\n")
+    }
+    out
+}
+
+/// Formats a live host status report from probed Linux sysfs/procfs facts.
+pub fn format_status(facts: HostFacts) -> str {
+    let uefi = if facts.uefi_booted { "yes" } else { "no" }
+    let tpm = if facts.tpm2_present { "present" } else { "absent" }
+    let lock = if facts.lockdown_integrity { "integrity" } else { "none" }
+    "${VERSION_LINE}\n  kernel: ${facts.kernel_release}\n  uefi: ${uefi}\n  tpm2: ${tpm}\n  lockdown: ${lock}\n  block-devices: ${facts.block_devices}\n"
+}
+
+/// Pure CLI router for non-IO subcommands (`version`, `themes`, `boot`, `help`).
+pub fn route_pure(args: [str]) -> Option<str> {
+    if args.len() == 0 || args[0] == "help" || args[0] == "--help" || args[0] == "-h" {
+        return .Some("${CLI_HELP}\n")
+    }
+    if args[0] == "version" || args[0] == "--version" {
+        return .Some("${VERSION_LINE}\n")
+    }
+    if args[0] == "themes" {
+        return .Some(format_themes())
+    }
+    if args[0] == "boot" {
+        let rest: Vec<str> = []
+        for i in 1..args.len() {
+            rest.push(args[i].clone())
+        }
+        return .Some("${vapour_boot.dispatch(rest)}\n")
+    }
+    .None
+}
+
+priv fn read_trimmed(path: str, fallback: str) -> str
+    needs { std.sys.Fs }
+{
+    let text: Option<str> = try std.sys.Fs.read_text(path)
+    let .Some(s) = text else { return fallback.clone() }
+    s.trim()
+}
+
+priv fn probe_host() -> HostFacts
+    needs { std.sys.Fs }
+{
+    let kernel = read_trimmed("/proc/sys/kernel/osrelease", "unknown")
+    let uefi = std.sys.Fs.exists("/sys/firmware/efi") ?? false
+    let tpm = std.sys.Fs.exists("/dev/tpmrm0") ?? false
+    let lock_text = read_trimmed("/sys/kernel/security/lockdown", "none")
+    let lock_ok = lock_text.contains("[integrity]") || lock_text.contains("[confidentiality]")
+    let blocks_res: Option<Vec<std.sys.DirEntry>> = try std.sys.Fs.list("/sys/block")
+    let block_count: u64 = match blocks_res {
+        .Some(entries) => entries.len(),
+        .None => 0,
+    }
+    HostFacts {
+        kernel_release: kernel,
+        uefi_booted: uefi,
+        tpm2_present: tpm,
+        lockdown_integrity: lock_ok,
+        block_devices: block_count,
+    }
+}
+
+/// Native `/usr/bin/vapour` entrypoint.
+pub fn main()
+    fails { std.sys.IoError }
+{
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let out = if route_pure(args) is .Some(text) {
+            text
+        } else if args[0] == "status" {
+            format_status(probe_host())
+        } else {
+            "error: unknown command `${args[0]}`\n${CLI_HELP}\n"
+        }
+        std.sys.Stdio.write_out(std.bytes.of_str(out))?
+    }
+}

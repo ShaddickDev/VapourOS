@@ -82,19 +82,20 @@ priv fn ipv4_ok(text: str) -> bool {
     let parts: u32 = 0
     let value: u32 = 0
     let digits: u32 = 0
+    let leading_zero = false
     let i: u64 = 0
     while i <= text.len() {
-        let boundary = false
-        if i == text.len() { boundary = true }
-        else if text.byte(i) == 46 { boundary = true }
+        let boundary = i == text.len() || text.byte(i) == 46
         if boundary {
-            if digits == 0 || value > 255 { return false }
+            if digits == 0 || value > 255 || (digits > 1 && leading_zero) { return false }
             parts = parts + 1
             value = 0
             digits = 0
+            leading_zero = false
         } else {
             let b = text.byte(i)
             if b < 48 || b > 57 { return false }
+            if digits == 0 && b == 48 { leading_zero = true }
             value = value * 10 + (b.to_u32() - 48)
             digits = digits + 1
             if digits > 3 { return false }
@@ -105,17 +106,38 @@ priv fn ipv4_ok(text: str) -> bool {
 }
 
 priv fn ipv6_ok(text: str) -> bool {
-    if text.len() < 2 { return false }
+    if text.len() < 2 || text.len() > 39 { return false }
+    let groups: u32 = 0
+    let hex_in_group: u32 = 0
+    let double_colons: u32 = 0
+    let colons: u32 = 0
+    let prev_colon = false
     let i: u64 = 0
-    let colon = false
     while i < text.len() {
         let b = text.byte(i)
         let hex = (b >= 48 && b <= 57) || (b >= 97 && b <= 102) || (b >= 65 && b <= 70)
-        if b == 58 { colon = true }
-        else if !hex { return false }
+        if b == 58 {
+            colons = colons + 1
+            if prev_colon {
+                double_colons = double_colons + 1
+                if double_colons > 1 { return false }
+            } else if hex_in_group > 0 {
+                groups = groups + 1
+                hex_in_group = 0
+            }
+            prev_colon = true
+        } else if hex {
+            hex_in_group = hex_in_group + 1
+            if hex_in_group > 4 { return false }
+            prev_colon = false
+        } else {
+            return false
+        }
         i = i + 1
     }
-    colon
+    if hex_in_group > 0 { groups = groups + 1 }
+    if colons < 2 { return false }
+    if double_colons == 1 { groups <= 7 } else { groups == 8 && !prev_colon }
 }
 
 priv fn has_colon(text: str) -> bool {
