@@ -72,11 +72,16 @@ pub const ISO_PROFILE: str = """
     iso_version="0.1.0"
     install_dir="arch"
     buildmodes=('iso')
-    bootmodes=('uefi.systemd-boot')
+    bootmodes=('bios.syslinux' 'uefi.systemd-boot')
     arch="x86_64"
     pacman_conf="pacman.conf"
     airootfs_image_type="squashfs"
     airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '6')
-    file_permissions=(["/usr/bin/vapour"]="0:0:755" ["/usr/bin/vapour-desk"]="0:0:755")
+    file_permissions=(
+      ["/usr/bin/vapour"]="0:0:755"
+      ["/usr/bin/vapour-desk"]="0:0:755"
+      ["/usr/lib/libwgpu_native.so"]="0:0:755"
+      ["/root/.bash_profile"]="0:0:644"
+    )
 
     """

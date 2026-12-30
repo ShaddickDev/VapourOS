@@ -40,6 +40,9 @@ test "the preset and the iso profile share the image plan names" {
         let profile = ISO_PROFILE
         assert profile.starts_with("#!/usr/bin/env bash\n")
         assert profile.contains("vapouros") && profile.contains("squashfs") && profile.contains("x86_64")
+        assert profile.contains("bios.syslinux") && profile.contains("uefi.systemd-boot")
+        let syslinux = std.sys.Fs.read_text("packaging/arch/iso/syslinux/syslinux.cfg")?
+        assert syslinux.contains("vmlinuz-linux") && syslinux.contains("vmlinuz-linux-lts")
         let blood_toml = std.sys.Fs.read_text("Blood.toml")?
         let ver = parse_toml_field(blood_toml, "toolchain")
         let sha = parse_toml_field(blood_toml, "sha256_linux_x86_64")

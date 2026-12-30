@@ -39,3 +39,10 @@ arch-install-scripts
 parted
 amd-ucode
 intel-ucode
+syslinux
+cage
+libxcb
+vulkan-swrast
+vulkan-virtio
+freetype2
+harfbuzz
