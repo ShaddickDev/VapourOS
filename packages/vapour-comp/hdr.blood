@@ -1,0 +1,103 @@
+namespace vapour_comp
+
+// Plasma 6.5 image description. wp_color_manager_v1 version 3.
+// Reference white is BT.2408-7. The frog protocol is not advertised.
+
+pub const COLOR_MANAGER_VERSION: u32 = 3
+pub const REF_NITS_DEFAULT: u32 = 203
+pub const REF_NITS_MIN: u32 = 80
+pub const PQ_MAX_NITS: u32 = 10000
+pub const HLG_PEAK_NITS: u32 = 1000
+pub const OWNS_DRM_SEAT: bool = false
+
+@derive(Copy, Eq, Show)
+pub enum Transfer {
+    Srgb,
+    Gamma22,
+    Pq,
+    Hlg,
+    Linear,
+}
+
+@derive(Copy, Eq, Show)
+pub enum Primaries {
+    Bt709,
+    Bt2020,
+    DisplayP3,
+}
+
+@derive(Copy, Eq, Show)
+pub enum HdrVerdict {
+    Off,
+    Ready,
+    PeakBelowWhite,
+    ClippedHighlights,
+}
+
+@derive(Copy, Eq)
+pub struct HdrOutput {
+    pub enabled: bool
+    pub wide_color: bool
+    pub transfer: Transfer
+    pub reference_nits: u32
+    pub peak_nits: u32
+    pub max_cll: u32
+    pub max_fall: u32
+    pub ui_surface: bool
+}
+
+pub fn shipped_hdr() -> HdrOutput {
+    HdrOutput {
+        enabled: false,
+        wide_color: false,
+        transfer: .Pq,
+        reference_nits: REF_NITS_DEFAULT,
+        peak_nits: 400,
+        max_cll: 1000,
+        max_fall: 400,
+        ui_surface: false,
+    }
+}
+
+pub fn hdr_verdict(output: HdrOutput) -> HdrVerdict {
+    if !output.enabled { return .Off }
+    if output.reference_nits > output.peak_nits || output.peak_nits < REF_NITS_MIN {
+        return .PeakBelowWhite
+    }
+    if output.max_cll == output.reference_nits || output.max_fall == output.reference_nits {
+        return .ClippedHighlights
+    }
+    .Ready
+}
+
+pub fn surface_transfer(output: HdrOutput) -> Transfer {
+    if output.ui_surface || !output.enabled { return .Srgb }
+    if output.transfer is .Hlg { return .Hlg }
+    .Pq
+}
+
+pub fn surface_primaries(output: HdrOutput) -> Primaries {
+    if output.enabled && !output.ui_surface { return .Bt2020 }
+    if output.wide_color { return .DisplayP3 }
+    .Bt709
+}
+
+pub fn color_id(output: HdrOutput) -> u32 {
+    if hdr_verdict(output) is .Ready { 1 } else { 0 }
+}
+
+pub fn hdr_sentence(output: HdrOutput) -> str {
+    let verdict = hdr_verdict(output)
+    if verdict is .PeakBelowWhite { return "HDR refused · reference above peak" }
+    if verdict is .ClippedHighlights { return "HDR refused · highlights clipped" }
+    if !output.enabled { return "HDR off" }
+    "HDR · ${output.reference_nits} nit reference · peak ${output.peak_nits}"
+}
+
+pub fn clamp_reference(output: HdrOutput, nits: u32) -> u32 {
+    let lo = REF_NITS_MIN
+    let hi = output.peak_nits
+    if nits < lo { return lo }
+    if hi >= lo && nits > hi { return hi }
+    nits
+}

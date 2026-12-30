@@ -1,0 +1,48 @@
+namespace vapour_agent_tools
+
+// Prebaked skills. Each one calls the planner the sheet calls.
+// MODE_NO_AI leaves the wish unchanged. No path string is accepted.
+
+pub struct SkillAsk {
+    pub gate: vapour_ai.PortalGate
+    pub area: str
+    pub granted: u32
+}
+
+pub fn ask_ok(ask: SkillAsk, need: u32) -> bool {
+    if vapour_ai.is_forbidden_area(ask.area) { return false }
+    if ask.gate.mode == vapour_ai.MODE_NO_AI { return false }
+    if !vapour_ai.portal_allows_read(ask.gate) { return false }
+    (ask.granted & need) == need
+}
+
+pub fn set_bind(table: vapour_input.BindTable, index: u64, chord: vapour_input.Chord, ask: SkillAsk) -> vapour_input.BindTable {
+    if !ask_ok(ask, CAP_LAYOUT) { return table }
+    vapour_input.rebind(table, index, chord)
+}
+
+pub fn set_motion(wish: vapour_render.MotionWish, ask: SkillAsk) -> vapour_render.MotionWish {
+    if !ask_ok(ask, CAP_DISPLAY) { return wish }
+    vapour_render.MotionWish { duration_ms: vapour_render.clamp_duration(wish.duration_ms), ..wish }
+}
+
+pub fn set_boot(scene: vapour_stage.BootScene, ask: SkillAsk) -> vapour_stage.BootScene {
+    if !ask_ok(ask, CAP_LAYOUT) { return scene }
+    vapour_stage.clamp_scene(scene)
+}
+
+pub fn set_hdr(current: vapour_comp.HdrOutput, next: vapour_comp.HdrOutput, ask: SkillAsk) -> vapour_comp.HdrOutput {
+    if !ask_ok(ask, CAP_DISPLAY) { return current }
+    let verdict = vapour_comp.hdr_verdict(next)
+    if verdict is .PeakBelowWhite || verdict is .ClippedHighlights { return current }
+    next
+}
+
+pub fn stage_image(name: str, facts: vapour_usb.ImageFacts, cand: vapour_policy.UsbCandidate, ask: SkillAsk) -> vapour_usb.ImagePlan {
+    let need = CAP_DISPLAY | CAP_LAYOUT
+    if !ask_ok(ask, need) {
+        return vapour_usb.plan_image(name, facts, vapour_policy.UsbCandidate { initiated_by_agent: true, ..cand })
+    }
+    let forced = vapour_policy.UsbCandidate { initiated_by_agent: true, ..cand }
+    vapour_usb.plan_image(name, facts, forced)
+}

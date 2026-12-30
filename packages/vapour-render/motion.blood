@@ -1,0 +1,91 @@
+namespace vapour_render
+
+// One duration and one easing for each named motion. Reduce Motion wins.
+
+pub const MOTION_CAP_MS: u32 = 1000
+
+@derive(Copy, Eq, Show)
+pub enum Easing {
+    Linear,
+    EaseOut,
+    Spring,
+}
+
+@derive(Copy, Eq, Show)
+pub enum Motion {
+    Open,
+    Close,
+    Move,
+    Resize,
+    Workspace,
+    BootDissolve,
+}
+
+@derive(Copy, Eq)
+pub struct MotionWish {
+    pub motion: Motion
+    pub duration_ms: u32
+    pub easing: Easing
+    pub reduce_motion: bool
+    pub screen_off: bool
+    pub game: bool
+}
+
+pub fn clamp_duration(ms: u32) -> u32 {
+    if ms > MOTION_CAP_MS { MOTION_CAP_MS } else { ms }
+}
+
+pub fn effective_duration(wish: MotionWish) -> u32 {
+    if wish.reduce_motion || wish.screen_off || wish.game { return 0 }
+    clamp_duration(wish.duration_ms)
+}
+
+pub fn motion_name(motion: Motion) -> str {
+    match motion {
+        .Open => "Open",
+        .Close => "Close",
+        .Move => "Move",
+        .Resize => "Resize",
+        .Workspace => "Workspace",
+        .BootDissolve => "Boot dissolve",
+    }
+}
+
+pub fn easing_name(easing: Easing) -> str {
+    match easing {
+        .Linear => "linear",
+        .EaseOut => "ease-out",
+        .Spring => "spring",
+    }
+}
+
+pub fn shipped_motion(motion: Motion) -> MotionWish {
+    let duration = match motion {
+        .Open => 180,
+        .Close => 140,
+        .Move => 160,
+        .Resize => 160,
+        .Workspace => 200,
+        .BootDissolve => 400,
+    }
+    let easing = if motion is .Open { Easing.Spring } else { Easing.EaseOut }
+    MotionWish {
+        motion: motion,
+        duration_ms: duration,
+        easing: easing,
+        reduce_motion: false,
+        screen_off: false,
+        game: false,
+    }
+}
+
+pub fn shipped_motions() -> [MotionWish; 6] {
+    [
+        shipped_motion(.Open),
+        shipped_motion(.Close),
+        shipped_motion(.Move),
+        shipped_motion(.Resize),
+        shipped_motion(.Workspace),
+        shipped_motion(.BootDissolve),
+    ]
+}

@@ -17,15 +17,17 @@ The paints stay the four picker themes. Radius 12, frost 14, glass Surface. The 
 | People | Free lock tries, or the wait, and the clipboard refusal |
 | Stop | Power off, halt, or reboot, with unmount first |
 
-This desk keeps today's Look, Display, Power, Gaming, Session, and About sections. Display still stages for 15 seconds, then Keep or Revert. Power still reads `vapour-policy` and does not write sysctl. Heartbeat still refuses to replace Stardust.
+This desk keeps Look, Display, Power, Gaming, Session, About, Keys, and Motion. Display still stages for 15 seconds, then Keep or Revert. Power still reads `vapour-policy` and does not write sysctl. Heartbeat still refuses to replace Stardust.
 
 Escape steps back one level: a room, then the sheet. Letters append to the search line while the sheet is open. Backspace removes one letter. The line is key-fed text. It is not a new text field.
 
 ## Search
 
-`score_query` is the same single-pass subsequence score as `vapour_index.fuzzy_score`. `vapour-control` keeps `caps: []`, so it does not depend on `vapour-index`. That package needs `Fs` and `Stdio`, which would exceed this ceiling. The score is copied for that reason.
+Room search matches a case-insensitive prefix of one word in the room label or its keywords. An empty query lists all eight rooms. `ssh` and `firewall` resolve to Network only. `heartbeat` matches nothing. `hdr` resolves to This desk only: a prefix does not treat those letters as a hit inside `hardware`. `scene` resolves to Boot. `iso` resolves to Disk.
 
-An empty query lists all eight rooms. `ssh` and `firewall` resolve to Network only. `heartbeat` matches nothing. Desk keywords omit `theme` and `snapshot`, because those letters would make `ssh` match the wrong room.
+`score_query` remains the subsequence score the installer uses. It is the same single-pass score as `vapour_index.fuzzy_score`. `vapour-control` keeps `caps: []`, so it does not depend on `vapour-index`. That package needs `Fs` and `Stdio`, which would exceed this ceiling. The score is copied for that reason.
+
+Desk keywords omit `theme`, `snapshot`, and `splash`. The boot words are `scene`, `dissolve`, and `caption`.
 
 ## Installer
 
@@ -51,6 +53,28 @@ Stop names Power off, Halt, or Reboot. Unmount is first. `asks_kexec` is false f
 People says "lock clear" when the wrong count is zero. A clipboard secret is refused before it is read. `READS_SECRET_BYTES` and `STORES_KEYS` stay false.
 
 An admitted update lands on `@update`.
+
+## Keys and motion
+
+Keys edits the 16-row bind table. The actions are Control, Lock, Terminal, Close, Focus next, Focus previous, Cycle layout, and Workspace 1 through 9. A chord is modifiers plus one key. An empty chord is refused, so Control and Lock cannot be cleared. Two rows cannot share a chord. There is no shell command in a binding. The session window installs the table, and `match_shortcut` reads that same table.
+
+Motion names Open, Close, Move, Resize, Workspace, and Boot dissolve. Duration clamps to 0 through 1000 ms. Easing is Linear, Ease out, or Spring. Reduce Motion, a dark screen, or a game forces the effective duration to 0. The integer spring step is unchanged.
+
+## HDR
+
+Display stages a Plasma 6 image description: `wp_color_manager_v1` version 3. The frog color protocol is not used. Reference white defaults to 203 cd/m² and can be staged from 80 nits up to the caller-supplied peak. A reference above the peak is refused. MaxCLL or MaxFALL equal to the reference white is refused. HDR on uses BT.2020 primaries and PQ or HLG. UI surfaces stay sRGB. HDR off is sRGB / BT.709. Wide color without HDR is Display P3 with an sRGB transfer. Blood does not read EDID and does not program the HDMI infoframe. `OWNS_DRM_SEAT` stays false.
+
+## Boot scene
+
+Boot adds the four-stage scene: Firmware, Unlock, Services, Desktop. Hold clamps to 4000 ms. Dissolve clamps to 1000. The theme id stays the background theme. Plymouth is not used. The mkinitcpio preset does not name a splash bitmap. Early firmware has no Blood window. Customisation is this loop.
+
+## Install image
+
+Disk stages `vapouros.iso` or a UKI. The name refuses a slash, `..`, and empty. The checksum fact comes from Arch. Blood does not hash. Mismatch is refused. Missing is refused unless the person accepted an unnamed file. The layout constants are `BOOTX64.EFI`, squashfs, and the three UKI paths shared with `packaging/arch/vapour.preset` and `packaging/arch/iso`. A safe stick says "image ready · USB safe · not written". `executed` stays false. `WRITES_DISK` and `CALLS_DD` stay false. Polkit stays required. An AI skill forces `initiated_by_agent`, so the agent sentence is "agent refused · not written". The person's Stage button may leave that flag false. The write still does not run from Blood.
+
+## Skills
+
+`vapour-agent-tools` has five skills: set bind, set motion, set boot, set HDR, and stage image. Each calls the planner the sheet calls. They run only when an AI is installed, the person asked, the surface is not a game or protected, the area is not encryption, LUKS, keys, polkit, history, or signatures, and the granted caps cover the need. With no AI, the wish is unchanged. A refused HDR value returns the previous output. The image skill forces an unattended agent even when the ask is allowed.
 
 ## Copy
 

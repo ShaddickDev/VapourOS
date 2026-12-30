@@ -1,0 +1,178 @@
+namespace vapour_input
+
+// The session bind table. Actions are closed. A chord is modifiers plus one key.
+// There is no command string.
+
+pub const KEY_ENTER: u32 = 28
+pub const KEY_Q: u32 = 16
+pub const KEY_TAB: u32 = 15
+pub const KEY_1: u32 = 2
+pub const KEY_LEFT: u32 = 105
+pub const KEY_RIGHT: u32 = 106
+
+pub const ACTION_TERMINAL: u32 = 3
+pub const ACTION_CLOSE: u32 = 4
+pub const ACTION_FOCUS_NEXT: u32 = 5
+pub const ACTION_FOCUS_PREV: u32 = 6
+pub const ACTION_CYCLE: u32 = 7
+pub const ACTION_WORKSPACE: u32 = 8
+
+pub const BIND_COUNT: u64 = 16
+
+@derive(Copy, Eq, Show)
+pub enum BindAction {
+    Control,
+    Lock,
+    Terminal,
+    Close,
+    FocusNext,
+    FocusPrev,
+    CycleLayout,
+    Workspace,
+}
+
+@derive(Copy, Eq)
+pub struct Chord {
+    pub mods: u32
+    pub key: u32
+}
+
+@derive(Copy, Eq)
+pub struct Bind {
+    pub action: BindAction
+    pub chord: Chord
+    pub workspace: u8
+}
+
+@derive(Copy, Eq)
+pub struct BindTable {
+    pub rows: [Bind; 16]
+}
+
+pub fn chord_ok(chord: Chord) -> bool {
+    chord.key != 0
+}
+
+pub fn same_chord(a: Chord, b: Chord) -> bool {
+    a.mods == b.mods && a.key == b.key
+}
+
+priv fn make(action: BindAction, mods: u32, key: u32, workspace: u8) -> Bind {
+    Bind { action: action, chord: Chord { mods: mods, key: key }, workspace: workspace }
+}
+
+pub fn shipped() -> BindTable {
+    let blank = make(.Control, 0, 0, 0)
+    let table = BindTable { rows: [blank; 16] }
+    table.rows[0] = make(.Control, MOD_CTRL, KEY_SPACE, 0)
+    table.rows[1] = make(.Lock, MOD_SUPER, KEY_L, 0)
+    table.rows[2] = make(.Terminal, MOD_SUPER, KEY_ENTER, 0)
+    table.rows[3] = make(.Close, MOD_SUPER, KEY_Q, 0)
+    table.rows[4] = make(.FocusNext, MOD_SUPER, KEY_RIGHT, 0)
+    table.rows[5] = make(.FocusPrev, MOD_SUPER, KEY_LEFT, 0)
+    table.rows[6] = make(.CycleLayout, MOD_SUPER, KEY_TAB, 0)
+    let n: u64 = 0
+    while n < 9 {
+        let key = KEY_1 + n.to_u32()
+        table.rows[7 + n] = make(.Workspace, MOD_SUPER, key, (n + 1).to_u8())
+        n = n + 1
+    }
+    table
+}
+
+pub fn chord_taken(table: BindTable, chord: Chord, except: u64) -> bool {
+    let i: u64 = 0
+    while i < BIND_COUNT {
+        if i != except && same_chord(table.rows[i].chord, chord) { return true }
+        i = i + 1
+    }
+    false
+}
+
+pub fn rebind(table: BindTable, index: u64, chord: Chord) -> BindTable {
+    if index >= BIND_COUNT { return table }
+    if !chord_ok(chord) { return table }
+    if chord_taken(table, chord, index) { return table }
+    let next = table
+    let row = next.rows[index]
+    next.rows[index] = Bind { chord: chord, ..row }
+    next
+}
+
+pub fn action_code(action: BindAction) -> u32 {
+    match action {
+        .Control => ACTION_CONTROL_CENTRE,
+        .Lock => ACTION_LOCK_SCREEN,
+        .Terminal => ACTION_TERMINAL,
+        .Close => ACTION_CLOSE,
+        .FocusNext => ACTION_FOCUS_NEXT,
+        .FocusPrev => ACTION_FOCUS_PREV,
+        .CycleLayout => ACTION_CYCLE,
+        .Workspace => ACTION_WORKSPACE,
+    }
+}
+
+pub fn match_table(table: BindTable, mods: u32, keycode: u32) -> u32 {
+    let i: u64 = 0
+    while i < BIND_COUNT {
+        let row = table.rows[i]
+        if row.chord.mods == mods && row.chord.key == keycode {
+            return action_code(row.action)
+        }
+        i = i + 1
+    }
+    ACTION_NONE
+}
+
+pub fn matched_workspace(table: BindTable, mods: u32, keycode: u32) -> u8 {
+    let i: u64 = 0
+    while i < BIND_COUNT {
+        let row = table.rows[i]
+        if row.action is .Workspace && row.chord.mods == mods && row.chord.key == keycode {
+            return row.workspace
+        }
+        i = i + 1
+    }
+    0
+}
+
+pub fn key_name(key: u32) -> str {
+    if key == KEY_SPACE { return "Space" }
+    if key == KEY_L { return "L" }
+    if key == KEY_ENTER { return "Return" }
+    if key == KEY_Q { return "Q" }
+    if key == KEY_LEFT { return "Left" }
+    if key == KEY_RIGHT { return "Right" }
+    if key == KEY_TAB { return "Tab" }
+    if key >= KEY_1 && key <= KEY_1 + 8 {
+        let n = (key - KEY_1) + 1
+        return "${n}"
+    }
+    "Key"
+}
+
+pub fn chord_label(chord: Chord) -> str {
+    let ctrl = if (chord.mods & MOD_CTRL) != 0 { "Ctrl+" } else { "" }
+    let alt = if (chord.mods & MOD_ALT) != 0 { "Alt+" } else { "" }
+    let shift = if (chord.mods & MOD_SHIFT) != 0 { "Shift+" } else { "" }
+    let sup = if (chord.mods & MOD_SUPER) != 0 { "Super+" } else { "" }
+    "${ctrl}${alt}${shift}${sup}${key_name(chord.key)}"
+}
+
+pub fn action_name(action: BindAction) -> str {
+    match action {
+        .Control => "Control",
+        .Lock => "Lock",
+        .Terminal => "Terminal",
+        .Close => "Close",
+        .FocusNext => "Focus next",
+        .FocusPrev => "Focus previous",
+        .CycleLayout => "Cycle layout",
+        .Workspace => "Workspace",
+    }
+}
+
+pub fn bind_label(row: Bind) -> str {
+    let name = if row.action is .Workspace { "Workspace ${row.workspace}" } else { action_name(row.action) }
+    "${name} · ${chord_label(row.chord)}"
+}

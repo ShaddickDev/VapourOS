@@ -23,6 +23,7 @@ pub struct AtomicCommit {
     pub async_flip: bool
     pub ready_to_scanout: bool
     pub rect: vapour_layout.Rect
+    pub color: u32
 }
 
 /// Plans an atomic DRM/KMS commit using explicit sync readiness and tearing rules.
@@ -34,7 +35,14 @@ pub fn plan_atomic_commit(output_id: u32, surf: SurfaceMeta, rect: vapour_layout
         async_flip: async_flip,
         ready_to_scanout: surf.sync_fence_signaled && rect.w > 0 && rect.h > 0,
         rect: rect,
+        color: 0,
     }
+}
+
+/// The same commit, with the Plasma 6 color id. The fence rule is unchanged.
+pub fn plan_output_commit(output_id: u32, surf: SurfaceMeta, rect: vapour_layout.Rect, hdr: HdrOutput) -> AtomicCommit {
+    let commit = plan_atomic_commit(output_id, surf, rect)
+    AtomicCommit { color: color_id(hdr), ..commit }
 }
 
 /// Blackbox headless compositor state for deterministic verification without a GPU.

@@ -19,6 +19,8 @@ pub struct ThemeLoop {
     pub background_theme_id: u32
     pub dissolve_permille: u32
     pub background_hz: u32
+    pub hold_ms: u32
+    pub caption: bool
 }
 
 pub fn stage_name(stage: Stage) -> str {
@@ -55,15 +57,32 @@ pub fn background_hz(stage: Stage, game: bool) -> u32 {
     }
 }
 
-pub fn frame(stage: Stage, theme_id: u32, game: bool) -> ThemeLoop {
-    let spec = vapour_render.theme_spec(theme_id)
+pub fn frame_of(scene: BootScene, stage: Stage, game: bool) -> ThemeLoop {
+    let clamped = clamp_scene(scene)
+    let spec = vapour_render.theme_spec(clamped.theme_id)
+    let idx = stage_index(stage)
     ThemeLoop {
         stage: stage,
         theme_id: spec.id,
         background_theme_id: spec.id,
-        dissolve_permille: dissolve(stage),
+        dissolve_permille: clamped.dissolve[idx],
         background_hz: background_hz(stage, game),
+        hold_ms: clamped.hold_ms[idx],
+        caption: clamped.caption,
     }
+}
+
+pub fn frame(stage: Stage, theme_id: u32, game: bool) -> ThemeLoop {
+    frame_of(shipped_scene(theme_id), stage, game)
+}
+
+pub fn draw_with(scene: BootScene, game: bool) -> [ThemeLoop; 4] {
+    [
+        frame_of(scene, .Firmware, game),
+        frame_of(scene, .Unlock, game),
+        frame_of(scene, .Services, game),
+        frame_of(scene, .Desktop, game),
+    ]
 }
 
 pub fn advance(scene: ThemeLoop, game: bool) -> ThemeLoop {
@@ -71,11 +90,7 @@ pub fn advance(scene: ThemeLoop, game: bool) -> ThemeLoop {
 }
 
 pub fn draw_loop(theme_id: u32, game: bool) -> [ThemeLoop; 4] {
-    let firmware = frame(.Firmware, theme_id, game)
-    let unlock = advance(firmware, game)
-    let services = advance(unlock, game)
-    let desktop = advance(services, game)
-    [firmware, unlock, services, desktop]
+    draw_with(shipped_scene(theme_id), game)
 }
 
 pub fn from_handoff(h: vapour_boot.BootHandoff) -> ThemeLoop {

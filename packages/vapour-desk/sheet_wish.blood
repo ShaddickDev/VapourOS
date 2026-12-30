@@ -1,0 +1,209 @@
+namespace vapour_desk
+
+// Sheet state for keys, motion, HDR, the boot scene, and the install image.
+// The fields are Copy so a desk message can still copy the session.
+
+@derive(Copy, Eq)
+pub struct SessionWish {
+    pub binds: vapour_input.BindTable
+    pub bind_index: u8
+    pub staged_mods: u32
+    pub staged_key: u32
+    pub motions: [vapour_render.MotionWish; 6]
+    pub motion_index: u8
+    pub hdr: vapour_comp.HdrOutput
+    pub boot: vapour_stage.BootScene
+    pub boot_index: u8
+    pub image_kind: vapour_usb.ImageKind
+    pub checksum: vapour_usb.ChecksumFact
+    pub accept_unnamed: bool
+    pub image_bytes: u64
+    pub usb: vapour_policy.UsbCandidate
+    pub media_staged: bool
+}
+
+pub fn fresh_wish() -> SessionWish {
+    let table = vapour_input.shipped()
+    SessionWish {
+        binds: table,
+        bind_index: 0,
+        staged_mods: table.rows[0].chord.mods,
+        staged_key: table.rows[0].chord.key,
+        motions: vapour_render.shipped_motions(),
+        motion_index: 0,
+        hdr: vapour_comp.shipped_hdr(),
+        boot: vapour_stage.shipped_scene(vapour_render.THEME_STARDUST),
+        boot_index: 0,
+        image_kind: .Iso,
+        checksum: .Match,
+        accept_unnamed: false,
+        image_bytes: 104857600,
+        usb: vapour_policy.UsbCandidate {
+            removable: true,
+            is_system_disk: false,
+            has_mounted_parts: false,
+            size_bytes: 16000000000,
+            has_serial: true,
+            initiated_by_agent: false,
+        },
+        media_staged: false,
+    }
+}
+
+pub fn with_wish(desk: Desk, wish: SessionWish) -> Desk {
+    Desk { wish: wish, ..desk }
+}
+
+pub fn pick_bind(desk: Desk, id: u8) -> Desk {
+    if id >= 16 { return desk }
+    let row = desk.wish.binds.rows[id.to_u64()]
+    with_wish(desk, SessionWish {
+        bind_index: id,
+        staged_mods: row.chord.mods,
+        staged_key: row.chord.key,
+        ..desk.wish
+    })
+}
+
+pub fn toggle_mod(desk: Desk, id: u8) -> Desk {
+    let bit = if id == 1 { vapour_input.MOD_ALT } else if id == 2 { vapour_input.MOD_SHIFT } else if id == 3 { vapour_input.MOD_SUPER } else { vapour_input.MOD_CTRL }
+    with_wish(desk, SessionWish { staged_mods: desk.wish.staged_mods ^ bit, ..desk.wish })
+}
+
+priv fn next_key(key: u32) -> u32 {
+    if key == vapour_input.KEY_SPACE { return vapour_input.KEY_L }
+    if key == vapour_input.KEY_L { return vapour_input.KEY_ENTER }
+    if key == vapour_input.KEY_ENTER { return vapour_input.KEY_Q }
+    if key == vapour_input.KEY_Q { return vapour_input.KEY_LEFT }
+    if key == vapour_input.KEY_LEFT { return vapour_input.KEY_RIGHT }
+    if key == vapour_input.KEY_RIGHT { return vapour_input.KEY_TAB }
+    if key == vapour_input.KEY_TAB { return vapour_input.KEY_1 }
+    if key >= vapour_input.KEY_1 && key < vapour_input.KEY_1 + 8 { return key + 1 }
+    vapour_input.KEY_SPACE
+}
+
+pub fn cycle_key(desk: Desk) -> Desk {
+    with_wish(desk, SessionWish { staged_key: next_key(desk.wish.staged_key), ..desk.wish })
+}
+
+pub fn stage_bind(desk: Desk) -> Desk {
+    let chord = vapour_input.Chord { mods: desk.wish.staged_mods, key: desk.wish.staged_key }
+    let binds = vapour_input.rebind(desk.wish.binds, desk.wish.bind_index.to_u64(), chord)
+    with_wish(desk, SessionWish { binds: binds, ..desk.wish })
+}
+
+pub fn pick_motion(desk: Desk, id: u8) -> Desk {
+    if id >= 6 { return desk }
+    with_wish(desk, SessionWish { motion_index: id, ..desk.wish })
+}
+
+pub fn nudge_motion(desk: Desk, up: bool) -> Desk {
+    let i = desk.wish.motion_index.to_u64()
+    let row = desk.wish.motions[i]
+    let stepped = if up { row.duration_ms + 40 } else if row.duration_ms > 40 { row.duration_ms - 40 } else { 0 }
+    let motions = desk.wish.motions
+    motions[i] = vapour_render.MotionWish { duration_ms: vapour_render.clamp_duration(stepped), ..row }
+    with_wish(desk, SessionWish { motions: motions, ..desk.wish })
+}
+
+pub fn cycle_easing(desk: Desk) -> Desk {
+    let i = desk.wish.motion_index.to_u64()
+    let row = desk.wish.motions[i]
+    let easing = if row.easing is .Linear { vapour_render.Easing.EaseOut } else if row.easing is .EaseOut { vapour_render.Easing.Spring } else { vapour_render.Easing.Linear }
+    let motions = desk.wish.motions
+    motions[i] = vapour_render.MotionWish { easing: easing, ..row }
+    with_wish(desk, SessionWish { motions: motions, ..desk.wish })
+}
+
+pub fn toggle_reduce(desk: Desk) -> Desk {
+    let motions = desk.wish.motions
+    let on = !motions[0].reduce_motion
+    let i: u64 = 0
+    while i < 6 {
+        let row = motions[i]
+        motions[i] = vapour_render.MotionWish { reduce_motion: on, ..row }
+        i = i + 1
+    }
+    with_wish(desk, SessionWish { motions: motions, ..desk.wish })
+}
+
+pub fn toggle_hdr(desk: Desk) -> Desk {
+    with_wish(desk, SessionWish { hdr: vapour_comp.HdrOutput { enabled: !desk.wish.hdr.enabled, ..desk.wish.hdr }, ..desk.wish })
+}
+
+pub fn toggle_wide(desk: Desk) -> Desk {
+    with_wish(desk, SessionWish { hdr: vapour_comp.HdrOutput { wide_color: !desk.wish.hdr.wide_color, ..desk.wish.hdr }, ..desk.wish })
+}
+
+pub fn toggle_transfer(desk: Desk) -> Desk {
+    let next = if desk.wish.hdr.transfer is .Hlg { vapour_comp.Transfer.Pq } else { vapour_comp.Transfer.Hlg }
+    with_wish(desk, SessionWish { hdr: vapour_comp.HdrOutput { transfer: next, ..desk.wish.hdr }, ..desk.wish })
+}
+
+pub fn nudge_ref(desk: Desk, up: bool) -> Desk {
+    let current = desk.wish.hdr.reference_nits
+    let stepped = if up { current + 10 } else if current > 10 { current - 10 } else { 0 }
+    let nits = vapour_comp.clamp_reference(desk.wish.hdr, stepped)
+    with_wish(desk, SessionWish { hdr: vapour_comp.HdrOutput { reference_nits: nits, ..desk.wish.hdr }, ..desk.wish })
+}
+
+pub fn pick_boot(desk: Desk, id: u8) -> Desk {
+    if id >= 4 { return desk }
+    with_wish(desk, SessionWish { boot_index: id, ..desk.wish })
+}
+
+pub fn nudge_hold(desk: Desk, up: bool) -> Desk {
+    let boot = vapour_stage.clamp_scene(desk.wish.boot)
+    let i = desk.wish.boot_index.to_u64()
+    let hold = boot.hold_ms
+    let current = hold[i]
+    hold[i] = vapour_stage.clamp_hold(if up { current + 100 } else if current > 100 { current - 100 } else { 0 })
+    with_wish(desk, SessionWish { boot: vapour_stage.BootScene { hold_ms: hold, ..boot }, ..desk.wish })
+}
+
+pub fn nudge_dissolve(desk: Desk, up: bool) -> Desk {
+    let boot = vapour_stage.clamp_scene(desk.wish.boot)
+    let i = desk.wish.boot_index.to_u64()
+    let fade = boot.dissolve
+    let current = fade[i]
+    fade[i] = vapour_stage.clamp_dissolve(if up { current + 50 } else if current > 50 { current - 50 } else { 0 })
+    with_wish(desk, SessionWish { boot: vapour_stage.BootScene { dissolve: fade, ..boot }, ..desk.wish })
+}
+
+pub fn toggle_caption(desk: Desk) -> Desk {
+    with_wish(desk, SessionWish { boot: vapour_stage.BootScene { caption: !desk.wish.boot.caption, ..desk.wish.boot }, ..desk.wish })
+}
+
+pub fn pick_image_kind(desk: Desk, id: u8) -> Desk {
+    let kind = if id == 1 { vapour_usb.ImageKind.Uki } else { vapour_usb.ImageKind.Iso }
+    with_wish(desk, SessionWish { image_kind: kind, media_staged: false, ..desk.wish })
+}
+
+pub fn media_plan(desk: Desk) -> vapour_usb.ImagePlan {
+    let facts = vapour_usb.ImageFacts {
+        kind: desk.wish.image_kind,
+        checksum: desk.wish.checksum,
+        accept_unnamed: desk.wish.accept_unnamed,
+        bytes: desk.wish.image_bytes,
+    }
+    vapour_usb.plan_image("vapouros.iso", facts, desk.wish.usb)
+}
+
+pub fn stage_media(desk: Desk) -> Desk {
+    with_wish(desk, SessionWish { media_staged: true, ..desk.wish })
+}
+
+pub fn run_bind(desk: Desk, index: u8) -> Desk {
+    if index >= 16 { return desk }
+    let row = desk.wish.binds.rows[index.to_u64()]
+    match row.action {
+        .Control => Desk { centre: !desk.centre, ..desk },
+        .Lock => desk,
+        .Terminal => open_client(desk, .Terminal),
+        .Close => close_focused(desk),
+        .FocusNext => focus_delta(desk, 1),
+        .FocusPrev => focus_delta(desk, -1),
+        .CycleLayout => cycle_layout(desk),
+        .Workspace => set_workspace(desk, row.workspace),
+    }
+}

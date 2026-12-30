@@ -1,0 +1,88 @@
+namespace vapour_desk
+
+// Keys, motion, HDR, boot scene, and the media row. One accent on each page.
+
+pub fn paint_keys(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+    let i: u64 = 0
+    while i < vapour_input.BIND_COUNT {
+        let row = desk.wish.binds.rows[i]
+        let style = if desk.wish.bind_index == i.to_u8() { hot } else { chip }
+        v.button_styled("bind-${i}", vapour_input.bind_label(row), style, .BindPick(i.to_u8()))
+        i = i + 1
+    }
+    let mods = desk.wish.staged_mods
+    v.row("bind-mods", ui.Box { gap: 4.0 }) { mut v =>
+        v.button_styled("mod-c", "Ctrl", if (mods & vapour_input.MOD_CTRL) != 0 { hot } else { chip }, .BindMod(0))
+        v.button_styled("mod-a", "Alt", if (mods & vapour_input.MOD_ALT) != 0 { hot } else { chip }, .BindMod(1))
+        v.button_styled("mod-s", "Shift", if (mods & vapour_input.MOD_SHIFT) != 0 { hot } else { chip }, .BindMod(2))
+        v.button_styled("mod-u", "Super", if (mods & vapour_input.MOD_SUPER) != 0 { hot } else { chip }, .BindMod(3))
+    }
+    v.button_styled("bind-key", "Key ${vapour_input.key_name(desk.wish.staged_key)}", chip, .BindKey)
+    v.button_styled("bind-stage", "Stage", hot, .StageBind)
+    v.text("bind-note", "A chord already in use is refused. Control and Lock keep a chord.", ink)
+}
+
+pub fn paint_motion(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+    let i: u64 = 0
+    while i < 6 {
+        let row = desk.wish.motions[i]
+        let style = if desk.wish.motion_index == i.to_u8() { hot } else { chip }
+        let shown = vapour_render.effective_duration(row)
+        v.button_styled("mot-${i}", "${vapour_render.motion_name(row.motion)} · ${shown} ms · ${vapour_render.easing_name(row.easing)}", style, .MotionPick(i.to_u8()))
+        i = i + 1
+    }
+    let reduced = desk.wish.motions[0].reduce_motion
+    v.row("mot-edit", ui.Box { gap: 4.0 }) { mut v =>
+        v.button_styled("mot-d", "Shorter", chip, .MotionMs(false))
+        v.button_styled("mot-u", "Longer", chip, .MotionMs(true))
+        v.button_styled("mot-e", "Easing", chip, .MotionEase)
+        v.button_styled("mot-r", if reduced { "Motion on" } else { "Reduce" }, hot, .ToggleReduce)
+    }
+    v.text("mot-note", "Reduce Motion sets every duration to 0. The spring step stays the integer spring.", ink)
+}
+
+pub fn paint_hdr(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+    v.text("hdr-h", vapour_comp.hdr_sentence(desk.wish.hdr), ink)
+    let hdr = desk.wish.hdr
+    let transfer = if hdr.transfer is .Hlg { "HLG" } else { "PQ" }
+    v.row("hdr-row", ui.Box { gap: 4.0 }) { mut v =>
+        v.button_styled("hdr-on", if hdr.enabled { "HDR on" } else { "HDR off" }, if hdr.enabled { hot } else { chip }, .HdrToggle)
+        v.button_styled("hdr-w", if hdr.wide_color { "Wide on" } else { "Wide off" }, chip, .HdrWide)
+        v.button_styled("hdr-t", transfer, chip, .HdrTransfer)
+        v.button_styled("hdr-d", "Ref -", chip, .HdrRef(false))
+        v.button_styled("hdr-u", "Ref +", chip, .HdrRef(true))
+    }
+    v.text("hdr-note", "Reference white defaults to 203 nits. UI surfaces stay sRGB. The infoframe is not programmed.", ink)
+}
+
+pub fn paint_boot_scene(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+    v.text("scene-h", vapour_stage.scene_sentence(desk.wish.boot), ink)
+    let names = ["Firmware", "Unlock", "Services", "Desktop"]
+    let i: u64 = 0
+    while i < 4 {
+        let style = if desk.wish.boot_index == i.to_u8() { hot } else { chip }
+        let hold = desk.wish.boot.hold_ms[i]
+        let fade = desk.wish.boot.dissolve[i]
+        v.button_styled("scene-${i}", "${names[i]} · ${hold} ms · ${fade}", style, .BootPick(i.to_u8()))
+        i = i + 1
+    }
+    v.row("scene-edit", ui.Box { gap: 4.0 }) { mut v =>
+        v.button_styled("hold-d", "Hold -", chip, .BootHold(false))
+        v.button_styled("hold-u", "Hold +", chip, .BootHold(true))
+        v.button_styled("fade-d", "Fade -", chip, .BootFade(false))
+        v.button_styled("fade-u", "Fade +", chip, .BootFade(true))
+        v.button_styled("cap", if desk.wish.boot.caption { "Caption" } else { "Quiet" }, hot, .BootCaption)
+    }
+    v.text("scene-note", "One theme from firmware to the desktop. Plymouth is unused.", ink)
+}
+
+pub fn paint_media(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+    let plan = media_plan(desk)
+    v.text("media-h", vapour_usb.image_sentence(plan), ink)
+    v.row("media-kind", ui.Box { gap: 4.0 }) { mut v =>
+        v.button_styled("img-iso", "ISO", if desk.wish.image_kind is .Iso { hot } else { chip }, .ImageKindPick(0))
+        v.button_styled("img-uki", "UKI", if desk.wish.image_kind is .Uki { hot } else { chip }, .ImageKindPick(1))
+        v.button_styled("img-stage", "Stage", hot, .StageMedia)
+    }
+    v.text("media-n", "vapouros.iso · ${vapour_usb.ESP_FILE} · ${vapour_usb.ROOT_FS} · not written", ink)
+}

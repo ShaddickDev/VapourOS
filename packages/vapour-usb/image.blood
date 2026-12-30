@@ -1,0 +1,100 @@
+namespace vapour_usb
+
+// The install image plan. Arch checksums the bytes. This package does not hash,
+// write a disk, or call dd.
+
+pub const WRITES_DISK: bool = false
+pub const CALLS_DD: bool = false
+pub const ESP_FILE: str = "BOOTX64.EFI"
+pub const ROOT_FS: str = "squashfs"
+pub const DEFAULT_UKI: str = "/efi/EFI/Linux/vapour-linux+3-0.efi"
+pub const EAC_UKI: str = "/efi/EFI/Linux/vapour-linux-eac+3-0.efi"
+pub const FALLBACK_UKI: str = "/efi/EFI/Linux/linux-lts+3-0.efi"
+
+@derive(Copy, Eq, Show)
+pub enum ImageKind {
+    Iso,
+    Uki,
+}
+
+@derive(Copy, Eq, Show)
+pub enum ChecksumFact {
+    Match,
+    Missing,
+    Mismatch,
+}
+
+@derive(Copy, Eq, Show)
+pub enum ImageVerdict {
+    Ready,
+    BadName,
+    ChecksumMismatch,
+    ChecksumMissing,
+    UnsafeStick,
+}
+
+@derive(Copy, Eq)
+pub struct ImageFacts {
+    pub kind: ImageKind
+    pub checksum: ChecksumFact
+    pub accept_unnamed: bool
+    pub bytes: u64
+}
+
+@derive(Copy, Eq)
+pub struct ImagePlan {
+    pub verdict: ImageVerdict
+    pub usb: vapour_policy.UsbVerdict
+    pub kind: ImageKind
+    pub executed: bool
+    pub requires_polkit: bool
+    pub writes_disk: bool
+    pub calls_dd: bool
+    pub esp_start_lba: u64
+}
+
+pub fn image_name_ok(name: str) -> bool {
+    if name.len() == 0 { return false }
+    if name.contains("/") { return false }
+    if name.contains("..") { return false }
+    true
+}
+
+priv fn refused(verdict: ImageVerdict, usb: vapour_policy.UsbVerdict, kind: ImageKind) -> ImagePlan {
+    ImagePlan {
+        verdict: verdict,
+        usb: usb,
+        kind: kind,
+        executed: false,
+        requires_polkit: true,
+        writes_disk: false,
+        calls_dd: false,
+        esp_start_lba: ESP_START_LBA,
+    }
+}
+
+pub fn plan_image(name: str, facts: ImageFacts, cand: vapour_policy.UsbCandidate) -> ImagePlan {
+    if !image_name_ok(name) { return refused(.BadName, .TooSmall, facts.kind) }
+    if facts.checksum is .Mismatch { return refused(.ChecksumMismatch, .TooSmall, facts.kind) }
+    if facts.checksum is .Missing && !facts.accept_unnamed {
+        return refused(.ChecksumMissing, .TooSmall, facts.kind)
+    }
+    let usb = vapour_policy.validate_usb_target(cand, facts.bytes)
+    if !(usb is .Safe) { return refused(.UnsafeStick, usb, facts.kind) }
+    ImagePlan {
+        verdict: .Ready,
+        usb: usb,
+        kind: facts.kind,
+        executed: false,
+        requires_polkit: true,
+        writes_disk: WRITES_DISK,
+        calls_dd: CALLS_DD,
+        esp_start_lba: ESP_START_LBA,
+    }
+}
+
+pub fn image_sentence(plan: ImagePlan) -> str {
+    if plan.usb is .UnattendedAgent { return "agent refused · not written" }
+    if !(plan.verdict is .Ready) { return "image refused · not written" }
+    "image ready · USB safe · not written"
+}

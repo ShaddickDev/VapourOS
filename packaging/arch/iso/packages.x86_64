@@ -1,0 +1,8 @@
+linux
+glibc
+mesa
+pipewire
+systemd
+dbus-broker
+polkit
+wayland

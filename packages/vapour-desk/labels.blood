@@ -63,5 +63,7 @@ pub fn panel_id(panel: Panel) -> u8 {
         .Gaming => 3,
         .Session => 4,
         .About => 5,
+        .Keys => 6,
+        .Motion => 7,
     }
 }

@@ -1,15 +1,17 @@
 namespace vapour_desk
 
-// This desk. The six sections that the session already owns.
+// This desk. Eight sections. Tab ids come from panel_id.
 
 priv fn tabs(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, mut v: ui.View<Msg>) {
     v.row("tabs", ui.Box { gap: 4.0 }) { mut v =>
-        v.button_styled("tab-0", "Look", if desk.panel is .Look { hot } else { chip }, .Panel(0))
-        v.button_styled("tab-1", "Display", if desk.panel is .Display { hot } else { chip }, .Panel(1))
-        v.button_styled("tab-2", "Power", if desk.panel is .Power { hot } else { chip }, .Panel(2))
-        v.button_styled("tab-3", "Gaming", if desk.panel is .Gaming { hot } else { chip }, .Panel(3))
-        v.button_styled("tab-4", "Session", if desk.panel is .Session { hot } else { chip }, .Panel(4))
-        v.button_styled("tab-5", "About", if desk.panel is .About { hot } else { chip }, .Panel(5))
+        v.button_styled("tab-${panel_id(.Look)}", "Look", if desk.panel is .Look { hot } else { chip }, .Panel(panel_id(.Look)))
+        v.button_styled("tab-${panel_id(.Display)}", "Display", if desk.panel is .Display { hot } else { chip }, .Panel(panel_id(.Display)))
+        v.button_styled("tab-${panel_id(.Power)}", "Power", if desk.panel is .Power { hot } else { chip }, .Panel(panel_id(.Power)))
+        v.button_styled("tab-${panel_id(.Gaming)}", "Gaming", if desk.panel is .Gaming { hot } else { chip }, .Panel(panel_id(.Gaming)))
+        v.button_styled("tab-${panel_id(.Session)}", "Session", if desk.panel is .Session { hot } else { chip }, .Panel(panel_id(.Session)))
+        v.button_styled("tab-${panel_id(.About)}", "About", if desk.panel is .About { hot } else { chip }, .Panel(panel_id(.About)))
+        v.button_styled("tab-${panel_id(.Keys)}", "Keys", if desk.panel is .Keys { hot } else { chip }, .Panel(panel_id(.Keys)))
+        v.button_styled("tab-${panel_id(.Motion)}", "Motion", if desk.panel is .Motion { hot } else { chip }, .Panel(panel_id(.Motion)))
     }
 }
 
@@ -58,6 +60,7 @@ priv fn paint_display(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.Sty
         v.button_styled("tick", "Tick 15s", chip, .Tick(15))
     }
     v.text("disp-note", "Session output model. Keep stores it in this desk. The host mode is unchanged.", ink)
+    paint_hdr(desk, chip, hot, ink, mut v)
 }
 
 priv fn paint_power(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
@@ -127,6 +130,10 @@ pub fn paint_this_desk(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.St
         paint_session(chip, hot, ink, mut v)
     } else if desk.panel is .About {
         paint_about(ink, mut v)
+    } else if desk.panel is .Keys {
+        paint_keys(desk, chip, hot, ink, mut v)
+    } else if desk.panel is .Motion {
+        paint_motion(desk, chip, hot, ink, mut v)
     } else {
         paint_look(desk, chip, hot, ink, mut v)
     }

@@ -1,0 +1,12 @@
+namespace vapour_render
+
+test "reduce motion, a game, and the cap force the duration" {
+    let open = shipped_motion(.Open)
+    assert effective_duration(open) == 180
+    assert effective_duration(MotionWish { reduce_motion: true, ..open }) == 0
+    assert effective_duration(MotionWish { screen_off: true, ..open }) == 0
+    assert effective_duration(MotionWish { game: true, ..open }) == 0
+    assert effective_duration(MotionWish { duration_ms: 2000, ..open }) == 1000
+    assert shipped_motions().len() == 6
+    assert spring_step(0, 40) == 10
+}

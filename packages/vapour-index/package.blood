@@ -2,4 +2,7 @@ Package {
     name: "vapour_index"
     entry: "vapour_index.main"
     caps: [.Fs, .Stdio]
+    deps: [
+        Dep { name: "vapour_usb", source: .Path { path: "../vapour-usb" } },
+    ]
 }

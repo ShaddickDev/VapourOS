@@ -1,0 +1,23 @@
+namespace vapour_stage
+
+test "a boot scene clamps, stays one theme, and pauses for a game" {
+    let scene = shipped_scene(vapour_render.THEME_STARDUST)
+    let loud = BootScene { dissolve: [5000, 5000, 5000, 5000], hold_ms: [9000, 9000, 9000, 9000], ..scene }
+    let drawn = draw_with(loud, false)
+    assert drawn[0].dissolve_permille == 1000 && drawn[0].hold_ms == 4000
+    assert drawn[0].theme_id == drawn[0].background_theme_id && drawn[0].caption
+    assert !USES_PLYMOUTH
+    let game = draw_with(scene, true)
+    assert game[0].background_hz == 0 && game[3].background_hz == 0
+    let handoff = vapour_boot.BootHandoff {
+        fb_width: 1920,
+        fb_height: 1080,
+        fb_stride: 7680,
+        logo_dissolve_permille: 4500,
+        theme_id: vapour_render.THEME_LILYWATER,
+        boot_path: .OwnSigned,
+        skip_greeter: true,
+    }
+    let opened = from_handoff(handoff)
+    assert opened.dissolve_permille == 1000 && opened.theme_id == vapour_render.THEME_LILYWATER
+}

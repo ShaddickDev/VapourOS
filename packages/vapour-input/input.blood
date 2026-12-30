@@ -17,15 +17,9 @@ pub const ACTION_LOCK_SCREEN: u32 = 2
 
 /// Maps `(modifiers, evdev_keycode)` to a shell shortcut action.
 pub fn match_shortcut(mods: u32, keycode: u32) -> u32
-    ensures { r => r <= ACTION_LOCK_SCREEN }
+    ensures { r => r <= 8 }
 {
-    if (mods & MOD_CTRL) != 0 && keycode == KEY_SPACE {
-        return ACTION_CONTROL_CENTRE
-    }
-    if (mods & MOD_SUPER) != 0 && keycode == KEY_L {
-        return ACTION_LOCK_SCREEN
-    }
-    ACTION_NONE
+    match_table(shipped(), mods, keycode)
 }
 
 /// Resolves common Latin compose pairs (dead acute + vowel).

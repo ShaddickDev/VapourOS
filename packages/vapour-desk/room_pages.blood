@@ -89,12 +89,14 @@ pub fn paint_other_room(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.S
         v.text("boot-e", vapour_control.line_for(.Boot, desk.suite), ink)
         v.text("boot-n", vapour_control.enrol_sentence(desk.suite.enrol), ink)
         v.text("boot-w", "Facts are supplied. No EFI variable is written.", ink)
+        paint_boot_scene(desk, chip, hot, ink, mut v)
     } else if room is .People {
         v.text("people-h", vapour_control.line_for(.People, desk.suite), ink)
         v.text("people-c", "A secret is refused before it is read.", ink)
     } else if room is .Disk {
         v.text("disk-h", vapour_control.line_for(.Disk, desk.suite), ink)
         v.text("disk-n", "The layout is a plan. The disk is not written.", ink)
+        paint_media(desk, chip, hot, ink, mut v)
     } else {
         v.text("mach-h", vapour_control.line_for(.Machine, desk.suite), ink)
         v.text("mach-n", "The class is a plan. No package is installed for it.", ink)

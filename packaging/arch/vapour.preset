@@ -6,7 +6,7 @@ ALL_kver="/boot/vmlinuz-linux"
 PRESETS=('default' 'eac' 'fallback')
 
 default_uki="/efi/EFI/Linux/vapour-linux+3-0.efi"
-default_options="--splash /usr/share/vapour/splash.bmp"
+default_options=""
 
 eac_uki="/efi/EFI/Linux/vapour-linux-eac+3-0.efi"
 eac_options="--cmdline /etc/vapour/eac-cmdline"

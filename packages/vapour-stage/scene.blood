@@ -1,0 +1,60 @@
+namespace vapour_stage
+
+// Holds and dissolves for the four stages. One theme, shared with the background.
+
+pub const HOLD_CAP_MS: u32 = 4000
+pub const DISSOLVE_CAP: u32 = 1000
+
+@derive(Copy, Eq)
+pub struct BootScene {
+    pub theme_id: u32
+    pub hold_ms: [u32; 4]
+    pub dissolve: [u32; 4]
+    pub caption: bool
+    pub easing: vapour_render.Easing
+}
+
+pub fn clamp_hold(ms: u32) -> u32 {
+    if ms > HOLD_CAP_MS { HOLD_CAP_MS } else { ms }
+}
+
+pub fn clamp_dissolve(value: u32) -> u32 {
+    if value > DISSOLVE_CAP { DISSOLVE_CAP } else { value }
+}
+
+pub fn shipped_scene(theme_id: u32) -> BootScene {
+    BootScene {
+        theme_id: theme_id,
+        hold_ms: [800, 800, 800, 0],
+        dissolve: [200, 450, 750, 1000],
+        caption: true,
+        easing: .EaseOut,
+    }
+}
+
+pub fn clamp_scene(scene: BootScene) -> BootScene {
+    let hold = scene.hold_ms
+    let fade = scene.dissolve
+    let i: u64 = 0
+    while i < 4 {
+        hold[i] = clamp_hold(hold[i])
+        fade[i] = clamp_dissolve(fade[i])
+        i = i + 1
+    }
+    BootScene { hold_ms: hold, dissolve: fade, ..scene }
+}
+
+pub fn stage_index(stage: Stage) -> u64 {
+    match stage {
+        .Firmware => 0,
+        .Unlock => 1,
+        .Services => 2,
+        .Desktop => 3,
+    }
+}
+
+pub fn scene_sentence(scene: BootScene) -> str {
+    let clamped = clamp_scene(scene)
+    let cap = if clamped.caption { "caption" } else { "quiet" }
+    "${cap} · dissolve ${clamped.dissolve[0]} · ${vapour_render.easing_name(clamped.easing)}"
+}

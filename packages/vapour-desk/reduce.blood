@@ -65,6 +65,25 @@ pub enum Msg {
     KeepDns
     RevertDns
     StopPick { id: u8 }
+    BindPick { id: u8 }
+    BindMod { id: u8 }
+    BindKey
+    StageBind
+    MotionPick { id: u8 }
+    MotionMs { up: bool }
+    MotionEase
+    ToggleReduce
+    HdrToggle
+    HdrWide
+    HdrTransfer
+    HdrRef { up: bool }
+    BootPick { id: u8 }
+    BootHold { up: bool }
+    BootFade { up: bool }
+    BootCaption
+    ImageKindPick { id: u8 }
+    StageMedia
+    RunBind { index: u8 }
 }
 
 pub fn reduce(desk: Desk, msg: Msg) -> Desk {
@@ -130,5 +149,24 @@ pub fn reduce(desk: Desk, msg: Msg) -> Desk {
         .KeepDns => keep_dns(desk),
         .RevertDns => revert_dns(desk),
         .StopPick(id) => pick_stop(desk, id),
+        .BindPick(id) => pick_bind(desk, id),
+        .BindMod(id) => toggle_mod(desk, id),
+        .BindKey => cycle_key(desk),
+        .StageBind => stage_bind(desk),
+        .MotionPick(id) => pick_motion(desk, id),
+        .MotionMs(up) => nudge_motion(desk, up),
+        .MotionEase => cycle_easing(desk),
+        .ToggleReduce => toggle_reduce(desk),
+        .HdrToggle => toggle_hdr(desk),
+        .HdrWide => toggle_wide(desk),
+        .HdrTransfer => toggle_transfer(desk),
+        .HdrRef(up) => nudge_ref(desk, up),
+        .BootPick(id) => pick_boot(desk, id),
+        .BootHold(up) => nudge_hold(desk, up),
+        .BootFade(up) => nudge_dissolve(desk, up),
+        .BootCaption => toggle_caption(desk),
+        .ImageKindPick(id) => pick_image_kind(desk, id),
+        .StageMedia => stage_media(desk),
+        .RunBind(index) => run_bind(desk, index),
     }
 }

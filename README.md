@@ -50,7 +50,7 @@
 ## 📦 Live Workspace Packages *(Auto-Updated by Pure Blood)*
 
 <!-- VAPOUR:DYNAMIC:START -->
-> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.25` · **36 packages** · **156 `.blood` files** · **8566 lines of Pure Blood** · **0 lines of Rust/C/Python/JS**
+> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.25` · **36 packages** · **173 `.blood` files** · **9838 lines of Pure Blood** · **0 lines of Rust/C/Python/JS**
 
 | Package | Files | Lines | Sandbox | Responsibility |
 | :--- | :---: | :---: | :---: | :--- |
@@ -61,23 +61,23 @@
 | [`vapour-layout`](packages/vapour-layout/package.blood) | 4 | 236 | `caps: []` | Flat-arena tiling solver, exclusive zones, tiled edges, mullion snap, Direct Scanout |
 | [`vapour-display`](packages/vapour-display/package.blood) | 4 | 227 | `caps: []` | EDID 1.4 pixel-clock refresh, diagonal PPI, DDC/CI `VCP 0x10`, M x N matrix, 15s rollback |
 | [`vapour-wall`](packages/vapour-wall/package.blood) | 4 | 124 | `caps: []` | Caliper bezel math, mullion zones, multi-CRTC fan-out, diagonal calibration line, FFV1 plates |
-| [`vapour-input`](packages/vapour-input/package.blood) | 4 | 137 | `caps: []` | Linux 24-byte `evdev` decoder, XKB modifier/compose state machine, bezel touch translation |
-| [`vapour-comp`](packages/vapour-comp/package.blood) | 4 | 193 | `caps: []` | Wayland `1.26.0` wire codec, `xdg_toplevel::configure`, atomic KMS, explicit sync, Blackbox |
+| [`vapour-input`](packages/vapour-input/package.blood) | 6 | 329 | `caps: []` | Linux 24-byte `evdev` decoder, XKB modifiers, and a 16-row session bind table |
+| [`vapour-comp`](packages/vapour-comp/package.blood) | 6 | 343 | `caps: []` | Wayland `1.26.0` wire codec, atomic KMS, explicit sync, and `wp_color_manager_v1` version 3 |
 | [`vapour-hdr-io`](packages/vapour-hdr-io/package.blood) | 4 | 146 | `caps: []` | Native FITS 4.0 (JWST `*i2d.fits`) `NAXIS` parser, OpenEXR header, `.cube` 3D LUT validator |
-| [`vapour-render`](packages/vapour-render/package.blood) | 7 | 472 | `caps: []` | Four themes plus Heartbeat, 4 living archetypes, OKLCH/AgX, WCAG 2.2 AA contrast gate, 5-state OLED Hz governor |
-| [`vapour-stage`](packages/vapour-stage/package.blood) | 3 | 124 | `caps: []` | Blood-drawn theme loop: firmware, unlock, services, desktop; no Plymouth; synced to the background |
+| [`vapour-render`](packages/vapour-render/package.blood) | 9 | 575 | `caps: []` | Four themes plus Heartbeat, six named motions, WCAG 2.2 AA contrast gate, 5-state OLED Hz governor |
+| [`vapour-stage`](packages/vapour-stage/package.blood) | 5 | 222 | `caps: []` | Four-stage theme loop with clamped hold and dissolve; no Plymouth; synced to the background |
 | [`vapour-shell`](packages/vapour-shell/package.blood) | 4 | 152 | `caps: [Fs, Stdio]` | Control Centre, Display Manager telemetry & magnetic canvas, rollback tick, Settings search |
-| [`vapour-desk`](packages/vapour-desk/package.blood) | 14 | 1295 | `caps: []` | Dynamic session window: tiling, xdg configure frames, and the Vapour control sheet |
-| [`vapour-control`](packages/vapour-control/package.blood) | 6 | 550 | `caps: []` | Eight-room control sheet and one-origin installer wish; stages Official, AUR, Flathub, and AppImage; applies nothing |
+| [`vapour-desk`](packages/vapour-desk/package.blood) | 17 | 1734 | `caps: []` | Session window and control sheet: keys, motion, HDR, boot scene, and the image row |
+| [`vapour-control`](packages/vapour-control/package.blood) | 7 | 579 | `caps: []` | Eight-room sheet, word-prefix search, and one-origin installer; stages wishes and applies nothing |
 | [`vapour-session`](packages/vapour-session/package.blood) | 4 | 258 | `caps: []` | Session manager: kernel, theme, tile, Wayland configure, and one unexecuted host tick; does not own the DRM seat |
 | [`vapour-wasm`](packages/vapour-wasm/package.blood) | 4 | 128 | `caps: []` | Zero-host-import `wasm32-unknown-unknown` header validator & 3-crashes/min circuit breaker |
 | [`vapour-ai`](packages/vapour-ai/package.blood) | 7 | 322 | `caps: []` | Scene graph, MCP `2026-07-28`, nine model kinds, optional Odysseus helper with theme sync off |
 | [`vapour-games`](packages/vapour-games/package.blood) | 3 | 51 | `caps: []` | Fastest stable game profile: 0 Hz background, explicit-sync tearing, lockdown kept, no sysctl write |
 | [`vapour-flatpak`](packages/vapour-flatpak/package.blood) | 3 | 73 | `caps: []` | Flathub-only policy: Wayland and portals, no host or home filesystem; does not call flatpak |
 | [`vapour-apps`](packages/vapour-apps/package.blood) | 6 | 371 | `caps: []` | Install planner for Official, AUR, Flathub, and AppImage snapshots; one origin per plan; never executes them |
-| [`vapour-agent-tools`](packages/vapour-agent-tools/package.blood) | 3 | 75 | `caps: []` | Capability-typed tool dispatch with deterministic `ToolClock` service tests |
-| [`vapour-index`](packages/vapour-index/package.blood) | 4 | 180 | `caps: [Fs, Stdio]` | Fuzzy matcher & live Pure-Blood `README.md` release synchroniser |
-| [`vapour-usb`](packages/vapour-usb/package.blood) | 4 | 182 | `caps: []` | Arch `x86_64` bootable USB planner, IEEE CRC32, 92B UEFI GPT header, Polkit boundary |
+| [`vapour-agent-tools`](packages/vapour-agent-tools/package.blood) | 5 | 175 | `caps: []` | Tool dispatch plus five session skills that stay inert when no AI is installed |
+| [`vapour-index`](packages/vapour-index/package.blood) | 5 | 206 | `caps: [Fs, Stdio]` | Fuzzy matcher & live Pure-Blood `README.md` release synchroniser |
+| [`vapour-usb`](packages/vapour-usb/package.blood) | 6 | 317 | `caps: []` | USB and image planner: three UKI names, IEEE CRC32, GPT header, Polkit; writes nothing |
 | [`vapour-hwmatch`](packages/vapour-hwmatch/package.blood) | 3 | 101 | `caps: []` | Hardware profile choice: laptop, kernel variant, pstate, sched_ext, GPU driver, I/O scheduler; writes nothing |
 | [`vapour-install`](packages/vapour-install/package.blood) | 3 | 190 | `caps: []` | Disk identity, swap check, EFI reuse, GPT layout, passphrase, 20s budget; writes no disk |
 | [`vapour-fw`](packages/vapour-fw/package.blood) | 3 | 128 | `caps: []` | Firewall open-set: strict, local play, allow and deny; port 22 is limited; does not call nft |

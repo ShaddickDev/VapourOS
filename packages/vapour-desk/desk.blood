@@ -10,6 +10,8 @@ pub enum Panel {
     Gaming
     Session
     About
+    Keys
+    Motion
 }
 
 pub struct Desk {
@@ -36,6 +38,7 @@ pub struct Desk {
     pub staged: StageDisplay
     pub display_pending: bool
     pub suite: vapour_control.Suite
+    pub wish: SessionWish
 }
 
 @derive(Copy)
@@ -105,6 +108,7 @@ pub fn fresh() -> Desk {
         staged: pop,
         display_pending: false,
         suite: vapour_control.fresh_suite(),
+        wish: fresh_wish(),
     }
 }
 
@@ -223,6 +227,8 @@ pub fn set_panel(desk: Desk, id: u8) -> Desk {
         else if id == 3 { Panel.Gaming }
         else if id == 4 { Panel.Session }
         else if id == 5 { Panel.About }
+        else if id == 6 { Panel.Keys }
+        else if id == 7 { Panel.Motion }
         else { Panel.Look }
     Desk { panel: panel, centre: true, ..desk }
 }

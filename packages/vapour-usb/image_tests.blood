@@ -1,0 +1,35 @@
+namespace vapour_usb
+
+test "an image plan names the UKI, refuses a bad name, and never writes" {
+    assert DEFAULT_UKI == "/efi/EFI/Linux/vapour-linux+3-0.efi"
+    assert EAC_UKI == "/efi/EFI/Linux/vapour-linux-eac+3-0.efi"
+    assert FALLBACK_UKI == "/efi/EFI/Linux/linux-lts+3-0.efi"
+    assert ESP_FILE == "BOOTX64.EFI" && ROOT_FS == "squashfs"
+    assert !WRITES_DISK && !CALLS_DD
+
+    let safe = vapour_policy.UsbCandidate {
+        removable: true,
+        is_system_disk: false,
+        has_mounted_parts: false,
+        size_bytes: 16000000000,
+        has_serial: true,
+        initiated_by_agent: false,
+    }
+    let facts = ImageFacts { kind: .Iso, checksum: .Match, accept_unnamed: false, bytes: 104857600 }
+    let ready = plan_image("vapouros.iso", facts, safe)
+    assert ready.verdict is .Ready && ready.usb is .Safe
+    assert !ready.executed && ready.requires_polkit && ready.esp_start_lba == ESP_START_LBA
+    assert image_sentence(ready) == "image ready · USB safe · not written"
+
+    assert plan_image("../vapour.iso", facts, safe).verdict is .BadName
+    assert plan_image("", facts, safe).verdict is .BadName
+    let mismatch = ImageFacts { checksum: .Mismatch, ..facts }
+    assert plan_image("vapouros.iso", mismatch, safe).verdict is .ChecksumMismatch
+    let missing = ImageFacts { checksum: .Missing, ..facts }
+    assert plan_image("vapouros.iso", missing, safe).verdict is .ChecksumMissing
+
+    let agent = vapour_policy.UsbCandidate { initiated_by_agent: true, ..safe }
+    let refused = plan_image("vapouros.iso", facts, agent)
+    assert refused.usb is .UnattendedAgent && refused.verdict is .UnsafeStick
+    assert image_sentence(refused) == "agent refused · not written"
+}

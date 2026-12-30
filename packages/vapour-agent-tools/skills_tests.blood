@@ -1,0 +1,47 @@
+namespace vapour_agent_tools
+
+priv fn local_ask(move area: str, granted: u32) -> SkillAsk {
+    SkillAsk {
+        gate: vapour_ai.PortalGate { mode: vapour_ai.MODE_LOCAL_ONLY, user_asked: true, game_active: false, surface_protected: false },
+        area: area,
+        granted: granted,
+    }
+}
+
+test "skills stay inert without an AI and refuse a closed area" {
+    let table = vapour_input.shipped()
+    let chord = vapour_input.Chord { mods: vapour_input.MOD_SUPER, key: 37 }
+    let quiet = SkillAsk {
+        gate: vapour_ai.PortalGate { mode: vapour_ai.MODE_NO_AI, user_asked: true, game_active: false, surface_protected: false },
+        area: "layout",
+        granted: CAP_LAYOUT,
+    }
+    let unchanged = set_bind(table, 1, chord, quiet)
+    assert unchanged.rows[1].chord.key == vapour_input.KEY_L
+
+    let moved = set_bind(table, 1, chord, local_ask("layout", CAP_LAYOUT))
+    assert moved.rows[1].chord.key == 37
+
+    let blocked = set_bind(table, 1, chord, local_ask("polkit", CAP_LAYOUT))
+    assert blocked.rows[1].chord.key == vapour_input.KEY_L
+
+    let open = vapour_render.shipped_motion(.Open)
+    let slowed = set_motion(vapour_render.MotionWish { duration_ms: 2000, ..open }, local_ask("display", CAP_DISPLAY))
+    assert slowed.duration_ms == 1000
+
+    let output = vapour_comp.shipped_hdr()
+    let hot = vapour_comp.HdrOutput { enabled: true, reference_nits: 500, ..output }
+    assert set_hdr(output, hot, local_ask("display", CAP_DISPLAY)).reference_nits == output.reference_nits
+
+    let facts = vapour_usb.ImageFacts { kind: .Iso, checksum: .Match, accept_unnamed: false, bytes: 104857600 }
+    let cand = vapour_policy.UsbCandidate {
+        removable: true,
+        is_system_disk: false,
+        has_mounted_parts: false,
+        size_bytes: 16000000000,
+        has_serial: true,
+        initiated_by_agent: false,
+    }
+    let image = stage_image("vapouros.iso", facts, cand, local_ask("display", CAP_DISPLAY | CAP_LAYOUT))
+    assert image.usb is .UnattendedAgent && !image.executed && image.requires_polkit
+}

@@ -1,0 +1,39 @@
+namespace vapour_comp
+
+test "HDR follows the Plasma 6 reference white and leaves UI in sRGB" {
+    assert COLOR_MANAGER_VERSION == 3
+    assert !OWNS_DRM_SEAT
+    assert !is_supported_global("frog_color_management_v1")
+    assert is_supported_global("wp_color_manager_v1")
+
+    let off = shipped_hdr()
+    assert hdr_verdict(off) is .Off
+    assert surface_transfer(off) is .Srgb && surface_primaries(off) is .Bt709
+    assert hdr_sentence(off) == "HDR off"
+
+    let on = HdrOutput { enabled: true, ..off }
+    assert hdr_verdict(on) is .Ready
+    assert surface_transfer(on) is .Pq && surface_primaries(on) is .Bt2020
+    assert surface_transfer(HdrOutput { ui_surface: true, ..on }) is .Srgb
+    assert hdr_sentence(on) == "HDR · 203 nit reference · peak 400"
+    assert color_id(on) == 1 && color_id(off) == 0
+
+    let hot = HdrOutput { reference_nits: 500, ..on }
+    assert hdr_verdict(hot) is .PeakBelowWhite
+    let clipped = HdrOutput { max_cll: 203, ..on }
+    assert hdr_verdict(clipped) is .ClippedHighlights
+
+    let wide = HdrOutput { wide_color: true, ..off }
+    assert surface_primaries(wide) is .DisplayP3 && surface_transfer(wide) is .Srgb
+
+    let rect = vapour_layout.Rect { x: 0, y: 0, w: 100, h: 100 }
+    let waiting = SurfaceMeta {
+        id: 1,
+        fullscreen: true,
+        allow_tearing: true,
+        protected_content: false,
+        sync_fence_signaled: false,
+    }
+    let commit = plan_output_commit(1, waiting, rect, on)
+    assert commit.color == 1 && !commit.ready_to_scanout
+}

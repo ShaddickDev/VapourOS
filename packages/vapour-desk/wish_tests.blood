@@ -1,0 +1,41 @@
+namespace vapour_desk
+
+test "the sheet stages a chord, reduce motion, hdr, and an unwritten image" {
+    let fresh_desk = fresh()
+    assert panel_id(.Keys) == 6 && panel_id(.Motion) == 7
+    let lock = reduce(fresh_desk, .BindPick(1))
+    let free = lock
+    let hops: u64 = 0
+    while hops < 20 && free.wish.staged_key != vapour_input.KEY_SPACE {
+        free = reduce(free, .BindKey)
+        hops = hops + 1
+    }
+    let moved = reduce(free, .StageBind)
+    assert moved.wish.binds.rows[1].chord.key == vapour_input.KEY_SPACE
+    assert moved.wish.binds.rows[1].chord.mods == vapour_input.MOD_SUPER
+
+    let stolen = reduce(fresh_desk, .BindPick(1))
+    let staged = reduce(reduce(stolen, .BindMod(0)), .BindMod(3))
+    let spins: u64 = 0
+    while spins < 20 && staged.wish.staged_key != vapour_input.KEY_SPACE {
+        staged = reduce(staged, .BindKey)
+        spins = spins + 1
+    }
+    let kept = reduce(staged, .StageBind)
+    assert kept.wish.binds.rows[1].chord.key == vapour_input.KEY_L
+    assert reduce(fresh_desk, .RunBind(0)).centre
+
+    let quiet = reduce(fresh_desk, .ToggleReduce)
+    assert vapour_render.effective_duration(quiet.wish.motions[0]) == 0
+    assert vapour_render.effective_duration(quiet.wish.motions[5]) == 0
+
+    let hdr = reduce(fresh_desk, .HdrToggle).wish.hdr
+    assert vapour_comp.hdr_sentence(hdr) == "HDR · 203 nit reference · peak 400"
+    assert vapour_comp.surface_transfer(vapour_comp.HdrOutput { ui_surface: true, ..hdr }) is .Srgb
+    assert !vapour_comp.OWNS_DRM_SEAT
+
+    let media = reduce(fresh_desk, .StageMedia)
+    assert media.wish.media_staged
+    let plan = media_plan(media)
+    assert !plan.executed && plan.requires_polkit && vapour_usb.image_sentence(plan) == "image ready · USB safe · not written"
+}

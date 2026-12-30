@@ -102,10 +102,10 @@ pub fn room_label(room: Room) -> str {
 }
 
 pub fn room_keywords(room: Room) -> str {
-    if room is .Desk { return "desk look display power layout gap" }
+    if room is .Desk { return "desk look display power layout gap key bind shortcut motion animation hdr" }
     if room is .Machine { return "machine hardware chassis cpu gpu daemon" }
-    if room is .Boot { return "boot eac secure enrolment path tries" }
-    if room is .Disk { return "disk layout install usb efi partition copy" }
+    if room is .Boot { return "boot eac secure enrolment path tries scene dissolve caption" }
+    if room is .Disk { return "disk layout install usb efi partition copy iso image media" }
     if room is .Network { return "network firewall ssh dns vpn" }
     if room is .Software { return "software installer official aur flatpak appimage catalogue package" }
     if room is .People { return "people lock password clipboard secret" }
@@ -151,9 +151,7 @@ pub fn score_query(query: str, candidate: str) -> u32 {
 
 pub fn room_hits(query: str, room: Room) -> bool {
     if query.len() == 0 { return true }
-    let label = room_label(room)
-    let keys = room_keywords(room)
-    score_query(query, label) > 0 || score_query(query, keys) > 0
+    words_hit(query, room_label(room)) || words_hit(query, room_keywords(room))
 }
 
 pub fn rooms_for(query: str) -> Vec<Room> {

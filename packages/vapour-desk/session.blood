@@ -17,13 +17,56 @@ priv fn bind_query(mut v: ui.View<Msg>) {
     v.key(.Backspace, ui.Mods {}, .QueryPop)
 }
 
-priv fn bind_keys(mut v: ui.View<Msg>) {
+priv fn ui_mods(mods: u32) -> ui.Mods {
+    ui.Mods {
+        ctrl: (mods & vapour_input.MOD_CTRL) != 0,
+        opt: (mods & vapour_input.MOD_ALT) != 0,
+        shift: (mods & vapour_input.MOD_SHIFT) != 0,
+        cmd: (mods & vapour_input.MOD_SUPER) != 0,
+    }
+}
+
+priv fn press_bind(mut v: ui.View<Msg>, key: ui.KeyIn, mods: ui.Mods, index: u8) {
+    v.key(key, mods, Msg.RunBind(index))
+}
+
+priv fn bind_chord(index: u8, chord: vapour_input.Chord, mut v: ui.View<Msg>) {
+    let mods = ui_mods(chord.mods)
+    let key = chord.key
+    if key == vapour_input.KEY_SPACE {
+        press_bind(mut v, .Space, mods, index)
+    } else if key == vapour_input.KEY_TAB {
+        press_bind(mut v, .Tab, mods, index)
+    } else if key == vapour_input.KEY_LEFT {
+        press_bind(mut v, .Left, mods, index)
+    } else if key == vapour_input.KEY_RIGHT {
+        press_bind(mut v, .Right, mods, index)
+    } else if key == vapour_input.KEY_ENTER {
+        press_bind(mut v, .Enter, mods, index)
+    } else if key == vapour_input.KEY_L {
+        press_bind(mut v, .Char(108), mods, index)
+    } else if key == vapour_input.KEY_Q {
+        press_bind(mut v, .Char(113), mods, index)
+    } else if key >= vapour_input.KEY_1 && key <= vapour_input.KEY_1 + 8 {
+        press_bind(mut v, .Char((key - vapour_input.KEY_1) + 49), mods, index)
+    }
+}
+
+priv fn bind_table(desk: Desk, mut v: ui.View<Msg>) {
+    let i: u64 = 0
+    while i < vapour_input.BIND_COUNT {
+        bind_chord(i.to_u8(), desk.wish.binds.rows[i].chord, mut v)
+        i = i + 1
+    }
+}
+
+priv fn bind_keys(desk: Desk, mut v: ui.View<Msg>) {
     bind_query(mut v)
+    bind_table(desk, mut v)
     v.key(.Left, ui.Mods {}, .FocusPrev)
     v.key(.Right, ui.Mods {}, .FocusNext)
     v.key(.Tab, ui.Mods {}, .CycleLayout)
     v.key(.Escape, ui.Mods {}, .SuiteBack)
-    v.key(.Space, ui.Mods { ctrl: true }, .ToggleCentre)
     v.key(.Char('w'), ui.Mods { ctrl: true }, .Quit)
     letter(mut v, '1', .Workspace(1))
     letter(mut v, '2', .Workspace(2))
@@ -46,7 +89,7 @@ priv fn bind_keys(mut v: ui.View<Msg>) {
 }
 
 fn draw(desk: Desk, mut v: ui.View<Msg>) {
-    bind_keys(mut v)
+    bind_keys(desk, mut v)
     let canvas = canvas_style(mut v, desk.theme)
     v.col("root", ui.Box { h: .Fill, gap: 0.0, style: canvas }) { mut v =>
         paint_bar(desk, mut v)

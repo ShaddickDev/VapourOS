@@ -7,6 +7,10 @@ test "search opens firewall and ssh on Network alone" {
     assert firewall.len() == 1 && firewall[0] is .Network
     assert rooms_for("heartbeat").len() == 0
     assert rooms_for("").len() == 8
+    assert rooms_for("key").len() == 1 && rooms_for("key")[0] is .Desk
+    assert rooms_for("hdr").len() == 1 && rooms_for("hdr")[0] is .Desk
+    assert rooms_for("scene").len() == 1 && rooms_for("scene")[0] is .Boot
+    assert rooms_for("iso").len() == 1 && rooms_for("iso")[0] is .Disk
 }
 
 test "boot, enrolment, firewall, and shutdown sentences stay unexecuted" {

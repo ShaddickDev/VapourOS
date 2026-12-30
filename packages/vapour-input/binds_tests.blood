@@ -1,0 +1,20 @@
+namespace vapour_input
+
+test "shipped chords rebind, and Control cannot be cleared" {
+    let table = shipped()
+    assert match_table(table, MOD_CTRL, KEY_SPACE) == ACTION_CONTROL_CENTRE
+    assert match_table(table, MOD_SUPER, KEY_L) == ACTION_LOCK_SCREEN
+    assert match_shortcut(MOD_CTRL, KEY_SPACE) == ACTION_CONTROL_CENTRE
+    assert matched_workspace(table, MOD_SUPER, KEY_1) == 1
+    assert bind_label(table.rows[0]) == "Control · Ctrl+Space"
+
+    let cleared = rebind(table, 0, Chord { mods: 0, key: 0 })
+    assert cleared.rows[0].chord.key == KEY_SPACE
+
+    let stolen = rebind(table, 1, Chord { mods: MOD_CTRL, key: KEY_SPACE })
+    assert stolen.rows[1].chord.key == KEY_L
+
+    let moved = rebind(table, 1, Chord { mods: MOD_SUPER, key: 37 })
+    assert moved.rows[1].chord.key == 37
+    assert match_table(moved, MOD_SUPER, 37) == ACTION_LOCK_SCREEN
+}

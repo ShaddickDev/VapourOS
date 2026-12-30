@@ -1,0 +1,27 @@
+namespace vapour_control
+
+// Room search is a prefix of one word. A subsequence would match "hdr" inside "hardware".
+
+pub fn word_prefix(query: str, word: str) -> bool {
+    if query.len() == 0 || word.len() < query.len() { return false }
+    let i: u64 = 0
+    while i < query.len() {
+        let qb = query.byte(i)
+        let wb = word.byte(i)
+        if qb >= 65 && qb <= 90 { qb = qb + 32 }
+        if wb >= 65 && wb <= 90 { wb = wb + 32 }
+        if qb != wb { return false }
+        i = i + 1
+    }
+    true
+}
+
+pub fn words_hit(query: str, text: str) -> bool {
+    let words = text.split(" ")
+    let i: u64 = 0
+    while i < words.len() {
+        if word_prefix(query, words[i]) { return true }
+        i = i + 1
+    }
+    false
+}
