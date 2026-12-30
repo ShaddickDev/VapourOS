@@ -20,7 +20,7 @@
 <!-- VAPOUR:DOWNLOADS:START -->
 | Artifact | Target | Link / Build | Checksum / Notes |
 | :--- | :--- | :--- | :--- |
-| **VapourOS ISO** (`vapouros-0.1.0-x86_64.iso`) | Arch Linux `x86_64` (UEFI) | [Tangled `v0.1.0` Release](https://tangled.org/shaddickdev.tngl.sh/VapourOS/tags) · `vapour media build-local` | 558 MiB · SHA-256 `78ffebc099876c8e251d6b63e3b6b54b902afb0e05f39ca4d99c00b71aef7dac` |
+| **VapourOS ISO** (`vapouros-0.1.0-x86_64.iso`) | Arch Linux `x86_64` (UEFI) | [vapouros-0.1.0-x86_64.iso](https://github.com/ShaddickDev/VapourOS/releases/download/v0.1.0/vapouros-0.1.0-x86_64.iso) | SHA-256 in [SHA256SUMS.txt](https://github.com/ShaddickDev/VapourOS/releases/download/v0.1.0/SHA256SUMS.txt) |
 | **Toolchain** (`v0.0.28`) | Linux `x86_64` | [blood-0.0.28-linux-x86_64.tar.gz](https://github.com/anomalyco/blood/releases/download/v0.0.28/blood-0.0.28-linux-x86_64.tar.gz) · `vapour toolchain update` | SHA-256 `6722f48ec0407017595c0539682077132385607710f1657e3766884a6483365b` |
 | **Native CLI & Desk** (`/usr/bin/vapour`) | Linux `x86_64` | `blood build vapour_cli.main --release -o vapour` | Native `x86_64` ELF (`libc.so.6` only) |
 | **Source Repository** | Git | `git clone https://tangled.org/shaddickdev.tngl.sh/VapourOS` | workspace |
