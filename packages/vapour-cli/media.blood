@@ -2,12 +2,16 @@ namespace vapour_cli
 
 // Media installer CLI helper (`vapour media ...`):
 // Lets the user either download the prebuilt Arch Linux ISO or automatically
-// build `vapouros-0.1.0-x86_64.iso` locally from the Pure Blood workspace.
+// build `vapouros-0.1.0-x86_64.iso` locally — natively via Arch `mkarchiso` OR
+// inside a pinned Arch Linux Docker/Podman container on any Linux host.
+
+pub const ARCH_CONTAINER: str = "docker.io/library/archlinux:base-devel-20261220.0.641360@sha256:754e5935939a70ad97ee24578ecab61bd0d04575d9d6ad0a4063bda57c825d36"
 
 pub const MEDIA_HELP: str = "vapour media — VapourOS bootable media installer
-  vapour media plan               show download vs. local build plan
-  vapour media build-local        automatically build the Arch UEFI ISO locally
-  vapour media build-local --dry-run  print the 3-step local build pipeline without running"
+  vapour media plan                       show download vs. local build plan
+  vapour media build-local                build Arch UEFI ISO locally (auto-uses Docker/Podman if no mkarchiso)
+  vapour media build-local --container    force containerized Arch build (needs only docker or podman)
+  vapour media build-local --dry-run      print the local build pipeline without running"
 
 /// Formats the pure download-vs-local-build media plan for display or dry-run.
 pub fn format_media_plan(dry_run: bool) -> str {
@@ -16,7 +20,7 @@ pub fn format_media_plan(dry_run: bool) -> str {
     let prof = vapour_usb.ISO_PROFILE_DIR
     let work = vapour_usb.ISO_WORK_DIR
     let out = vapour_usb.ISO_OUT_DIR
-    "VapourOS media installer (${mode}):\n  option 1 (download):    ${iso}\n  option 2 (build-local): automatic 3-step Arch Linux x86_64 build\n    1. blood run vapour_index.main\n    2. blood build vapour_cli.main --release -o ${prof}/airootfs/usr/bin/vapour\n    3. mkarchiso -v -w ${work} -o ${out} ${prof}\n"
+    "VapourOS media installer (${mode}):\n  option 1 (download):    ${iso}\n  option 2 (build-local): automatic Arch Linux x86_64 UEFI ISO build\n    1. blood run vapour_index.main\n    2. blood build vapour_cli.main --release -o ${prof}/airootfs/usr/bin/vapour\n    3. mkarchiso -v -w ${work} -o ${out} ${prof}  (or automatic Docker/Podman fallback)\n  option 3 (container):   ${ARCH_CONTAINER}\n"
 }
 
 pub fn run_step(program: str, argv: Vec<str>) -> Option<str>
@@ -39,9 +43,39 @@ pub fn ensure_dir(path: str) -> bool
     ok ?? false
 }
 
-/// Automatically executes the 3-step local Arch UEFI ISO build on the host.
-pub fn run_media_build_local() -> str
-    needs { std.sys.Fs, std.sys.Process }
+priv fn detect_container_runtime() -> Option<str>
+    needs { std.sys.Process }
+{
+    if run_step("podman", ["--version"]) is .Some(_) { return .Some("podman") }
+    if run_step("docker", ["--version"]) is .Some(_) { return .Some("docker") }
+    .None
+}
+
+priv fn run_container_iso_build() -> str
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process }
+{
+    let rt_opt = detect_container_runtime()
+    let .Some(rt) = rt_opt else {
+        return "error: neither `mkarchiso`, `podman`, nor `docker` found. Install `archiso` on Arch, or `docker`/`podman` on any Linux host.\n"
+    }
+    let out_dir = vapour_usb.ISO_OUT_DIR
+    if !ensure_dir(out_dir) {
+        return "error: could not create ${out_dir}\n"
+    }
+    let pwd = std.sys.Env.var("PWD") ?? "."
+    let script = "set -euo pipefail; pacman --config /src/.tangled/ci/pacman.conf -Syyuu --noconfirm --needed --quiet --noprogressbar archiso; cp -a /src/packaging/arch/iso /work-profile; cp /src/.tangled/ci/pacman.conf /work-profile/pacman.conf; mkarchiso -v -w /tmp/archiso-work -o /out /work-profile"
+    let mount_src = "${pwd}:/src:ro"
+    let mount_out = "${pwd}/${out_dir}:/out"
+    let argv: Vec<str> = ["run", "--rm", "--privileged", "-v", mount_src, "-v", mount_out, ARCH_CONTAINER, "bash", "-c", script]
+    if run_step(rt, argv) is .None {
+        return "error: containerized ISO build via `${rt}` failed. Ensure `${rt}` daemon is running and `blood run vapour_index.main` ran first.\n"
+    }
+    "ok: local ISO built via ${rt} in ${out_dir}/${vapour_usb.LINUX_DOWNLOAD}\n"
+}
+
+/// Automatically executes the local Arch UEFI ISO build on the host (or via Docker/Podman).
+pub fn run_media_build_local(force_container: bool) -> str
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process }
 {
     let prof = vapour_usb.ISO_PROFILE_DIR
     let work = vapour_usb.ISO_WORK_DIR
@@ -66,9 +100,13 @@ pub fn run_media_build_local() -> str
         return "error: step 2 failed (`blood build vapour_cli.main --release`).\n"
     }
 
+    if force_container {
+        return run_container_iso_build()
+    }
+
     let step3 = run_step("mkarchiso", ["-v", "-w", work.clone(), "-o", out.clone(), prof.clone()])
     if step3 is .None {
-        return "ok: steps 1–2 built ${bin_dir}/vapour and ${prof}/profiledef.sh\nnote: step 3 (`mkarchiso`) needs Arch `archiso` + root. Run:\n  sudo mkarchiso -v -w ${work} -o ${out} ${prof}\n"
+        return run_container_iso_build()
     }
 
     "ok: local ISO built in ${out}/${vapour_usb.LINUX_DOWNLOAD}\n"
@@ -76,7 +114,7 @@ pub fn run_media_build_local() -> str
 
 /// Dispatches `vapour media ...` subcommands.
 pub fn handle_media(args: [str]) -> str
-    needs { std.sys.Fs, std.sys.Process }
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process }
 {
     if args.len() < 2 || args[1] == "help" || args[1] == "--help" {
         return "${MEDIA_HELP}\n"
@@ -88,7 +126,8 @@ pub fn handle_media(args: [str]) -> str
         if args.len() >= 3 && args[2] == "--dry-run" {
             return format_media_plan(true)
         }
-        return run_media_build_local()
+        let force_c = args.len() >= 3 && args[2] == "--container"
+        return run_media_build_local(force_c)
     }
     "error: unknown media subcommand `${args[1]}`\n${MEDIA_HELP}\n"
 }

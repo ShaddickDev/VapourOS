@@ -25,6 +25,7 @@ pub fn render_pkgbuild(blood_ver: str, blood_sha256: str) -> str {
       cd "$${startdir}/../.."
       BLOOD_TOOLCHAIN=local "$${blood_bin}" pkg fetch
       BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 "$${blood_bin}" build vapour_cli.main --release -o "$${srcdir}/vapour"
+      BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 "$${blood_bin}" build vapour_desk.main --release -o "$${srcdir}/vapour-desk"
     }
     
     check() {
@@ -41,10 +42,20 @@ pub fn render_pkgbuild(blood_ver: str, blood_sha256: str) -> str {
     package() {
       install -Dm755 "$${srcdir}/vapour" \\
         "$${pkgdir}/usr/bin/vapour"
+      install -Dm755 "$${srcdir}/vapour-desk" \\
+        "$${pkgdir}/usr/bin/vapour-desk"
       install -Dm644 "$${startdir}/vapour.preset" \\
         "$${pkgdir}/etc/mkinitcpio.d/vapour.preset"
       install -Dm644 "$${startdir}/polkit/org.vapouros.usb.policy" \\
         "$${pkgdir}/usr/share/polkit-1/actions/org.vapouros.usb.policy"
+      install -Dm644 /dev/stdin "$${pkgdir}/usr/share/wayland-sessions/vapouros.desktop" <<'SESSION'
+    [Desktop Entry]
+    Name=VapourOS
+    Comment=VapourOS Pure Blood Wayland Session
+    Exec=/usr/bin/vapour-desk
+    Type=Application
+    DesktopNames=VapourOS
+    SESSION
     }
 
     """
@@ -65,7 +76,7 @@ pub const ISO_PROFILE: str = """
     arch="x86_64"
     pacman_conf="pacman.conf"
     airootfs_image_type="squashfs"
-    airootfs_image_tool_options=('-comp' 'xz' '-Xbcj' 'x86' '-b' '1M' '-Xdict-size' '1M')
-    file_permissions=(["/usr/bin/vapour"]="0:0:755")
+    airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '6')
+    file_permissions=(["/usr/bin/vapour"]="0:0:755" ["/usr/bin/vapour-desk"]="0:0:755")
 
     """

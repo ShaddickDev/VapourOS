@@ -1,0 +1,72 @@
+namespace vapour_control
+
+// Control Sheet quick toggles (Night Light, Do Not Disturb, Focus) and
+// Spotlight-style power-user quick actions (`:r`, `:c`, `:l`, `:g`, `:n`, `:d`).
+
+pub const NIGHT_KELVIN_OFF: u32 = 6500
+pub const NIGHT_KELVIN_ON: u32 = 3400
+
+@derive(Copy, Eq, Show)
+pub enum QuickAction {
+    None,
+    RestartShell,
+    RestartCompositor,
+    LockSession,
+    ToggleGaming,
+    ToggleNightLight,
+    ToggleDnd,
+}
+
+@derive(Copy, Eq)
+pub struct QuickState {
+    pub night_light: bool
+    pub night_kelvin: u32
+    pub do_not_disturb: bool
+    pub focus_mode: bool
+}
+
+pub fn shipped_quick() -> QuickState {
+    QuickState {
+        night_light: false,
+        night_kelvin: NIGHT_KELVIN_OFF,
+        do_not_disturb: false,
+        focus_mode: false,
+    }
+}
+
+pub fn toggle_night_light(q: QuickState) -> QuickState {
+    let on = !q.night_light
+    QuickState {
+        night_light: on,
+        night_kelvin: if on { NIGHT_KELVIN_ON } else { NIGHT_KELVIN_OFF },
+        ..q
+    }
+}
+
+pub fn toggle_dnd(q: QuickState) -> QuickState {
+    QuickState { do_not_disturb: !q.do_not_disturb, ..q }
+}
+
+pub fn toggle_focus(q: QuickState) -> QuickState {
+    let on = !q.focus_mode
+    QuickState { focus_mode: on, do_not_disturb: if on { true } else { q.do_not_disturb }, ..q }
+}
+
+pub fn quick_sentence(q: QuickState) -> str {
+    let nl = if q.night_light { "Night Light ${q.night_kelvin}K" } else { "Daylight 6500K" }
+    let dnd = if q.do_not_disturb { "DND on" } else { "DND off" }
+    let focus = if q.focus_mode { "Focus on" } else { "Focus off" }
+    "${nl} · ${dnd} · ${focus}"
+}
+
+/// Parses Spotlight-style power-user commands from the Control Sheet search line.
+pub fn parse_quick_action(raw: str) -> QuickAction {
+    let q = raw.trim()
+    if q == ":r" || q == "r" { return .RestartShell }
+    if q == ":c" || q == "c" { return .RestartCompositor }
+    if q == ":l" || q == "lock" { return .LockSession }
+    if q == ":g" || q == "game" { return .ToggleGaming }
+    if q == ":n" || q == "night" { return .ToggleNightLight }
+    if q == ":d" || q == "dnd" { return .ToggleDnd }
+    .None
+}

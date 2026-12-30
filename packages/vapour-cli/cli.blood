@@ -7,13 +7,20 @@ namespace vapour_cli
 pub const VERSION_LINE: str = "VapourOS 0.1.0 (anomalyco/blood v0.0.28 · Arch Linux x86_64)"
 
 pub const CLI_HELP: str = "vapour — VapourOS Pure Blood system CLI
-  vapour version                  show release and toolchain version
-  vapour status                   probe live Linux EFI, TPM 2.0, lockdown and block devices
-  vapour themes                   list the 4 living picker themes with OKLCH/WCAG verification
-  vapour media [plan|build-local] download or automatically build the Arch UEFI ISO locally
+  vapour version                          show release and toolchain version
+  vapour status                           probe live Linux EFI, TPM 2.0, lockdown and block devices
+  vapour themes [export <name> [gtk|qt]]  list living themes or export GTK4/Qt6 color tokens
+  vapour media [plan|build-local]         download or build the Arch UEFI ISO locally (host/container)
   vapour toolchain [status|check|update]  check or update to newest anomalyco/blood release
-  vapour boot <CMD> [ARGS...]     run any vapouros-boot command (try `vapour boot help`)
-  vapour help                     show this help"
+  vapour recovery                         show first-boot PIN, 3-try fallback & Btrfs rollback guide
+  vapour boot <CMD> [ARGS...]             run any vapouros-boot command (try `vapour boot help`)
+  vapour help                             show this help"
+
+pub const RECOVERY_GUIDE: str = "VapourOS Recovery & Rollback:
+  1. 3-try fallback: spent UKIs (+0-3) auto-skip to /efi/EFI/Linux/linux-lts+3-0.efi
+  2. LUKS2 unlock:   6-digit PIN direct-session, or 32-hex recovery key on lockout
+  3. Btrfs rollback: @home is never formatted; newest 5 @ snapshots + kept/running stay
+  4. Diagnostics:    vapour status | vapour boot order | vapour toolchain status"
 
 /// Live host probe summary read from Linux `/proc`, `/sys`, and `/dev`.
 pub struct HostFacts {
@@ -22,6 +29,14 @@ pub struct HostFacts {
     pub tpm2_present: bool
     pub lockdown_integrity: bool
     pub block_devices: u64
+}
+
+priv fn theme_id_from_name(name: str) -> Option<u32> {
+    if name == "stardust" { return .Some(vapour_render.THEME_STARDUST) }
+    if name == "mosslight" { return .Some(vapour_render.THEME_MOSSLIGHT) }
+    if name == "lilywater" { return .Some(vapour_render.THEME_LILYWATER) }
+    if name == "stormglow" { return .Some(vapour_render.THEME_STORMGLOW) }
+    .None
 }
 
 /// Formats the 4 living picker themes with live OKLCH & WCAG 2.2 AA verification.
@@ -51,7 +66,7 @@ pub fn format_status(facts: HostFacts) -> str {
     "${VERSION_LINE}\n  kernel: ${facts.kernel_release}\n  uefi: ${uefi}\n  tpm2: ${tpm}\n  lockdown: ${lock}\n  block-devices: ${facts.block_devices}\n"
 }
 
-/// Pure CLI router for non-IO subcommands (`version`, `themes`, `boot`, `help`).
+/// Pure CLI router for non-IO subcommands (`version`, `themes`, `recovery`, `boot`, `help`).
 pub fn route_pure(args: [str]) -> Option<str> {
     if args.len() == 0 || args[0] == "help" || args[0] == "--help" || args[0] == "-h" {
         return .Some("${CLI_HELP}\n")
@@ -59,7 +74,19 @@ pub fn route_pure(args: [str]) -> Option<str> {
     if args[0] == "version" || args[0] == "--version" {
         return .Some("${VERSION_LINE}\n")
     }
+    if args[0] == "recovery" {
+        return .Some("${RECOVERY_GUIDE}\n")
+    }
     if args[0] == "themes" {
+        if args.len() >= 3 && args[1] == "export" {
+            let .Some(id) = theme_id_from_name(args[2]) else {
+                return .Some("error: unknown theme `${args[2]}` (use stardust|mosslight|lilywater|stormglow)\n")
+            }
+            if args.len() >= 4 && args[3] == "qt" {
+                return .Some(vapour_render.qt_palette(id))
+            }
+            return .Some(vapour_render.gtk_css(id))
+        }
         return .Some(format_themes())
     }
     if args[0] == "boot" {

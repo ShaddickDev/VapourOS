@@ -1,0 +1,19 @@
+namespace vapour_control
+
+test "quick toggles and spotlight power-user actions work cleanly" {
+    let q0 = shipped_quick()
+    assert !q0.night_light && q0.night_kelvin == 6500 && !q0.do_not_disturb && !q0.focus_mode
+    let q1 = toggle_night_light(q0)
+    assert q1.night_light && q1.night_kelvin == 3400
+    let q2 = toggle_focus(q1)
+    assert q2.focus_mode && q2.do_not_disturb
+    assert quick_sentence(q2).contains("3400K") && quick_sentence(q2).contains("DND on") && quick_sentence(q2).contains("Focus on")
+
+    assert parse_quick_action(":r") is .RestartShell
+    assert parse_quick_action("c") is .RestartCompositor
+    assert parse_quick_action(":l") is .LockSession
+    assert parse_quick_action(":g") is .ToggleGaming
+    assert parse_quick_action("night") is .ToggleNightLight
+    assert parse_quick_action(":d") is .ToggleDnd
+    assert parse_quick_action("display") is .None
+}

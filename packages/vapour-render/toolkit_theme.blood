@@ -1,0 +1,67 @@
+namespace vapour_render
+
+// Every-toolkit theming: exports deterministic GTK4/libadwaita CSS and Qt6/Kvantum
+// color palettes directly from VapourOS's 4 WCAG-AA living themes so third-party
+// Arch Linux apps match the active desktop theme.
+
+@derive(Eq)
+pub struct ToolkitColors {
+    pub bg: str
+    pub surface: str
+    pub fg: str
+    pub accent: str
+    pub accent_fg: str
+}
+
+/// Returns the deterministic sRGB hex palette for a VapourOS living theme.
+pub fn toolkit_colors(theme_id: u32) -> ToolkitColors {
+    if theme_id == THEME_MOSSLIGHT {
+        return ToolkitColors {
+            bg: "#101712",
+            surface: "#18221b",
+            fg: "#e6efe8",
+            accent: "#7fd49b",
+            accent_fg: "#0c140e",
+        }
+    }
+    if theme_id == THEME_LILYWATER {
+        return ToolkitColors {
+            bg: "#f3f6f4",
+            surface: "#e6ede9",
+            fg: "#1d2a24",
+            accent: "#3d7a68",
+            accent_fg: "#f7faf8",
+        }
+    }
+    if theme_id == THEME_STORMGLOW {
+        return ToolkitColors {
+            bg: "#121318",
+            surface: "#1b1d25",
+            fg: "#eceef4",
+            accent: "#e8a849",
+            accent_fg: "#14110b",
+        }
+    }
+    // Default: THEME_STARDUST
+    ToolkitColors {
+        bg: "#0e1018",
+        surface: "#171a26",
+        fg: "#ebeef8",
+        accent: "#8fa8ff",
+        accent_fg: "#0b0e16",
+    }
+}
+
+/// Renders a GTK4 / libadwaita CSS override matching `theme_id`.
+pub fn gtk_css(theme_id: u32) -> str {
+    let name = theme_name(theme_id)
+    let c = toolkit_colors(theme_id)
+    "/* VapourOS GTK4 theme: ${name} */\n@define-color window_bg_color ${c.bg};\n@define-color window_fg_color ${c.fg};\n@define-color view_bg_color ${c.surface};\n@define-color view_fg_color ${c.fg};\n@define-color headerbar_bg_color ${c.surface};\n@define-color headerbar_fg_color ${c.fg};\n@define-color card_bg_color ${c.surface};\n@define-color card_fg_color ${c.fg};\n@define-color accent_bg_color ${c.accent};\n@define-color accent_fg_color ${c.accent_fg};\n"
+}
+
+/// Renders a Qt6 / Kvantum color scheme matching `theme_id`.
+pub fn qt_palette(theme_id: u32) -> str {
+    let name = theme_name(theme_id)
+    let c = toolkit_colors(theme_id)
+    "# VapourOS Qt6 palette: ${name}\n[Colors:Window]\nBackgroundNormal=${c.bg}\nForegroundNormal=${c.fg}\n[Colors:View]\nBackgroundNormal=${c.surface}\nForegroundNormal=${c.fg}\n[Colors:Selection]\nBackgroundNormal=${c.accent}\nForegroundNormal=${c.accent_fg}\n"
+}

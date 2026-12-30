@@ -72,7 +72,7 @@
 ## 📦 Workspace Packages *(Auto-Synced by Blood)*
 
 <!-- VAPOUR:DYNAMIC:START -->
-> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.28` · **38 packages** · **229 `.blood` files** · **13921 lines of Pure Blood** · **0 lines of Rust/C/Python/JS**
+> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.28` · **38 packages** · **235 `.blood` files** · **14268 lines of Pure Blood** · **0 lines of Rust/C/Python/JS**
 
 <details>
 <summary>View all 38 Pure Blood packages</summary>
@@ -80,7 +80,7 @@
 | Package | Files | Lines | Sandbox | Responsibility |
 | :--- | :---: | :---: | :---: | :--- |
 | [`vapour-boot`](packages/vapour-boot/package.blood) | 12 | 1354 | `caps: []` | Pure Blood `vapouros-boot` commands: entry order, LUKS2 PIN direct-session, 60B handoff v2, and an EAC gate for keys, measured boot, IOMMU, and BPF |
-| [`vapour-cli`](packages/vapour-cli/package.blood) | 5 | 532 | `caps: [Env, Fs, Process, Stdio]` | Compiled native `/usr/bin/vapour` Pure Blood CLI: live Linux EFI/TPM/lockdown probe, themes, `media build-local`, `toolchain update`, and `vapouros-boot` commands |
+| [`vapour-cli`](packages/vapour-cli/package.blood) | 5 | 608 | `caps: [Env, Fs, Process, Stdio]` | Compiled native `/usr/bin/vapour` Pure Blood CLI: live Linux EFI/TPM/lockdown probe, themes, `media build-local`, `toolchain update`, and `vapouros-boot` commands |
 | [`vapour-kernel`](packages/vapour-kernel/package.blood) | 3 | 219 | `caps: []` | Kernel image contract: `linux-vapour` keeps lockdown, BPF, and IOMMU passthrough off; `linux-cachyos-eac` is recognised. Names the six UKI sections and joins none |
 | [`vapour-policy`](packages/vapour-policy/package.blood) | 9 | 504 | `caps: []` | Typed invariants: layout, gaps, bar, border, radius, OLED, power, lid, idle, USB, and scale |
 | [`vapour-ipc`](packages/vapour-ipc/package.blood) | 3 | 107 | `caps: []` | Canonical 4-byte LE framed Unix-socket JSON `Envelope`/`Response` + stream peeking |
@@ -91,19 +91,19 @@
 | [`vapour-comp`](packages/vapour-comp/package.blood) | 6 | 366 | `caps: []` | Wayland `1.26.0` wire codec, atomic KMS, explicit sync, tiled border inset, and `wp_color_manager_v1` version 3. Names `vapourwc` |
 | [`vapour-lang`](packages/vapour-lang/package.blood) | 5 | 437 | `caps: []` | Session card for `vapourwc` and `vapourwm`: Look chrome, one niceness, one `%command%`, Proton plan; starts nothing |
 | [`vapour-hdr-io`](packages/vapour-hdr-io/package.blood) | 4 | 146 | `caps: []` | Native FITS 4.0 (JWST `*i2d.fits`) `NAXIS` parser, OpenEXR header, `.cube` 3D LUT validator |
-| [`vapour-render`](packages/vapour-render/package.blood) | 15 | 878 | `caps: []` | Four plates and themes, a flare, canopy, ripple, or squall for the voice, cover fit, optional HDR grade, contrast gate |
+| [`vapour-render`](packages/vapour-render/package.blood) | 17 | 959 | `caps: []` | Four plates and themes, a flare, canopy, ripple, or squall for the voice, cover fit, optional HDR grade, contrast gate |
 | [`vapour-stage`](packages/vapour-stage/package.blood) | 11 | 708 | `caps: []` | Boot scene that continues into the desktop, idle screensaver of the plate or a word, loader letter sizes; no Plymouth |
 | [`vapour-shell`](packages/vapour-shell/package.blood) | 4 | 171 | `caps: []` | Control Centre, Display Manager telemetry & magnetic canvas, rollback tick, Settings search |
 | [`vapour-desk`](packages/vapour-desk/package.blood) | 18 | 1970 | `caps: []` | Session window and control sheet: gaps, bar styles, border, keys, motion, HDR, boot scene, and the image row |
-| [`vapour-control`](packages/vapour-control/package.blood) | 7 | 580 | `caps: []` | Eight-room sheet, word-prefix search, and one-origin installer; stages wishes and applies nothing |
+| [`vapour-control`](packages/vapour-control/package.blood) | 9 | 671 | `caps: []` | Eight-room sheet, word-prefix search, and one-origin installer; stages wishes and applies nothing |
 | [`vapour-session`](packages/vapour-session/package.blood) | 4 | 258 | `caps: []` | Session manager: kernel, theme, tile, Wayland configure, and one unexecuted host tick; does not own the DRM seat |
 | [`vapour-wasm`](packages/vapour-wasm/package.blood) | 8 | 246 | `caps: []` | Zero-host-import wasm check, 16 MiB module room, crash breaker, and the bar clock text |
 | [`vapour-ai`](packages/vapour-ai/package.blood) | 7 | 334 | `caps: []` | Scene graph, MCP `2026-07-28`, nine model kinds, optional Odysseus helper with theme sync off |
-| [`vapour-games`](packages/vapour-games/package.blood) | 3 | 51 | `caps: []` | Fastest stable game profile: 0 Hz background, explicit-sync tearing, lockdown kept, no sysctl write |
+| [`vapour-games`](packages/vapour-games/package.blood) | 5 | 139 | `caps: []` | Fastest stable game profile: 0 Hz background, explicit-sync tearing, lockdown kept, no sysctl write |
 | [`vapour-flatpak`](packages/vapour-flatpak/package.blood) | 3 | 73 | `caps: []` | Flathub-only policy: Wayland and portals, no host or home filesystem; does not call flatpak |
 | [`vapour-apps`](packages/vapour-apps/package.blood) | 6 | 376 | `caps: []` | Install planner for Official, AUR, Flathub, and AppImage snapshots; one origin per plan; never executes them |
 | [`vapour-agent-tools`](packages/vapour-agent-tools/package.blood) | 5 | 178 | `caps: []` | Tool dispatch plus five session skills that stay inert when no AI is installed |
-| [`vapour-index`](packages/vapour-index/package.blood) | 6 | 356 | `caps: [Fs, Stdio]` | Fuzzy matcher, README sync, and the Arch recipe text written for makepkg |
+| [`vapour-index`](packages/vapour-index/package.blood) | 6 | 367 | `caps: [Fs, Stdio]` | Fuzzy matcher, README sync, and the Arch recipe text written for makepkg |
 | [`vapour-usb`](packages/vapour-usb/package.blood) | 8 | 437 | `caps: []` | USB creator: Linux and Windows both fetch the Arch ISO, optional local build plan, three UKI names, GPT header, Polkit |
 | [`vapour-hwmatch`](packages/vapour-hwmatch/package.blood) | 5 | 165 | `caps: []` | Hardware profile choice, x86-64 level, microcode package name, and amd_pstate families; writes nothing |
 | [`vapour-install`](packages/vapour-install/package.blood) | 14 | 916 | `caps: []` | Installer questions and answers, an Omarchy carry that keeps home, display arrangement, 32 GiB floor, early paths, and a live image that names mkinitcpio-archiso; writes no disk and does not run mkarchiso |
@@ -124,27 +124,29 @@
 
 ---
 
-## 🚀 Build & Verify
+## 🚀 Install, Build & Verify
+
+> **Preview status:** Test in a VM (UEFI + 2 GiB RAM) or spare machine first. Verified on Arch Linux `x86_64` and QEMU + OVMF (`linux-lts` + `systemd-boot` + `vapour-desk` with `wgpu-native v29`).
 
 ```sh
-# 1. Check, lint (0 findings), and run all sanitised tests (Tangled CI runs check/lint/test/--guard)
+# 1. Install on an existing Arch Linux system (adds /usr/bin/vapour, /usr/bin/vapour-desk & Wayland session)
+BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood run vapour_index.main
+cd packaging/arch && makepkg -si
+
+# 2. Or build a complete bootable Arch UEFI ISO locally (auto-uses Docker/Podman if no mkarchiso)
+vapour media build-local
+
+# 3. Keep Blood dynamically updated to the newest anomalyco/blood release (SHA-256 verified)
+vapour toolchain update
+
+# 4. Verify workspace (Tangled CI runs check, lint, test, test --guard, and README sync)
 BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood check
 BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood lint
-BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test
 BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test --guard
-BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test --asan
-BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test --ubsan
-
-# 2. Build the native /usr/bin/vapour CLI binary
-BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood build vapour_cli.main --release -o vapour
-
-# 3. Sync README.md and generate Arch PKGBUILD + ISO profiledef.sh (untracked to keep repo 100% Blood)
-BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood run vapour_index.main
-cd packaging/arch && makepkg -s
 ```
 
 ---
 
 ## 📚 Docs
 
-[`SCOPE.md`](SCOPE.md) · [`security-plan.md`](docs/security-plan.md) · [`boot-and-eac.md`](docs/boot-and-eac.md) · [`substrate-ledger.md`](docs/substrate-ledger.md) · [`theme-plan.md`](docs/theme-plan.md) · [`decisions.md`](docs/decisions.md) · [`progress.md`](docs/progress.md)
+[`SCOPE.md`](SCOPE.md) · [`recovery.md`](docs/recovery.md) · [`security-plan.md`](docs/security-plan.md) · [`boot-and-eac.md`](docs/boot-and-eac.md) · [`substrate-ledger.md`](docs/substrate-ledger.md) · [`theme-plan.md`](docs/theme-plan.md) · [`decisions.md`](docs/decisions.md) · [`progress.md`](docs/progress.md)

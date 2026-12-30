@@ -1,0 +1,16 @@
+namespace vapour_games
+
+test "gaming pauses background apps and never pauses audio, portals, or anti-cheat" {
+    let bg_game = plan_app_pause(.Background, true, 0, 524288)
+    assert bg_game.tier is .Frozen && bg_game.freeze_cgroup && bg_game.reclaim_hint_kib == 262144 && !bg_game.executed
+    assert pause_sentence(bg_game).contains("frozen")
+
+    assert plan_app_pause(.AntiCheat, true, 999, 102400).tier is .Exempt
+    assert plan_app_pause(.AudioOrMedia, true, 999, 102400).tier is .Exempt
+    assert plan_app_pause(.SystemPortal, true, 999, 102400).tier is .Exempt
+    assert plan_app_pause(.Focused, true, 999, 102400).tier is .Exempt
+
+    assert plan_app_pause(.Background, false, 10, 100000).tier is .Active
+    assert plan_app_pause(.Background, false, 90, 100000).tier is .Warm
+    assert plan_app_pause(.Background, false, 360, 100000).tier is .Frozen
+}

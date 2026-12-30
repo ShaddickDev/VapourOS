@@ -1,0 +1,72 @@
+namespace vapour_games
+
+// Background App Pause & Memory Tiering (MTS) policy for gaming and low-RAM pressure.
+// Pure Blood (`caps: []`): plans cgroup freeze and reclaim hints without sending signals.
+
+pub const FREEZE_IDLE_DESKTOP_S: u64 = 300
+pub const WARM_IDLE_DESKTOP_S: u64 = 60
+
+@derive(Copy, Eq, Show)
+pub enum MemoryTier {
+    Active,
+    Warm,
+    Frozen,
+    Exempt,
+}
+
+@derive(Copy, Eq, Show)
+pub enum AppClass {
+    Focused,
+    Game,
+    AudioOrMedia,
+    SystemPortal,
+    AntiCheat,
+    Background,
+}
+
+@derive(Copy, Eq)
+pub struct PausePlan {
+    pub tier: MemoryTier
+    pub freeze_cgroup: bool
+    pub reclaim_hint_kib: u64
+    pub executed: bool
+}
+
+/// Plans background app pause and memory tiering. Never pauses focused, audio, portal, or anti-cheat tasks.
+pub fn plan_app_pause(app: AppClass, gaming_active: bool, idle_s: u64, rss_kib: u64) -> PausePlan {
+    if !(app is .Background) {
+        return PausePlan { tier: .Exempt, freeze_cgroup: false, reclaim_hint_kib: 0, executed: false }
+    }
+    if gaming_active {
+        return PausePlan {
+            tier: .Frozen,
+            freeze_cgroup: true,
+            reclaim_hint_kib: rss_kib / 2,
+            executed: false,
+        }
+    }
+    if idle_s >= FREEZE_IDLE_DESKTOP_S {
+        return PausePlan {
+            tier: .Frozen,
+            freeze_cgroup: true,
+            reclaim_hint_kib: rss_kib / 2,
+            executed: false,
+        }
+    }
+    if idle_s >= WARM_IDLE_DESKTOP_S {
+        return PausePlan {
+            tier: .Warm,
+            freeze_cgroup: false,
+            reclaim_hint_kib: rss_kib / 4,
+            executed: false,
+        }
+    }
+    PausePlan { tier: .Active, freeze_cgroup: false, reclaim_hint_kib: 0, executed: false }
+}
+
+pub fn pause_sentence(plan: PausePlan) -> str {
+    if plan.tier is .Exempt { return "exempt · never paused" }
+    if plan.tier is .Frozen { return "frozen · background paused (${plan.reclaim_hint_kib} KiB reclaimable)" }
+    if plan.tier is .Warm { return "warm · gentle reclaim (${plan.reclaim_hint_kib} KiB)" }
+    "active · full priority"
+}

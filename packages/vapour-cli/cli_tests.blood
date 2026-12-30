@@ -41,4 +41,14 @@ test "vapour CLI routes version, themes, boot commands and status formatting cle
     assert toml_field(updated_toml, "sha256_linux_x86_64") == sha
     let updated_ws = rewrite_workspace_blood("Workspace {\n    toolchain: \"0.0.25\"\n}\n", "0.0.28")
     assert updated_ws.contains("toolchain: \"0.0.28\"")
+
+    let gtk_opt = route_pure(["themes", "export", "stardust", "gtk"])
+    let .Some(gtk_out) = gtk_opt else { assert false; return }
+    assert gtk_out.contains("@define-color window_bg_color #0e1018")
+    let qt_opt = route_pure(["themes", "export", "stormglow", "qt"])
+    let .Some(qt_out) = qt_opt else { assert false; return }
+    assert qt_out.contains("[Colors:Selection]") && qt_out.contains("#e8a849")
+    let rec_opt = route_pure(["recovery"])
+    let .Some(rec_out) = rec_opt else { assert false; return }
+    assert rec_out.contains("linux-lts+3-0.efi") && rec_out.contains("Btrfs rollback")
 }
