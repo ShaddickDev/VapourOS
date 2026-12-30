@@ -51,7 +51,7 @@
 
 | Package | Files | Lines | Sandbox | Responsibility |
 | :--- | :---: | :---: | :---: | :--- |
-| [`vapour-boot`](packages/vapour-boot/package.blood) | 10 | 1007 | `caps: []` | Pure Blood `vapouros-boot` commands: entry order, LUKS2 PIN direct-session, 60B handoff v2 & Fortnite/EAC gate |
+| [`vapour-boot`](packages/vapour-boot/package.blood) | 10 | 1007 | `caps: []` | Pure Blood `vapouros-boot` commands: entry order, LUKS2 PIN direct-session, 60B handoff v2, and a 7-fact EAC check |
 | [`vapour-policy`](packages/vapour-policy/package.blood) | 6 | 252 | `caps: []` | Typed invariants (`LayoutMode`, `OledState`, `PowerProfile`, `UsbVerdict`, `Scale120`) |
 | [`vapour-ipc`](packages/vapour-ipc/package.blood) | 3 | 107 | `caps: []` | Canonical 4-byte LE framed Unix-socket JSON `Envelope`/`Response` + stream peeking |
 | [`vapour-layout`](packages/vapour-layout/package.blood) | 4 | 236 | `caps: []` | Flat-arena tiling solver, exclusive zones, tiled edges, mullion snap, Direct Scanout |
@@ -105,6 +105,8 @@ BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test --guard
 BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test --asan
 BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test --ubsan
 
+Tangled runs `check`, `lint`, `test`, `test --guard`, and the README sync. `--asan` and `--ubsan` stay local.
+
 # Dynamically sync README.md from the live release packages
 BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood run vapour_index.main
 ```
@@ -121,8 +123,9 @@ cd packaging/arch && makepkg -s
 
 - [`SCOPE.md`](SCOPE.md) — Core compositor/shell vs. sandboxed `wasm32` applet boundary (`allow_ffi: false`)
 - [`docs/security-plan.md`](docs/security-plan.md) — Zero-Trust AI containment, crypto quarantine, USB safety & CI gates
-- [`docs/boot-and-eac.md`](docs/boot-and-eac.md) — Pure Blood `vapouros-boot` manager & Fortnite / Easy Anti-Cheat readiness
+- [`docs/boot-and-eac.md`](docs/boot-and-eac.md) — Pure Blood `vapouros-boot` manager and the 7-fact Easy Anti-Cheat check
 - [`docs/substrate-ledger.md`](docs/substrate-ledger.md) — External Arch Linux substrates & crypto quarantine
 - [`docs/theme-plan.md`](docs/theme-plan.md) — 4+2 themes, OKLCH/WCAG 2.2 AA contrast & 5-state OLED governor
 - [`docs/decisions.md`](docs/decisions.md) — Architectural Decision Records (ADRs)
-- [`docs/progress.md`](docs/progress.md) — Phase 1–5 roadmap & status
+- [`docs/progress.md`](docs/progress.md) — Phase 1–6 roadmap & status
+- Branch `vapour-build` holds the installable system, `linux-vapour`, and the 15-stage plan. This branch builds neither kernel.

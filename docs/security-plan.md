@@ -6,7 +6,7 @@ VapourOS divides execution into three strict trust domains:
 
 | Domain | Scope | Enforcement Mechanism |
 | --- | --- | --- |
-| **Core Spine** | `packages/vapour-*` | `anomalyco/blood` `v0.0.25` ownership, checked arithmetic, exhaustive enums, `caps: []` on pure packages, `--guard`/`--asan`/`--ubsan` CI gates |
+| **Core Spine** | `packages/vapour-*` | `anomalyco/blood` `v0.0.25` ownership, checked arithmetic, exhaustive enums, `caps: []` on pure packages. Tangled runs `--guard`. `--asan` and `--ubsan` are local gates |
 | **Plugin Sandbox** | `packages/applets-wasm`, third-party applets | `wasm32-unknown-unknown`, `caps: []`, `allow_ffi: false`, binary Import-section scanner (`0` host imports), fuel budget, 3-crashes/min circuit breaker |
 | **Arch Linux Substrate** | Kernel, DRM/KMS, Polkit, LUKS2, TLS, UKI | OS-verified primitives documented in [`docs/substrate-ledger.md`](substrate-ledger.md); never re-implemented in unaudited Blood crypto |
 
@@ -35,7 +35,7 @@ VapourOS divides execution into three strict trust domains:
 
 ## 5. Supply-Chain & Memory-Safety Gates (CI)
 
-Every push to Tangled (`verify.yml`) enforces:
+Every push to `main` on Tangled (`verify.yml`) boots the `nixos` microVM, then runs these checks in the pinned Arch container:
 1. **Pinned Toolchain Digest:** `blood-0.0.25-linux-x86_64.tar.gz` verified against SHA-256 `0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84`.
 2. **Strict Extension, Nix & Cache Bans:** Fails on any `.rs`, `Cargo.toml`, `.c`, `.cpp`, `.h`, `.py`, `.js`, `.ts`, `.qml`, `.glsl`, `.hlsl`, `flake.nix`, `flake.lock`, or committed `.blood/` directory.
-3. **Zero-Finding Static & Dynamic Verification:** `blood check`, `blood lint` (`0 lint findings`), `blood test`, `blood test --guard`, `--asan`, `--ubsan`, and `@budget(max_heap_allocs: 0)` hot-path assertions.
+3. **Blood verification on Tangled:** `blood check`, `blood lint` (`0 lint findings`), `blood test`, `blood test --guard`, and `blood run vapour_index.main` with a clean `README.md`. `blood test --asan` and `blood test --ubsan` are local gates. The Tangled workflow does not run them. `@budget(max_heap_allocs: 0)` stays on the allocation-free hot paths.

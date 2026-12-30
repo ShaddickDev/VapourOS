@@ -1,4 +1,4 @@
-# `vapouros-boot` & Fortnite / Easy Anti-Cheat (EAC) Readiness
+# `vapouros-boot` and the Easy Anti-Cheat check
 
 VapourOS boots through its own Pure Blood boot manager logic in [`packages/vapour-boot/`](../packages/vapour-boot/boot.blood) (`vapouros-boot`).
 
@@ -7,7 +7,7 @@ VapourOS boots through its own Pure Blood boot manager logic in [`packages/vapou
 | Boot Path | Entry Pattern | Trust Chain | Purpose |
 | --- | --- | --- | --- |
 | **`OwnSigned`** | `vapour-linux+3-0.efi` | VapourOS-signed UKI | Daily desktop, custom kernel tuning, Btrfs snapshot boot (`snapshot-*.efi`) |
-| **`EacRecognised`** | `vapour-linux-eac+3-0.efi` / upstream-signed chain | Unmodified Microsoft/upstream-recognised Secure Boot + TPM 2.0 chain | Easy Anti-Cheat titles and clean Secure Boot chain-booting |
+| **`EacRecognised`** | `vapour-linux-eac+3-0.efi` | Unmodified `linux-cachyos-eac` and its signed boot manager | Easy Anti-Cheat titles. This tree does not build that kernel |
 | **Fallback** | `linux-lts+3-0.efi` | Pinned LTS kernel | Automatic recovery when primary entry reaches `0` tries left |
 
 - **LUKS2 PIN Unlock — No Login Greeter (`luks_pin.blood`):** Unlocking the encrypted LUKS2 root volume once at boot with a 6–16 digit PIN (rejecting repeated/sequential PINs, exponential backoff `2s → 16s`, escalating to the 32-char recovery key after 5 failures) sets `BootHandoff.skip_greeter = true` and hands straight into the user's `vapour-comp` desktop session with zero secondary display manager or greeter screen. (Argon2id/AES-XTS runs exclusively in Arch `cryptsetup` / kernel `dm-crypt`.)
@@ -36,9 +36,9 @@ VapourOS boots through its own Pure Blood boot manager logic in [`packages/vapou
 | `eac SB own\|eac LOCK MOD TPM NODEBUG RUNTIME` | One of the eight EAC statuses |
 | `chain own\|eac` | Windows EFI path, or a refusal on the own-signed path |
 
-## 2. Easy Anti-Cheat / Fortnite Readiness Gate (`eac.blood`)
+## 2. Easy Anti-Cheat check (`eac.blood`)
 
-`vapour_boot.check_eac_ready` verifies all 7 hardware and kernel invariants before entering an anti-cheat session:
+`vapour_boot.check_eac_ready` answers from the 7 facts it is given. It does not inspect a running machine, and it does not start a game:
 1. **UEFI Secure Boot enabled** (`SecureBootDisabled`)
 2. **Recognised unmodified boot chain** (`UnrecognisedBootChain`) — never modifies upstream-signed binaries
 3. **Kernel Lockdown in `integrity` mode** (`KernelLockdownMissing`)
@@ -47,4 +47,4 @@ VapourOS boots through its own Pure Blood boot manager logic in [`packages/vapou
 6. **No `kexec` or unsigned kernel debug flags** (`DebugOrKexecEnabled`)
 7. **EAC runtime present** (`EacRuntimeMissing`)
 
-> **Honest Note on Fortnite & Linux:** VapourOS provides full OS-level Easy Anti-Cheat readiness (UEFI Secure Boot, TPM 2.0, Kernel Lockdown, signed modules, unmodified recognised boot path, and `vapouros-boot` chain-booting). For titles whose publisher enables the Linux/Proton EAC runtime, this launches natively on Arch Linux. For **Fortnite**, Epic Games currently enforces a server-side policy blocking Linux/Proton clients regardless of OS configuration—`vapouros-boot` keeps Secure Boot and TPM 2.0 intact in `EacRecognised` mode so you can chain-boot a Windows EFI entry cleanly from the `vapouros-boot` menu without ever toggling Secure Boot in BIOS.
+> **What this gate does not cover.** Epic's Easy Anti-Cheat Linux v2 announcement of 14 October 2026 also requires measured boot, an IOMMU with passthrough off, an active BPF LSM, and a kernel signed by a key on Epic's well-known list. Those are recorded on the `vapour-build` branch, in `crates/vapour-secureboot/data/requirements.toml` and `kernel/options.config`. Epic's list does not include a VapourOS key, so a protected title still uses the recognised path (`linux-cachyos-eac` and its signed boot manager). Fortnite has not been run from this tree. The own-signed path still refuses the Windows chain; `chain eac` keeps Secure Boot on and returns `\EFI\Microsoft\Boot\bootmgfw.efi`.
