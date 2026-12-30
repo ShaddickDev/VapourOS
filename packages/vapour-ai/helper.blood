@@ -1,0 +1,61 @@
+namespace vapour_ai
+
+// Optional external helper for Odysseus, Felix Kjellberg's local AI workspace.
+// Ajax is the local model name (a Qwen3.5-9B fine-tune). This package does not
+// vendor the AGPL program, fetch weights, or read the desktop. Theme sync is
+// off unless the caller turns it on, and then only a theme id is offered.
+
+pub const ODYSSEUS_NAME: str = "odysseus"
+pub const AJAX_MODEL: str = "ajax"
+pub const AJAX_BASE: str = "qwen3.5-9b"
+pub const THEME_UNSET: u32 = 4294967295
+pub const VENDORS_ODYSSEUS: bool = false
+pub const READS_DESKTOP: bool = false
+
+pub struct LocalHelper {
+    pub enabled: bool
+    pub theme_sync: bool
+    pub theme_id: u32
+    pub model_name: str
+    pub downloads_weights: bool
+}
+
+pub fn odysseus_off() -> LocalHelper {
+    LocalHelper {
+        enabled: false,
+        theme_sync: false,
+        theme_id: THEME_UNSET,
+        model_name: AJAX_MODEL,
+        downloads_weights: false,
+    }
+}
+
+pub fn enable_odysseus(theme_sync: bool, theme_id: u32) -> LocalHelper {
+    if !theme_sync {
+        return LocalHelper {
+            enabled: true,
+            theme_sync: false,
+            theme_id: THEME_UNSET,
+            model_name: AJAX_MODEL,
+            downloads_weights: false,
+        }
+    }
+    LocalHelper {
+        enabled: true,
+        theme_sync: true,
+        theme_id: theme_id,
+        model_name: AJAX_MODEL,
+        downloads_weights: false,
+    }
+}
+
+pub fn helper_offers_theme(helper: LocalHelper) -> bool {
+    helper.enabled && helper.theme_sync && helper.theme_id != THEME_UNSET
+}
+
+pub fn helper_is_contained(helper: LocalHelper) -> bool {
+    if VENDORS_ODYSSEUS || READS_DESKTOP || helper.downloads_weights { return false }
+    if helper.model_name != AJAX_MODEL { return false }
+    if helper.theme_sync { return helper.theme_id != THEME_UNSET }
+    helper.theme_id == THEME_UNSET
+}

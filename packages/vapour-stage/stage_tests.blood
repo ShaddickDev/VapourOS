@@ -1,0 +1,30 @@
+namespace vapour_stage
+
+test "theme loop shares one scene and never calls Plymouth" {
+    let steps = draw_loop(vapour_render.THEME_STORMGLOW, false)
+    assert steps[0].stage == STAGE_FIRMWARE && stage_name(steps[0].stage) == "firmware"
+    assert steps[1].stage == STAGE_UNLOCK && steps[2].stage == STAGE_SERVICES && steps[3].stage == STAGE_DESKTOP
+    assert steps[0].background_hz == 30 && steps[3].background_hz == 60
+    for step in steps {
+        assert step.theme_id == vapour_render.THEME_STORMGLOW
+        assert is_synced(step)
+        assert !step.uses_plymouth
+    }
+    let game = draw_loop(vapour_render.THEME_STARDUST, true)
+    assert game[0].background_hz == 0 && game[3].background_hz == 0 && is_synced(game[3])
+    let handoff = vapour_boot.BootHandoff {
+        fb_width: 2560,
+        fb_height: 1440,
+        fb_stride: 10240,
+        logo_dissolve_permille: 450,
+        theme_id: vapour_render.THEME_MOSSLIGHT,
+        boot_path: .EacRecognised,
+        skip_greeter: true,
+    }
+    let opened = from_handoff(handoff)
+    assert opened.stage == STAGE_FIRMWARE
+    assert opened.theme_id == vapour_render.THEME_MOSSLIGHT
+    assert opened.background_theme_id == opened.theme_id
+    assert opened.dissolve_permille == 450
+    assert is_synced(opened) && !USES_PLYMOUTH
+}

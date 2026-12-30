@@ -26,6 +26,8 @@ VapourOS divides execution into three strict trust domains:
 - **Forbidden Security Areas:** `encryption`, `luks`, `keys`, `polkit`, `history`, and `signatures` are permanently closed to all AI tools and WASM applets (`vapour_ai.is_forbidden_area`).
 - **Headless Blackbox Isolation:** Untrusted agent sessions run inside isolated Blackbox sessions (`BlackboxIsolation`: private `XDG_RUNTIME_DIR`, isolated D-Bus, cgroup v2 memory cap, Landlock filesystem restriction, seccomp syscall filter, and zero host network).
 - **Deterministic Trial Deadlines:** Capability-typed tool actions enforce `ToolClock` 15-second rollback windows unless explicitly confirmed by a human.
+- **Model catalogue:** nine kinds (local GGUF, Ollama, llama.cpp, vLLM, LM Studio, OpenAI, Anthropic, Gemini, OpenRouter). Easy setup stores no API key and downloads no weights. A cloud setup still fails `portal_allows_read` while a game is active.
+- **Odysseus helper:** optional record for the external Odysseus workspace. The package does not vendor that program. Ajax is the local model name (`qwen3.5-9b` fine-tune) and its weights are not fetched. Theme sync is off unless the caller turns it on, and then only a theme id is offered. `READS_DESKTOP` stays false.
 
 ## 4. Arch Bootable USB & Privilege Boundary (`vapour-policy/usb.blood`, `vapour-usb`)
 

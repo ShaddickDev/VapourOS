@@ -1,0 +1,22 @@
+namespace vapour_session
+
+test "the manager plans a synced frame and does not take the seat" {
+    let mods = standard_modules()
+    let desk = manage(.EacRecognised, vapour_render.THEME_STORMGLOW, vapour_stage.STAGE_DESKTOP, FrameAsk { game: false, sync_fence: true }, mods)
+    assert desk.kernel_image == "linux-cachyos-eac" && !desk.kernel_built_here
+    assert desk.theme_id == vapour_render.THEME_STORMGLOW && desk.background_theme_id == desk.theme_id
+    assert desk.stage == vapour_stage.STAGE_DESKTOP && desk.background_hz == 60
+    assert desk.tile_w == 1256 && desk.tile_h == 648
+    assert desk.configure_len > 0 && desk.commit_ready && !desk.async_flip && desk.scanout
+    assert !desk.uses_plymouth && !desk.owns_drm_seat && !desk.replaces_host
+    assert desk.ai && desk.games && desk.flatpak && desk.apps
+    let game = manage(.OwnSigned, vapour_render.THEME_STARDUST, vapour_stage.STAGE_DESKTOP, FrameAsk { game: true, sync_fence: true }, mods)
+    assert game.kernel_image == "linux-vapour" && game.background_hz == 0
+    assert game.tile_w == 1280 && game.tile_h == 672 && game.async_flip && game.commit_ready
+    let held = manage(.OwnSigned, 0, vapour_stage.STAGE_DESKTOP, FrameAsk { game: true, sync_fence: false }, mods)
+    assert held.background_hz == 0 && !held.async_flip && !held.commit_ready
+    let quiet = Modules { games: false, ..mods }
+    let paused = manage(.EacRecognised, 0, vapour_stage.STAGE_SERVICES, FrameAsk { game: true, sync_fence: true }, quiet)
+    assert paused.background_hz == 30 && !paused.async_flip && !paused.games
+    assert !OWNS_DRM_SEAT && !REPLACES_HOST
+}

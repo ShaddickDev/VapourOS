@@ -1,0 +1,102 @@
+namespace vapour_ai
+
+// Modular model catalogue. Easy setup records a kind and a local or public
+// endpoint label. It stores no API key and downloads no weights.
+
+pub const KIND_LOCAL_GGUF: u32 = 1
+pub const KIND_OLLAMA: u32 = 2
+pub const KIND_LLAMA_CPP: u32 = 3
+pub const KIND_VLLM: u32 = 4
+pub const KIND_LM_STUDIO: u32 = 5
+pub const KIND_OPENAI: u32 = 6
+pub const KIND_ANTHROPIC: u32 = 7
+pub const KIND_GEMINI: u32 = 8
+pub const KIND_OPENROUTER: u32 = 9
+
+@derive(Copy, Eq)
+pub struct KindSpec {
+    pub id: u32
+    pub local: bool
+    pub needs_key: bool
+}
+
+pub struct ModelSetup {
+    pub mode: u32
+    pub kind: u32
+    pub endpoint: str
+    pub downloads_weights: bool
+    pub stores_key: bool
+}
+
+pub fn all_kinds() -> [u32; 9] {
+    [
+        KIND_LOCAL_GGUF, KIND_OLLAMA, KIND_LLAMA_CPP, KIND_VLLM, KIND_LM_STUDIO,
+        KIND_OPENAI, KIND_ANTHROPIC, KIND_GEMINI, KIND_OPENROUTER,
+    ]
+}
+
+pub fn kind_name(id: u32) -> str {
+    if id == KIND_LOCAL_GGUF { return "gguf" }
+    if id == KIND_OLLAMA { return "ollama" }
+    if id == KIND_LLAMA_CPP { return "llama.cpp" }
+    if id == KIND_VLLM { return "vllm" }
+    if id == KIND_LM_STUDIO { return "lmstudio" }
+    if id == KIND_OPENAI { return "openai" }
+    if id == KIND_ANTHROPIC { return "anthropic" }
+    if id == KIND_GEMINI { return "gemini" }
+    if id == KIND_OPENROUTER { return "openrouter" }
+    ""
+}
+
+pub fn kind_from_name(name: str) -> u32
+    fails { std.NotFound }
+{
+    for id in all_kinds() {
+        if kind_name(id) == name { return id }
+    }
+    fail std.NotFound {}
+}
+
+pub fn kind_spec(id: u32) -> KindSpec
+    fails { std.NotFound }
+{
+    if id == KIND_LOCAL_GGUF || id == KIND_OLLAMA || id == KIND_LLAMA_CPP || id == KIND_VLLM || id == KIND_LM_STUDIO {
+        return KindSpec { id: id, local: true, needs_key: false }
+    }
+    if id == KIND_OPENAI || id == KIND_ANTHROPIC || id == KIND_GEMINI || id == KIND_OPENROUTER {
+        return KindSpec { id: id, local: false, needs_key: true }
+    }
+    fail std.NotFound {}
+}
+
+priv fn default_endpoint(id: u32) -> str {
+    if id == KIND_OLLAMA { return "http://127.0.0.1:11434" }
+    if id == KIND_LLAMA_CPP { return "http://127.0.0.1:8080" }
+    if id == KIND_VLLM { return "http://127.0.0.1:8000" }
+    if id == KIND_LM_STUDIO { return "http://127.0.0.1:1234" }
+    if id == KIND_OPENAI { return "https://api.openai.com/v1" }
+    if id == KIND_ANTHROPIC { return "https://api.anthropic.com" }
+    if id == KIND_GEMINI { return "https://generativelanguage.googleapis.com" }
+    if id == KIND_OPENROUTER { return "https://openrouter.ai/api/v1" }
+    ""
+}
+
+pub fn easy_setup(kind: u32) -> ModelSetup
+    fails { std.NotFound }
+{
+    let spec = kind_spec(kind)?
+    let mode = if spec.local { MODE_LOCAL_ONLY } else { MODE_CLOUD_ALLOWED }
+    ModelSetup {
+        mode: mode,
+        kind: kind,
+        endpoint: default_endpoint(kind),
+        downloads_weights: false,
+        stores_key: false,
+    }
+}
+
+pub fn easy_named(name: str) -> ModelSetup
+    fails { std.NotFound }
+{
+    easy_setup(kind_from_name(name)?)?
+}

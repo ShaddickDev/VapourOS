@@ -1,0 +1,8 @@
+Package {
+    name: "vapour_stage"
+    caps: []
+    deps: [
+        Dep { name: "vapour_boot", source: .Path { path: "../vapour-boot" } },
+        Dep { name: "vapour_render", source: .Path { path: "../vapour-render" } }
+    ]
+}

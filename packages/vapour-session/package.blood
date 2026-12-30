@@ -1,0 +1,14 @@
+Package {
+    name: "vapour_session"
+    caps: []
+    deps: [
+        Dep { name: "vapour_boot", source: .Path { path: "../vapour-boot" } },
+        Dep { name: "vapour_comp", source: .Path { path: "../vapour-comp" } },
+        Dep { name: "vapour_games", source: .Path { path: "../vapour-games" } },
+        Dep { name: "vapour_kernel", source: .Path { path: "../vapour-kernel" } },
+        Dep { name: "vapour_layout", source: .Path { path: "../vapour-layout" } },
+        Dep { name: "vapour_policy", source: .Path { path: "../vapour-policy" } },
+        Dep { name: "vapour_render", source: .Path { path: "../vapour-render" } },
+        Dep { name: "vapour_stage", source: .Path { path: "../vapour-stage" } }
+    ]
+}

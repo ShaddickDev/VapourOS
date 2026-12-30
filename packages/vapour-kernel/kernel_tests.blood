@@ -1,0 +1,12 @@
+namespace vapour_kernel
+
+test "kernel contract names both images and builds neither" {
+    let own = choose_for_path(.OwnSigned)
+    let eac = choose_for_path(.EacRecognised)
+    assert own.image == OWN_IMAGE && !own.built_here && !own.writes_boot
+    assert eac.image == RECOGNISED_IMAGE && !eac.built_here && !eac.writes_boot
+    assert own.role is .OwnSigned && eac.role is .EacRecognised
+    assert recognised_stays_upstream()
+    assert own_image_specified()
+    assert !PRODUCES_IMAGE && !WRITES_BOOT
+}

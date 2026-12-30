@@ -1,0 +1,7 @@
+Package {
+    name: "vapour_games"
+    caps: []
+    deps: [
+        Dep { name: "vapour_kernel", source: .Path { path: "../vapour-kernel" } }
+    ]
+}

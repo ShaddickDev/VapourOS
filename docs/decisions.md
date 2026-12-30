@@ -28,3 +28,7 @@
 ## ADR-007: The Session Window Does Not Take the DRM Seat
 - **Decision:** `vapour-desk` is the Blood desktop session: a dynamic tiling window and a control centre, drawn with `ui.app` on the host Wayland display. Frame planning calls `vapour_layout.solve_tile`, `vapour_comp.encode_xdg_configure`, and `vapour_comp.plan_atomic_commit`. Display rollback, scale, brightness, and the power governor call `vapour-policy` and `vapour-display`. The package keeps `caps: []`. `OWNS_DRM_SEAT` stays false.
 - **Rejected:** A from-scratch DRM/KMS seat in this package, host sysctl/firewall/EFI writes, and treating the control centre as if it had replaced the host compositor.
+
+## ADR-008: Session Modules Plan, They Do Not Take the Machine
+- **Decision:** Kernel choice, the Blood-drawn theme loop, the session manager, model setup, the Odysseus helper, the game profile, Flatpak policy, and the app installer are Pure Blood packages with `caps: []`. The theme stage and the background share one theme id. Plymouth is not used. Odysseus stays an optional external helper: theme sync defaults off, Ajax is a name, and the package neither vendors the program nor reads the desktop. Flatpak's baseline remote is Flathub, with Wayland and portals on and host and home filesystems off. Install plans name pacman packages and Flatpak refs and mark every step unexecuted.
+- **Rejected:** Building `linux-vapour` in this tree, taking the DRM seat, downloading model weights, copying Odysseus source, calling `pacman` or `flatpak` from these packages, and a Plymouth splash.

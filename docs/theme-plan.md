@@ -40,3 +40,6 @@ Enforced by `vapour_render.meets_oklch_legibility`:
 User and community themes ship as declarative TOML bundles (no executable code; custom animated applets stay in sandboxed `packages/applets-wasm/` with `allow_ffi: false`):
 - `theme.toml`: `id`, `archetype`, `canvas_oklch`, `text_oklch`, `accent_oklch`, `scrim_percent`, `voice_reactive`, optional `.cube` LUT and FITS/EXR plate reference.
 - Live-reloaded atomically on save with instant rollback if `meets_oklch_legibility` fails.
+
+## 5. Blood-Drawn Stage Loop
+`vapour-stage` walks one theme through firmware, unlock, services, and desktop. The stage theme id and the background theme id are the same value, including the theme carried by the boot handoff. Plymouth is not used. A fullscreen game sets the background rate to 0 Hz. Early stages draw at 30 Hz. The desktop draws at 60 Hz until the OLED governor takes over in the shell.

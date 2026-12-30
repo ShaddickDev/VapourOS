@@ -1,0 +1,47 @@
+namespace vapour_games
+
+// Fastest stable game profile. The background shader pauses at 0 Hz.
+// Tearing is allowed only after the explicit-sync fence has signaled.
+// Lockdown stays on. This package writes no sysctl and launches no game.
+
+pub const WRITES_SYSCTL: bool = false
+pub const LAUNCHES_GAME: bool = false
+pub const DISABLES_MITIGATIONS: bool = false
+
+@derive(Copy, Eq)
+pub struct GameProfile {
+    pub performance: bool
+    pub background_hz: u32
+    pub allow_tearing: bool
+    pub keep_lockdown: bool
+    pub direct_scanout: bool
+    pub writes_sysctl: bool
+    pub launches_game: bool
+    pub disables_mitigations: bool
+}
+
+pub fn fastest_stable(sync_fence_signaled: bool) -> GameProfile {
+    GameProfile {
+        performance: true,
+        background_hz: 0,
+        allow_tearing: sync_fence_signaled,
+        keep_lockdown: vapour_kernel.own_image_specified() && vapour_kernel.recognised_stays_upstream(),
+        direct_scanout: true,
+        writes_sysctl: false,
+        launches_game: false,
+        disables_mitigations: false,
+    }
+}
+
+pub fn is_stable(profile: GameProfile) -> bool {
+    profile.performance
+        && profile.background_hz == 0
+        && profile.keep_lockdown
+        && profile.direct_scanout
+        && !profile.writes_sysctl
+        && !profile.launches_game
+        && !profile.disables_mitigations
+        && !WRITES_SYSCTL
+        && !LAUNCHES_GAME
+        && !DISABLES_MITIGATIONS
+}

@@ -1,0 +1,62 @@
+namespace vapour_flatpak
+
+// Flathub policy. Wayland and the desktop portal are on. Host and home
+// filesystems, every device node, and X11 are off. GPU and network are
+// per app. This package does not invoke the flatpak command.
+
+pub const DEFAULT_REMOTE: str = "flathub"
+pub const DEFAULT_REMOTE_URL: str = "https://dl.flathub.org/repo/"
+pub const EXTRA_REMOTES: bool = false
+pub const CALLS_FLATPAK: bool = false
+
+@derive(Copy, Eq)
+pub struct AppNeeds {
+    pub gpu: bool
+    pub net: bool
+}
+
+@derive(Copy, Eq)
+pub struct Override {
+    pub filesystem_host: bool
+    pub filesystem_home: bool
+    pub device_all: bool
+    pub wayland: bool
+    pub x11: bool
+    pub dri: bool
+    pub network: bool
+    pub talk_portal: bool
+}
+
+pub fn baseline() -> Override {
+    Override {
+        filesystem_host: false,
+        filesystem_home: false,
+        device_all: false,
+        wayland: true,
+        x11: false,
+        dri: false,
+        network: false,
+        talk_portal: true,
+    }
+}
+
+pub fn for_app(needs: AppNeeds) -> Override {
+    let base = baseline()
+    Override { dri: needs.gpu, network: needs.net, ..base }
+}
+
+pub fn is_safe(policy: Override) -> bool {
+    !policy.filesystem_host
+        && !policy.filesystem_home
+        && !policy.device_all
+        && !policy.x11
+        && policy.wayland
+        && policy.talk_portal
+        && !EXTRA_REMOTES
+        && !CALLS_FLATPAK
+        && DEFAULT_REMOTE == "flathub"
+}
+
+pub fn remote_is_flathub() -> bool {
+    DEFAULT_REMOTE == "flathub" && DEFAULT_REMOTE_URL == "https://dl.flathub.org/repo/" && !EXTRA_REMOTES
+}

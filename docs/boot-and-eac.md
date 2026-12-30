@@ -8,6 +8,8 @@ VapourOS boots through its own Pure Blood boot manager logic in [`packages/vapou
 | --- | --- | --- | --- |
 | **`OwnSigned`** | `vapour-linux+3-0.efi` | VapourOS-signed UKI | Daily desktop, custom kernel tuning, Btrfs snapshot boot (`snapshot-*.efi`) |
 | **`EacRecognised`** | `vapour-linux-eac+3-0.efi` | Unmodified `linux-cachyos-eac` and its signed boot manager | Easy Anti-Cheat titles. This tree does not build that kernel |
+
+`vapour-kernel` is the image contract those paths use. `choose_for_path` returns `linux-vapour` or `linux-cachyos-eac` with `built_here = false`. The own-image spec is 1000 Hz, preempt, ntsync, BORE, lockdown integrity, forced module signatures, and no kexec or hibernation. That spec is not a compiled kernel. `vapour-stage` opens its theme loop from `BootHandoff.theme_id`, so the splash and the background are one scene and Plymouth is not involved.
 | **Fallback** | `linux-lts+3-0.efi` | Pinned LTS kernel | Automatic recovery when primary entry reaches `0` tries left |
 
 - **LUKS2 PIN Unlock — No Login Greeter (`luks_pin.blood`):** Unlocking the encrypted LUKS2 root volume once at boot with a 6–16 digit PIN (rejecting repeated/sequential PINs, exponential backoff `2s → 16s`, escalating to the 32-char recovery key after 5 failures) sets `BootHandoff.skip_greeter = true` and hands straight into the user's `vapour-comp` desktop session with zero secondary display manager or greeter screen. (Argon2id/AES-XTS runs exclusively in Arch `cryptsetup` / kernel `dm-crypt`.)

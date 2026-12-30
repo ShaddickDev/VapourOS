@@ -1,6 +1,7 @@
 Workspace {
     members: [
         "packages/vapour-boot",
+        "packages/vapour-kernel",
         "packages/vapour-policy",
         "packages/vapour-ipc",
         "packages/vapour-layout",
@@ -10,10 +11,15 @@ Workspace {
         "packages/vapour-comp",
         "packages/vapour-hdr-io",
         "packages/vapour-render",
+        "packages/vapour-stage",
         "packages/vapour-shell",
         "packages/vapour-desk",
+        "packages/vapour-session",
         "packages/vapour-wasm",
         "packages/vapour-ai",
+        "packages/vapour-games",
+        "packages/vapour-flatpak",
+        "packages/vapour-apps",
         "packages/vapour-agent-tools",
         "packages/vapour-index",
         "packages/vapour-usb",

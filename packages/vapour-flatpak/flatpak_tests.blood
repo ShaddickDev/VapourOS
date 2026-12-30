@@ -1,0 +1,13 @@
+namespace vapour_flatpak
+
+test "Flathub baseline keeps the filesystem closed and grants GPU only when asked" {
+    let base = baseline()
+    let gpu = for_app(AppNeeds { gpu: true, net: true })
+    assert remote_is_flathub()
+    assert is_safe(base) && is_safe(gpu)
+    assert !base.dri && !base.network && !base.filesystem_host && !base.filesystem_home
+    assert gpu.dri && gpu.network && gpu.wayland && !gpu.x11 && !gpu.device_all
+    let host = Override { filesystem_host: true, ..base }
+    assert !is_safe(host)
+    assert !CALLS_FLATPAK
+}

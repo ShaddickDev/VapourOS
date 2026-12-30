@@ -1,0 +1,17 @@
+namespace vapour_apps
+
+test "install plans name packages and do not execute them" {
+    let game = plan_gaming()?
+    assert game.count == 3 && !game.calls_pacman && !game.calls_flatpak
+    assert game.steps[0].package == "gamescope" && !game.steps[0].executed && game.steps[0].flatpak_safe
+    assert game.steps[2].package == "steam" && game.steps[2].source == SOURCE_NATIVE
+    let base = plan_flatpak_base()?
+    assert base.steps[2].package == "org.mozilla.firefox"
+    assert base.steps[2].source == SOURCE_FLATPAK && base.steps[2].flatpak_safe && !base.steps[2].executed
+    let foot = plan_install(["foot"])?
+    assert foot.count == 1 && foot.steps[0].package == "foot"
+    let missing = try plan_install(["not-a-real-app"])
+    assert missing.is_err()
+    assert catalogue().len() == 7
+    assert !CALLS_PACMAN && !CALLS_FLATPAK
+}

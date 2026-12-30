@@ -1,0 +1,82 @@
+namespace vapour_stage
+
+// One Blood-drawn scene from firmware to the desktop. The stage theme and the
+// background theme are the same id. Plymouth is not used.
+
+pub const STAGE_FIRMWARE: u32 = 0
+pub const STAGE_UNLOCK: u32 = 1
+pub const STAGE_SERVICES: u32 = 2
+pub const STAGE_DESKTOP: u32 = 3
+pub const STAGE_COUNT: u32 = 4
+pub const USES_PLYMOUTH: bool = false
+
+@derive(Copy, Eq)
+pub struct ThemeLoop {
+    pub stage: u32
+    pub theme_id: u32
+    pub background_theme_id: u32
+    pub dissolve_permille: u32
+    pub background_hz: u32
+    pub uses_plymouth: bool
+}
+
+pub fn stage_name(stage: u32) -> str {
+    if stage == STAGE_FIRMWARE { return "firmware" }
+    if stage == STAGE_UNLOCK { return "unlock" }
+    if stage == STAGE_SERVICES { return "services" }
+    "desktop"
+}
+
+pub fn dissolve_for(stage: u32) -> u32 {
+    if stage == STAGE_FIRMWARE { return 200 }
+    if stage == STAGE_UNLOCK { return 450 }
+    if stage == STAGE_SERVICES { return 750 }
+    1000
+}
+
+pub fn background_hz(stage: u32, game: bool) -> u32 {
+    if game { return 0 }
+    if stage < STAGE_DESKTOP { return 30 }
+    60
+}
+
+/// Opens one stage on the canonical theme. Unknown ids fall through to Stardust inside theme_spec.
+pub fn frame(stage: u32, theme_id: u32, game: bool) -> ThemeLoop {
+    let clamped = if stage >= STAGE_COUNT { STAGE_DESKTOP } else { stage }
+    let spec = vapour_render.theme_spec(theme_id)
+    ThemeLoop {
+        stage: clamped,
+        theme_id: spec.id,
+        background_theme_id: spec.id,
+        dissolve_permille: dissolve_for(clamped),
+        background_hz: background_hz(clamped, game),
+        uses_plymouth: false,
+    }
+}
+
+pub fn advance(scene: ThemeLoop, game: bool) -> ThemeLoop {
+    let next = if scene.stage >= STAGE_DESKTOP { STAGE_DESKTOP } else { scene.stage + 1 }
+    frame(next, scene.theme_id, game)
+}
+
+/// Walks firmware, unlock, services, and desktop on one theme.
+pub fn draw_loop(theme_id: u32, game: bool) -> [ThemeLoop; 4] {
+    let firmware = frame(STAGE_FIRMWARE, theme_id, game)
+    let unlock = advance(firmware, game)
+    let services = advance(unlock, game)
+    let desktop = advance(services, game)
+    [firmware, unlock, services, desktop]
+}
+
+/// The boot handoff opens the same theme the desktop background will keep.
+pub fn from_handoff(h: vapour_boot.BootHandoff) -> ThemeLoop {
+    let drawn = frame(STAGE_FIRMWARE, h.theme_id, false)
+    ThemeLoop { dissolve_permille: std.num.min(h.logo_dissolve_permille, 1000), ..drawn }
+}
+
+pub fn is_synced(scene: ThemeLoop) -> bool {
+    scene.theme_id == scene.background_theme_id
+        && !scene.uses_plymouth
+        && !USES_PLYMOUTH
+        && vapour_render.meets_oklch_legibility(vapour_render.theme_spec(scene.theme_id))
+}
