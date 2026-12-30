@@ -83,7 +83,7 @@ These frames use the session colours in `packages/vapour-desk/paint.blood` and t
 ## 📦 Live Workspace Packages *(Auto-Updated by Pure Blood)*
 
 <!-- VAPOUR:DYNAMIC:START -->
-> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.25` · **36 packages** · **211 `.blood` files** · **11776 lines of Pure Blood** · **0 lines of Rust/C/Python/JS**
+> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.25` · **36 packages** · **211 `.blood` files** · **11916 lines of Pure Blood** · **0 lines of Rust/C/Python/JS**
 
 | Package | Files | Lines | Sandbox | Responsibility |
 | :--- | :---: | :---: | :---: | :--- |
@@ -97,10 +97,10 @@ These frames use the session colours in `packages/vapour-desk/paint.blood` and t
 | [`vapour-input`](packages/vapour-input/package.blood) | 6 | 329 | `caps: []` | Linux 24-byte `evdev` decoder, XKB modifiers, and a 16-row session bind table |
 | [`vapour-comp`](packages/vapour-comp/package.blood) | 6 | 343 | `caps: []` | Wayland `1.26.0` wire codec, atomic KMS, explicit sync, and `wp_color_manager_v1` version 3 |
 | [`vapour-hdr-io`](packages/vapour-hdr-io/package.blood) | 4 | 146 | `caps: []` | Native FITS 4.0 (JWST `*i2d.fits`) `NAXIS` parser, OpenEXR header, `.cube` 3D LUT validator |
-| [`vapour-render`](packages/vapour-render/package.blood) | 15 | 771 | `caps: []` | Four plates and themes, voice reaction, cover fit, optional HDR grade, contrast gate |
-| [`vapour-stage`](packages/vapour-stage/package.blood) | 11 | 674 | `caps: []` | Boot scene that continues into the desktop, idle screensaver of the plate or a word, loader letter sizes; no Plymouth |
+| [`vapour-render`](packages/vapour-render/package.blood) | 15 | 877 | `caps: []` | Four plates and themes, a flare, canopy, ripple, or squall for the voice, cover fit, optional HDR grade, contrast gate |
+| [`vapour-stage`](packages/vapour-stage/package.blood) | 11 | 707 | `caps: []` | Boot scene that continues into the desktop, idle screensaver of the plate or a word, loader letter sizes; no Plymouth |
 | [`vapour-shell`](packages/vapour-shell/package.blood) | 4 | 152 | `caps: [Fs, Stdio]` | Control Centre, Display Manager telemetry & magnetic canvas, rollback tick, Settings search |
-| [`vapour-desk`](packages/vapour-desk/package.blood) | 17 | 1742 | `caps: []` | Session window and control sheet: keys, motion, HDR, boot scene, and the image row |
+| [`vapour-desk`](packages/vapour-desk/package.blood) | 17 | 1743 | `caps: []` | Session window and control sheet: keys, motion, HDR, boot scene, and the image row |
 | [`vapour-control`](packages/vapour-control/package.blood) | 7 | 579 | `caps: []` | Eight-room sheet, word-prefix search, and one-origin installer; stages wishes and applies nothing |
 | [`vapour-session`](packages/vapour-session/package.blood) | 4 | 258 | `caps: []` | Session manager: kernel, theme, tile, Wayland configure, and one unexecuted host tick; does not own the DRM seat |
 | [`vapour-wasm`](packages/vapour-wasm/package.blood) | 8 | 234 | `caps: []` | Zero-host-import wasm check, 16 MiB module room, crash breaker, and the bar clock text |
@@ -137,12 +137,12 @@ These frames use the session colours in `packages/vapour-desk/paint.blood` and t
 
 | Theme | Archetype | Character | Voice-Reactive |
 | :--- | :--- | :--- | :---: |
-| **Stardust** | Galaxy / NASA 4K | Deep cosmic night, JWST FITS 4.0 / OpenEXR, AgX Base/Golden/Punchy | — |
-| **Mosslight** | Organic | Forest slate, aurora-green domain-warp ribbons | **Yes** |
-| **Lilywater** | Monet | Daylight canvas (`L = 0.955`), anisotropic Kuwahara brushwork | — |
-| **Stormglow** | Turner | Indigo sea night, sharp amber horizon atmospheric scatter | — |
+| **Stardust** | Galaxy | Webb Cosmic Cliffs. Speech flares the starlight. | **Flare** |
+| **Mosslight** | Organic | A moss forest. Speech lifts the canopy. | **Canopy** |
+| **Lilywater** | Monet | Water Lilies, 1906. Speech is a pale ripple. | **Ripple** |
+| **Stormglow** | Turner | A real storm. Speech drives the amber horizon. | **Squall** |
 
-*Heartbeat stays out of the picker. It is the Blood credit theme.*
+*Heartbeat stays out of the picker. It answers with a pulse. Nothing opens a microphone.*
 
 ---
 

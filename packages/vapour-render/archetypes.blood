@@ -63,6 +63,30 @@ pub struct KuwaharaQuad {
     pub variance: u32
 }
 
+/// Stardust grades the night. Silence stays on AgX Base, listening warms to Golden, speech punches.
+pub fn galaxy_grade(phase: VoicePhase, level_permille: u32) -> u32 {
+    if phase is .Silent || level_permille == 0 { return VIEW_AGX_BASE }
+    if phase is .Listening { return VIEW_AGX_GOLDEN }
+    VIEW_AGX_PUNCHY
+}
+
+/// Stormglow drives the horizon. Listening is half the voice. Speech is the whole squall.
+pub fn storm_solar(phase: VoicePhase, level_permille: u32) -> u32 {
+    let level = if level_permille > 1000 { 1000 } else { level_permille }
+    if phase is .Silent { return 0 }
+    if phase is .Listening { return level / 2 }
+    level
+}
+
+/// Lilywater lifts a brush mean by a pale amount. Silence leaves the mean alone.
+pub fn monet_lift(mean: u32, voice_milli: u32) -> u32 {
+    let v = if voice_milli > 1000 { 1000 } else { voice_milli }
+    let room = if mean >= 1000 { 0 } else { 1000 - mean }
+    let lift = (v * 80) / 1000
+    let add = if lift > room { room } else { lift }
+    mean + add
+}
+
 /// Monet archetype: selects the quadrant mean with minimum variance to preserve crisp brush edges.
 pub fn kuwahara_pick_mean(q0: KuwaharaQuad, q1: KuwaharaQuad, q2: KuwaharaQuad, q3: KuwaharaQuad) -> u32 {
     let best_mean = q0.mean

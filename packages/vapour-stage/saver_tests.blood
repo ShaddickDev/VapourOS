@@ -61,7 +61,7 @@ test "the plate keeps drifting and a word fades or pours" {
     assert still.drift_x == 0 && still.drift_y == 0
     let spoken = saver_frame(SaverAsk { idle_seconds: 150, phase: .Speaking, level: 400, ..rest })
     let quiet = saver_frame(SaverAsk { idle_seconds: 150, ..rest })
-    assert spoken.bloom == quiet.bloom + 400
+    assert spoken.bloom == quiet.bloom + 400 && spoken.answer == 197 && quiet.answer == 444
     let fade = saver_frame(SaverAsk { idle_seconds: 150, mark: .Word, elapsed_ms: 2000, ..rest })
     let pour = saver_frame(SaverAsk { idle_seconds: 150, mark: .Word, elapsed_ms: 10000, ..rest })
     assert fade.effect is .Fade && fade.opacity == 250 && pour.effect is .Pour && pour.reveal == 500

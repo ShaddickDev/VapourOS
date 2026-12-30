@@ -69,6 +69,7 @@ pub struct SaverFrame {
     pub bloom: u32
     pub opacity: u32
     pub reveal: u32
+    pub answer: u32
     pub effect: SaverEffect
 }
 
@@ -166,6 +167,7 @@ priv fn down_frame(where: SaverWhere, theme_id: u32, mark: SaverMark) -> SaverFr
         bloom: 0,
         opacity: 0,
         reveal: 0,
+        answer: 0,
         effect: .Fade,
     }
 }
@@ -191,6 +193,7 @@ pub fn saver_frame(ask: SaverAsk) -> SaverFrame {
         drift_x: if drifting { journey.drift_x } else { 0 },
         drift_y: if drifting { journey.drift_y } else { 0 },
         bloom: journey.bloom,
+        answer: journey.answer,
         opacity: if mark is .Word { reveal } else { 1000 },
         reveal: reveal,
         effect: effect,

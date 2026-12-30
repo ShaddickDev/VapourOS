@@ -14,6 +14,11 @@ priv fn assert_render_phase2_zero_alloc() {
     )
     assert km == 400
     assert apply_dark_scrim(1000, 35) == 650
+    let flare = voice_answer(THEME_STARDUST, .Speaking, 400)
+    let quiet = voice_answer(THEME_STARDUST, .Silent, 400)
+    assert flare != quiet
+    assert voice_answer(THEME_MOSSLIGHT, .Speaking, 1000) != voice_answer(THEME_LILYWATER, .Speaking, 1000)
+    assert voice_answer(THEME_STORMGLOW, .Speaking, 400) != voice_answer(THEME_HEARTBEAT, .Speaking, 400)
 }
 
 test "Phase 2 visual engine: 5 themes pass OKLCH + WCAG 2.2 AA, 4 archetypes and OLED Hz governor hold" {

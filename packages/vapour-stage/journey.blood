@@ -32,6 +32,7 @@ pub struct JourneyFrame {
     pub bloom: u32
     pub opacity: u32
     pub voice: u32
+    pub answer: u32
 }
 
 priv fn wave(t: u32, period: u32) -> u32 {
@@ -90,11 +91,30 @@ pub fn journey_frame(ask: JourneyAsk) -> JourneyFrame {
     let where = place_of(ask.elapsed_ms, a, b, c, d)
     let swing = wave(ask.elapsed_ms, period_for(ask.theme_id)).to_i32() - 500
     let travel = if ask.reduce_motion { 0 } else { swing }
-    let voice = vapour_render.voice_gain(ask.theme_id, ask.phase, ask.level)
+    let id = vapour_render.theme_spec(ask.theme_id).id
+    let voice = vapour_render.voice_gain(id, ask.phase, ask.level)
+    let answer = vapour_render.voice_answer(id, ask.phase, ask.level)
     let bloom = bloom_for(where) + voice
     if bloom > 1000 { bloom = 1000 }
-    let drift_x = if ask.theme_id == vapour_render.THEME_MOSSLIGHT { travel / 5 } else { travel }
-    let drift_y = if ask.theme_id == vapour_render.THEME_MOSSLIGHT { travel } else { travel / 5 }
+    let push = if ask.reduce_motion { 0 } else { voice.to_i32() }
+    let drift_x = travel + push / 2
+    let drift_y = travel / 5
+    if id == vapour_render.THEME_MOSSLIGHT {
+        drift_x = travel / 5
+        drift_y = travel + push / 2
+    }
+    if id == vapour_render.THEME_LILYWATER {
+        drift_x = travel / 2 + push / 8
+        drift_y = travel / 8
+    }
+    if id == vapour_render.THEME_STORMGLOW {
+        drift_x = travel + push
+        drift_y = travel / 3
+    }
+    if id == vapour_render.THEME_HEARTBEAT {
+        drift_x = push / 4
+        drift_y = 0
+    }
     JourneyFrame {
         theme_id: vapour_render.theme_spec(ask.theme_id).id,
         where: where,
@@ -103,6 +123,7 @@ pub fn journey_frame(ask: JourneyAsk) -> JourneyFrame {
         bloom: bloom,
         opacity: opacity_for(where),
         voice: voice,
+        answer: answer,
     }
 }
 

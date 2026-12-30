@@ -7,16 +7,16 @@ One living scene from boot to desktop, defined in [`packages/vapour-render/theme
 ### Four Standard Themes (Shown in Picker)
 | Theme | ID | Visual Archetype | Palette & Character | Voice-Reactive |
 | --- | --- | --- | --- | --- |
-| **Stardust** | `stardust` | Galaxy / NASA 4K (`ARCHETYPE_GALAXY`) | Deep cosmic night (`L=0.115`), violet starlight accent (`H=275°`), JWST FITS 4.0 / OpenEXR plates | No |
-| **Mosslight** | `mosslight` | Organic (`ARCHETYPE_ORGANIC`) | Dark forest slate (`L=0.120`), aurora-green ribbons (`H=152°`), simplex domain warp | **Yes** |
-| **Lilywater** | `lilywater` | Monet (`ARCHETYPE_MONET`) | Crisp daylight canvas (`L=0.955`), deep slate ink (`L=0.240`), impressionist water-lily brushwork (Kuwahara) | No |
-| **Stormglow** | `stormglow` | Turner (`ARCHETYPE_TURNER`) | Indigo sea night (`L=0.135`), warm amber horizon glow (`H=42°`), Bruneton & Neyret atmospheric scattering | No |
+| **Stardust** | `stardust` | Galaxy (`ARCHETYPE_GALAXY`) | Webb NIRCam Cosmic Cliffs. Night `L=0.115`, violet accent `H=275°`. Speech moves AgX from Base to Punchy | **Flare** |
+| **Mosslight** | `mosslight` | Organic (`ARCHETYPE_ORGANIC`) | A moss forest. Slate `L=0.120`, aurora accent `H=152°`. Speech lifts the canopy warp | **Canopy** |
+| **Lilywater** | `lilywater` | Monet (`ARCHETYPE_MONET`) | Water Lilies, 1906. Daylight canvas `L=0.955`, ink `L=0.240`. Speech is a pale ripple on the brush | **Ripple** |
+| **Stormglow** | `stormglow` | Turner (`ARCHETYPE_TURNER`) | A NOAA storm. Indigo `L=0.135`, amber horizon `H=42°`. Speech drives that horizon | **Squall** |
 
 ### Credit Theme (`listed_in_picker = false`)
 Heartbeat stays out of the picker. Oxide was the Rust credit theme, and Rust is not a language of this tree.
 | Theme | ID | Visual Archetype | Palette & Character | Voice-Reactive |
 | --- | --- | --- | --- | --- |
-| **Heartbeat** | `heartbeat` | Galaxy (`ARCHETYPE_GALAXY`) | Dedicated to Blood — Cone Nebula arterial crimson ribbons (`H=22°`), deep obsidian canvas (`L=0.110`) | **Yes** |
+| **Heartbeat** | `heartbeat` | Galaxy (`ARCHETYPE_GALAXY`) | Blood credit. Canvas `L=0.110`, crimson accent `H=22°`. Speech is a pulse, not a landscape pan | **Pulse** |
 
 *Design rule:* no soft, featureless fog ovals. Scenes use fine ribbons, shafts of light, textured brush hairs, and sharp atmospheric horizons.
 

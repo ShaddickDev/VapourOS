@@ -1,11 +1,34 @@
 namespace vapour_render
 
-test "a speaking voice lifts every picker theme, and silence leaves it alone" {
-    assert voice_gain(THEME_STARDUST, .Speaking, 1000) == 1000
-    assert voice_gain(THEME_STARDUST, .Listening, 1000) == 250
-    assert voice_gain(THEME_MOSSLIGHT, .Speaking, 400) == 400
-    assert voice_gain(THEME_LILYWATER, .Silent, 1000) == 0
-    assert voice_gain(THEME_STORMGLOW, .Speaking, 5000) == 1000
-    assert voice_gain(THEME_HEARTBEAT, .Listening, 800) == 200
+test "each theme answers a voice in its own way" {
+    assert voice_way(THEME_STARDUST) == "flare" && voice_gain(THEME_STARDUST, .Speaking, 1000) == 1000
+    assert voice_gain(THEME_STARDUST, .Listening, 1000) == 200
+    assert voice_way(THEME_MOSSLIGHT) == "canopy" && voice_gain(THEME_MOSSLIGHT, .Speaking, 400) == 300
+    assert voice_gain(THEME_MOSSLIGHT, .Listening, 900) == 300
+    assert voice_way(THEME_LILYWATER) == "ripple" && voice_gain(THEME_LILYWATER, .Speaking, 1000) == 500
+    assert voice_gain(THEME_LILYWATER, .Listening, 800) == 100 && voice_gain(THEME_LILYWATER, .Silent, 1000) == 0
+    assert voice_way(THEME_STORMGLOW) == "squall" && voice_gain(THEME_STORMGLOW, .Speaking, 5000) == 1000
+    assert voice_gain(THEME_STORMGLOW, .Listening, 1000) == 500
+    assert voice_way(THEME_HEARTBEAT) == "pulse" && voice_gain(THEME_HEARTBEAT, .Listening, 800) == 200
+    assert voice_gain(THEME_HEARTBEAT, .Speaking, 800) == 600
+    assert galaxy_grade(.Silent, 1000) == VIEW_AGX_BASE && galaxy_grade(.Speaking, 0) == VIEW_AGX_BASE
+    assert galaxy_grade(.Listening, 400) == VIEW_AGX_GOLDEN && galaxy_grade(.Speaking, 400) == VIEW_AGX_PUNCHY
+    assert storm_solar(.Silent, 800) == 0 && storm_solar(.Listening, 800) == 400 && storm_solar(.Speaking, 5000) == 1000
+    assert turner_horizon_luma(720, storm_solar(.Speaking, 1000)) > turner_horizon_luma(720, 0)
+    assert monet_lift(400, 0) == 400 && monet_lift(400, 1000) == 480
+    assert voice_answer(THEME_STARDUST, .Silent, 1000) == 444
+    assert voice_answer(THEME_STARDUST, .Listening, 400) == 479
+    assert voice_answer(THEME_STARDUST, .Speaking, 400) == 197
+    assert voice_answer(THEME_MOSSLIGHT, .Silent, 1000) == 6
+    assert voice_answer(THEME_MOSSLIGHT, .Speaking, 1000) == 54
+    assert voice_answer(THEME_LILYWATER, .Silent, 1000) == 534
+    assert voice_answer(THEME_LILYWATER, .Listening, 800) == 542
+    assert voice_answer(THEME_LILYWATER, .Speaking, 1000) == 574
+    assert voice_answer(THEME_STORMGLOW, .Silent, 800) == 610
+    assert voice_answer(THEME_STORMGLOW, .Listening, 400) == 810
+    assert voice_answer(THEME_STORMGLOW, .Speaking, 400) == 1000
+    assert voice_answer(THEME_HEARTBEAT, .Silent, 800) == 0
+    assert voice_answer(THEME_HEARTBEAT, .Speaking, 800) == 600
+    assert voice_answer(THEME_HEARTBEAT, .Speaking, 800) != voice_answer(THEME_STARDUST, .Speaking, 800)
     assert !HEARS_MICROPHONE
 }
