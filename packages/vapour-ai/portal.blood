@@ -37,15 +37,19 @@ pub fn clamp_capture_rect(req: CaptureRect, window: CaptureRect) -> CaptureRect
     requires window.w >= 0 && window.h >= 0
     ensures { r => r.w >= 0 && r.h >= 0 }
 {
-    let x0 = std.num.max(req.x, window.x)
-    let y0 = std.num.max(req.y, window.y)
-    let req_x1 = if req.w > 0 { req.x + req.w } else { req.x }
-    let req_y1 = if req.h > 0 { req.y + req.h } else { req.y }
-    let x1 = std.num.min(req_x1, window.x + window.w)
-    let y1 = std.num.min(req_y1, window.y + window.h)
-    let w = if x1 > x0 { x1 - x0 } else { 0 }
-    let h = if y1 > y0 { y1 - y0 } else { 0 }
-    CaptureRect { x: x0, y: y0, w: w, h: h }
+    let win_x0 = window.x.to_i64()
+    let win_y0 = window.y.to_i64()
+    let win_x1 = win_x0 + window.w.to_i64()
+    let win_y1 = win_y0 + window.h.to_i64()
+    let x0 = std.num.clamp(req.x.to_i64(), win_x0, win_x1)
+    let y0 = std.num.clamp(req.y.to_i64(), win_y0, win_y1)
+    let req_x1 = if req.w > 0 { req.x.to_i64() + req.w.to_i64() } else { req.x.to_i64() }
+    let req_y1 = if req.h > 0 { req.y.to_i64() + req.h.to_i64() } else { req.y.to_i64() }
+    let x1 = std.num.min(req_x1, win_x1)
+    let y1 = std.num.min(req_y1, win_y1)
+    let w = if x1 > x0 { (x1 - x0).to_i32() } else { 0 }
+    let h = if y1 > y0 { (y1 - y0).to_i32() } else { 0 }
+    CaptureRect { x: x0.to_i32(), y: y0.to_i32(), w: w, h: h }
 }
 
 /// Returns true iff all mandatory Blackbox headless isolation layers are active

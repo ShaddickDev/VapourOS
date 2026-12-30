@@ -122,6 +122,10 @@ pub fn check_passphrase(raw: str) -> u32
 {
     if raw.len() < 12 { return 1 }
     if blank(raw) { return 2 }
+    for i in 0..raw.len() {
+        let b = raw.byte(i)
+        if b < 32 || b == 127 { return 2 }
+    }
     0
 }
 

@@ -72,7 +72,7 @@
 ## 📦 Workspace Packages *(Auto-Synced by Blood)*
 
 <!-- VAPOUR:DYNAMIC:START -->
-> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.28` · **38 packages** · **235 `.blood` files** · **14272 lines** · **0 lines of Rust/C/Python/JS**
+> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.28` · **38 packages** · **235 `.blood` files** · **14341 lines** · **0 lines of Rust/C/Python/JS**
 
 <details>
 <summary>View all 38 packages</summary>
@@ -84,39 +84,39 @@
 | [`vapour-kernel`](packages/vapour-kernel/package.blood) | 3 | 219 | `caps: []` | Kernel image contract: `linux-vapour` keeps lockdown, BPF, and IOMMU passthrough off; `linux-cachyos-eac` is recognised. Names the six UKI sections and joins none |
 | [`vapour-policy`](packages/vapour-policy/package.blood) | 9 | 504 | `caps: []` | Typed invariants: layout, gaps, bar, border, radius, OLED, power, lid, idle, USB, and scale |
 | [`vapour-ipc`](packages/vapour-ipc/package.blood) | 3 | 107 | `caps: []` | Canonical 4-byte LE framed Unix-socket JSON `Envelope`/`Response` + stream peeking |
-| [`vapour-layout`](packages/vapour-layout/package.blood) | 4 | 236 | `caps: []` | Flat-arena tiling solver, exclusive zones, tiled edges, mullion snap, Direct Scanout |
-| [`vapour-display`](packages/vapour-display/package.blood) | 6 | 375 | `caps: []` | EDID, scale, matrix, seat arrangement, shared clock; boot and installer on every output |
+| [`vapour-layout`](packages/vapour-layout/package.blood) | 4 | 235 | `caps: []` | Flat-arena tiling solver, exclusive zones, tiled edges, mullion snap, Direct Scanout |
+| [`vapour-display`](packages/vapour-display/package.blood) | 6 | 380 | `caps: []` | EDID, scale, matrix, seat arrangement, shared clock; boot and installer on every output |
 | [`vapour-wall`](packages/vapour-wall/package.blood) | 4 | 124 | `caps: []` | Caliper bezel math, mullion zones, multi-CRTC fan-out, diagonal calibration line, FFV1 plates |
 | [`vapour-input`](packages/vapour-input/package.blood) | 6 | 329 | `caps: []` | Linux 24-byte `evdev` decoder, XKB modifiers, and a 16-row session bind table |
 | [`vapour-comp`](packages/vapour-comp/package.blood) | 6 | 366 | `caps: []` | Wayland `1.26.0` wire codec, atomic KMS, explicit sync, tiled border inset, and `wp_color_manager_v1` version 3. Names `vapourwc` |
 | [`vapour-lang`](packages/vapour-lang/package.blood) | 5 | 437 | `caps: []` | Session card for `vapourwc` and `vapourwm`: Look chrome, one niceness, one `%command%`, Proton plan; starts nothing |
-| [`vapour-hdr-io`](packages/vapour-hdr-io/package.blood) | 4 | 146 | `caps: []` | Native FITS 4.0 (JWST `*i2d.fits`) `NAXIS` parser, OpenEXR header, `.cube` 3D LUT validator |
-| [`vapour-render`](packages/vapour-render/package.blood) | 17 | 959 | `caps: []` | Four plates and themes, a flare, canopy, ripple, or squall for the voice, cover fit, optional HDR grade, contrast gate |
+| [`vapour-hdr-io`](packages/vapour-hdr-io/package.blood) | 4 | 175 | `caps: []` | Native FITS 4.0 (JWST `*i2d.fits`) `NAXIS` parser, OpenEXR header, `.cube` 3D LUT validator |
+| [`vapour-render`](packages/vapour-render/package.blood) | 17 | 967 | `caps: []` | Four plates and themes, a flare, canopy, ripple, or squall for the voice, cover fit, optional HDR grade, contrast gate |
 | [`vapour-stage`](packages/vapour-stage/package.blood) | 11 | 708 | `caps: []` | Boot scene that continues into the desktop, idle screensaver of the plate or a word, loader letter sizes; no Plymouth |
 | [`vapour-shell`](packages/vapour-shell/package.blood) | 4 | 171 | `caps: []` | Control Centre, Display Manager telemetry & magnetic canvas, rollback tick, Settings search |
 | [`vapour-desk`](packages/vapour-desk/package.blood) | 18 | 1970 | `caps: []` | Session window and control sheet: gaps, bar styles, border, keys, motion, HDR, boot scene, and the image row |
 | [`vapour-control`](packages/vapour-control/package.blood) | 9 | 671 | `caps: []` | Eight-room sheet, word-prefix search, and one-origin installer; stages wishes and applies nothing |
 | [`vapour-session`](packages/vapour-session/package.blood) | 4 | 258 | `caps: []` | Session manager: kernel, theme, tile, Wayland configure, and one unexecuted host tick; does not own the DRM seat |
 | [`vapour-wasm`](packages/vapour-wasm/package.blood) | 8 | 246 | `caps: []` | Zero-host-import wasm check, 16 MiB module room, crash breaker, and the bar clock text |
-| [`vapour-ai`](packages/vapour-ai/package.blood) | 7 | 334 | `caps: []` | Scene graph, MCP `2026-07-28`, nine model kinds, optional Odysseus helper with theme sync off |
+| [`vapour-ai`](packages/vapour-ai/package.blood) | 7 | 338 | `caps: []` | Scene graph, MCP `2026-07-28`, nine model kinds, optional Odysseus helper with theme sync off |
 | [`vapour-games`](packages/vapour-games/package.blood) | 5 | 139 | `caps: []` | Fastest stable game profile: 0 Hz background, explicit-sync tearing, lockdown kept, no sysctl write |
 | [`vapour-flatpak`](packages/vapour-flatpak/package.blood) | 3 | 73 | `caps: []` | Flathub-only policy: Wayland and portals, no host or home filesystem; does not call flatpak |
-| [`vapour-apps`](packages/vapour-apps/package.blood) | 6 | 376 | `caps: []` | Install planner for Official, AUR, Flathub, and AppImage snapshots; one origin per plan; never executes them |
+| [`vapour-apps`](packages/vapour-apps/package.blood) | 6 | 384 | `caps: []` | Install planner for Official, AUR, Flathub, and AppImage snapshots; one origin per plan; never executes them |
 | [`vapour-agent-tools`](packages/vapour-agent-tools/package.blood) | 5 | 178 | `caps: []` | Tool dispatch plus five session skills that stay inert when no AI is installed |
-| [`vapour-index`](packages/vapour-index/package.blood) | 6 | 371 | `caps: [Fs, Stdio]` | Fuzzy matcher, README sync, and the Arch recipe text written for makepkg |
+| [`vapour-index`](packages/vapour-index/package.blood) | 6 | 372 | `caps: [Fs, Stdio]` | Fuzzy matcher, README sync, and the Arch recipe text written for makepkg |
 | [`vapour-usb`](packages/vapour-usb/package.blood) | 8 | 437 | `caps: []` | USB creator: Linux and Windows both fetch the Arch ISO, optional local build plan, three UKI names, GPT header, Polkit |
-| [`vapour-hwmatch`](packages/vapour-hwmatch/package.blood) | 5 | 165 | `caps: []` | Hardware profile choice, x86-64 level, microcode package name, and amd_pstate families; writes nothing |
-| [`vapour-install`](packages/vapour-install/package.blood) | 14 | 916 | `caps: []` | Installer questions and answers, an Omarchy carry that keeps home, display arrangement, 32 GiB floor, early paths, and a live image that names mkinitcpio-archiso; writes no disk and does not run mkarchiso |
+| [`vapour-hwmatch`](packages/vapour-hwmatch/package.blood) | 5 | 169 | `caps: []` | Hardware profile choice, x86-64 level, microcode package name, and amd_pstate families; writes nothing |
+| [`vapour-install`](packages/vapour-install/package.blood) | 14 | 920 | `caps: []` | Installer questions and answers, an Omarchy carry that keeps home, display arrangement, 32 GiB floor, early paths, and a live image that names mkinitcpio-archiso; writes no disk and does not run mkarchiso |
 | [`vapour-fw`](packages/vapour-fw/package.blood) | 3 | 128 | `caps: []` | Firewall open-set: strict, local play, allow and deny; port 22 is limited; does not call nft |
 | [`vapour-net`](packages/vapour-net/package.blood) | 3 | 249 | `caps: []` | Encrypted DNS, device names, and a fixed cable; does not call networkd, iwd, or resolved |
 | [`vapour-vpn`](packages/vapour-vpn/package.blood) | 3 | 105 | `caps: []` | WireGuard kill switch and hook refusal; file commands never run; stores no keys |
-| [`vapour-clip`](packages/vapour-clip/package.blood) | 3 | 151 | `caps: []` | In-memory clipboard gate: secrets refused before they are read; bounds from the shipped settings |
+| [`vapour-clip`](packages/vapour-clip/package.blood) | 3 | 156 | `caps: []` | In-memory clipboard gate: secrets refused before they are read; bounds from the shipped settings |
 | [`vapour-snap`](packages/vapour-snap/package.blood) | 3 | 148 | `caps: []` | Btrfs steps: keep newest 5, skip the running and the kept, switch and go-back leave a whole @ |
 | [`vapour-update`](packages/vapour-update/package.blood) | 5 | 233 | `caps: []` | Update verdict, channel, 10 GiB spare, and a .new boot entry; fetches and signs nothing |
 | [`vapour-lock`](packages/vapour-lock/package.blood) | 5 | 208 | `caps: []` | Lockout waits, and a chosen PIN of 4 to 64 beside the six-digit boot prompt |
 | [`vapour-shutdown`](packages/vapour-shutdown/package.blood) | 3 | 98 | `caps: []` | Shutdown order: unmount last-first, detach virtual mounts, handoff only on reboot, never kexec |
 | [`vapour-daemon`](packages/vapour-daemon/package.blood) | 7 | 129 | `caps: []` | Named parts, vapour verbs, and host unit names; runs no command and starts no unit |
-| [`applets-wasm`](packages/applets-wasm/package.blood) | 3 | 46 | `allow_ffi: false` | Sandboxed reference ultrawide layout & battery widget (`allow_ffi: false`) |
+| [`applets-wasm`](packages/applets-wasm/package.blood) | 3 | 48 | `allow_ffi: false` | Sandboxed reference ultrawide layout & battery widget (`allow_ffi: false`) |
 
 </details>
 

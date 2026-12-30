@@ -5,7 +5,10 @@ namespace vapour_render
 // guardrails so broken themes are refused without disturbing the active scene.
 
 /// Parses an unsigned integer field `key = N` from a flat TOML theme bundle.
-priv fn find_toml_u32(text: str, key: str, fallback: u32) -> u32 {
+/// Fails with `std.Malformed` if the key is present with an invalid value.
+priv fn find_toml_u32(text: str, key: str, fallback: u32) -> u32
+    fails { std.Malformed }
+{
     let lines = text.lines()
     let i: u64 = 0
     while i < lines.len() {
@@ -15,8 +18,8 @@ priv fn find_toml_u32(text: str, key: str, fallback: u32) -> u32 {
             if rest.starts_with("=") {
                 let val_str = rest[1..rest.len()].trim()
                 let parsed: Option<u64> = try std.num.parse_u64(val_str)
-                let .Some(n) = parsed else { return fallback }
-                if n > 4294967295 { return 4294967295 }
+                let .Some(n) = parsed else { fail std.Malformed { at: i } }
+                if n > 4294967295 { fail std.Malformed { at: i } }
                 return n.to_u32()
             }
         }
@@ -30,12 +33,15 @@ priv fn find_toml_u32(text: str, key: str, fallback: u32) -> u32 {
 pub fn validate_theme_bundle(toml_text: str) -> ThemeSpec
     fails { std.Malformed }
 {
-    let id = find_toml_u32(toml_text, "id", THEME_STARDUST)
-    let archetype = find_toml_u32(toml_text, "archetype", ARCHETYPE_GALAXY)
-    let canvas_l = find_toml_u32(toml_text, "canvas_l", 115)
-    let text_l = find_toml_u32(toml_text, "text_l", 920)
-    let accent_l = find_toml_u32(toml_text, "accent_l", 720)
-    let scrim = find_toml_u32(toml_text, "scrim_percent", 35)
+    let id = find_toml_u32(toml_text, "id", THEME_STARDUST)?
+    let archetype = find_toml_u32(toml_text, "archetype", ARCHETYPE_GALAXY)?
+    if archetype > ARCHETYPE_TURNER {
+        fail std.Malformed { at: 0 }
+    }
+    let canvas_l = find_toml_u32(toml_text, "canvas_l", 115)?
+    let text_l = find_toml_u32(toml_text, "text_l", 920)?
+    let accent_l = find_toml_u32(toml_text, "accent_l", 720)?
+    let scrim = find_toml_u32(toml_text, "scrim_percent", 35)?
     let is_dark = canvas_l <= 500
     let spec = ThemeSpec {
         id: id,

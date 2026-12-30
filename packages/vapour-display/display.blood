@@ -28,7 +28,7 @@ pub struct OutputState {
 pub fn isqrt_u64(n: u64) -> u64 {
     if n < 2 { return n }
     let x = n
-    let y = (x + 1) / 2
+    let y = (x >> 1) + (x & 1)
     while y < x {
         x = y
         y = (x + (n / x)) / 2
@@ -43,11 +43,16 @@ pub fn parse_edid_preferred(edid: [u8]) -> DisplayMode
     if edid.len() < 128 {
         fail std.Malformed { at: 0 }
     }
-    if edid[0] != 0 || edid[1] != 255 || edid[6] != 255 || edid[7] != 0 {
+    if edid[0] != 0 || edid[1] != 255 || edid[2] != 255 || edid[3] != 255
+        || edid[4] != 255 || edid[5] != 255 || edid[6] != 255 || edid[7] != 0
+    {
         fail std.Malformed { at: 0 }
     }
     // Detailed timing descriptor #1 starts at byte 54.
     let pclk_10khz = edid[54].to_u64() | (edid[55].to_u64() << 8)
+    if pclk_10khz == 0 {
+        fail std.Malformed { at: 54 }
+    }
     let h_active = edid[56].to_u32() | (((edid[58].to_u32() >> 4) & 15) << 8)
     let h_blank = edid[57].to_u32() | ((edid[58].to_u32() & 15) << 8)
     let v_active = edid[59].to_u32() | (((edid[61].to_u32() >> 4) & 15) << 8)

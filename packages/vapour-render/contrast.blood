@@ -19,9 +19,11 @@ pub fn relative_luma_milli(oklch_l_milli: u32) -> u32
 pub fn wcag_contrast_milli(luma_a: u32, luma_b: u32) -> u32
     ensures { r => r >= 1000 }
 {
-    let hi = if luma_a >= luma_b { luma_a } else { luma_b }
-    let lo = if luma_a <= luma_b { luma_a } else { luma_b }
-    (((hi + 50).to_u64() * 1000) / (lo + 50).to_u64()).to_u32()
+    let a = if luma_a > 1000 { 1000 } else { luma_a }
+    let b = if luma_b > 1000 { 1000 } else { luma_b }
+    let hi = if a >= b { a } else { b }
+    let lo = if a <= b { a } else { b }
+    (((hi.to_u64() + 50) * 1000) / (lo.to_u64() + 50)).to_u32()
 }
 
 /// Blends a dark glass scrim (`scrim_percent`, e.g. 35%) over a background plate luminance.

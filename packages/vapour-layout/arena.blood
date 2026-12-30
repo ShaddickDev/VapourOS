@@ -33,8 +33,7 @@ pub fn direct_scanout_eligible(ws: Workspace) -> bool {
 /// Cycles focus forward or backward with wrap-around when `window_count > 0`.
 pub fn cycle_focus(ws: Workspace, delta: i32) -> Workspace {
     if ws.window_count == 0 { return ws }
-    let n = ws.window_count.to_i32()
-    let raw = (ws.focused_index.to_i32() + delta) % n
-    let next = if raw < 0 { raw + n } else { raw }
-    Workspace { focused_index: next.to_u32(), ..ws }
+    let n = ws.window_count.to_i64()
+    let raw = ((ws.focused_index.to_i64() % n) + (delta.to_i64() % n) + n) % n
+    Workspace { focused_index: raw.to_u32(), ..ws }
 }

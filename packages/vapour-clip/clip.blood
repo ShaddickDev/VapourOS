@@ -38,12 +38,12 @@ priv fn trim(raw: str) -> str {
     let end: u64 = raw.len()
     while start < end {
         let b = raw.byte(start)
-        if b != 32 && b != 9 { break }
+        if b != 32 && b != 9 && b != 10 && b != 13 { break }
         start = start + 1
     }
     while end > start {
         let b = raw.byte(end - 1)
-        if b != 32 && b != 9 { break }
+        if b != 32 && b != 9 && b != 10 && b != 13 { break }
         end = end - 1
     }
     raw[start..end]
@@ -59,8 +59,10 @@ pub fn secret_mark(kind: str) -> bool {
         || eq_ignore(name, "Clipboard Viewer Ignore")
 }
 
-pub fn kept_kind(kind: str) -> bool {
+pub fn kept_kind(raw_kind: str) -> bool {
+    let kind = trim(raw_kind)
     eq_ignore(kind, "text/plain;charset=utf-8")
+        || eq_ignore(kind, "text/plain; charset=utf-8")
         || eq_ignore(kind, "text/plain")
         || eq_ignore(kind, "UTF8_STRING")
         || eq_ignore(kind, "image/png")
@@ -90,9 +92,12 @@ pub fn bounds_ok(entries: u64, minutes: u64, text_kib: u64, picture_kib: u64, to
 }
 
 pub fn largest_bytes(picture: bool, text_kib: u64, picture_kib: u64, total_kib: u64) -> u64 {
-    let one = if picture { picture_kib } else { text_kib }
+    let max_kib: u64 = 262144
+    let raw_one = if picture { picture_kib } else { text_kib }
+    let one = if raw_one > max_kib { max_kib } else { raw_one }
+    let tot = if total_kib > max_kib { max_kib } else { total_kib }
     let cap = one * 1024
-    let total = total_kib * 1024
+    let total = tot * 1024
     if cap < total { cap } else { total }
 }
 

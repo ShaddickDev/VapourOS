@@ -102,6 +102,7 @@ priv fn stage_aur(items: [StageItem], generation: u64) -> Staged {
     let version = items[0].version.clone()
     if version.len() == 0 { return refuse(generation, .AurVersion) }
     let package = items[0].package.clone()
+    if package.len() == 0 { return refuse(generation, .BadName) }
     accept(generation, .Aur, ReadyNames { package: move package, version: move version, destination: "", rollback_name: "" }, .Match, 1)
 }
 
@@ -114,12 +115,14 @@ priv fn stage_image(items: [StageItem], generation: u64) -> Staged {
     if fact is .Mismatch { return refuse(generation, .ChecksumMismatch) }
     if !checksum_allows(fact, unnamed) { return refuse(generation, .ChecksumMissing) }
     let rollback = items[0].installed_name.clone()
+    if rollback.len() > 0 && !basename_ok(rollback) { return refuse(generation, .BadName) }
     accept(generation, .AppImage, ReadyNames { package: move name, version: "", destination: APPIMAGE_DIR, rollback_name: move rollback }, fact, 1)
 }
 
 priv fn stage_flatpak(items: [StageItem], generation: u64) -> Staged {
     let i: u64 = 0
     while i < items.len() {
+        if items[i].package.len() == 0 { return refuse(generation, .BadName) }
         if !vapour_flatpak.is_safe(items[i].sandbox) { return refuse(generation, .UnsafeSandbox) }
         i = i + 1
     }
@@ -128,6 +131,11 @@ priv fn stage_flatpak(items: [StageItem], generation: u64) -> Staged {
 }
 
 priv fn stage_native(items: [StageItem], generation: u64) -> Staged {
+    let i: u64 = 0
+    while i < items.len() {
+        if items[i].package.len() == 0 { return refuse(generation, .BadName) }
+        i = i + 1
+    }
     let package = items[0].package.clone()
     accept(generation, .Native, ReadyNames { package: move package, version: "", destination: "", rollback_name: "" }, .Match, items.len())
 }
