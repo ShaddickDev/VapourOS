@@ -42,7 +42,9 @@ steps:
   - name: blood-verify
     command: >-
       docker exec --workdir /build vapour-verify bash -c
-      'export BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1
+      'export BLOOD_TOOLCHAIN=local
+      && /tmp/blood/blood pkg fetch
+      && export BLOOD_OFFLINE=1
       && /tmp/blood/blood check
       && /tmp/blood/blood lint
       && /tmp/blood/blood test
