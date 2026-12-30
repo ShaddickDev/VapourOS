@@ -1,0 +1,15 @@
+namespace vapour_install
+
+test "the live medium names the archiso packages and builds nothing" {
+    assert !RUNS_MKARCHISO && !BUILDS_ISO && !BUILDS_INITRAMFS
+    assert live_medium_ready()
+    assert IMAGE_PACKAGE_COUNT == 41
+    assert image_package(35) == "mkinitcpio"
+    assert image_package(36) == "mkinitcpio-archiso"
+    assert image_package(37) == "arch-install-scripts"
+    assert image_package(38) == "parted"
+    assert image_package(39) == "amd-ucode"
+    assert image_package(40) == "intel-ucode"
+    assert image_package(41) == ""
+    assert !image_has("hyprland") && !image_has("sway")
+}

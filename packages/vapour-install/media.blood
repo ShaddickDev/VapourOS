@@ -1,9 +1,11 @@
 namespace vapour_install
 
-// Packages of the root image, plus the desktop names the ISO profile already
-// had. Arch installs them. This package does not.
+// Packages of the live image and the installed root. Arch installs them.
+// This package does not run mkarchiso or write a disk.
 
-pub const IMAGE_PACKAGE_COUNT: u32 = 35
+pub const IMAGE_PACKAGE_COUNT: u32 = 41
+pub const RUNS_MKARCHISO: bool = false
+pub const BUILDS_ISO: bool = false
 
 pub fn image_package(index: u32) -> str {
     if index == 0 { return "linux" }
@@ -41,5 +43,28 @@ pub fn image_package(index: u32) -> str {
     if index == 32 { return "wireless-regdb" }
     if index == 33 { return "xkeyboard-config" }
     if index == 34 { return "zram-generator" }
+    if index == 35 { return "mkinitcpio" }
+    if index == 36 { return "mkinitcpio-archiso" }
+    if index == 37 { return "arch-install-scripts" }
+    if index == 38 { return "parted" }
+    if index == 39 { return "amd-ucode" }
+    if index == 40 { return "intel-ucode" }
     ""
+}
+
+pub fn image_has(name: str) -> bool {
+    let i: u32 = 0
+    while i < IMAGE_PACKAGE_COUNT {
+        if image_package(i) == name { return true }
+        i = i + 1
+    }
+    false
+}
+
+pub fn live_medium_ready() -> bool {
+    if RUNS_MKARCHISO || BUILDS_ISO { return false }
+    if !image_has("linux") || !image_has("linux-lts") { return false }
+    if !image_has("mkinitcpio") || !image_has("mkinitcpio-archiso") { return false }
+    if !image_has("arch-install-scripts") || !image_has("parted") { return false }
+    image_has("amd-ucode") && image_has("intel-ucode")
 }

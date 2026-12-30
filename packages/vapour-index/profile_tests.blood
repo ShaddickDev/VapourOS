@@ -8,11 +8,29 @@ test "the preset and the iso profile share the image plan names" {
         assert preset.contains(vapour_usb.FALLBACK_UKI)
         assert !preset.contains("splash.bmp")
         let own = std.sys.Fs.read_text("packaging/arch/iso/efiboot/loader/entries/vapour.conf")?
-        let eac = std.sys.Fs.read_text("packaging/arch/iso/efiboot/loader/entries/vapour-eac.conf")?
         let fallback = std.sys.Fs.read_text("packaging/arch/iso/efiboot/loader/entries/vapour-fallback.conf")?
+        let eac: Option<str> = try std.sys.Fs.read_text("packaging/arch/iso/efiboot/loader/entries/vapour-eac.conf")
+        assert eac.is_none()
         assert own.contains(vapour_usb.DEFAULT_UKI)
-        assert eac.contains(vapour_usb.EAC_UKI)
         assert fallback.contains(vapour_usb.FALLBACK_UKI)
+        assert own.contains("linux /%INSTALL_DIR%/boot/x86_64/vmlinuz-linux\n")
+        assert own.contains("initrd /%INSTALL_DIR%/boot/x86_64/initramfs-linux.img\n")
+        assert own.contains("archisobasedir=%INSTALL_DIR%")
+        assert own.contains("archisosearchuuid=%ARCHISO_UUID%")
+        assert !own.contains("\nefi ") && !own.starts_with("efi ")
+        assert fallback.contains("linux /%INSTALL_DIR%/boot/x86_64/vmlinuz-linux-lts\n")
+        assert fallback.contains("initrd /%INSTALL_DIR%/boot/x86_64/initramfs-linux-lts.img\n")
+        assert !fallback.contains("\nefi ") && !fallback.starts_with("efi ")
+        let hooks = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/mkinitcpio.conf.d/archiso.conf")?
+        assert hooks.contains("archiso") && hooks.contains("memdisk") && hooks.contains("block")
+        let login = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/systemd/system/getty@tty1.service.d/autologin.conf")?
+        assert login.contains("autologin root") && !login.contains("hyprland")
+        let host = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/hostname")?
+        assert host.contains("vapouros")
+        let ether = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/systemd/network/20-ethernet.network")?
+        let wlan = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/systemd/network/20-wlan.network")?
+        assert ether.contains("DHCP=yes") && wlan.contains("DHCP=yes") && wlan.contains("Type=wlan")
+        assert vapour_install.live_medium_ready()
         let loader = std.sys.Fs.read_text("packaging/arch/iso/efiboot/loader/loader.conf")?
         assert loader.contains("default vapour.conf")
         let profile = ISO_PROFILE

@@ -41,6 +41,7 @@ pub const ARCH_PKGBUILD: str = """
 pub const ISO_PROFILE: str = """
     #!/usr/bin/env bash
     # VapourOS live image. Arch builds it. This tree does not run mkarchiso.
+    # The loader boots linux and linux-lts. The installed UKIs stay in vapour.preset.
     iso_name="vapouros"
     iso_label="VAPOUROS"
     iso_publisher="VapourOS <https://tangled.org/shaddickdev.tngl.sh/VapourOS>"

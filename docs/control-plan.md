@@ -72,7 +72,7 @@ Boot adds the four-stage scene: Firmware, Unlock, Services, Desktop. Hold clamps
 
 ## Install image
 
-Disk stages `vapouros.iso` or a UKI. The name refuses a slash, `..`, and empty. The checksum fact comes from Arch. Blood does not hash. Mismatch is refused. Missing is refused unless the person accepted an unnamed file. The layout constants are `BOOTX64.EFI`, squashfs, and the three UKI paths shared with `packaging/arch/vapour.preset` and `packaging/arch/iso`. A safe stick says "image ready · USB safe · not written". `executed` stays false. `WRITES_DISK` and `CALLS_DD` stay false. Polkit stays required. An AI skill forces `initiated_by_agent`, so the agent sentence is "agent refused · not written". The person's Stage button may leave that flag false. The write still does not run from Blood.
+Disk stages `vapouros.iso` or a UKI. The name refuses a slash, `..`, and empty. The checksum fact comes from Arch. Blood does not hash. Mismatch is refused. Missing is refused unless the person accepted an unnamed file. The layout constants are `BOOTX64.EFI`, squashfs, and the three UKI paths in `packaging/arch/vapour.preset`. The live menu boots linux and linux-lts. `RUNS_MKARCHISO` and `BUILDS_ISO` stay false. A safe stick says "image ready · USB safe · not written". `executed` stays false. `WRITES_DISK` and `CALLS_DD` stay false. Polkit stays required. An AI skill forces `initiated_by_agent`, so the agent sentence is "agent refused · not written". The person's Stage button may leave that flag false. The write still does not run from Blood.
 
 ## Skills
 
