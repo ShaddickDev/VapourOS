@@ -75,7 +75,7 @@ pub fn theme_spec(id: u32) -> ThemeSpec {
             accent: Oklch { l: 480, c: 130, h_deg: 210 },
             scrim_percent: 35,
             is_dark: false,
-            voice_reactive: false,
+            voice_reactive: true,
             listed_in_picker: true,
         }
     }
@@ -88,7 +88,7 @@ pub fn theme_spec(id: u32) -> ThemeSpec {
             accent: Oklch { l: 710, c: 180, h_deg: 42 },
             scrim_percent: 35,
             is_dark: true,
-            voice_reactive: false,
+            voice_reactive: true,
             listed_in_picker: true,
         }
     }
@@ -113,7 +113,7 @@ pub fn theme_spec(id: u32) -> ThemeSpec {
         accent: Oklch { l: 720, c: 160, h_deg: 275 },
         scrim_percent: 35,
         is_dark: true,
-        voice_reactive: false,
+        voice_reactive: true,
         listed_in_picker: true,
     }
 }

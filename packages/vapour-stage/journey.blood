@@ -1,0 +1,111 @@
+namespace vapour_stage
+
+// One scene from firmware into the desktop. The plate does not cut when the
+// environment begins. Drift is a slow loop on the shared clock.
+
+pub const CONTINUES_INTO_DESK: bool = true
+
+@derive(Copy, Eq, Show)
+pub enum JourneyWhere {
+    Firmware,
+    Unlock,
+    Services,
+    Desktop,
+    Environment,
+}
+
+@derive(Copy, Eq)
+pub struct JourneyAsk {
+    pub theme_id: u32
+    pub elapsed_ms: u32
+    pub level: u32
+    pub phase: vapour_render.VoicePhase
+    pub reduce_motion: bool
+}
+
+@derive(Copy, Eq)
+pub struct JourneyFrame {
+    pub theme_id: u32
+    pub where: JourneyWhere
+    pub drift_x: i32
+    pub drift_y: i32
+    pub bloom: u32
+    pub opacity: u32
+    pub voice: u32
+}
+
+priv fn wave(t: u32, period: u32) -> u32 {
+    if period == 0 { return 0 }
+    let span = period * 2
+    let p = t % span
+    if p < period { return (p * 1000) / period }
+    ((span - p) * 1000) / period
+}
+
+priv fn period_for(theme_id: u32) -> u32 {
+    if theme_id == vapour_render.THEME_MOSSLIGHT { return 10000 }
+    if theme_id == vapour_render.THEME_LILYWATER { return 12000 }
+    if theme_id == vapour_render.THEME_STORMGLOW { return 4000 }
+    8000
+}
+
+priv fn place_of(elapsed: u32, a: u32, b: u32, c: u32, d: u32) -> JourneyWhere {
+    if elapsed < a { return .Firmware }
+    if elapsed < b { return .Unlock }
+    if elapsed < c { return .Services }
+    if elapsed < d { return .Desktop }
+    .Environment
+}
+
+priv fn opacity_for(where: JourneyWhere) -> u32 {
+    match where {
+        .Firmware => 400,
+        .Unlock => 650,
+        .Services => 850,
+        .Desktop | .Environment => 1000,
+    }
+}
+
+priv fn bloom_for(where: JourneyWhere) -> u32 {
+    match where {
+        .Firmware => 180,
+        .Unlock => 360,
+        .Services => 620,
+        .Desktop => 780,
+        .Environment => 700,
+    }
+}
+
+pub fn stage_span(scene: BootScene, index: u64) -> u32 {
+    let clamped = clamp_scene(scene)
+    clamped.hold_ms[index] + clamped.dissolve[index]
+}
+
+pub fn journey_frame(ask: JourneyAsk) -> JourneyFrame {
+    let scene = shipped_scene(ask.theme_id)
+    let a = stage_span(scene, 0)
+    let b = a + stage_span(scene, 1)
+    let c = b + stage_span(scene, 2)
+    let d = c + stage_span(scene, 3)
+    let where = place_of(ask.elapsed_ms, a, b, c, d)
+    let swing = wave(ask.elapsed_ms, period_for(ask.theme_id)).to_i32() - 500
+    let travel = if ask.reduce_motion { 0 } else { swing }
+    let voice = vapour_render.voice_gain(ask.theme_id, ask.phase, ask.level)
+    let bloom = bloom_for(where) + voice
+    if bloom > 1000 { bloom = 1000 }
+    let drift_x = if ask.theme_id == vapour_render.THEME_MOSSLIGHT { travel / 5 } else { travel }
+    let drift_y = if ask.theme_id == vapour_render.THEME_MOSSLIGHT { travel } else { travel / 5 }
+    JourneyFrame {
+        theme_id: vapour_render.theme_spec(ask.theme_id).id,
+        where: where,
+        drift_x: drift_x,
+        drift_y: drift_y,
+        bloom: bloom,
+        opacity: opacity_for(where),
+        voice: voice,
+    }
+}
+
+pub fn journey_sentence() -> str {
+    "One theme from firmware into the desktop, and the plate keeps moving. Plymouth is unused."
+}

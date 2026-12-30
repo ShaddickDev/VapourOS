@@ -1,0 +1,21 @@
+namespace vapour_render
+
+test "each picker theme has one plate, and the installer refuses the credit theme" {
+    let ids = [THEME_STARDUST, THEME_MOSSLIGHT, THEME_LILYWATER, THEME_STORMGLOW]
+    let i: u64 = 0
+    while i < 4 {
+        let id = ids[i]
+        assert plate_file(id).len() > 0 && plate_width(id) > 0 && plate_height(id) > 0
+        assert plate_credit(id).len() > 0 && theme_spec(id).voice_reactive && theme_spec(id).listed_in_picker
+        assert plate_file(theme_on(id, .Boot)) == plate_file(theme_on(id, .Desk))
+        assert plate_file(theme_on(id, .Installer)) == plate_file(id)
+        i = i + 1
+    }
+    assert plate_width(THEME_STARDUST) == 1920 && plate_height(THEME_STARDUST) == 1112
+    assert plate_mean(THEME_STARDUST).r == 95 && plate_credit(THEME_STARDUST).contains("NASA")
+    assert plate_mean(THEME_MOSSLIGHT).g == 79 && plate_mean(THEME_LILYWATER).b == 142
+    assert plate_width(THEME_STORMGLOW) == 1808 && plate_height(THEME_STORMGLOW) == 1216
+    assert theme_on(THEME_HEARTBEAT, .Installer) == THEME_STARDUST
+    assert theme_on(THEME_HEARTBEAT, .Desk) == THEME_HEARTBEAT
+    assert plate_file(THEME_HEARTBEAT) == "" && PLATE_COUNT == 4
+}

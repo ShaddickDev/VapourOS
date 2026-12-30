@@ -1,0 +1,11 @@
+namespace vapour_render
+
+test "a speaking voice lifts every picker theme, and silence leaves it alone" {
+    assert voice_gain(THEME_STARDUST, .Speaking, 1000) == 1000
+    assert voice_gain(THEME_STARDUST, .Listening, 1000) == 250
+    assert voice_gain(THEME_MOSSLIGHT, .Speaking, 400) == 400
+    assert voice_gain(THEME_LILYWATER, .Silent, 1000) == 0
+    assert voice_gain(THEME_STORMGLOW, .Speaking, 5000) == 1000
+    assert voice_gain(THEME_HEARTBEAT, .Listening, 800) == 200
+    assert !HEARS_MICROPHONE
+}

@@ -96,6 +96,7 @@ pub fn paint_other_room(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.S
     } else if room is .Disk {
         v.text("disk-h", vapour_control.line_for(.Disk, desk.suite), ink)
         v.text("disk-n", "The layout is a plan. The disk is not written.", ink)
+        v.text("disk-a", vapour_display.arrange_sentence(), ink)
         paint_media(desk, chip, hot, ink, mut v)
     } else {
         v.text("mach-h", vapour_control.line_for(.Machine, desk.suite), ink)

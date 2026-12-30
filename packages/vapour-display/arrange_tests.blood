@@ -1,0 +1,21 @@
+namespace vapour_display
+
+test "two displays sit side by side, share one clock, and both show the scene" {
+    let left = Seat { x: 0, y: 0, w: 1920, h: 1080, refresh_mhz: 144000, primary: true }
+    let right = seat_beside(left, 2560, 1440, 60000)
+    let seats = [left, right]
+    assert arrangement(seats, 2) is .Ok
+    assert sync_refresh(seats, 2) == 60000
+    assert presents_scene(0, 2) && presents_scene(1, 2) && !presents_scene(2, 2)
+    assert !DRIVES_OUTPUTS
+    let gap = [left, nudge_seat(right, 40, 0)]
+    assert arrangement(gap, 2) is .Detached
+    let over = [left, nudge_seat(right, -40, 0)]
+    assert arrangement(over, 2) is .Overlap
+    let none = [Seat { primary: false, ..left }, right]
+    assert arrangement(none, 2) is .NoPrimary
+    let stacked = [left, seat_above(left, 1920, 1080, 60000)]
+    assert arrangement(stacked, 2) is .Ok
+    assert arrangement(seats, 0) is .Empty
+    assert arrange_sentence().contains("every display")
+}

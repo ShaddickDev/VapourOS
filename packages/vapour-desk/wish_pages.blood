@@ -73,7 +73,7 @@ pub fn paint_boot_scene(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.S
         v.button_styled("fade-u", "Fade +", chip, .BootFade(true))
         v.button_styled("cap", if desk.wish.boot.caption { "Caption" } else { "Quiet" }, hot, .BootCaption)
     }
-    v.text("scene-note", "One theme from firmware to the desktop. Plymouth is unused.", ink)
+    v.text("scene-note", vapour_stage.journey_sentence(), ink)
 }
 
 pub fn paint_media(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {

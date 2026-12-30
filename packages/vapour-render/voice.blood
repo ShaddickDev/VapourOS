@@ -1,0 +1,21 @@
+namespace vapour_render
+
+// How a theme answers a voice phase. The AI runtime supplies the phase.
+// This package does not open a microphone.
+
+pub const HEARS_MICROPHONE: bool = false
+
+@derive(Copy, Eq, Show)
+pub enum VoicePhase {
+    Silent,
+    Listening,
+    Speaking,
+}
+
+pub fn voice_gain(theme_id: u32, phase: VoicePhase, level_permille: u32) -> u32 {
+    let spec = theme_spec(theme_id)
+    if !spec.voice_reactive || phase is .Silent { return 0 }
+    let level = if level_permille > 1000 { 1000 } else { level_permille }
+    if phase is .Listening { return level / 4 }
+    level
+}

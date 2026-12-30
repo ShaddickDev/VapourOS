@@ -1,0 +1,14 @@
+namespace vapour_install
+
+test "the installer arranges both displays and writes neither" {
+    let left = vapour_display.Seat { x: 0, y: 0, w: 1920, h: 1080, refresh_mhz: 60000, primary: true }
+    let right = vapour_display.seat_beside(left, 1920, 1080, 60000)
+    let seats = [left, right]
+    assert installer_can_arrange(vapour_display.arrangement(seats, 2))
+    assert installer_shows(0, 2) && installer_shows(1, 2) && !installer_shows(2, 2)
+    assert !WRITES_DISPLAY && ARRANGES_BEFORE_INSTALL
+    let nudged = vapour_display.nudge_seat(right, 80, 0)
+    assert !installer_can_arrange(vapour_display.arrangement([left, nudged], 2))
+    let back = vapour_display.seat_beside(left, nudged.w, nudged.h, nudged.refresh_mhz)
+    assert installer_can_arrange(vapour_display.arrangement([left, back], 2))
+}

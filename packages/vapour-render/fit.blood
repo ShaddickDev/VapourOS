@@ -1,0 +1,59 @@
+namespace vapour_render
+
+// Cover any output, then optionally lift the plate into HDR. UI stays sRGB.
+// The infoframe is not programmed here.
+
+@derive(Copy, Eq)
+pub struct Cover {
+    pub src_x: u32
+    pub src_y: u32
+    pub src_w: u32
+    pub src_h: u32
+}
+
+@derive(Copy, Eq)
+pub struct PlateGrade {
+    pub hdr: bool
+    pub highlight_nits: u32
+    pub ui_srgb: bool
+}
+
+pub fn cover_fit(plate_w: u32, plate_h: u32, out_w: u32, out_h: u32) -> Cover {
+    if plate_w == 0 || plate_h == 0 || out_w == 0 || out_h == 0 {
+        return Cover { src_x: 0, src_y: 0, src_w: 0, src_h: 0 }
+    }
+    let pw = plate_w.to_u64()
+    let ph = plate_h.to_u64()
+    let ow = out_w.to_u64()
+    let oh = out_h.to_u64()
+    if pw * oh > ph * ow {
+        let src_w = ((ph * ow) / oh).to_u32()
+        let x = if src_w >= plate_w { 0 } else { (plate_w - src_w) / 2 }
+        return Cover { src_x: x, src_y: 0, src_w: src_w, src_h: plate_h }
+    }
+    let src_h = ((pw * oh) / ow).to_u32()
+    let y = if src_h >= plate_h { 0 } else { (plate_h - src_h) / 2 }
+    Cover { src_x: 0, src_y: y, src_w: plate_w, src_h: src_h }
+}
+
+pub fn drift_cover(fit: Cover, plate_w: u32, plate_h: u32, drift_x: i32, drift_y: i32) -> Cover {
+    if fit.src_w == 0 || fit.src_h == 0 || fit.src_w > plate_w || fit.src_h > plate_h { return fit }
+    let spare_x = (plate_w - fit.src_w).to_i32()
+    let spare_y = (plate_h - fit.src_h).to_i32()
+    let dx = (spare_x * drift_x) / 1000
+    let dy = (spare_y * drift_y) / 1000
+    let x = fit.src_x.to_i32() + dx
+    let y = fit.src_y.to_i32() + dy
+    let cx = if x < 0 { 0 } else if x > spare_x { spare_x } else { x }
+    let cy = if y < 0 { 0 } else if y > spare_y { spare_y } else { y }
+    Cover { src_x: cx.to_u32(), src_y: cy.to_u32(), src_w: fit.src_w, src_h: fit.src_h }
+}
+
+pub fn plate_grade(hdr_ready: bool, peak_nits: u32) -> PlateGrade {
+    if !hdr_ready {
+        return PlateGrade { hdr: false, highlight_nits: 203, ui_srgb: true }
+    }
+    let nits = if peak_nits > 10000 { 10000 } else { peak_nits }
+    let shown = if nits < 203 { 203 } else { nits }
+    PlateGrade { hdr: true, highlight_nits: shown, ui_srgb: true }
+}

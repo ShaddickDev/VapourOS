@@ -1,0 +1,108 @@
+namespace vapour_display
+
+// Seats the person places. Boot and the installer present on every one.
+// One clock keeps their scenes in step. This package drives no output.
+
+pub const SHARED_CLOCK: bool = true
+pub const BOOT_ON_EVERY_OUTPUT: bool = true
+pub const INSTALLER_ON_EVERY_OUTPUT: bool = true
+pub const DRIVES_OUTPUTS: bool = false
+pub const MAX_SEATS: u32 = 8
+
+@derive(Copy, Eq, Show)
+pub enum ArrangeVerdict {
+    Ok,
+    Empty,
+    Overlap,
+    Detached,
+    NoPrimary,
+    ZeroSize,
+}
+
+@derive(Copy, Eq)
+pub struct Seat {
+    pub x: i32
+    pub y: i32
+    pub w: u32
+    pub h: u32
+    pub refresh_mhz: u32
+    pub primary: bool
+}
+
+pub fn seat_beside(anchor: Seat, w: u32, h: u32, refresh_mhz: u32) -> Seat {
+    Seat {
+        x: anchor.x + anchor.w.to_i32(),
+        y: anchor.y,
+        w: w,
+        h: h,
+        refresh_mhz: refresh_mhz,
+        primary: false,
+    }
+}
+
+pub fn seat_above(anchor: Seat, w: u32, h: u32, refresh_mhz: u32) -> Seat {
+    Seat {
+        x: anchor.x,
+        y: anchor.y - h.to_i32(),
+        w: w,
+        h: h,
+        refresh_mhz: refresh_mhz,
+        primary: false,
+    }
+}
+
+pub fn nudge_seat(seat: Seat, dx: i32, dy: i32) -> Seat {
+    Seat { x: seat.x + dx, y: seat.y + dy, ..seat }
+}
+
+priv fn as_box(seat: Seat) -> LogicalOutput {
+    LogicalOutput { x: seat.x, y: seat.y, w: seat.w.to_i32(), h: seat.h.to_i32() }
+}
+
+priv fn boxes_overlap(a: LogicalOutput, b: LogicalOutput) -> bool {
+    a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+}
+
+pub fn arrangement(seats: [Seat], count: u32) -> ArrangeVerdict {
+    if count == 0 || count > MAX_SEATS { return .Empty }
+    let primaries: u32 = 0
+    let i: u32 = 0
+    while i < count {
+        let seat = seats[i.to_u64()]
+        if seat.w == 0 || seat.h == 0 { return .ZeroSize }
+        if seat.primary { primaries = primaries + 1 }
+        let box = as_box(seat)
+        let touched = i == 0
+        let j: u32 = 0
+        while j < i {
+            let other = as_box(seats[j.to_u64()])
+            if boxes_overlap(box, other) { return .Overlap }
+            if outputs_disjoint_and_touching(box, other) { touched = true }
+            j = j + 1
+        }
+        if !touched { return .Detached }
+        i = i + 1
+    }
+    if primaries != 1 { return .NoPrimary }
+    .Ok
+}
+
+pub fn sync_refresh(seats: [Seat], count: u32) -> u32 {
+    if count == 0 || !SHARED_CLOCK { return 0 }
+    let least = seats[0].refresh_mhz
+    let i: u32 = 1
+    while i < count {
+        let hz = seats[i.to_u64()].refresh_mhz
+        if hz < least { least = hz }
+        i = i + 1
+    }
+    least
+}
+
+pub fn presents_scene(index: u32, count: u32) -> bool {
+    BOOT_ON_EVERY_OUTPUT && INSTALLER_ON_EVERY_OUTPUT && index < count
+}
+
+pub fn arrange_sentence() -> str {
+    "Boot and the installer show on every display. Seats sit beside or above. Nothing is driven."
+}

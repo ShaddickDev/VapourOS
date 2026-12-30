@@ -1,0 +1,20 @@
+namespace vapour_stage
+
+test "the scene fades in and keeps drifting after the desktop begins" {
+    let quiet = JourneyAsk {
+        theme_id: vapour_render.THEME_STARDUST, elapsed_ms: 0, level: 0,
+        phase: .Silent, reduce_motion: false,
+    }
+    let open = journey_frame(quiet)
+    assert open.where is .Firmware && open.opacity == 400 && open.theme_id == vapour_render.THEME_STARDUST
+    let later = journey_frame(JourneyAsk { elapsed_ms: 4800, ..quiet })
+    assert later.where is .Environment && later.opacity == 1000 && CONTINUES_INTO_DESK
+    assert later.drift_x != open.drift_x
+    let still = journey_frame(JourneyAsk { reduce_motion: true, ..quiet })
+    assert still.drift_x == 0 && still.drift_y == 0
+    let spoken = journey_frame(JourneyAsk { phase: .Speaking, level: 400, ..quiet })
+    assert spoken.voice == 400 && spoken.bloom == open.bloom + 400
+    let moss = journey_frame(JourneyAsk { theme_id: vapour_render.THEME_MOSSLIGHT, ..quiet })
+    assert moss.drift_y != 0 && moss.where is .Firmware
+    assert journey_sentence().contains("firmware")
+}

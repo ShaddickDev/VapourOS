@@ -1,0 +1,15 @@
+namespace vapour_install
+
+// The installer lets a person place the displays before the copy.
+// It writes no layout and drives no output.
+
+pub const ARRANGES_BEFORE_INSTALL: bool = true
+pub const WRITES_DISPLAY: bool = false
+
+pub fn installer_can_arrange(verdict: vapour_display.ArrangeVerdict) -> bool {
+    ARRANGES_BEFORE_INSTALL && verdict is .Ok && !WRITES_DISPLAY
+}
+
+pub fn installer_shows(index: u32, count: u32) -> bool {
+    vapour_display.presents_scene(index, count)
+}

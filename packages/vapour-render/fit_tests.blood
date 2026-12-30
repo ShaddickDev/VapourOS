@@ -1,0 +1,18 @@
+namespace vapour_render
+
+test "a plate covers every output, and HDR stays optional" {
+    let wide = cover_fit(1920, 1112, 1920, 1080)
+    assert wide.src_w == 1920 && wide.src_h == 1080 && wide.src_y == 16 && wide.src_x == 0
+    let tall = cover_fit(1280, 960, 1080, 1920)
+    assert tall.src_h == 960 && tall.src_w == 540 && tall.src_x == 370
+    let eight = cover_fit(1920, 1112, 7680, 4320)
+    assert eight.src_w == 1920 && eight.src_h == 1080 && eight.src_x + eight.src_w <= 1920
+    assert cover_fit(0, 100, 100, 100).src_w == 0
+    let moved = drift_cover(wide, 1920, 1112, 1000, -1000)
+    assert moved.src_y == 0 && moved.src_h == 1080
+    let off = plate_grade(false, 1000)
+    assert !off.hdr && off.highlight_nits == 203 && off.ui_srgb
+    let on = plate_grade(true, 600)
+    assert on.hdr && on.highlight_nits == 600 && on.ui_srgb
+    assert plate_grade(true, 40).highlight_nits == 203
+}
