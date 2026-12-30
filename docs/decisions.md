@@ -24,3 +24,7 @@
 ## ADR-006: `vapouros-boot` Commands Stay Pure Policy
 - **Decision:** Phase 6 finishes the boot manager as Blood policy plus a pure command dispatcher (`dispatch`). Entry parsing, boot order, the LUKS2 PIN and recovery-key checks, handoff encode/decode, the EAC gate, and the Windows chain path do not touch disks, EFI variables, or key derivation. Argon2id/AES-XTS stays in Arch `cryptsetup` / `dm-crypt`. The package keeps `caps: []`.
 - **Rejected:** A host-capable boot binary inside this package, and any Blood implementation of LUKS cryptography.
+
+## ADR-007: The Session Window Does Not Take the DRM Seat
+- **Decision:** `vapour-desk` is the Blood desktop session: a dynamic tiling window and a control centre, drawn with `ui.app` on the host Wayland display. Frame planning calls `vapour_layout.solve_tile`, `vapour_comp.encode_xdg_configure`, and `vapour_comp.plan_atomic_commit`. Display rollback, scale, brightness, and the power governor call `vapour-policy` and `vapour-display`. The package keeps `caps: []`. `OWNS_DRM_SEAT` stays false.
+- **Rejected:** A from-scratch DRM/KMS seat in this package, host sysctl/firewall/EFI writes, and treating the control centre as if it had replaced the host compositor.

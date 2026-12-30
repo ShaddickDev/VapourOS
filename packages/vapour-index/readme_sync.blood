@@ -88,6 +88,7 @@ pub fn main()
             scan_package("vapour-hdr-io", "Native FITS 4.0 (JWST `*i2d.fits`) `NAXIS` parser, OpenEXR header, `.cube` 3D LUT validator", "caps: []")?,
             scan_package("vapour-render", "4+2 themes, 4 living archetypes, OKLCH/AgX, WCAG 2.2 AA contrast gate, 5-state OLED Hz governor", "caps: []")?,
             scan_package("vapour-shell", "Control Centre, Display Manager telemetry & magnetic canvas, rollback tick, Settings search", "caps: [Fs, Stdio]")?,
+            scan_package("vapour-desk", "Dynamic session window: tiling, xdg configure frames, and the Vapour control centre", "caps: []")?,
             scan_package("vapour-wasm", "Zero-host-import `wasm32-unknown-unknown` header validator & 3-crashes/min circuit breaker", "caps: []")?,
             scan_package("vapour-ai", "Semantic scene graph, AT-SPI2 projection, MCP `2026-07-28`, protected-surface redaction", "caps: []")?,
             scan_package("vapour-agent-tools", "Capability-typed tool dispatch with deterministic `ToolClock` service tests", "caps: []")?,

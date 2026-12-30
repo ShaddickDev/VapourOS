@@ -11,6 +11,7 @@ Workspace {
         "packages/vapour-hdr-io",
         "packages/vapour-render",
         "packages/vapour-shell",
+        "packages/vapour-desk",
         "packages/vapour-wasm",
         "packages/vapour-ai",
         "packages/vapour-agent-tools",

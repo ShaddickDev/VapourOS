@@ -1,0 +1,86 @@
+namespace vapour_desk
+
+test "session desk tiles, configures Wayland frames, and stages control-centre policy" {
+    assert !OWNS_DRM_SEAT
+    let fresh_desk = fresh()
+    assert fresh_desk.count == 0 && fresh_desk.mode is .Dwindle && !fresh_desk.centre
+    assert fresh_desk.theme == vapour_render.THEME_STARDUST
+    assert plan_session(fresh_desk).commits == 0
+
+    let one = open_client(fresh_desk, .Terminal)
+    let plan = plan_session(one)
+    assert plan.commits == 1 && plan.ready == 1 && plan.configure_bytes == 36
+    assert plan.focused_w > 1000 && plan.focused_h > 500
+    let wire = vapour_comp.encode_xdg_configure(one.focus_id, plan.focused_w, plan.focused_h, vapour_layout.EDGE_ALL)
+    let hdr = vapour_comp.decode_wl_header(wire)?
+    assert hdr.opcode == 0 && hdr.object_id == one.focus_id
+
+    let two = open_client(one, .Files)
+    let dwindle = plan_session(two)
+    assert dwindle.configure_bytes == 72 && dwindle.commits == 2
+    let master = set_mode(two, .MasterStack)
+    let left = tile_rect(master, 0, 2)
+    let right = tile_rect(master, 1, 2)
+    assert vapour_layout.disjoint(left, right) && left.w > right.w
+    assert plan_session(set_mode(two, .Float)).configure_bytes == 40
+    assert plan_session(set_mode(two, .Scrolling)).configure_bytes == 56
+
+    let game = apply_preset(open_client(fresh_desk, .Game), 1)
+    let gaming = plan_session(game)
+    assert game.mode is .Monocle && game.gap_px == 0 && game.power is .Performance && game.gaming
+    assert gaming.async_flips == 1 && gaming.scanout_eligible
+    let scratched = Desk { scratch_open: true, ..game }
+    assert !plan_session(scratched).scanout_eligible
+
+    let full = fresh_desk
+    for _i in 0..13 { full = open_client(full, .Terminal) }
+    assert full.count == MAX_CLIENTS
+    assert open_client(full, .Game).count == MAX_CLIENTS
+    let cleared = close_focused(one)
+    assert cleared.count == 0 && cleared.focus_id == 0
+
+    let ws = set_workspace(open_client(set_workspace(one, 2), .Files), 1)
+    assert visible_ids(ws.clients, 1).count == 1
+    assert kind_of(ws.clients, ws.focus_id) is .Terminal
+    assert set_workspace(one, 0).workspace == 1
+    let wrapped = focus_delta(two, 1)
+    assert wrapped.focus_id == visible_ids(two.clients, 1).ids[0]
+
+    let nudged = nudge_display(fresh_desk, -1000, 300, 80)
+    assert nudged.display_pending && nudged.staged.rollback_remaining_s == 15
+    assert nudged.staged.output.brightness_percent == 5
+    assert nudged.staged.text_size_percent == 200
+    let raw_scale = fresh_desk.staged.output.scale_percent + 80
+    assert nudged.staged.output.scale_percent == vapour_policy.clamp_scale_percent(raw_scale)
+    let kept = keep_display(nudged)
+    assert !kept.display_pending && kept.committed.output.brightness_percent == 5
+    let waited = tick_display(tick_display(nudged, 14), 1)
+    assert !waited.display_pending
+    assert waited.staged.output.brightness_percent == fresh_desk.committed.output.brightness_percent
+
+    assert set_theme(fresh_desk, vapour_render.THEME_OXIDE).theme == vapour_render.THEME_STARDUST
+    let lily = set_theme(fresh_desk, vapour_render.THEME_LILYWATER)
+    assert lily.theme == vapour_render.THEME_LILYWATER && !vapour_render.theme_spec(lily.theme).is_dark
+    let (canvas_r, _, _) = paint_rgb(vapour_render.THEME_LILYWATER, 0)
+    let (ink_r, _, _) = paint_rgb(vapour_render.THEME_LILYWATER, 1)
+    assert canvas_r > ink_r
+    let (night_r, _, _) = paint_rgb(vapour_render.THEME_STARDUST, 0)
+    let (star_r, _, _) = paint_rgb(vapour_render.THEME_STARDUST, 1)
+    assert night_r < star_r
+
+    let low = Desk { on_battery: true, battery_percent: 15, ..fresh_desk }
+    assert governor_profile(low) is .Saver
+    assert governor_profile(apply_preset(low, 1)) is .Performance
+    assert oled_now(Desk { idle_seconds: 30, ..fresh_desk }) is .Dim
+    assert oled_now(Desk { idle_seconds: 600, ..fresh_desk }) is .ScreenOff
+    assert oled_now(Desk { idle_seconds: 600, media: true, ..fresh_desk }) is .Active
+    assert reduce(low, .ApplyGovernor).power is .Saver
+    assert reduce(fresh_desk, .Quit).count == 0
+    let desk_back = apply_preset(game, 0)
+    assert desk_back.mode is .Dwindle && !desk_back.gaming
+    let cycled = fresh_desk
+    for _step in 0..5 { cycled = cycle_layout(cycled) }
+    assert cycled.mode is .Dwindle
+    let bare = Desk { bar: false, ..one }
+    assert tile_rect(bare, 0, 1).h > tile_rect(one, 0, 1).h
+}

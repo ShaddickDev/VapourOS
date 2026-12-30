@@ -1,0 +1,67 @@
+namespace vapour_desk
+
+// Names for the session chrome. Theme ids stay on theme_spec.
+
+pub fn kind_name(kind: ClientKind) -> str {
+    match kind {
+        .Empty => "Empty",
+        .Terminal => "Terminal",
+        .Files => "Files",
+        .Settings => "Settings",
+        .Store => "Store",
+        .Game => "Game",
+    }
+}
+
+pub fn mode_name(mode: vapour_policy.LayoutMode) -> str {
+    match mode {
+        .Dwindle => "Dwindle",
+        .MasterStack => "Master",
+        .Scrolling => "Scroll",
+        .Monocle => "Monocle",
+        .Float => "Float",
+    }
+}
+
+pub fn theme_title(id: u32) -> str {
+    if id == vapour_render.THEME_MOSSLIGHT { return "Mosslight" }
+    if id == vapour_render.THEME_LILYWATER { return "Lilywater" }
+    if id == vapour_render.THEME_STORMGLOW { return "Stormglow" }
+    "Stardust"
+}
+
+pub fn power_name(profile: vapour_policy.PowerProfile) -> str {
+    match profile {
+        .Saver => "Saver",
+        .Balanced => "Balanced",
+        .Performance => "Performance",
+    }
+}
+
+pub fn oled_name(state: vapour_policy.OledState) -> str {
+    match state {
+        .Active => "Active",
+        .Dim => "Dim",
+        .PixelShift => "Pixel shift",
+        .LowHzIdle => "Low Hz",
+        .ScreenOff => "Screen off",
+    }
+}
+
+pub fn display_header(output: vapour_display.OutputState) -> str {
+    let mode = output.mode
+    let hz = (mode.refresh_mhz + 500) / 1000
+    let ppi = vapour_display.diagonal_ppi(mode)
+    "Session · ${mode.width}x${mode.height} · ${hz} Hz · ${ppi} ppi"
+}
+
+pub fn panel_id(panel: Panel) -> u8 {
+    match panel {
+        .Look => 0,
+        .Display => 1,
+        .Power => 2,
+        .Gaming => 3,
+        .Session => 4,
+        .About => 5,
+    }
+}

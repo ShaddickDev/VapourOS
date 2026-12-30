@@ -1,0 +1,14 @@
+Package {
+    name: "vapour_desk"
+    entry: "vapour_desk.main"
+    caps: []
+    deps: [
+        Dep { name: "vapour_comp", source: .Path { path: "../vapour-comp" } },
+        Dep { name: "vapour_display", source: .Path { path: "../vapour-display" } },
+        Dep { name: "vapour_layout", source: .Path { path: "../vapour-layout" } },
+        Dep { name: "vapour_policy", source: .Path { path: "../vapour-policy" } },
+        Dep { name: "vapour_render", source: .Path { path: "../vapour-render" } },
+        Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] },
+        Dep { name: "ui.app", source: .Blood, allow_ffi: true },
+    ]
+}

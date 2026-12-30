@@ -8,6 +8,7 @@ Owned and verified as native `anomalyco/blood` `v0.0.25` packages:
 - **Pure policy & geometry** (`vapour-policy`, `vapour-layout`, `vapour-display`, `vapour-wall`, `vapour-input`): zero heap allocations on hot paths, explicit `requires`/`ensures` contracts, verified under `--guard`, `--asan`, and `--ubsan`.
 - **Boot manager** (`vapour-boot`): entry order, LUKS2 PIN policy, handoff records, the EAC gate, and the pure `vapouros-boot` command dispatcher (`caps: []`). Counter, EAC and PIN-step helpers stay allocation-free.
 - **Compositor, HDR & shell** (`vapour-comp`, `vapour-hdr-io`, `vapour-render`, `vapour-shell`, `vapour-ipc`): deterministic frame/commit planning, OKLCH/AgX colour pipeline, 5-state OLED governor, telemetry-first Display Manager popover, and canonical JSON-framed IPC.
+- **Session window** (`vapour-desk`): Blood `ui.app` tiling session and control centre on the host Wayland display. It plans `xdg_toplevel::configure` bytes and atomic commits. It does not take the DRM seat or write host sysctl, firewall, or EFI. `caps: []`.
 - **AI, indexing & USB installer** (`vapour-ai`, `vapour-agent-tools`, `vapour-index`, `vapour-usb`): capability-typed agent tools, protected-surface firewall, MCP 2026-07-28 framing, and strict USB target safety invariants.
 
 ## 2. Sandboxed WASM Applets & Custom Layouts (`packages/vapour-wasm`, `packages/applets-wasm`)

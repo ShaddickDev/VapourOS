@@ -1,0 +1,123 @@
+namespace vapour_desk
+
+// Copy-only client slots for the session window manager.
+
+pub const MAX_CLIENTS: u32 = 12
+
+@derive(Copy, Eq)
+pub enum ClientKind {
+    Empty
+    Terminal
+    Files
+    Settings
+    Store
+    Game
+}
+
+@derive(Copy, Eq)
+pub struct Client {
+    pub id: u32
+    pub kind: ClientKind
+    pub workspace: u8
+    pub floating: bool
+}
+
+@derive(Copy)
+pub struct Visible {
+    pub ids: [u32; 12]
+    pub count: u32
+}
+
+pub fn empty_client() -> Client {
+    Client { id: 0, kind: .Empty, workspace: 0, floating: false }
+}
+
+pub fn fresh_clients() -> [Client; 12] {
+    let c = empty_client()
+    [c, c, c, c, c, c, c, c, c, c, c, c]
+}
+
+pub fn visible_ids(clients: [Client; 12], workspace: u8) -> Visible {
+    let ids: [u32; 12] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    let count: u32 = 0
+    for i in 0..12 {
+        let c = clients[i]
+        if c.id != 0 && c.workspace == workspace {
+            ids[count] = c.id
+            count = count + 1
+        }
+    }
+    Visible { ids: ids, count: count }
+}
+
+pub fn kind_of(clients: [Client; 12], id: u32) -> ClientKind {
+    if id == 0 { return .Empty }
+    for i in 0..12 {
+        if clients[i].id == id { return clients[i].kind }
+    }
+    .Empty
+}
+
+pub fn open_client(desk: Desk, kind: ClientKind) -> Desk {
+    if kind is .Empty || desk.count >= MAX_CLIENTS { return desk }
+    let next = desk
+    for i in 0..12 {
+        if next.clients[i].id == 0 {
+            let id = next.next_id
+            next.clients[i] = Client {
+                id: id,
+                kind: kind,
+                workspace: next.workspace,
+                floating: next.mode is .Float,
+            }
+            next.count = next.count + 1
+            next.next_id = id + 1
+            next.focus_id = id
+            return next
+        }
+    }
+    desk
+}
+
+pub fn close_focused(desk: Desk) -> Desk {
+    if desk.focus_id == 0 { return desk }
+    let next = desk
+    for i in 0..12 {
+        if next.clients[i].id == desk.focus_id {
+            next.clients[i] = empty_client()
+            if next.count > 0 { next.count = next.count - 1 }
+        }
+    }
+    let vis = visible_ids(next.clients, next.workspace)
+    next.focus_id = if vis.count == 0 { 0 } else { vis.ids[0] }
+    next
+}
+
+pub fn focus_client(desk: Desk, id: u32) -> Desk {
+    let vis = visible_ids(desk.clients, desk.workspace)
+    for i in 0..vis.count {
+        if vis.ids[i] == id { return Desk { focus_id: id, ..desk } }
+    }
+    desk
+}
+
+pub fn focus_delta(desk: Desk, delta: i32) -> Desk {
+    let vis = visible_ids(desk.clients, desk.workspace)
+    if vis.count == 0 { return desk }
+    let at: u32 = 0
+    for i in 0..vis.count {
+        if vis.ids[i] == desk.focus_id { at = i }
+    }
+    let span = vis.count.to_i32()
+    let step = at.to_i32() + delta
+    while step < 0 { step = step + span }
+    while step >= span { step = step - span }
+    Desk { focus_id: vis.ids[step.to_u64()], ..desk }
+}
+
+pub fn set_workspace(desk: Desk, workspace: u8) -> Desk {
+    if workspace < 1 || workspace > 9 { return desk }
+    let vis = visible_ids(desk.clients, workspace)
+    let focus = if vis.count == 0 { 0 } else { vis.ids[0] }
+    Desk { workspace: workspace, focus_id: focus, ..desk }
+}

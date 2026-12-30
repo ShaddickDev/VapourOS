@@ -28,6 +28,7 @@
 
 ```text
 ┌─────────────────────────────────────────────────────────────────────────┐
+│  Session              vapour-desk (tiling window, control centre)       │
 │  Shell & AI Layer     vapour-shell · vapour-ai · vapour-agent-tools     │
 │                       vapour-index · vapour-usb · applets-wasm (WASM)   │
 ├─────────────────────────────────────────────────────────────────────────┤
@@ -47,7 +48,7 @@
 ## 📦 Live Workspace Packages *(Auto-Updated by Pure Blood)*
 
 <!-- VAPOUR:DYNAMIC:START -->
-> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.25` · **17 packages** · **76 `.blood` files** · **3835 lines of Pure Blood** · **0 lines of Rust/C/Python/JS**
+> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.25` · **18 packages** · **87 `.blood` files** · **4922 lines of Pure Blood** · **0 lines of Rust/C/Python/JS**
 
 | Package | Files | Lines | Sandbox | Responsibility |
 | :--- | :---: | :---: | :---: | :--- |
@@ -62,10 +63,11 @@
 | [`vapour-hdr-io`](packages/vapour-hdr-io/package.blood) | 4 | 146 | `caps: []` | Native FITS 4.0 (JWST `*i2d.fits`) `NAXIS` parser, OpenEXR header, `.cube` 3D LUT validator |
 | [`vapour-render`](packages/vapour-render/package.blood) | 7 | 487 | `caps: []` | 4+2 themes, 4 living archetypes, OKLCH/AgX, WCAG 2.2 AA contrast gate, 5-state OLED Hz governor |
 | [`vapour-shell`](packages/vapour-shell/package.blood) | 4 | 152 | `caps: [Fs, Stdio]` | Control Centre, Display Manager telemetry & magnetic canvas, rollback tick, Settings search |
+| [`vapour-desk`](packages/vapour-desk/package.blood) | 11 | 1086 | `caps: []` | Dynamic session window: tiling, xdg configure frames, and the Vapour control centre |
 | [`vapour-wasm`](packages/vapour-wasm/package.blood) | 4 | 128 | `caps: []` | Zero-host-import `wasm32-unknown-unknown` header validator & 3-crashes/min circuit breaker |
 | [`vapour-ai`](packages/vapour-ai/package.blood) | 4 | 175 | `caps: []` | Semantic scene graph, AT-SPI2 projection, MCP `2026-07-28`, protected-surface redaction |
 | [`vapour-agent-tools`](packages/vapour-agent-tools/package.blood) | 3 | 75 | `caps: []` | Capability-typed tool dispatch with deterministic `ToolClock` service tests |
-| [`vapour-index`](packages/vapour-index/package.blood) | 4 | 161 | `caps: [Fs, Stdio]` | Fuzzy matcher & live Pure-Blood `README.md` release synchroniser |
+| [`vapour-index`](packages/vapour-index/package.blood) | 4 | 162 | `caps: [Fs, Stdio]` | Fuzzy matcher & live Pure-Blood `README.md` release synchroniser |
 | [`vapour-usb`](packages/vapour-usb/package.blood) | 4 | 182 | `caps: []` | Arch `x86_64` bootable USB planner, IEEE CRC32, 92B UEFI GPT header, Polkit boundary |
 | [`applets-wasm`](packages/applets-wasm/package.blood) | 3 | 46 | `allow_ffi: false` | Sandboxed reference ultrawide layout & battery widget (`allow_ffi: false`) |
 
@@ -109,6 +111,11 @@ Tangled runs `check`, `lint`, `test`, `test --guard`, and the README sync. `--as
 
 # Dynamically sync README.md from the live release packages
 BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood run vapour_index.main
+
+# Open the session on the host Wayland display.
+# It plans Wayland configures. It does not take the DRM seat.
+# Exit 2 means the Blood ui renderer was built without wgpu-native v29.
+BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood run vapour_desk.main
 ```
 
 ### Arch Linux Packaging
@@ -127,5 +134,5 @@ cd packaging/arch && makepkg -s
 - [`docs/substrate-ledger.md`](docs/substrate-ledger.md) — External Arch Linux substrates & crypto quarantine
 - [`docs/theme-plan.md`](docs/theme-plan.md) — 4+2 themes, OKLCH/WCAG 2.2 AA contrast & 5-state OLED governor
 - [`docs/decisions.md`](docs/decisions.md) — Architectural Decision Records (ADRs)
-- [`docs/progress.md`](docs/progress.md) — Phase 1–6 roadmap & status
+- [`docs/progress.md`](docs/progress.md) — Phase 1–7 roadmap & status
 - Branch `vapour-build` holds the installable system, `linux-vapour`, and the 15-stage plan. This branch builds neither kernel.

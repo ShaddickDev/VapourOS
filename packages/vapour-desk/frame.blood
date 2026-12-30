@@ -1,0 +1,86 @@
+namespace vapour_desk
+
+// One session frame: solve tiles, encode xdg_toplevel::configure, plan an atomic commit.
+// The session does not become DRM master.
+
+pub const OWNS_DRM_SEAT: bool = false
+pub const STAGE_W: i32 = 1280
+pub const STAGE_H: i32 = 720
+
+@derive(Copy, Eq)
+pub struct FramePlan {
+    pub commits: u32
+    pub ready: u32
+    pub configure_bytes: u32
+    pub scanout_eligible: bool
+    pub async_flips: u32
+    pub focused_w: i32
+    pub focused_h: i32
+}
+
+pub fn work_area(desk: Desk) -> vapour_layout.Rect {
+    let top: i32 = if desk.bar { 48 } else { 0 }
+    vapour_layout.subtract_exclusive(
+        vapour_layout.Rect { x: 0, y: 0, w: STAGE_W, h: STAGE_H },
+        vapour_layout.ExclusiveZones { top: top, bottom: 0, left: 0, right: 0 },
+    )
+}
+
+pub fn tile_rect(desk: Desk, index: u32, count: u32) -> vapour_layout.Rect {
+    vapour_layout.solve_tile(work_area(desk), count, index, tiling_policy(desk))
+}
+
+pub fn plan_session(desk: Desk) -> FramePlan {
+    let vis = visible_ids(desk.clients, desk.workspace)
+    let empty = FramePlan { commits: 0, ready: 0, configure_bytes: 0, scanout_eligible: false, async_flips: 0, focused_w: 0, focused_h: 0 }
+    if vis.count == 0 { return empty }
+    let area = work_area(desk)
+    if area.w <= 0 || area.h <= 0 { return empty }
+    let policy = tiling_policy(desk)
+    let edges = vapour_layout.tiled_edges_for_mode(policy.mode)
+    let box = vapour_comp.BlackboxFrame { frame_number: 0, committed_surfaces: 0, skipped_unsignaled: 0 }
+    let ready: u32 = 0
+    let bytes: u32 = 0
+    let flips: u32 = 0
+    let fw: i32 = 0
+    let fh: i32 = 0
+    for i in 0..vis.count {
+        let rect = vapour_layout.solve_tile(area, vis.count, i, policy)
+        let id = vis.ids[i]
+        let fullscreen = policy.mode is .Monocle || vis.count == 1
+        let surf = vapour_comp.SurfaceMeta {
+            id: id.to_u64(),
+            fullscreen: fullscreen,
+            allow_tearing: fullscreen && kind_of(desk.clients, id) is .Game,
+            protected_content: false,
+            sync_fence_signaled: true,
+        }
+        let commit = vapour_comp.plan_atomic_commit(1, surf, rect)
+        box = vapour_comp.blackbox_step(box, commit)
+        let wire = vapour_comp.encode_xdg_configure(id, rect.w, rect.h, edges)
+        if commit.ready_to_scanout { ready = ready + 1 }
+        if commit.async_flip { flips = flips + 1 }
+        bytes = bytes + wire.len().to_u32()
+        if id == desk.focus_id {
+            fw = rect.w
+            fh = rect.h
+        }
+    }
+    let ws = vapour_layout.Workspace {
+        output_id: 1,
+        workspace_id: desk.workspace.to_u32(),
+        window_count: vis.count,
+        focused_index: 0,
+        scratchpad_open: desk.scratch_open,
+        policy: policy,
+    }
+    FramePlan {
+        commits: box.committed_surfaces,
+        ready: ready,
+        configure_bytes: bytes,
+        scanout_eligible: vapour_layout.direct_scanout_eligible(ws),
+        async_flips: flips,
+        focused_w: fw,
+        focused_h: fh,
+    }
+}

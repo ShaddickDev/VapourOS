@@ -1,0 +1,226 @@
+namespace vapour_desk
+
+// Session desk. Display, power, and layout live here. Nothing writes sysctl, DRM, or EFI.
+
+@derive(Copy, Eq)
+pub enum Panel {
+    Look
+    Display
+    Power
+    Gaming
+    Session
+    About
+}
+
+pub struct Desk {
+    pub clients: [Client; 12]
+    pub count: u32
+    pub next_id: u32
+    pub focus_id: u32
+    pub workspace: u8
+    pub mode: vapour_policy.LayoutMode
+    pub gap_px: u32
+    pub master_permille: u32
+    pub theme: u32
+    pub power: vapour_policy.PowerProfile
+    pub panel: Panel
+    pub centre: bool
+    pub scratch_open: bool
+    pub bar: bool
+    pub gaming: bool
+    pub on_battery: bool
+    pub media: bool
+    pub idle_seconds: u64
+    pub battery_percent: u32
+    pub committed: StageDisplay
+    pub staged: StageDisplay
+    pub display_pending: bool
+}
+
+@derive(Copy)
+pub struct StageDisplay {
+    pub output: vapour_display.OutputState
+    pub text_size_percent: u32
+    pub rollback_remaining_s: u64
+}
+
+pub fn session_mode() -> vapour_display.DisplayMode {
+    vapour_display.DisplayMode { width: 2560, height: 1440, refresh_mhz: 280000, width_mm: 597, height_mm: 336 }
+}
+
+pub fn session_popover() -> StageDisplay {
+    StageDisplay {
+        output: vapour_display.auto_configure(session_mode(), 0, 0),
+        text_size_percent: 100,
+        rollback_remaining_s: 0,
+    }
+}
+
+pub fn stage_controls(current: StageDisplay, brightness: u32, text_percent: u32, scale_percent: u32) -> StageDisplay {
+    let clamped = vapour_policy.clamp_scale_percent(scale_percent)
+    let out = vapour_display.OutputState {
+        mode: current.output.mode,
+        scale_percent: clamped,
+        scale120: (clamped * 120) / 100,
+        brightness_percent: vapour_policy.clamp_brightness(brightness),
+        grid_col: current.output.grid_col,
+        grid_row: current.output.grid_row,
+    }
+    StageDisplay {
+        output: out,
+        text_size_percent: vapour_policy.clamp_text_percent(text_percent),
+        rollback_remaining_s: vapour_policy.ROLLBACK_SECONDS,
+    }
+}
+
+pub fn tick_stage(current: StageDisplay, dt_s: u64) -> StageDisplay {
+    let rem = if current.rollback_remaining_s > dt_s { current.rollback_remaining_s - dt_s } else { 0 }
+    StageDisplay { rollback_remaining_s: rem, ..current }
+}
+
+pub fn fresh() -> Desk {
+    let pop = session_popover()
+    Desk {
+        clients: fresh_clients(),
+        count: 0,
+        next_id: 1,
+        focus_id: 0,
+        workspace: 1,
+        mode: .Dwindle,
+        gap_px: 12,
+        master_permille: 550,
+        theme: vapour_render.THEME_STARDUST,
+        power: .Balanced,
+        panel: .Look,
+        centre: false,
+        scratch_open: false,
+        bar: true,
+        gaming: false,
+        on_battery: false,
+        media: false,
+        idle_seconds: 0,
+        battery_percent: 100,
+        committed: pop,
+        staged: pop,
+        display_pending: false,
+    }
+}
+
+pub fn tiling_policy(desk: Desk) -> vapour_policy.TilingPolicy {
+    vapour_policy.normalise_tiling(vapour_policy.TilingPolicy {
+        mode: desk.mode,
+        gap_px: desk.gap_px,
+        master_permille: desk.master_permille,
+    })
+}
+
+pub fn set_mode(desk: Desk, mode: vapour_policy.LayoutMode) -> Desk {
+    let norm = vapour_policy.normalise_tiling(vapour_policy.TilingPolicy {
+        mode: mode,
+        gap_px: desk.gap_px,
+        master_permille: desk.master_permille,
+    })
+    Desk { mode: norm.mode, gap_px: norm.gap_px, master_permille: norm.master_permille, ..desk }
+}
+
+pub fn cycle_layout(desk: Desk) -> Desk {
+    let mode = match desk.mode {
+        .Dwindle => vapour_policy.LayoutMode.MasterStack,
+        .MasterStack => vapour_policy.LayoutMode.Scrolling,
+        .Scrolling => vapour_policy.LayoutMode.Monocle,
+        .Monocle => vapour_policy.LayoutMode.Float,
+        .Float => vapour_policy.LayoutMode.Dwindle,
+    }
+    set_mode(desk, mode)
+}
+
+pub fn set_theme(desk: Desk, id: u32) -> Desk {
+    let spec = vapour_render.theme_spec(id)
+    if !spec.listed_in_picker { return desk }
+    Desk { theme: spec.id, ..desk }
+}
+
+pub fn cycle_theme(desk: Desk) -> Desk {
+    let next = if desk.theme >= vapour_render.THEME_STORMGLOW { vapour_render.THEME_STARDUST } else { desk.theme + 1 }
+    set_theme(desk, next)
+}
+
+pub fn apply_preset(desk: Desk, which: u8) -> Desk {
+    if which == 1 {
+        return set_mode(Desk { power: .Performance, gaming: true, gap_px: 0, master_permille: 550, ..desk }, .Monocle)
+    }
+    if which == 2 {
+        return set_mode(Desk { power: .Balanced, gaming: false, gap_px: 8, master_permille: 600, ..desk }, .MasterStack)
+    }
+    set_mode(Desk { power: .Balanced, gaming: false, gap_px: 12, master_permille: 550, ..desk }, .Dwindle)
+}
+
+priv fn shift_u32(base: u32, delta: i32) -> u32 {
+    if delta >= 0 {
+        base + delta.to_u32()
+    } else {
+        let down = (0 - delta).to_u32()
+        if base > down { base - down } else { 0 }
+    }
+}
+
+pub fn nudge_display(desk: Desk, bright: i32, text: i32, scale: i32) -> Desk {
+    let pop = desk.staged
+    let staged = stage_controls(
+        pop,
+        shift_u32(pop.output.brightness_percent, bright),
+        shift_u32(pop.text_size_percent, text),
+        shift_u32(pop.output.scale_percent, scale),
+    )
+    Desk { staged: staged, display_pending: true, ..desk }
+}
+
+pub fn keep_display(desk: Desk) -> Desk {
+    let kept = StageDisplay { rollback_remaining_s: 0, ..desk.staged }
+    Desk { committed: kept, staged: kept, display_pending: false, ..desk }
+}
+
+pub fn revert_display(desk: Desk) -> Desk {
+    Desk { staged: desk.committed, display_pending: false, ..desk }
+}
+
+pub fn tick_display(desk: Desk, dt_s: u64) -> Desk {
+    if !desk.display_pending { return desk }
+    let staged = tick_stage(desk.staged, dt_s)
+    if staged.rollback_remaining_s == 0 { revert_display(desk) } else { Desk { staged: staged, ..desk } }
+}
+
+pub fn nudge_gap(desk: Desk, delta: i32) -> Desk {
+    set_mode(Desk { gap_px: shift_u32(desk.gap_px, delta), ..desk }, desk.mode)
+}
+
+pub fn nudge_master(desk: Desk, delta: i32) -> Desk {
+    set_mode(Desk { master_permille: shift_u32(desk.master_permille, delta), ..desk }, desk.mode)
+}
+
+pub fn power_inputs(desk: Desk) -> vapour_policy.PowerInputs {
+    vapour_policy.PowerInputs {
+        idle_seconds: desk.idle_seconds,
+        on_battery: desk.on_battery,
+        game_active: desk.gaming,
+        media_playing: desk.media,
+    }
+}
+
+pub fn governor_profile(desk: Desk) -> vapour_policy.PowerProfile {
+    vapour_policy.power_profile(power_inputs(desk), desk.battery_percent)
+}
+
+pub fn oled_now(desk: Desk) -> vapour_policy.OledState {
+    vapour_policy.oled_state(power_inputs(desk))
+}
+
+pub fn set_panel(desk: Desk, id: u8) -> Desk {
+    let panel = if id == 1 { Panel.Display }
+        else if id == 2 { Panel.Power }
+        else if id == 3 { Panel.Gaming }
+        else if id == 4 { Panel.Session }
+        else if id == 5 { Panel.About }
+        else { Panel.Look }
+    Desk { panel: panel, centre: true, ..desk }
+}

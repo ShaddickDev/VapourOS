@@ -1,0 +1,94 @@
+namespace vapour_desk
+
+// Bar and tiled stage. Button sizes are the solved xdg configure rectangles.
+
+priv fn client_label(desk: Desk, id: u32, index: u32, count: u32) -> str {
+    let rect = tile_rect(desk, index, count)
+    let mark = if id == desk.focus_id { "* " } else { "" }
+    "${mark}${kind_name(kind_of(desk.clients, id))} ${rect.w}x${rect.h}"
+}
+
+priv fn paint_one(desk: Desk, id: u32, index: u32, count: u32, hot: ui.StyleId, tile: ui.StyleId, mut v: ui.View<Msg>) {
+    let style = if id == desk.focus_id { hot } else { tile }
+    v.button_box("c-${id}", client_label(desk, id, index, count), .Fill, .Fill, style, .FocusClient(id))
+}
+
+priv fn focus_index(vis: Visible, id: u32) -> u32 {
+    for i in 0..vis.count {
+        if vis.ids[i] == id { return i }
+    }
+    0
+}
+
+pub fn paint_bar(desk: Desk, mut v: ui.View<Msg>) {
+    let ink = ink_style(mut v, desk.theme)
+    let chip = chip_style(mut v, desk.theme, 3)
+    let hot = chip_style(mut v, desk.theme, 2)
+    v.row("bar", ui.Box { gap: 6.0, pad: ui.Insets { left: 10.0, top: 8.0, right: 10.0, bottom: 8.0 } }) { mut v =>
+        v.text("mark", "VapourOS", ink)
+        for n in 1..10 {
+            let ws = n.to_u8()
+            let style = if ws == desk.workspace { hot } else { chip }
+            v.button_styled("ws-${n}", "${n}", style, .Workspace(ws))
+        }
+        v.button_styled("layout", mode_name(desk.mode), chip, .CycleLayout)
+        v.button_styled("theme", theme_title(desk.theme), chip, .CycleTheme)
+        let centre_label = if desk.centre { "Close" } else { "Control" }
+        v.button_styled("centre", centre_label, hot, .ToggleCentre)
+    }
+}
+
+pub fn paint_tiles(desk: Desk, vis: Visible, mut v: ui.View<Msg>) {
+    let n = vis.count
+    let hot = chip_style(mut v, desk.theme, 2)
+    let tile = chip_style(mut v, desk.theme, 3)
+    if desk.mode is .Monocle {
+        let index = focus_index(vis, desk.focus_id)
+        let id = if desk.focus_id == 0 { vis.ids[0] } else { desk.focus_id }
+        paint_one(desk, id, index, n, hot, tile, mut v)
+    } else if desk.mode is .MasterStack && n > 1 {
+        v.row("master", ui.Box { h: .Fill, gap: 8.0 }) { mut v =>
+            paint_one(desk, vis.ids[0], 0, n, hot, tile, mut v)
+            v.col("stack", ui.Box { h: .Fill, gap: 8.0 }) { mut v =>
+                for i in 1..n {
+                    paint_one(desk, vis.ids[i], i, n, hot, tile, mut v)
+                }
+            }
+        }
+    } else if desk.mode is .Float {
+        v.stack("float", ui.Box { h: .Fill }) { mut v =>
+            for i in 0..n {
+                paint_one(desk, vis.ids[i], i, n, hot, tile, mut v)
+            }
+        }
+    } else {
+        v.row("tiles", ui.Box { h: .Fill, gap: 8.0 }) { mut v =>
+            for i in 0..n {
+                paint_one(desk, vis.ids[i], i, n, hot, tile, mut v)
+            }
+        }
+    }
+}
+
+pub fn paint_stage(desk: Desk, mut v: ui.View<Msg>) {
+    let ink = ink_style(mut v, desk.theme)
+    let chip = chip_style(mut v, desk.theme, 3)
+    let plan = plan_session(desk)
+    let scan = if plan.scanout_eligible { "eligible" } else { "no" }
+    let seat = if OWNS_DRM_SEAT { "drm seat" } else { "host Wayland" }
+    v.col("stage", ui.Box { h: .Fill, gap: 8.0, pad: ui.Insets { left: 12.0, top: 8.0, right: 12.0, bottom: 12.0 } }) { mut v =>
+        v.text("frame", "${mode_name(desk.mode)} · ${plan.configure_bytes} B configure · ${plan.commits} commits · scanout ${scan} · ${seat}", ink)
+        v.row("tools", ui.Box { gap: 6.0 }) { mut v =>
+            v.button_styled("open", "Terminal", chip, .OpenTerminal)
+            v.button_styled("files", "Files", chip, .OpenFiles)
+            v.button_styled("close", "Close", chip, .CloseFocus)
+            v.button_styled("scratch", "Scratch", chip, .ToggleScratch)
+        }
+        let vis = visible_ids(desk.clients, desk.workspace)
+        if vis.count == 0 {
+            v.text("empty", "Empty workspace. Keys: N terminal, Q close, arrows focus, Tab layout, 1-9 workspace, Ctrl+Space control.", ink)
+        } else {
+            paint_tiles(desk, vis, mut v)
+        }
+    }
+}

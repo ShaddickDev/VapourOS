@@ -1,0 +1,74 @@
+namespace vapour_desk
+
+// Authored sRGB session paints for the four picker themes.
+// They follow theme_spec().is_dark. They are not an OKLCH-to-sRGB conversion.
+// Glass is the Blood UI surface frost, tinted with these paints.
+
+pub fn paint_rgb(theme: u32, slot: u8) -> (u8, u8, u8) {
+    let lily = theme == vapour_render.THEME_LILYWATER
+    let moss = theme == vapour_render.THEME_MOSSLIGHT
+    let storm = theme == vapour_render.THEME_STORMGLOW
+    if slot == 1 {
+        if lily { return (28, 40, 58) }
+        if moss { return (226, 244, 232) }
+        if storm { return (255, 236, 214) }
+        return (236, 232, 248)
+    }
+    if slot == 2 {
+        if lily { return (36, 92, 148) }
+        if moss { return (112, 196, 140) }
+        if storm { return (232, 154, 64) }
+        return (176, 146, 255)
+    }
+    if slot == 3 {
+        if lily { return (220, 232, 242) }
+        if moss { return (24, 48, 38) }
+        if storm { return (42, 32, 64) }
+        return (36, 30, 62)
+    }
+    if lily { return (236, 244, 250) }
+    if moss { return (16, 32, 26) }
+    if storm { return (24, 20, 46) }
+    (22, 18, 40)
+}
+
+pub fn paint_color(theme: u32, slot: u8) -> ui.Color {
+    let (r, g, b) = paint_rgb(theme, slot)
+    ui.Color.srgb(r, g, b, 1.0)
+}
+
+pub fn ink_style(mut v: ui.View<Msg>, theme: u32) -> ui.StyleId {
+    v.style(ui.Style { color: .Some(paint_color(theme, 1)) })
+}
+
+pub fn canvas_style(mut v: ui.View<Msg>, theme: u32) -> ui.StyleId {
+    v.style(ui.Style {
+        bg: .Some(paint_color(theme, 0)),
+        color: .Some(paint_color(theme, 1)),
+        glass: .Flat,
+    })
+}
+
+pub fn chip_style(mut v: ui.View<Msg>, theme: u32, slot: u8) -> ui.StyleId {
+    v.style(ui.Style {
+        bg: .Some(paint_color(theme, slot)),
+        color: .Some(if slot == 2 { paint_color(theme, 0) } else { paint_color(theme, 1) }),
+        hover_bg: .Some(paint_color(theme, 2)),
+        pressed_bg: .Some(paint_color(theme, 2)),
+        radius: 12.0,
+        frost: 14.0,
+        glass: .Surface,
+        pad: ui.Insets { left: 10.0, top: 6.0, right: 10.0, bottom: 6.0 },
+    })
+}
+
+pub fn panel_style(mut v: ui.View<Msg>, theme: u32) -> ui.StyleId {
+    v.style(ui.Style {
+        bg: .Some(paint_color(theme, 3)),
+        color: .Some(paint_color(theme, 1)),
+        radius: 18.0,
+        frost: 22.0,
+        glass: .Surface,
+        pad: ui.Insets { left: 12.0, top: 12.0, right: 12.0, bottom: 12.0 },
+    })
+}

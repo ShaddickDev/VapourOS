@@ -1,0 +1,62 @@
+namespace vapour_desk
+
+// Host Wayland window. ui.app.run returns 0 on a clean close and 2 if the window fails to open.
+
+priv fn letter(mut v: ui.View<Msg>, ch: u32, move msg: Msg) {
+    v.key(.Char(ch), ui.Mods {}, move msg)
+}
+
+priv fn bind_keys(mut v: ui.View<Msg>) {
+    letter(mut v, 'n', .OpenTerminal)
+    letter(mut v, 'q', .CloseFocus)
+    v.key(.Left, ui.Mods {}, .FocusPrev)
+    v.key(.Right, ui.Mods {}, .FocusNext)
+    v.key(.Tab, ui.Mods {}, .CycleLayout)
+    v.key(.Escape, ui.Mods {}, .CloseCentre)
+    v.key(.Space, ui.Mods { ctrl: true }, .ToggleCentre)
+    v.key(.Char('w'), ui.Mods { ctrl: true }, .Quit)
+    letter(mut v, '1', .Workspace(1))
+    letter(mut v, '2', .Workspace(2))
+    letter(mut v, '3', .Workspace(3))
+    letter(mut v, '4', .Workspace(4))
+    letter(mut v, '5', .Workspace(5))
+    letter(mut v, '6', .Workspace(6))
+    letter(mut v, '7', .Workspace(7))
+    letter(mut v, '8', .Workspace(8))
+    letter(mut v, '9', .Workspace(9))
+    v.key(.F(1), ui.Mods {}, .Workspace(1))
+    v.key(.F(2), ui.Mods {}, .Workspace(2))
+    v.key(.F(3), ui.Mods {}, .Workspace(3))
+    v.key(.F(4), ui.Mods {}, .Workspace(4))
+    v.key(.F(5), ui.Mods {}, .Workspace(5))
+    v.key(.F(6), ui.Mods {}, .Workspace(6))
+    v.key(.F(7), ui.Mods {}, .Workspace(7))
+    v.key(.F(8), ui.Mods {}, .Workspace(8))
+    v.key(.F(9), ui.Mods {}, .Workspace(9))
+}
+
+fn draw(desk: Desk, mut v: ui.View<Msg>) {
+    bind_keys(mut v)
+    let canvas = canvas_style(mut v, desk.theme)
+    v.col("root", ui.Box { h: .Fill, gap: 0.0, style: canvas }) { mut v =>
+        paint_bar(desk, mut v)
+        v.row("body", ui.Box { h: .Fill, gap: 0.0 }) { mut v =>
+            paint_stage(desk, mut v)
+            if desk.centre { paint_centre(desk, mut v) }
+        }
+    }
+}
+
+fn on(mut desk: Desk, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+    if msg is .Quit {
+        cmds.quit()
+        return
+    }
+    desk = reduce(desk, msg)
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost } {
+        ui.app.run("VapourOS", 1280.0, 800.0, fresh(), draw, on)
+    }
+}

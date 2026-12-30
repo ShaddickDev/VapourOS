@@ -1,0 +1,114 @@
+namespace vapour_desk
+
+// One message updates the desk. Quit is handled by the window loop.
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Quit
+    ToggleCentre
+    CloseCentre
+    CycleLayout
+    CycleTheme
+    OpenTerminal
+    OpenFiles
+    OpenSettings
+    OpenStore
+    OpenGame
+    CloseFocus
+    FocusPrev
+    FocusNext
+    FocusClient { id: u32 }
+    Workspace { n: u8 }
+    Theme { id: u32 }
+    Panel { id: u8 }
+    ModeDwindle
+    ModeMaster
+    ModeScroll
+    ModeMonocle
+    ModeFloat
+    PresetDesktop
+    PresetGaming
+    PresetBalanced
+    GapDown
+    GapUp
+    MasterDown
+    MasterUp
+    BrightDown
+    BrightUp
+    TextDown
+    TextUp
+    ScaleDown
+    ScaleUp
+    KeepDisplay
+    RevertDisplay
+    Tick { seconds: u64 }
+    PowerSaver
+    PowerBalanced
+    PowerPerformance
+    ApplyGovernor
+    ToggleBattery
+    BatteryLow
+    BatteryFull
+    ToggleMedia
+    ToggleGaming
+    IdleUp
+    IdleReset
+    ToggleScratch
+    ToggleBar
+}
+
+pub fn reduce(desk: Desk, msg: Msg) -> Desk {
+    match msg {
+        .Quit => desk,
+        .ToggleCentre => Desk { centre: !desk.centre, ..desk },
+        .CloseCentre => Desk { centre: false, ..desk },
+        .CycleLayout => cycle_layout(desk),
+        .CycleTheme => cycle_theme(desk),
+        .OpenTerminal => open_client(desk, .Terminal),
+        .OpenFiles => open_client(desk, .Files),
+        .OpenSettings => open_client(desk, .Settings),
+        .OpenStore => open_client(desk, .Store),
+        .OpenGame => open_client(desk, .Game),
+        .CloseFocus => close_focused(desk),
+        .FocusPrev => focus_delta(desk, -1),
+        .FocusNext => focus_delta(desk, 1),
+        .FocusClient(id) => focus_client(desk, id),
+        .Workspace(n) => set_workspace(desk, n),
+        .Theme(id) => set_theme(desk, id),
+        .Panel(id) => set_panel(desk, id),
+        .ModeDwindle => set_mode(desk, .Dwindle),
+        .ModeMaster => set_mode(desk, .MasterStack),
+        .ModeScroll => set_mode(desk, .Scrolling),
+        .ModeMonocle => set_mode(desk, .Monocle),
+        .ModeFloat => set_mode(desk, .Float),
+        .PresetDesktop => apply_preset(desk, 0),
+        .PresetGaming => apply_preset(desk, 1),
+        .PresetBalanced => apply_preset(desk, 2),
+        .GapDown => nudge_gap(desk, -4),
+        .GapUp => nudge_gap(desk, 4),
+        .MasterDown => nudge_master(desk, -50),
+        .MasterUp => nudge_master(desk, 50),
+        .BrightDown => nudge_display(desk, -10, 0, 0),
+        .BrightUp => nudge_display(desk, 10, 0, 0),
+        .TextDown => nudge_display(desk, 0, -25, 0),
+        .TextUp => nudge_display(desk, 0, 25, 0),
+        .ScaleDown => nudge_display(desk, 0, 0, -25),
+        .ScaleUp => nudge_display(desk, 0, 0, 25),
+        .KeepDisplay => keep_display(desk),
+        .RevertDisplay => revert_display(desk),
+        .Tick(seconds) => tick_display(desk, seconds),
+        .PowerSaver => Desk { power: .Saver, ..desk },
+        .PowerBalanced => Desk { power: .Balanced, ..desk },
+        .PowerPerformance => Desk { power: .Performance, ..desk },
+        .ApplyGovernor => Desk { power: governor_profile(desk), ..desk },
+        .ToggleBattery => Desk { on_battery: !desk.on_battery, ..desk },
+        .BatteryLow => Desk { on_battery: true, battery_percent: 15, ..desk },
+        .BatteryFull => Desk { on_battery: false, battery_percent: 100, ..desk },
+        .ToggleMedia => Desk { media: !desk.media, ..desk },
+        .ToggleGaming => Desk { gaming: !desk.gaming, ..desk },
+        .IdleUp => Desk { idle_seconds: desk.idle_seconds + 30, ..desk },
+        .IdleReset => Desk { idle_seconds: 0, ..desk },
+        .ToggleScratch => Desk { scratch_open: !desk.scratch_open, ..desk },
+        .ToggleBar => Desk { bar: !desk.bar, ..desk },
+    }
+}
