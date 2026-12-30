@@ -27,6 +27,8 @@ test "the preset and the iso profile share the image plan names" {
         assert hooks.contains("zstd") && hooks.contains("-19") && hooks.contains("simpledrm")
         let login = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/systemd/system/getty@tty1.service.d/autologin.conf")?
         assert login.contains("autologin root") && !login.contains("hyprland")
+        let firstboot = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/systemd/system/systemd-firstboot.service.d/live.conf")?
+        assert firstboot.contains("ExecStart=/usr/bin/true") && !firstboot.contains("prompt-timezone")
         let host = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/hostname")?
         assert host.contains("vapouros")
         let ether = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/systemd/network/20-ethernet.network")?
