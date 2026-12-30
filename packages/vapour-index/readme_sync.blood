@@ -87,7 +87,7 @@ pub fn main()
             scan_package("vapour-input", "Linux 24-byte `evdev` decoder, XKB modifier/compose state machine, bezel touch translation", "caps: []")?,
             scan_package("vapour-comp", "Wayland `1.26.0` wire codec, `xdg_toplevel::configure`, atomic KMS, explicit sync, Blackbox", "caps: []")?,
             scan_package("vapour-hdr-io", "Native FITS 4.0 (JWST `*i2d.fits`) `NAXIS` parser, OpenEXR header, `.cube` 3D LUT validator", "caps: []")?,
-            scan_package("vapour-render", "4+2 themes, 4 living archetypes, OKLCH/AgX, WCAG 2.2 AA contrast gate, 5-state OLED Hz governor", "caps: []")?,
+            scan_package("vapour-render", "Four themes plus Heartbeat, 4 living archetypes, OKLCH/AgX, WCAG 2.2 AA contrast gate, 5-state OLED Hz governor", "caps: []")?,
             scan_package("vapour-stage", "Blood-drawn theme loop: firmware, unlock, services, desktop; no Plymouth; synced to the background", "caps: []")?,
             scan_package("vapour-shell", "Control Centre, Display Manager telemetry & magnetic canvas, rollback tick, Settings search", "caps: [Fs, Stdio]")?,
             scan_package("vapour-desk", "Dynamic session window: tiling, xdg configure frames, and the Vapour control centre", "caps: []")?,

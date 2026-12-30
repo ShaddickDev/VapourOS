@@ -1,7 +1,7 @@
 namespace vapour_render
 
 // Four living visual archetype kernels in pure zero-allocation Blood:
-// 1. Organic (Mosslight/Oxide) — domain warp with voice reactivity
+// 1. Organic (Mosslight) — domain warp with voice reactivity
 // 2. Galaxy (Stardust/Heartbeat) — AgX Base / Golden / Punchy view transforms
 // 3. Turner (Stormglow) — sharp horizon-band atmospheric scattering
 // 4. Monet (Lilywater) — 4-quadrant Kuwahara minimum-variance brushstroke picker

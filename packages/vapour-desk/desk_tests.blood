@@ -58,7 +58,7 @@ test "session desk tiles, configures Wayland frames, and stages control-centre p
     assert !waited.display_pending
     assert waited.staged.output.brightness_percent == fresh_desk.committed.output.brightness_percent
 
-    assert set_theme(fresh_desk, vapour_render.THEME_OXIDE).theme == vapour_render.THEME_STARDUST
+    assert set_theme(fresh_desk, vapour_render.THEME_HEARTBEAT).theme == vapour_render.THEME_STARDUST
     let lily = set_theme(fresh_desk, vapour_render.THEME_LILYWATER)
     assert lily.theme == vapour_render.THEME_LILYWATER && !vapour_render.theme_spec(lily.theme).is_dark
     let (canvas_r, _, _) = paint_rgb(vapour_render.THEME_LILYWATER, 0)

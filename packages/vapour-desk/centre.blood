@@ -112,7 +112,7 @@ priv fn paint_about(ink: ui.StyleId, mut v: ui.View<Msg>) {
     v.text("a3", "It does not take the DRM seat or replace the host compositor.", ink)
     v.text("a4", "Look, display, power, gaming, and session controls stay in this desk.", ink)
     v.text("a5", "Glass is theme session paint on the Blood surface. Wallpaper sampling is not wired.", ink)
-    v.text("a6", "Stardust, Mosslight, Lilywater, and Stormglow. Oxide and Heartbeat stay out of the picker.", ink)
+    v.text("a6", "Stardust, Mosslight, Lilywater, and Stormglow. Heartbeat stays out of the picker.", ink)
 }
 
 pub fn paint_centre(desk: Desk, mut v: ui.View<Msg>) {

@@ -18,7 +18,7 @@
 ## ✨ Why VapourOS?
 
 - **Pure Blood Spine (`v0.0.25`):** Every first-party line—Wayland `1.26.0` wire compositor, flat-arena tiling solver, EDID/DDC-CI Display Manager, multi-monitor video wall, OKLCH/AgX renderer, AI semantic bus, WASM sandbox, and UEFI GPT USB creator—is written in checked, capability-typed **`anomalyco/blood` `v0.0.25`**.
-- **Legibility Before Spectacle:** Four living visual archetypes (**Stardust**, **Mosslight**, **Lilywater**, **Stormglow**) plus two credit-only surprise themes (**Oxide**, **Heartbeat**), enforced by compile-time/runtime OKLCH guardrails, WCAG 2.2 AA contrast ($\ge 4.5:1$ text, $\ge 3.0:1$ UI), $\ge 35\%$ clear-glass dark scrims, and a 5-state OLED governor (`0 Hz` Direct Scanout in fullscreen games).
+- **Legibility Before Spectacle:** Four living visual archetypes (**Stardust**, **Mosslight**, **Lilywater**, **Stormglow**) plus the Blood credit theme **Heartbeat**, enforced by compile-time/runtime OKLCH guardrails, WCAG 2.2 AA contrast ($\ge 4.5:1$ text, $\ge 3.0:1$ UI), $\ge 35\%$ clear-glass dark scrims, and a 5-state OLED governor (`0 Hz` Direct Scanout in fullscreen games).
 - **AI-Native, Zero-Trust Containment:** Structured semantic scene graph, AT-SPI2 projection, and MCP `2026-07-28` schema with capability-typed tools (`needs`/`fails`/`provide`), protected-surface redaction, and hard bans on security areas (`encryption`, `luks`, `keys`, `polkit`, `history`).
 - **Arch Linux (`x86_64`) Native:** Built exclusively for Arch Linux (`pacman`, `makepkg`, `mkinitcpio` UKI, `systemd-boot`, `polkit`), with an honest [Substrate Ledger](docs/substrate-ledger.md) quarantining unaudited crypto.
 
@@ -50,7 +50,7 @@
 ## 📦 Live Workspace Packages *(Auto-Updated by Pure Blood)*
 
 <!-- VAPOUR:DYNAMIC:START -->
-> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.25` · **35 packages** · **144 `.blood` files** · **7559 lines of Pure Blood** · **0 lines of Rust/C/Python/JS**
+> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.25` · **35 packages** · **144 `.blood` files** · **7544 lines of Pure Blood** · **0 lines of Rust/C/Python/JS**
 
 | Package | Files | Lines | Sandbox | Responsibility |
 | :--- | :---: | :---: | :---: | :--- |
@@ -64,7 +64,7 @@
 | [`vapour-input`](packages/vapour-input/package.blood) | 4 | 137 | `caps: []` | Linux 24-byte `evdev` decoder, XKB modifier/compose state machine, bezel touch translation |
 | [`vapour-comp`](packages/vapour-comp/package.blood) | 4 | 193 | `caps: []` | Wayland `1.26.0` wire codec, `xdg_toplevel::configure`, atomic KMS, explicit sync, Blackbox |
 | [`vapour-hdr-io`](packages/vapour-hdr-io/package.blood) | 4 | 146 | `caps: []` | Native FITS 4.0 (JWST `*i2d.fits`) `NAXIS` parser, OpenEXR header, `.cube` 3D LUT validator |
-| [`vapour-render`](packages/vapour-render/package.blood) | 7 | 487 | `caps: []` | 4+2 themes, 4 living archetypes, OKLCH/AgX, WCAG 2.2 AA contrast gate, 5-state OLED Hz governor |
+| [`vapour-render`](packages/vapour-render/package.blood) | 7 | 472 | `caps: []` | Four themes plus Heartbeat, 4 living archetypes, OKLCH/AgX, WCAG 2.2 AA contrast gate, 5-state OLED Hz governor |
 | [`vapour-stage`](packages/vapour-stage/package.blood) | 3 | 124 | `caps: []` | Blood-drawn theme loop: firmware, unlock, services, desktop; no Plymouth; synced to the background |
 | [`vapour-shell`](packages/vapour-shell/package.blood) | 4 | 152 | `caps: [Fs, Stdio]` | Control Centre, Display Manager telemetry & magnetic canvas, rollback tick, Settings search |
 | [`vapour-desk`](packages/vapour-desk/package.blood) | 11 | 1086 | `caps: []` | Dynamic session window: tiling, xdg configure frames, and the Vapour control centre |
@@ -108,7 +108,7 @@
 | **Lilywater** | Monet | Daylight canvas (`L = 0.955`), anisotropic Kuwahara brushwork | — |
 | **Stormglow** | Turner | Indigo sea night, sharp amber horizon atmospheric scatter | — |
 
-*Plus two hidden surprise themes tucked away in the VapourOS credits.*
+*Heartbeat stays out of the picker. It is the Blood credit theme.*
 
 ---
 
@@ -151,7 +151,7 @@ cd packaging/arch && makepkg -s
 - [`docs/security-plan.md`](docs/security-plan.md) — Zero-Trust AI containment, crypto quarantine, USB safety & CI gates
 - [`docs/boot-and-eac.md`](docs/boot-and-eac.md) — Pure Blood `vapouros-boot` manager and the 7-fact Easy Anti-Cheat check
 - [`docs/substrate-ledger.md`](docs/substrate-ledger.md) — External Arch Linux substrates & crypto quarantine
-- [`docs/theme-plan.md`](docs/theme-plan.md) — 4+2 themes, OKLCH/WCAG 2.2 AA contrast & 5-state OLED governor
+- [`docs/theme-plan.md`](docs/theme-plan.md) — four themes plus Heartbeat, OKLCH/WCAG 2.2 AA contrast & 5-state OLED governor
 - [`docs/decisions.md`](docs/decisions.md) — Architectural Decision Records (ADRs)
 - [`docs/progress.md`](docs/progress.md) — Phase 1–8 roadmap & status
 - Branch `vapour-build` holds the installable system, `linux-vapour`, and the 15-stage plan. This branch builds neither kernel.

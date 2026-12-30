@@ -12,11 +12,10 @@ One living scene from boot to desktop, defined in [`packages/vapour-render/theme
 | **Lilywater** | `lilywater` | Monet (`ARCHETYPE_MONET`) | Crisp daylight canvas (`L=0.955`), deep slate ink (`L=0.240`), impressionist water-lily brushwork (Kuwahara) | No |
 | **Stormglow** | `stormglow` | Turner (`ARCHETYPE_TURNER`) | Indigo sea night (`L=0.135`), warm amber horizon glow (`H=42°`), Bruneton & Neyret atmospheric scattering | No |
 
-### Two Credit-Only Surprise Themes (`listed_in_picker = false`)
-Hidden from the standard picker and discovered only in the VapourOS credits:
+### Credit Theme (`listed_in_picker = false`)
+Heartbeat stays out of the picker. Oxide was the Rust credit theme, and Rust is not a language of this tree.
 | Theme | ID | Visual Archetype | Palette & Character | Voice-Reactive |
 | --- | --- | --- | --- | --- |
-| **Oxide** | `oxide` | Organic (`ARCHETYPE_ORGANIC`) | Active Mars dunes (Nili Patera), iron-oxide dark canvas (`L=0.130`), terracotta highlight (`H=36°`) | No |
 | **Heartbeat** | `heartbeat` | Galaxy (`ARCHETYPE_GALAXY`) | Dedicated to Blood — Cone Nebula arterial crimson ribbons (`H=22°`), deep obsidian canvas (`L=0.110`) | **Yes** |
 
 *Design rule:* no soft, featureless fog ovals. Scenes use fine ribbons, shafts of light, textured brush hairs, and sharp atmospheric horizons.

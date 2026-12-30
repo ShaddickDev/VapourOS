@@ -1,7 +1,7 @@
 namespace vapour_render
 
-// Canonical VapourOS theme naming, 4 living visual archetypes, 2 credit-only
-// surprise themes (Oxide & Heartbeat) and OKLCH legibility guardrails.
+// Canonical VapourOS theme naming, 4 living visual archetypes, the Heartbeat
+// credit theme, and OKLCH legibility guardrails. Id 4 is unused: it was Oxide.
 
 pub const ARCHETYPE_GALAXY: u32 = 0
 pub const ARCHETYPE_ORGANIC: u32 = 1
@@ -12,7 +12,6 @@ pub const THEME_STARDUST: u32 = 0
 pub const THEME_MOSSLIGHT: u32 = 1
 pub const THEME_LILYWATER: u32 = 2
 pub const THEME_STORMGLOW: u32 = 3
-pub const THEME_OXIDE: u32 = 4
 pub const THEME_HEARTBEAT: u32 = 5
 
 pub const GLASS_SCRIM_MIN_PERCENT: u32 = 35
@@ -36,7 +35,6 @@ pub fn theme_name(id: u32) -> str {
     if id == THEME_MOSSLIGHT { return "mosslight" }
     if id == THEME_LILYWATER { return "lilywater" }
     if id == THEME_STORMGLOW { return "stormglow" }
-    if id == THEME_OXIDE { return "oxide" }
     if id == THEME_HEARTBEAT { return "heartbeat" }
     "stardust"
 }
@@ -49,7 +47,6 @@ pub fn theme_id_from_name(name: str) -> u32
     if name == "mosslight" { return THEME_MOSSLIGHT }
     if name == "lilywater" { return THEME_LILYWATER }
     if name == "stormglow" { return THEME_STORMGLOW }
-    if name == "oxide" { return THEME_OXIDE }
     if name == "heartbeat" { return THEME_HEARTBEAT }
     fail std.NotFound {}
 }
@@ -93,19 +90,6 @@ pub fn theme_spec(id: u32) -> ThemeSpec {
             is_dark: true,
             voice_reactive: false,
             listed_in_picker: true,
-        }
-    }
-    if id == THEME_OXIDE {
-        return ThemeSpec {
-            id: THEME_OXIDE,
-            archetype: ARCHETYPE_ORGANIC,
-            canvas: Oklch { l: 130, c: 28, h_deg: 32 },
-            text: Oklch { l: 910, c: 16, h_deg: 45 },
-            accent: Oklch { l: 690, c: 170, h_deg: 36 },
-            scrim_percent: 35,
-            is_dark: true,
-            voice_reactive: false,
-            listed_in_picker: false,
         }
     }
     if id == THEME_HEARTBEAT {
