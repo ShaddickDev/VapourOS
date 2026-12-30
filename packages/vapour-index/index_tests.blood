@@ -10,9 +10,9 @@ test "fuzzy matcher and dynamic README release splice work deterministically" {
         PackageMetrics { dir: "vapour-policy", summary: "Invariants", files: 5, lines: 200, sandbox: "caps: []" },
     ]
     let block = render_dynamic_block("0.1.0", "0.0.25", metrics)
-    assert block.contains("**1 packages**") && block.contains("**5 `.blood` files**") && block.contains("**200 lines of Pure Blood**")
+    assert block.contains("**1 packages**") && block.contains("**5 `.blood` files**") && block.contains("**200 lines**")
 
     let doc = "# Title\n${DYNAMIC_START}\nold\n${DYNAMIC_END}\nFooter\n"
     let spliced = splice_dynamic_section(doc, block)?
-    assert spliced.contains("**200 lines of Pure Blood**") && spliced.contains("Footer") && !spliced.contains("\nold\n")
+    assert spliced.contains("**200 lines**") && spliced.contains("Footer") && !spliced.contains("\nold\n")
 }

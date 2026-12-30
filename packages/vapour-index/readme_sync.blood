@@ -49,7 +49,7 @@ pub fn splice_dynamic_section(readme: str, generated: str) -> str
 /// Renders the Downloads table dynamically from the active `Blood.toml` toolchain pin.
 pub fn render_downloads_block(toolchain: str, sha256: str) -> str {
     let url = "https://github.com/anomalyco/blood/releases/download/v${toolchain}/blood-${toolchain}-linux-x86_64.tar.gz"
-    "| Artifact | Target | Link / Build | Checksum / Notes |\n| :--- | :--- | :--- | :--- |\n| **VapourOS ISO** (`vapouros-0.1.0-x86_64.iso`) | Arch Linux `x86_64` (UEFI) | [Tangled `v0.1.0` Release](https://tangled.org/shaddickdev.tngl.sh/VapourOS/tags) · `vapour media build-local` | 558 MiB · SHA-256 `78ffebc099876c8e251d6b63e3b6b54b902afb0e05f39ca4d99c00b71aef7dac` |\n| **Pure Blood Toolchain** (`v${toolchain}`) | Linux `x86_64` | [blood-${toolchain}-linux-x86_64.tar.gz](${url}) · `vapour toolchain update` | SHA-256 `${sha256}` |\n| **Native CLI & Desk** (`/usr/bin/vapour`) | Linux `x86_64` | `blood build vapour_cli.main --release -o vapour` | Native `x86_64` ELF (`libc.so.6` only) |\n| **Source Repository** | Git | `git clone https://tangled.org/shaddickdev.tngl.sh/VapourOS` | 100% Pure Blood workspace |"
+    "| Artifact | Target | Link / Build | Checksum / Notes |\n| :--- | :--- | :--- | :--- |\n| **VapourOS ISO** (`vapouros-0.1.0-x86_64.iso`) | Arch Linux `x86_64` (UEFI) | [Tangled `v0.1.0` Release](https://tangled.org/shaddickdev.tngl.sh/VapourOS/tags) · `vapour media build-local` | 558 MiB · SHA-256 `78ffebc099876c8e251d6b63e3b6b54b902afb0e05f39ca4d99c00b71aef7dac` |\n| **Toolchain** (`v${toolchain}`) | Linux `x86_64` | [blood-${toolchain}-linux-x86_64.tar.gz](${url}) · `vapour toolchain update` | SHA-256 `${sha256}` |\n| **Native CLI & Desk** (`/usr/bin/vapour`) | Linux `x86_64` | `blood build vapour_cli.main --release -o vapour` | Native `x86_64` ELF (`libc.so.6` only) |\n| **Source Repository** | Git | `git clone https://tangled.org/shaddickdev.tngl.sh/VapourOS` | workspace |"
 }
 
 /// Renders the live Markdown metrics banner and package table for `README.md`.
@@ -60,8 +60,8 @@ pub fn render_dynamic_block(version: str, toolchain: str, metrics: [PackageMetri
         total_files = total_files + m.files
         total_lines = total_lines + m.lines
     }
-    let out = "> **Live Workspace Snapshot** — Release `v${version}` · `anomalyco/blood` `v${toolchain}` · **${metrics.len()} packages** · **${total_files} `.blood` files** · **${total_lines} lines of Pure Blood** · **0 lines of Rust/C/Python/JS**\n\n"
-    out.push("<details>\n<summary>View all ${metrics.len()} Pure Blood packages</summary>\n\n")
+    let out = "> **Live Workspace Snapshot** — Release `v${version}` · `anomalyco/blood` `v${toolchain}` · **${metrics.len()} packages** · **${total_files} `.blood` files** · **${total_lines} lines** · **0 lines of Rust/C/Python/JS**\n\n"
+    out.push("<details>\n<summary>View all ${metrics.len()} packages</summary>\n\n")
     out.push("| Package | Files | Lines | Sandbox | Responsibility |\n")
     out.push("| :--- | :---: | :---: | :---: | :--- |\n")
     for m in metrics {
@@ -114,8 +114,8 @@ pub fn main()
         let toolchain = parse_toml_field(blood_toml, "toolchain")
         let blood_sha = parse_toml_field(blood_toml, "sha256_linux_x86_64")
         let metrics = [
-            scan_package("vapour-boot", "Pure Blood `vapouros-boot` commands: entry order, LUKS2 PIN direct-session, 60B handoff v2, and an EAC gate for keys, measured boot, IOMMU, and BPF", "caps: []")?,
-            scan_package("vapour-cli", "Compiled native `/usr/bin/vapour` Pure Blood CLI: live Linux EFI/TPM/lockdown probe, themes, `media build-local`, `toolchain update`, and `vapouros-boot` commands", "caps: [Env, Fs, Process, Stdio]")?,
+            scan_package("vapour-boot", "`vapouros-boot` commands: entry order, LUKS2 PIN direct-session, 60B handoff v2, and an EAC gate for keys, measured boot, IOMMU, and BPF", "caps: []")?,
+            scan_package("vapour-cli", "Compiled native `/usr/bin/vapour` CLI: live Linux EFI/TPM/lockdown probe, themes, `media build-local`, `toolchain update`, and `vapouros-boot` commands", "caps: [Env, Fs, Process, Stdio]")?,
             scan_package("vapour-kernel", "Kernel image contract: `linux-vapour` keeps lockdown, BPF, and IOMMU passthrough off; `linux-cachyos-eac` is recognised. Names the six UKI sections and joins none", "caps: []")?,
             scan_package("vapour-policy", "Typed invariants: layout, gaps, bar, border, radius, OLED, power, lid, idle, USB, and scale", "caps: []")?,
             scan_package("vapour-ipc", "Canonical 4-byte LE framed Unix-socket JSON `Envelope`/`Response` + stream peeking", "caps: []")?,

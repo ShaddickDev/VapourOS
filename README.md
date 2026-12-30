@@ -4,7 +4,7 @@
 
 **A 100% Pure `anomalyco/blood` Desktop OS for Arch Linux (`x86_64`)**
 
-*Zero Rust · Zero C/C++ · Zero Python · Zero JS/TS · Zero Nix — Pure Blood from Compositor to Bootable ISO.*
+*Zero Rust · Zero C/C++ · Zero Python · Zero JS/TS · Zero Nix.*
 
 [![Blood Latest](https://img.shields.io/badge/Blood-Dynamic%20Latest-8b0000?style=for-the-badge)](https://github.com/anomalyco/blood/releases/latest)
 [![Arch Linux x86_64](https://img.shields.io/badge/Arch%20Linux-x86__64%20Only-1793d1?style=for-the-badge)](#downloads)
@@ -21,16 +21,16 @@
 | Artifact | Target | Link / Build | Checksum / Notes |
 | :--- | :--- | :--- | :--- |
 | **VapourOS ISO** (`vapouros-0.1.0-x86_64.iso`) | Arch Linux `x86_64` (UEFI) | [Tangled `v0.1.0` Release](https://tangled.org/shaddickdev.tngl.sh/VapourOS/tags) · `vapour media build-local` | 558 MiB · SHA-256 `78ffebc099876c8e251d6b63e3b6b54b902afb0e05f39ca4d99c00b71aef7dac` |
-| **Pure Blood Toolchain** (`v0.0.28`) | Linux `x86_64` | [blood-0.0.28-linux-x86_64.tar.gz](https://github.com/anomalyco/blood/releases/download/v0.0.28/blood-0.0.28-linux-x86_64.tar.gz) · `vapour toolchain update` | SHA-256 `6722f48ec0407017595c0539682077132385607710f1657e3766884a6483365b` |
+| **Toolchain** (`v0.0.28`) | Linux `x86_64` | [blood-0.0.28-linux-x86_64.tar.gz](https://github.com/anomalyco/blood/releases/download/v0.0.28/blood-0.0.28-linux-x86_64.tar.gz) · `vapour toolchain update` | SHA-256 `6722f48ec0407017595c0539682077132385607710f1657e3766884a6483365b` |
 | **Native CLI & Desk** (`/usr/bin/vapour`) | Linux `x86_64` | `blood build vapour_cli.main --release -o vapour` | Native `x86_64` ELF (`libc.so.6` only) |
-| **Source Repository** | Git | `git clone https://tangled.org/shaddickdev.tngl.sh/VapourOS` | 100% Pure Blood workspace |
+| **Source Repository** | Git | `git clone https://tangled.org/shaddickdev.tngl.sh/VapourOS` | workspace |
 <!-- VAPOUR:DOWNLOADS:END -->
 
 ---
 
 ## ✨ Highlights
 
-- **Pure Blood Spine (Tracks Latest `anomalyco/blood`):** Wayland `1.26.0` compositor, flat-arena tiling, EDID/DDC-CI Display Manager, multi-monitor video wall, OKLCH/AgX renderer, AI semantic bus, WASM sandbox, `vapouros-boot`, and `/usr/bin/vapour` CLI (`vapour toolchain update` tracks upstream `anomalyco/blood` releases with SHA-256 verification).
+- **Spine:** Wayland `1.26.0` compositor, flat-arena tiling, EDID/DDC-CI Display Manager, multi-monitor video wall, OKLCH/AgX renderer, AI semantic bus, WASM sandbox, `vapouros-boot`, and `/usr/bin/vapour` CLI (`vapour toolchain update` tracks upstream `anomalyco/blood` releases with SHA-256 verification).
 - **Legibility First:** 4 living themes (**Stardust**, **Mosslight**, **Lilywater**, **Stormglow**) + **Heartbeat**, enforced by WCAG 2.2 AA contrast ($\ge 4.5:1$ text, $\ge 3.0:1$ UI), $\ge 35\%$ scrims, and a 5-state OLED governor (`0 Hz` in fullscreen games).
 - **Zero-Trust AI:** Structured scene graph + MCP `2026-07-28` with capability-typed tools (`needs`/`fails`/`provide`), protected-surface redaction, and hard bans on `luks`, `keys`, `polkit`, and `history`.
 - **Arch Native:** `pacman`, `makepkg`, `mkinitcpio` UKIs, `systemd-boot`, and `polkit`. Unaudited crypto is quarantined in the [Substrate Ledger](docs/substrate-ledger.md).
@@ -72,15 +72,15 @@
 ## 📦 Workspace Packages *(Auto-Synced by Blood)*
 
 <!-- VAPOUR:DYNAMIC:START -->
-> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.28` · **38 packages** · **235 `.blood` files** · **14268 lines of Pure Blood** · **0 lines of Rust/C/Python/JS**
+> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.28` · **38 packages** · **235 `.blood` files** · **14268 lines** · **0 lines of Rust/C/Python/JS**
 
 <details>
-<summary>View all 38 Pure Blood packages</summary>
+<summary>View all 38 packages</summary>
 
 | Package | Files | Lines | Sandbox | Responsibility |
 | :--- | :---: | :---: | :---: | :--- |
-| [`vapour-boot`](packages/vapour-boot/package.blood) | 12 | 1354 | `caps: []` | Pure Blood `vapouros-boot` commands: entry order, LUKS2 PIN direct-session, 60B handoff v2, and an EAC gate for keys, measured boot, IOMMU, and BPF |
-| [`vapour-cli`](packages/vapour-cli/package.blood) | 5 | 608 | `caps: [Env, Fs, Process, Stdio]` | Compiled native `/usr/bin/vapour` Pure Blood CLI: live Linux EFI/TPM/lockdown probe, themes, `media build-local`, `toolchain update`, and `vapouros-boot` commands |
+| [`vapour-boot`](packages/vapour-boot/package.blood) | 12 | 1354 | `caps: []` | `vapouros-boot` commands: entry order, LUKS2 PIN direct-session, 60B handoff v2, and an EAC gate for keys, measured boot, IOMMU, and BPF |
+| [`vapour-cli`](packages/vapour-cli/package.blood) | 5 | 608 | `caps: [Env, Fs, Process, Stdio]` | Compiled native `/usr/bin/vapour` CLI: live Linux EFI/TPM/lockdown probe, themes, `media build-local`, `toolchain update`, and `vapouros-boot` commands |
 | [`vapour-kernel`](packages/vapour-kernel/package.blood) | 3 | 219 | `caps: []` | Kernel image contract: `linux-vapour` keeps lockdown, BPF, and IOMMU passthrough off; `linux-cachyos-eac` is recognised. Names the six UKI sections and joins none |
 | [`vapour-policy`](packages/vapour-policy/package.blood) | 9 | 504 | `caps: []` | Typed invariants: layout, gaps, bar, border, radius, OLED, power, lid, idle, USB, and scale |
 | [`vapour-ipc`](packages/vapour-ipc/package.blood) | 3 | 107 | `caps: []` | Canonical 4-byte LE framed Unix-socket JSON `Envelope`/`Response` + stream peeking |
