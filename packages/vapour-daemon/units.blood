@@ -1,0 +1,29 @@
+namespace vapour_daemon
+
+// Host units the installable system names. systemd starts them. This package does not.
+
+pub const HOST_UNIT_COUNT: u32 = 18
+pub const BUS_NAME: str = "org.vapouros.Vapourised1"
+pub const STARTS_UNITS: bool = false
+
+pub fn host_unit(index: u32) -> str {
+    if index == 0 { return "vapourised.service" }
+    if index == 1 { return "vapour-install.service" }
+    if index == 2 { return "vapour-splash.service" }
+    if index == 3 { return "vapour-splash-leave@.service" }
+    if index == 4 { return "vapour-progress-early.service" }
+    if index == 5 { return "vapour-progress-disk.service" }
+    if index == 6 { return "vapour-progress-services.service" }
+    if index == 7 { return "vapour-progress-ready.service" }
+    if index == 8 { return "vapour-firewall.service" }
+    if index == 9 { return "vapour-firewall.path" }
+    if index == 10 { return "vapour-firewall-reload.service" }
+    if index == 11 { return "vapour-network.service" }
+    if index == 12 { return "vapour-network.path" }
+    if index == 13 { return "vapour-network-reload.service" }
+    if index == 14 { return "vapour-vpn@.service" }
+    if index == 15 { return "vapour-vpn-guard@.service" }
+    if index == 16 { return "vapour-vpn-refresh.service" }
+    if index == 17 { return "vapour-vpn-refresh.path" }
+    ""
+}

@@ -1,0 +1,20 @@
+namespace vapour_wasm
+
+// The bar clock from the sample module. It reaches nothing outside.
+
+pub const SAMPLE_MODULE: str = "clock"
+pub const SAMPLE_IMPORTS: u32 = 0
+
+priv fn two(n: u32) -> str {
+    if n < 10 { return "0${n}" }
+    "${n}"
+}
+
+pub fn bar_clock(hour: u32, minute: u32, hours12: bool) -> str {
+    if hour > 23 || minute > 59 { return "" }
+    if !hours12 { return "${two(hour)}:${two(minute)}" }
+    let half = "am"
+    if hour >= 12 { half = "pm" }
+    let shown = (hour + 11) % 12 + 1
+    "${shown}:${two(minute)} ${half}"
+}

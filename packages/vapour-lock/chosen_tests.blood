@@ -1,0 +1,17 @@
+namespace vapour_lock
+
+test "a chosen pin refuses the short, the repeated, the run and the common" {
+    assert check_chosen_pin(b"739", false) is .Short
+    assert check_chosen_pin(b"83a1", false) is .Letters
+    assert check_chosen_pin(b"1212", false) is .Repeated
+    assert check_chosen_pin(b"1234", false) is .Run
+    assert check_chosen_pin(b"7890", false) is .Run
+    assert check_chosen_pin(b"2580", false) is .Common
+    assert check_chosen_pin(b"1999", false) is .Common
+    assert check_chosen_pin(b"7391", false) is .Valid
+    assert check_chosen_pin(b"739a", true) is .Valid
+    assert check_chosen_passphrase("short words") is .Short
+    assert check_chosen_passphrase("a long enough passphrase") is .Valid
+    assert check_chosen_passphrase("abcabcabcabc") is .Repeated
+    assert SHORTEST_CHOSEN == 4 && LONGEST_CHOSEN == 64 && SHORTEST_PASSPHRASE == 12
+}

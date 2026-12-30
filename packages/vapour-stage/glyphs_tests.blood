@@ -1,0 +1,8 @@
+namespace vapour_stage
+
+test "loader letters step up with the screen" {
+    assert glyph_step(800, false) == 0 && glyph_step(800, true) == 1
+    assert glyph_step(1000, false) == 1 && glyph_step(1000, true) == 2
+    assert glyph_step(1600, false) == 2 && glyph_step(1600, true) == 2
+    assert glyph_step(2000, false) == 2 && glyph_step(2000, true) == 3
+}

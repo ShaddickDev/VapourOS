@@ -1,0 +1,29 @@
+namespace vapour_daemon
+
+// Names of the vapour command. The daemon still runs none of them.
+// A trial setting goes back after 15 seconds unless the person keeps it.
+
+pub const TRIAL_SECONDS: u32 = 15
+pub const EXECUTES: bool = false
+
+@derive(Copy, Eq, Show)
+pub enum PartLayer {
+    User,
+    System,
+}
+
+pub fn known_verb(name: str) -> bool {
+    name == "hw" || name == "power" || name == "boot" || name == "kernel" || name == "theme"
+        || name == "settings" || name == "module" || name == "history" || name == "undo" || name == "keep"
+        || name == "skill" || name == "doctor" || name == "firewall" || name == "vpn" || name == "update"
+        || name == "channel" || name == "passwd" || name == "snapshot" || name == "gaming"
+}
+
+pub fn part_layer(name: str) -> PartLayer {
+    if name == "module" { return .User }
+    .System
+}
+
+pub fn previews_as_picture(name: str) -> bool {
+    name == "boot" || name == "module"
+}

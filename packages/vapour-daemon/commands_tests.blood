@@ -1,0 +1,9 @@
+namespace vapour_daemon
+
+test "the vapour verbs are named, and none of them run" {
+    assert known_verb("doctor") && known_verb("firewall") && known_verb("snapshot")
+    assert !known_verb("sudo") && !known_verb("")
+    assert part_layer("module") is .User && part_layer("firewall") is .System
+    assert previews_as_picture("boot") && previews_as_picture("module") && !previews_as_picture("network")
+    assert TRIAL_SECONDS == 15 && !EXECUTES && !RUNS_COMMANDS
+}

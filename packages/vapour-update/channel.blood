@@ -1,0 +1,71 @@
+namespace vapour_update
+
+// Channel, spare room, and the clock check. Signatures stay with Arch.
+// The running system still changes places with `@update` in one moment.
+
+pub const SPARE_ROOM: u64 = 10737418240
+pub const SPARE_ON_ESP: u64 = 16777216
+pub const LONGEST_LIST: u64 = 1048576
+
+@derive(Copy, Eq, Show)
+pub enum Channel {
+    Stable,
+    Rc,
+    Edge,
+}
+
+@derive(Copy, Eq, Show)
+pub enum PreKind {
+    None,
+    Rc,
+    Other,
+}
+
+@derive(Copy, Eq, Show)
+pub enum OfferVerdict {
+    Ok,
+    WrongChannel,
+    OlderThanSeen,
+    Clock,
+}
+
+@derive(Copy, Eq)
+pub struct OfferFacts {
+    pub here: Channel
+    pub offered: Channel
+    pub at_least_seen: bool
+    pub clock_ok: bool
+}
+
+pub fn channel_takes(here: Channel, offered: Channel) -> bool {
+    if here is .Edge { return true }
+    if here is .Rc { return offered is .Rc || offered is .Stable }
+    offered is .Stable
+}
+
+pub fn version_fits(channel: Channel, pre: PreKind) -> bool {
+    if channel is .Edge { return true }
+    if channel is .Rc { return pre is .Rc }
+    pre is .None
+}
+
+pub fn offer_ok(facts: OfferFacts) -> OfferVerdict {
+    if !facts.clock_ok { return .Clock }
+    if !channel_takes(facts.here, facts.offered) { return .WrongChannel }
+    if !facts.at_least_seen { return .OlderThanSeen }
+    .Ok
+}
+
+pub fn room_for_update(free: u64, asset: u64) -> bool {
+    if free < SPARE_ROOM { return false }
+    free - SPARE_ROOM >= asset
+}
+
+pub fn esp_has_room(free: u64, size: u64) -> bool {
+    if free < SPARE_ON_ESP { return false }
+    free - SPARE_ON_ESP >= size
+}
+
+pub fn list_fits(bytes: u64) -> bool {
+    bytes <= LONGEST_LIST
+}

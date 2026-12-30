@@ -1,0 +1,124 @@
+namespace vapour_install
+
+// What the installer has to be told. It writes no account and no disk.
+// The disk layout planner still accepts a smaller test disk. The installer
+// the person runs refuses one under 32 GiB, as the installable system did.
+
+pub const FIRST_USER: u32 = 1000
+pub const INSTALLER_MIN_BYTES: u64 = 34359738368
+pub const WRITES_IDENTITY: bool = false
+
+@derive(Copy, Eq, Show)
+pub enum AnswerVerdict {
+    Ok,
+    Language,
+    Keyboard,
+    TimeZone,
+    FullName,
+    User,
+    Taken,
+    Computer,
+    Secret,
+    Theme,
+    Disk,
+}
+
+pub struct InstallAnswers {
+    pub language: str
+    pub keyboard: str
+    pub time_zone: str
+    pub full_name: str
+    pub user: str
+    pub computer: str
+    pub theme: str
+    pub disk_name: str
+    pub disk_confirm: str
+    pub beside: bool
+    pub secret_len: u64
+    pub secret_control: bool
+    pub unlock_len: u64
+    pub unlock_control: bool
+}
+
+pub fn installer_disk_ok(size_bytes: u64) -> bool {
+    size_bytes >= INSTALLER_MIN_BYTES
+}
+
+priv fn starts_small(text: str) -> bool {
+    text.len() > 0 && text.byte(0) >= 97 && text.byte(0) <= 122
+}
+
+priv fn made_of(text: str, most: u64, also: str) -> bool {
+    if text.len() == 0 || text.len() > most { return false }
+    let i: u64 = 0
+    while i < text.len() {
+        let b = text.byte(i)
+        let digit = b >= 48 && b <= 57
+        let lower = b >= 97 && b <= 122
+        let upper = b >= 65 && b <= 90
+        let extra = false
+        let j: u64 = 0
+        while j < also.len() {
+            if also.byte(j) == b { extra = true }
+            j = j + 1
+        }
+        if !digit && !lower && !upper && !extra { return false }
+        i = i + 1
+    }
+    true
+}
+
+priv fn name_taken(user: str) -> bool {
+    if user.starts_with("systemd-") { return true }
+    user == "root" || user == "bin" || user == "daemon" || user == "mail" || user == "ftp" || user == "http"
+        || user == "nobody" || user == "dbus" || user == "polkitd" || user == "uuidd" || user == "tss"
+        || user == "git" || user == "avahi" || user == "adm" || user == "wheel" || user == "users"
+}
+
+priv fn theme_offered(name: str) -> bool {
+    name == "stardust" || name == "mosslight" || name == "lilywater" || name == "stormglow"
+}
+
+priv fn full_name_ok(text: str) -> bool {
+    if text.len() > 200 { return false }
+    let i: u64 = 0
+    while i < text.len() {
+        let b = text.byte(i)
+        if b < 32 || b == 127 { return false }
+        if b == 58 || b == 44 || b == 61 || b == 34 || b == 92 { return false }
+        i = i + 1
+    }
+    true
+}
+
+priv fn secret_ok(len: u64, control: bool) -> bool {
+    len > 0 && len <= 512 && !control
+}
+
+pub fn check_answers(answers: InstallAnswers) -> AnswerVerdict {
+    if !made_of(answers.language, 24, "_@") || !starts_small(answers.language) { return .Language }
+    if !made_of(answers.keyboard, 48, "_-()") || !starts_small(answers.keyboard) { return .Keyboard }
+    if !made_of(answers.time_zone, 64, "/_+-") || answers.time_zone.starts_with("/") || answers.time_zone.contains("//") {
+        return .TimeZone
+    }
+    if !full_name_ok(answers.full_name) { return .FullName }
+    if !made_of(answers.user, 31, "_-") || !starts_small(answers.user) { return .User }
+    let upper = false
+    let i: u64 = 0
+    while i < answers.user.len() {
+        let b = answers.user.byte(i)
+        if b >= 65 && b <= 90 { upper = true }
+        i = i + 1
+    }
+    if upper { return .User }
+    if name_taken(answers.user) { return .Taken }
+    if !made_of(answers.computer, 63, "-") || answers.computer.starts_with("-") || answers.computer.ends_with("-") {
+        return .Computer
+    }
+    if !secret_ok(answers.secret_len, answers.secret_control) || !secret_ok(answers.unlock_len, answers.unlock_control) {
+        return .Secret
+    }
+    if !theme_offered(answers.theme) { return .Theme }
+    if answers.disk_name.len() == 0 || answers.disk_name != answers.disk_confirm { return .Disk }
+    .Ok
+}

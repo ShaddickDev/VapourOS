@@ -1,0 +1,45 @@
+namespace vapour_install
+
+// Packages of the root image, plus the desktop names the ISO profile already
+// had. Arch installs them. This package does not.
+
+pub const IMAGE_PACKAGE_COUNT: u32 = 35
+
+pub fn image_package(index: u32) -> str {
+    if index == 0 { return "linux" }
+    if index == 1 { return "glibc" }
+    if index == 2 { return "mesa" }
+    if index == 3 { return "pipewire" }
+    if index == 4 { return "systemd" }
+    if index == 5 { return "dbus-broker" }
+    if index == 6 { return "polkit" }
+    if index == 7 { return "wayland" }
+    if index == 8 { return "base" }
+    if index == 9 { return "btrfs-progs" }
+    if index == 10 { return "cryptsetup" }
+    if index == 11 { return "dosfstools" }
+    if index == 12 { return "efibootmgr" }
+    if index == 13 { return "fontconfig" }
+    if index == 14 { return "foot" }
+    if index == 15 { return "glibc-locales" }
+    if index == 16 { return "iwd" }
+    if index == 17 { return "libdrm" }
+    if index == 18 { return "libglvnd" }
+    if index == 19 { return "libinput" }
+    if index == 20 { return "libxkbcommon" }
+    if index == 21 { return "linux-firmware" }
+    if index == 22 { return "linux-lts" }
+    if index == 23 { return "nftables" }
+    if index == 24 { return "noto-fonts" }
+    if index == 25 { return "noto-fonts-cjk" }
+    if index == 26 { return "pixman" }
+    if index == 27 { return "scx-scheds" }
+    if index == 28 { return "seatd" }
+    if index == 29 { return "tpm2-tss" }
+    if index == 30 { return "ttf-dejavu" }
+    if index == 31 { return "ttf-jetbrains-mono" }
+    if index == 32 { return "wireless-regdb" }
+    if index == 33 { return "xkeyboard-config" }
+    if index == 34 { return "zram-generator" }
+    ""
+}

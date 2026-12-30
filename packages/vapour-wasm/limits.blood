@@ -1,0 +1,61 @@
+namespace vapour_wasm
+
+// How much one module may use. The fuel budget and the crash breaker stay as they are.
+// This package does not run the module.
+
+pub const MODULE_MEMORY: u64 = 16777216
+pub const MODULE_STEPS: u64 = 20000000
+pub const MODULE_ANSWER: u64 = 262144
+pub const MODULE_LARGEST: u64 = 8388608
+pub const VIEW_DEEPEST: u32 = 16
+pub const VIEW_MOST: u32 = 500
+pub const MODULE_IMPORTS: u32 = 0
+pub const SLOT_COUNT: u32 = 13
+pub const EXPORT_ROOM: str = "vapour_room"
+pub const EXPORT_VIEW: str = "vapour_view"
+pub const RUNS_WASMI: bool = false
+
+pub fn module_slot(index: u32) -> str {
+    if index == 0 { return "bar" }
+    if index == 1 { return "bar.widget" }
+    if index == 2 { return "launcher" }
+    if index == 3 { return "launcher.source" }
+    if index == 4 { return "notifications" }
+    if index == 5 { return "osd" }
+    if index == 6 { return "quick.tile" }
+    if index == 7 { return "overview" }
+    if index == 8 { return "layout" }
+    if index == 9 { return "settings.page" }
+    if index == 10 { return "command" }
+    if index == 11 { return "automation" }
+    if index == 12 { return "game.helper" }
+    ""
+}
+
+pub fn module_room_ok(memory: u64, steps: u64, answer: u64, depth: u32, count: u32, imports: u32) -> bool {
+    memory <= MODULE_MEMORY && memory > 0
+        && steps <= MODULE_STEPS && steps > 0
+        && answer <= MODULE_ANSWER && answer > 0
+        && depth <= VIEW_DEEPEST && count <= VIEW_MOST
+        && imports == MODULE_IMPORTS
+}
+
+pub fn module_id_ok(name: str) -> bool {
+    let n = name.len()
+    if n < 1 || n > 64 { return false }
+    if name.byte(0) < 97 || name.byte(0) > 122 { return false }
+    if name.byte(n - 1) == 45 { return false }
+    let i: u64 = 0
+    while i < n {
+        let b = name.byte(i)
+        let lower = b >= 97 && b <= 122
+        let digit = b >= 48 && b <= 57
+        if !lower && !digit && b != 45 && b != 95 { return false }
+        i = i + 1
+    }
+    true
+}
+
+pub fn code_fits(bytes: u64) -> bool {
+    bytes > 0 && bytes <= MODULE_LARGEST
+}

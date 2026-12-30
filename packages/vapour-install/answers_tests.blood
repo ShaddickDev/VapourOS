@@ -1,0 +1,27 @@
+namespace vapour_install
+
+priv fn ready_answers() -> InstallAnswers {
+    InstallAnswers {
+        language: "en_GB", keyboard: "gb", time_zone: "Europe/London", full_name: "Ada Lovelace",
+        user: "ada", computer: "vapouros", theme: "stardust", disk_name: "nvme0", disk_confirm: "nvme0",
+        beside: false, secret_len: 12, secret_control: false, unlock_len: 6, unlock_control: false,
+    }
+}
+
+test "installer answers name a person, a theme and a confirmed disk" {
+    assert check_answers(ready_answers()) is .Ok
+    assert check_answers(InstallAnswers { beside: true, ..ready_answers() }) is .Ok
+    assert check_answers(InstallAnswers { language: "EN", ..ready_answers() }) is .Language
+    assert check_answers(InstallAnswers { keyboard: "9de", ..ready_answers() }) is .Keyboard
+    assert check_answers(InstallAnswers { time_zone: "/London", ..ready_answers() }) is .TimeZone
+    assert check_answers(InstallAnswers { user: "root", ..ready_answers() }) is .Taken
+    assert check_answers(InstallAnswers { user: "systemd-timesync", ..ready_answers() }) is .Taken
+    assert check_answers(InstallAnswers { theme: "heartbeat", ..ready_answers() }) is .Theme
+    assert check_answers(InstallAnswers { theme: "oxide", ..ready_answers() }) is .Theme
+    assert check_answers(InstallAnswers { disk_confirm: "sda", ..ready_answers() }) is .Disk
+    assert check_answers(InstallAnswers { secret_len: 0, ..ready_answers() }) is .Secret
+    assert installer_disk_ok(INSTALLER_MIN_BYTES) && !installer_disk_ok(INSTALLER_MIN_BYTES - 1)
+    assert FIRST_USER == 1000 && !WRITES_IDENTITY
+    assert early_has("file usr/bin/systemd-cryptsetup") && early_has("module dm-crypt")
+    assert !early_has("file usr/bin/pacman") && !BUILDS_INITRAMFS
+}

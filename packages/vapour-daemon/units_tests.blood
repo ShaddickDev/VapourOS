@@ -1,0 +1,10 @@
+namespace vapour_daemon
+
+test "the host units are named and none of them is started here" {
+    assert host_unit(0) == "vapourised.service"
+    assert host_unit(8) == "vapour-firewall.service"
+    assert host_unit(14) == "vapour-vpn@.service"
+    assert host_unit(HOST_UNIT_COUNT - 1) == "vapour-vpn-refresh.path"
+    assert host_unit(HOST_UNIT_COUNT) == ""
+    assert BUS_NAME == "org.vapouros.Vapourised1" && !STARTS_UNITS && !RUNS_COMMANDS
+}

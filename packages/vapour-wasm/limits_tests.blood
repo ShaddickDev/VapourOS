@@ -1,0 +1,14 @@
+namespace vapour_wasm
+
+test "a module stays inside its room and exports only the two names" {
+    assert module_room_ok(MODULE_MEMORY, MODULE_STEPS, MODULE_ANSWER, VIEW_DEEPEST, VIEW_MOST, 0)
+    assert !module_room_ok(MODULE_MEMORY + 1, MODULE_STEPS, MODULE_ANSWER, 1, 1, 0)
+    assert !module_room_ok(MODULE_MEMORY, MODULE_STEPS, MODULE_ANSWER, 1, 1, 1)
+    assert !module_room_ok(1, 1, 1, VIEW_DEEPEST + 1, 1, 0)
+    assert !module_room_ok(1, 1, 1, 1, VIEW_MOST + 1, 0)
+    assert module_slot(0) == "bar" && module_slot(12) == "game.helper" && module_slot(SLOT_COUNT) == ""
+    assert EXPORT_ROOM == "vapour_room" && EXPORT_VIEW == "vapour_view"
+    assert module_id_ok("clock") && module_id_ok("bar-clock") && !module_id_ok("Clock") && !module_id_ok("clock-")
+    assert code_fits(MODULE_LARGEST) && !code_fits(MODULE_LARGEST + 1) && !code_fits(0)
+    assert DEFAULT_FUEL_BUDGET == 1000000 && MAX_CRASHES_PER_MIN == 3 && !RUNS_WASMI
+}

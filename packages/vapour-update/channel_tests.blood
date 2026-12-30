@@ -1,0 +1,17 @@
+namespace vapour_update
+
+test "an update keeps 10 GiB spare and stays on the chosen channel" {
+    assert room_for_update(SPARE_ROOM + 5, 5) && !room_for_update(SPARE_ROOM + 4, 5)
+    assert !room_for_update(SPARE_ROOM - 1, 0)
+    assert esp_has_room(SPARE_ON_ESP + 8, 8) && !esp_has_room(SPARE_ON_ESP + 7, 8)
+    assert list_fits(LONGEST_LIST) && !list_fits(LONGEST_LIST + 1)
+    assert channel_takes(.Edge, .Rc) && channel_takes(.Rc, .Stable) && !channel_takes(.Stable, .Rc)
+    assert version_fits(.Stable, .None) && version_fits(.Rc, .Rc) && version_fits(.Edge, .Other)
+    assert !version_fits(.Stable, .Rc) && !version_fits(.Rc, .None)
+    let here = OfferFacts { here: .Stable, offered: .Stable, at_least_seen: true, clock_ok: true }
+    assert offer_ok(here) is .Ok
+    assert offer_ok(OfferFacts { clock_ok: false, ..here }) is .Clock
+    assert offer_ok(OfferFacts { offered: .Edge, ..here }) is .WrongChannel
+    assert offer_ok(OfferFacts { at_least_seen: false, ..here }) is .OlderThanSeen
+    assert !COMPUTES_SIGNATURE && !FETCHES
+}

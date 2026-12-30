@@ -180,3 +180,15 @@ pub fn plan_dns(service: DnsService, own_ok: u32) -> ResolvePlan
 pub fn own_needs_a_server(own_ok: u32) -> bool {
     own_ok == 0
 }
+
+/// A cable takes an address from the network, or uses the ones set here.
+@derive(Copy, Eq, Show)
+pub enum Wired {
+    Automatic,
+    Fixed,
+}
+
+pub fn fixed_ready(mode: Wired, device: str, addresses: u32, gateways: u32) -> bool {
+    if mode is .Automatic { return true }
+    is_device(device) && addresses > 0 && gateways > 0
+}

@@ -15,4 +15,10 @@ test "encrypted dns never falls open, and a server is address#name" {
     assert is_domain("dns.quad9.net") && !is_tls_name("9.9.9.9")
     assert is_device("enp4s0") && !is_device("") && !is_device(".eth0") && !is_device("has a space")
     assert PRIVATE_ADDRESS_DEFAULT && !CALLS_NETWORKD && !CALLS_IWD && !CALLS_RESOLVED
+    assert fixed_ready(.Automatic, "", 0, 0)
+    assert fixed_ready(.Fixed, "enp4s0", 1, 1)
+    assert !fixed_ready(.Fixed, "enp4s0", 0, 1)
+    assert !fixed_ready(.Fixed, "enp4s0", 1, 0)
+    assert !fixed_ready(.Fixed, "", 1, 1)
+    assert !fixed_ready(.Fixed, ".eth0", 1, 1)
 }

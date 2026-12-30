@@ -1,0 +1,23 @@
+namespace vapour_policy
+
+test "the lid, the idle wait and a low battery follow the installable settings" {
+    assert lid_handle(.Suspend) == "suspend" && lid_handle(.Lock) == "lock" && lid_handle(.Nothing) == "ignore"
+    assert idle_after_seconds(.Never) == 0 && !idle_suspends(.Never)
+    assert idle_after_seconds(.Five) == 300 && idle_after_seconds(.Fifteen) == 900
+    assert idle_after_seconds(.Thirty) == 1800 && idle_after_seconds(.Hour) == 3600
+    assert idle_after_seconds(.TwoHours) == 7200 && idle_suspends(.TwoHours)
+    assert SAVER_BELOW_DEFAULT == 20
+    let low = BatteryFacts { percent: 19, discharging: true, system_battery: true }
+    assert battery_saves(low, 20)
+    assert !battery_saves(BatteryFacts { percent: 20, ..low }, 20)
+    assert !battery_saves(BatteryFacts { discharging: false, ..low }, 20)
+    assert !battery_saves(BatteryFacts { system_battery: false, ..low }, 20)
+    assert !battery_saves(low, 0)
+    let offered = "low-power balanced performance"
+    assert platform_word(.Performance, offered) == "performance"
+    assert platform_word(.Saver, offered) == "low-power"
+    assert platform_word(.Performance, "balanced-performance") == "balanced-performance"
+    assert platform_word(.Performance, "balanced_performance") == ""
+    assert energy_word(.Balanced, "default balance_performance") == "balance_performance"
+    assert energy_word(.Saver, "performance") == ""
+}

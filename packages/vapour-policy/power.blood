@@ -51,3 +51,107 @@ pub fn power_profile(inputs: PowerInputs, battery_percent: u32) -> PowerProfile 
     if inputs.on_battery && battery_percent <= 20 { return .Saver }
     .Balanced
 }
+
+/// What closing the lid does. The shipped choice is suspend.
+@derive(Copy, Eq, Show)
+pub enum LidAction {
+    Suspend,
+    Lock,
+    Nothing,
+}
+
+/// How long an unused computer waits before sleep. The shipped choice is never.
+@derive(Copy, Eq, Show)
+pub enum IdleSuspend {
+    Never,
+    Five,
+    Fifteen,
+    Thirty,
+    Hour,
+    TwoHours,
+}
+
+@derive(Copy, Eq)
+pub struct BatteryFacts {
+    pub percent: u32
+    pub discharging: bool
+    pub system_battery: bool
+}
+
+pub const SAVER_BELOW_DEFAULT: u32 = 20
+
+pub fn idle_after_seconds(choice: IdleSuspend) -> u32 {
+    if choice is .Never { return 0 }
+    if choice is .Five { return 300 }
+    if choice is .Fifteen { return 900 }
+    if choice is .Thirty { return 1800 }
+    if choice is .Hour { return 3600 }
+    7200
+}
+
+pub fn idle_suspends(choice: IdleSuspend) -> bool {
+    !(choice is .Never)
+}
+
+pub fn lid_handle(action: LidAction) -> str {
+    if action is .Suspend { return "suspend" }
+    if action is .Lock { return "lock" }
+    "ignore"
+}
+
+pub fn battery_saves(facts: BatteryFacts, saver_below: u32) -> bool {
+    facts.system_battery && facts.discharging && saver_below > 0 && facts.percent < saver_below
+}
+
+priv fn word_present(offered: str, word: str) -> bool {
+    let n = word.len()
+    if n == 0 || offered.len() < n { return false }
+    let last = offered.len() - n
+    let i: u64 = 0
+    while i <= last {
+        let start_ok = i == 0 || offered.byte(i - 1) == 32
+        if start_ok {
+            let same = true
+            let j: u64 = 0
+            while j < n {
+                if offered.byte(i + j) != word.byte(j) { same = false }
+                j = j + 1
+            }
+            let end = i + n
+            let end_ok = end == offered.len() || offered.byte(end) == 32
+            if same && end_ok { return true }
+        }
+        i = i + 1
+    }
+    false
+}
+
+pub fn platform_word(profile: PowerProfile, offered: str) -> str {
+    if profile is .Performance {
+        if word_present(offered, "performance") { return "performance" }
+        if word_present(offered, "balanced-performance") { return "balanced-performance" }
+        return ""
+    }
+    if profile is .Saver {
+        if word_present(offered, "low-power") { return "low-power" }
+        if word_present(offered, "quiet") { return "quiet" }
+        if word_present(offered, "cool") { return "cool" }
+        return ""
+    }
+    if word_present(offered, "balanced") { return "balanced" }
+    ""
+}
+
+pub fn energy_word(profile: PowerProfile, offered: str) -> str {
+    if profile is .Performance {
+        if word_present(offered, "performance") { return "performance" }
+        return ""
+    }
+    if profile is .Saver {
+        if word_present(offered, "power") { return "power" }
+        return ""
+    }
+    if word_present(offered, "balance_performance") { return "balance_performance" }
+    if word_present(offered, "default") { return "default" }
+    ""
+}

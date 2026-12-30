@@ -1,0 +1,136 @@
+namespace vapour_lock
+
+// A PIN somebody chooses for the lock screen or the installer. The boot
+// prompt stays on its own six-digit rule. Nothing here is stored or hashed.
+
+pub const SHORTEST_CHOSEN: u64 = 4
+pub const LONGEST_CHOSEN: u64 = 64
+pub const SHORTEST_PASSPHRASE: u64 = 12
+pub const LONGEST_PASSPHRASE: u64 = 256
+
+@derive(Copy, Eq, Show)
+pub enum ChosenPin {
+    Valid,
+    Short,
+    Long,
+    Letters,
+    Repeated,
+    Run,
+    Common,
+}
+
+priv fn lower_byte(b: u8) -> u8 {
+    if b >= 65 && b <= 90 { return b + 32 }
+    b
+}
+
+priv fn follows(a: u8, b: u8) -> bool {
+    if a == 57 && b == 48 { return true }
+    a < 255 && a + 1 == b
+}
+
+priv fn is_run(pin: [u8]) -> bool {
+    if pin.len() < 2 { return false }
+    let up = true
+    let down = true
+    let i: u64 = 1
+    while i < pin.len() {
+        let a = lower_byte(pin[i - 1])
+        let b = lower_byte(pin[i])
+        if !follows(a, b) { up = false }
+        if !follows(b, a) { down = false }
+        i = i + 1
+    }
+    up || down
+}
+
+priv fn pin_repeats(pin: [u8]) -> bool {
+    let n = pin.len()
+    if n < 2 { return false }
+    let group: u64 = 1
+    while group <= n / 2 {
+        let same = true
+        let i: u64 = 0
+        while i + group < n {
+            if lower_byte(pin[i]) != lower_byte(pin[i + group]) { same = false }
+            i = i + 1
+        }
+        if same { return true }
+        group = group + 1
+    }
+    false
+}
+
+priv fn is_year(pin: [u8]) -> bool {
+    if pin.len() != 4 { return false }
+    let value: u32 = 0
+    let i: u64 = 0
+    while i < 4 {
+        let b = pin[i]
+        if b < 48 || b > 57 { return false }
+        value = value * 10 + (b.to_u32() - 48)
+        i = i + 1
+    }
+    value >= 1920 && value <= 2039
+}
+
+priv fn same_word(pin: [u8], word: str) -> bool {
+    if pin.len() != word.len() { return false }
+    let i: u64 = 0
+    while i < pin.len() {
+        if lower_byte(pin[i]) != word.byte(i) { return false }
+        i = i + 1
+    }
+    true
+}
+
+priv fn is_common(pin: [u8]) -> bool {
+    let words = [
+        "1004", "1122", "1342", "1357", "1379", "1397", "2468", "2580", "0852", "0258", "8520", "3691", "1470", "4711",
+        "5683", "102030", "112233", "112358", "121314", "123321", "123654", "131420", "142536", "147258", "147852",
+        "159357", "159753", "246810", "258456", "332211", "520131", "654123", "741852", "789456", "987456", "password",
+        "letmein", "qwerty",
+    ]
+    let i: u64 = 0
+    while i < words.len() {
+        if same_word(pin, words[i]) { return true }
+        i = i + 1
+    }
+    false
+}
+
+priv fn allowed_byte(b: u8, letters: bool) -> bool {
+    let digit = b >= 48 && b <= 57
+    let letter = (b >= 65 && b <= 90) || (b >= 97 && b <= 122)
+    if b < 32 || b == 127 { return false }
+    digit || (letters && letter)
+}
+
+pub fn check_chosen_pin(pin: [u8], letters: bool) -> ChosenPin {
+    if pin.len() < SHORTEST_CHOSEN { return .Short }
+    if pin.len() > LONGEST_CHOSEN { return .Long }
+    let i: u64 = 0
+    while i < pin.len() {
+        if !allowed_byte(pin[i], letters) { return .Letters }
+        i = i + 1
+    }
+    if pin_repeats(pin) { return .Repeated }
+    if is_run(pin) { return .Run }
+    if is_year(pin) || is_common(pin) { return .Common }
+    .Valid
+}
+
+pub fn check_chosen_passphrase(text: str) -> ChosenPin {
+    if text.len() < SHORTEST_PASSPHRASE { return .Short }
+    if text.len() > LONGEST_PASSPHRASE { return .Long }
+    let i: u64 = 0
+    while i < text.len() {
+        let b = text.byte(i)
+        if b < 32 || b == 127 { return .Letters }
+        i = i + 1
+    }
+    let bytes = std.bytes.of_str(text)
+    if pin_repeats(bytes) { return .Repeated }
+    if is_run(bytes) { return .Run }
+    .Valid
+}

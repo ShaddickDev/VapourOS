@@ -1,0 +1,162 @@
+namespace vapour_install
+
+// The early system names these paths. Arch builds the initramfs. This list does not.
+
+pub const BUILDS_INITRAMFS: bool = false
+pub const EARLY_LINES: u32 = 152
+
+pub fn early_has(line: str) -> bool {
+    if line == "link init usr/lib/systemd/systemd" { return true }
+    if line == "link bin usr/bin" { return true }
+    if line == "link sbin usr/bin" { return true }
+    if line == "link lib usr/lib" { return true }
+    if line == "link usr/sbin bin" { return true }
+    if line == "file usr/lib/systemd/systemd" { return true }
+    if line == "file usr/lib/systemd/systemd-executor" { return true }
+    if line == "file usr/lib/systemd/systemd-shutdown" { return true }
+    if line == "file usr/lib/systemd/systemd-journald" { return true }
+    if line == "file usr/lib/systemd/systemd-modules-load" { return true }
+    if line == "file usr/lib/systemd/systemd-sysctl" { return true }
+    if line == "file usr/lib/systemd/systemd-sulogin-shell" { return true }
+    if line == "file usr/lib/systemd/systemd-udevd" { return true }
+    if line == "file usr/lib/systemd/systemd-fsck" { return true }
+    if line == "file usr/lib/systemd/systemd-sysroot-fstab-check" { return true }
+    if line == "file usr/lib/systemd/systemd-reply-password" { return true }
+    if line == "file usr/lib/systemd/systemd-vconsole-setup" { return true }
+    if line == "file usr/lib/systemd/systemd-pcrextend" { return true }
+    if line == "file usr/bin/systemd-cryptsetup" { return true }
+    if line == "file usr/lib/systemd/system-generators/systemd-cryptsetup-generator" { return true }
+    if line == "file usr/lib/systemd/system-generators/systemd-debug-generator" { return true }
+    if line == "file usr/lib/systemd/system-generators/systemd-fstab-generator" { return true }
+    if line == "file usr/lib/systemd/system-generators/systemd-gpt-auto-generator" { return true }
+    if line == "file usr/bin/systemctl" { return true }
+    if line == "file usr/bin/journalctl" { return true }
+    if line == "file usr/bin/systemd-tmpfiles" { return true }
+    if line == "file usr/bin/systemd-tty-ask-password-agent" { return true }
+    if line == "file usr/bin/udevadm" { return true }
+    if line == "file usr/bin/kmod" { return true }
+    if line == "file usr/bin/modprobe" { return true }
+    if line == "file usr/bin/mount" { return true }
+    if line == "file usr/bin/umount" { return true }
+    if line == "file usr/bin/sulogin" { return true }
+    if line == "file usr/bin/bash" { return true }
+    if line == "file usr/bin/sh" { return true }
+    if line == "file usr/bin/cat" { return true }
+    if line == "file usr/bin/ls" { return true }
+    if line == "file usr/bin/dmesg" { return true }
+    if line == "file usr/bin/btrfs" { return true }
+    if line == "file usr/bin/fsck" { return true }
+    if line == "file usr/bin/fsck.btrfs" { return true }
+    if line == "file usr/lib/cryptsetup/libcryptsetup-token-systemd-tpm2.so" { return true }
+    if line == "file usr/lib/libtss2-tcti-device.so.0" { return true }
+    if line == "text etc/initrd-release NAME=\"VapourOS initramfs\"\\nID=vapouros\\n" { return true }
+    if line == "text etc/passwd root:x:0:0:root:/root:/usr/bin/bash\\nnobody:x:65534:65534::/:/usr/bin/nologin\\n" { return true }
+    if line == "text etc/group root:x:0:\\ntty:x:5:\\ndisk:x:994:\\nkmem:x:3:\\ninput:x:993:\\nvideo:x:985:\\naudio:x:996:\\nlp:x:991:\\nkvm:x:992:\\nrender:x:989:\\nsgx:x:990:\\ncdrom:x:995:\\ntape:x:986:\\ndialout:x:987:\\nutmp:x:997:\\nclock:x:988:\\nnobody:x:65534:\\nadm:x:999:\\nwheel:x:998:\\nsystemd-journal:x:984:\\nstorage:x:983:\\noptical:x:982:\\nuucp:x:981:\\n" { return true }
+    if line == "text etc/shadow root:!*::::::" { return true }
+    if line == "link etc/os-release initrd-release" { return true }
+    if line == "file usr/lib/tmpfiles.d/static-nodes-permissions.conf" { return true }
+    if line == "file usr/lib/tmpfiles.d/systemd.conf" { return true }
+    if line == "file usr/lib/udev/rules.d/50-udev-default.rules" { return true }
+    if line == "file usr/lib/udev/rules.d/60-block.rules" { return true }
+    if line == "file usr/lib/udev/rules.d/60-persistent-storage.rules" { return true }
+    if line == "file usr/lib/udev/rules.d/64-btrfs.rules" { return true }
+    if line == "file usr/lib/udev/rules.d/80-drivers.rules" { return true }
+    if line == "file usr/lib/udev/rules.d/90-image-dissect.rules" { return true }
+    if line == "file usr/lib/udev/rules.d/99-systemd.rules" { return true }
+    if line == "file usr/lib/udev/rules.d/10-dm.rules" { return true }
+    if line == "file usr/lib/udev/rules.d/13-dm-disk.rules" { return true }
+    if line == "file usr/lib/udev/rules.d/95-dm-notify.rules" { return true }
+    if line == "file usr/bin/dmsetup" { return true }
+    if line == "file usr/lib/udev/ata_id" { return true }
+    if line == "file usr/lib/udev/scsi_id" { return true }
+    if line == "file usr/lib/systemd/system/basic.target" { return true }
+    if line == "file usr/lib/systemd/system/cryptsetup-pre.target" { return true }
+    if line == "file usr/lib/systemd/system/cryptsetup.target" { return true }
+    if line == "file usr/lib/systemd/system/emergency.service" { return true }
+    if line == "file usr/lib/systemd/system/emergency.target" { return true }
+    if line == "file usr/lib/systemd/system/final.target" { return true }
+    if line == "file usr/lib/systemd/system/initrd-cleanup.service" { return true }
+    if line == "file usr/lib/systemd/system/initrd-fs.target" { return true }
+    if line == "file usr/lib/systemd/system/initrd-parse-etc.service" { return true }
+    if line == "file usr/lib/systemd/system/initrd-root-device.target" { return true }
+    if line == "file usr/lib/systemd/system/initrd-root-fs.target" { return true }
+    if line == "file usr/lib/systemd/system/initrd-switch-root.service" { return true }
+    if line == "file usr/lib/systemd/system/initrd-switch-root.target" { return true }
+    if line == "file usr/lib/systemd/system/initrd-udevadm-cleanup-db.service" { return true }
+    if line == "file usr/lib/systemd/system/initrd-usr-fs.target" { return true }
+    if line == "file usr/lib/systemd/system/initrd.target" { return true }
+    if line == "file usr/lib/systemd/system/initrd.target.wants/systemd-pcrphase-initrd.service" { return true }
+    if line == "file usr/lib/systemd/system/local-fs-pre.target" { return true }
+    if line == "file usr/lib/systemd/system/local-fs.target" { return true }
+    if line == "file usr/lib/systemd/system/modprobe@.service" { return true }
+    if line == "file usr/lib/systemd/system/paths.target" { return true }
+    if line == "file usr/lib/systemd/system/poweroff.target" { return true }
+    if line == "file usr/lib/systemd/system/reboot.target" { return true }
+    if line == "file usr/lib/systemd/system/rescue.service" { return true }
+    if line == "file usr/lib/systemd/system/rescue.target" { return true }
+    if line == "file usr/lib/systemd/system/shutdown.target" { return true }
+    if line == "file usr/lib/systemd/system/slices.target" { return true }
+    if line == "file usr/lib/systemd/system/sockets.target" { return true }
+    if line == "file usr/lib/systemd/system/sockets.target.wants/systemd-journald-dev-log.socket" { return true }
+    if line == "file usr/lib/systemd/system/sockets.target.wants/systemd-journald.socket" { return true }
+    if line == "file usr/lib/systemd/system/sockets.target.wants/systemd-udevd-varlink.socket" { return true }
+    if line == "file usr/lib/systemd/system/systemd-udevd-control.socket" { return true }
+    if line == "file usr/lib/systemd/system/sockets.target.wants/systemd-udevd-kernel.socket" { return true }
+    if line == "file usr/lib/systemd/system/swap.target" { return true }
+    if line == "file usr/lib/systemd/system/sysinit.target" { return true }
+    if line == "file usr/lib/systemd/system/sysinit.target.wants/cryptsetup.target" { return true }
+    if line == "file usr/lib/systemd/system/sysinit.target.wants/kmod-static-nodes.service" { return true }
+    if line == "file usr/lib/systemd/system/sysinit.target.wants/systemd-ask-password-console.path" { return true }
+    if line == "file usr/lib/systemd/system/sysinit.target.wants/systemd-journald.service" { return true }
+    if line == "file usr/lib/systemd/system/sysinit.target.wants/systemd-modules-load.service" { return true }
+    if line == "file usr/lib/systemd/system/sysinit.target.wants/systemd-sysctl.service" { return true }
+    if line == "file usr/lib/systemd/system/sysinit.target.wants/systemd-tmpfiles-setup-dev-early.service" { return true }
+    if line == "file usr/lib/systemd/system/sysinit.target.wants/systemd-tmpfiles-setup-dev.service" { return true }
+    if line == "file usr/lib/systemd/system/sysinit.target.wants/systemd-tmpfiles-setup.service" { return true }
+    if line == "file usr/lib/systemd/system/sysinit.target.wants/systemd-udev-trigger.service" { return true }
+    if line == "file usr/lib/systemd/system/sysinit.target.wants/systemd-udevd.service" { return true }
+    if line == "file usr/lib/systemd/system/systemd-ask-password-console.service" { return true }
+    if line == "file usr/lib/systemd/system/systemd-fsck-root.service" { return true }
+    if line == "file usr/lib/systemd/system/systemd-fsck@.service" { return true }
+    if line == "file usr/lib/systemd/system/systemd-poweroff.service" { return true }
+    if line == "file usr/lib/systemd/system/systemd-reboot.service" { return true }
+    if line == "file usr/lib/systemd/system/timers.target" { return true }
+    if line == "file usr/lib/systemd/system/umount.target" { return true }
+    if line == "module ahci" { return true }
+    if line == "module btrfs" { return true }
+    if line == "module dm-crypt" { return true }
+    if line == "module aesni-intel" { return true }
+    if line == "module hid-generic" { return true }
+    if line == "module mmc_block" { return true }
+    if line == "module nvme" { return true }
+    if line == "module sd_mod" { return true }
+    if line == "module sdhci-pci" { return true }
+    if line == "module uas" { return true }
+    if line == "module usb-storage" { return true }
+    if line == "module usbhid" { return true }
+    if line == "module virtio_blk" { return true }
+    if line == "module virtio_pci" { return true }
+    if line == "module virtio_scsi" { return true }
+    if line == "module vmd" { return true }
+    if line == "module xhci-pci" { return true }
+    if line == "file usr/lib/systemd/systemd-volatile-root" { return true }
+    if line == "file usr/lib/systemd/system/systemd-volatile-root.service" { return true }
+    if line == "module overlay" { return true }
+    if line == "file usr/bin/vapour-splashd" { return true }
+    if line == "file usr/share/vapour/theme.vbin" { return true }
+    if line == "file etc/vapour/keymap.xkb" { return true }
+    if line == "try etc/vapour/keymaps" { return true }
+    if line == "try etc/vapour/splash" { return true }
+    if line == "file usr/lib/systemd/system/vapour-splash.service" { return true }
+    if line == "file usr/lib/systemd/system/systemd-ask-password-console.path.d/vapour.conf" { return true }
+    if line == "link usr/lib/systemd/system/sysinit.target.wants/vapour-splash.service ../vapour-splash.service" { return true }
+    if line == "file usr/lib/systemd/system/vapour-progress-disk.service" { return true }
+    if line == "file usr/lib/systemd/system/initrd-root-fs.target.wants/vapour-progress-disk.service" { return true }
+    if line == "module evdev" { return true }
+    if line == "module atkbd" { return true }
+    if line == "module i8042" { return true }
+    if line == "module pcspkr" { return true }
+    if line == "module bochs" { return true }
+    if line == "module virtio-gpu" { return true }
+    false
+}

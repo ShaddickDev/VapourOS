@@ -80,3 +80,13 @@ pub fn io_scheduler(disk_kind: u32) -> u32 {
     if disk_kind == DISK_SATA_SSD { return 1 }
     2
 }
+
+pub fn microcode_package(vendor: u32) -> str {
+    if vendor == CPU_AMD { return "amd-ucode" }
+    if vendor == CPU_INTEL { return "intel-ucode" }
+    ""
+}
+
+pub fn amd_pstate_active(vendor: u32, family: u32) -> bool {
+    vendor == CPU_AMD && (family == 23 || family == 25 || family == 26)
+}

@@ -12,4 +12,7 @@ test "a laptop, an x3d chip and a hybrid gpu pick the shipped profiles" {
     assert is_hybrid_graphics(gpus) && gpu_driver(GPU_AMD) == 1 && gpu_driver(GPU_NVIDIA_OLDER) == 4
     assert io_scheduler(DISK_NVME) == 0 && io_scheduler(DISK_SATA_SSD) == 1 && io_scheduler(DISK_HDD) == 2
     assert !WRITES_SYSCTL && !INSTALLS_PACKAGES
+    assert microcode_package(CPU_AMD) == "amd-ucode" && microcode_package(CPU_INTEL) == "intel-ucode"
+    assert microcode_package(CPU_OTHER) == ""
+    assert amd_pstate_active(CPU_AMD, 25) && !amd_pstate_active(CPU_AMD, 22) && !amd_pstate_active(CPU_INTEL, 25)
 }

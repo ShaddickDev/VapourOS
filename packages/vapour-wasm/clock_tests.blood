@@ -1,0 +1,11 @@
+namespace vapour_wasm
+
+test "the sample clock prints the bar and reaches nothing" {
+    assert SAMPLE_MODULE == "clock" && SAMPLE_IMPORTS == 0
+    assert bar_clock(0, 0, true) == "12:00 am"
+    assert bar_clock(12, 0, true) == "12:00 pm"
+    assert bar_clock(13, 5, false) == "13:05"
+    assert bar_clock(13, 5, true) == "1:05 pm"
+    assert bar_clock(24, 0, false) == ""
+    assert bar_clock(10, 60, true) == ""
+}
