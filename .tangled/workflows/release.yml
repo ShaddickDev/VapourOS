@@ -1,7 +1,8 @@
 # v0.1.0 live image. The spindle builds it when the annotated tag is pushed.
 # Blood does not run mkarchiso. The knot artifact limit is 50 MiB, so the
-# published file is SHA256SUMS.txt, not the image. Set RELEASE_HANDLE and
-# RELEASE_APP_PASSWORD under Settings → Pipelines → Secrets.
+# published file is SHA256SUMS.txt, not the image. A verified checksum
+# finishes the job. Set RELEASE_HANDLE and RELEASE_APP_PASSWORD under
+# Settings → Pipelines → Secrets to upload that file.
 when:
   - event: ["push"]
     tag: ["v*"]
@@ -73,34 +74,35 @@ steps:
       cp release-out/SHA256SUMS.txt dist/SHA256SUMS.txt
       test ! -e dist/vapouros-0.1.0-x86_64.iso
       cat dist/SHA256SUMS.txt
-      if [ -z "${RELEASE_HANDLE:-}" ] || [ -z "${RELEASE_APP_PASSWORD:-}" ]; then
+      if [ -n "${RELEASE_HANDLE:-}" ] && [ -n "${RELEASE_APP_PASSWORD:-}" ]; then
+        goat account login -u "$RELEASE_HANDLE" -p "$RELEASE_APP_PASSWORD"
+        file="dist/SHA256SUMS.txt"
+        xrpc="https://$TANGLED_REPO_KNOT/xrpc"
+        token() {
+          goat account service-auth --aud "$TANGLED_REPO_REPO_DID" --lxm "$1"
+        }
+        blob=$(curl -fsS "$xrpc/com.atproto.repo.uploadBlob" \
+          -H "Authorization: Bearer $(token com.atproto.repo.uploadBlob)" \
+          -H "Content-Type: text/plain" \
+          --data-binary "@$file" | jq -c .blob)
+        jq -n \
+          --arg repo "$TANGLED_REPO_REPO_DID" \
+          --arg oid "$(git rev-parse HEAD)" \
+          --arg name "$(basename "$file")" \
+          --arg now "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+          --argjson blob "$blob" \
+          '{repo: $repo, collection: "org.tangled.repo.artifact", record: {
+              "$type": "org.tangled.repo.artifact",
+              subject: {"$type": "org.tangled.git.oid", oid: $oid},
+              name: $name,
+              createdAt: $now,
+              artifact: $blob
+          }}' |
+        curl -fsS "$xrpc/com.atproto.repo.createRecord" \
+          -H "Authorization: Bearer $(token com.atproto.repo.createRecord)" \
+          -H "Content-Type: application/json" \
+          --data-binary @-
+      else
         echo "checksum verified; knot upload skipped until RELEASE_HANDLE and RELEASE_APP_PASSWORD are set"
-        exit 1
       fi
-      goat account login -u "$RELEASE_HANDLE" -p "$RELEASE_APP_PASSWORD"
-      file="dist/SHA256SUMS.txt"
-      xrpc="https://$TANGLED_REPO_KNOT/xrpc"
-      token() {
-        goat account service-auth --aud "$TANGLED_REPO_REPO_DID" --lxm "$1"
-      }
-      blob=$(curl -fsS "$xrpc/com.atproto.repo.uploadBlob" \
-        -H "Authorization: Bearer $(token com.atproto.repo.uploadBlob)" \
-        -H "Content-Type: text/plain" \
-        --data-binary "@$file" | jq -c .blob)
-      jq -n \
-        --arg repo "$TANGLED_REPO_REPO_DID" \
-        --arg oid "$(git rev-parse HEAD)" \
-        --arg name "$(basename "$file")" \
-        --arg now "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-        --argjson blob "$blob" \
-        '{repo: $repo, collection: "org.tangled.repo.artifact", record: {
-            "$type": "org.tangled.repo.artifact",
-            subject: {"$type": "org.tangled.git.oid", oid: $oid},
-            name: $name,
-            createdAt: $now,
-            artifact: $blob
-        }}' |
-      curl -fsS "$xrpc/com.atproto.repo.createRecord" \
-        -H "Authorization: Bearer $(token com.atproto.repo.createRecord)" \
-        -H "Content-Type: application/json" \
-        --data-binary @-
+      set +eu

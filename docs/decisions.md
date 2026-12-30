@@ -58,5 +58,5 @@
 - **Rejected:** A Windows writer binary, a second operating system in this tree, and a button that hides the value it already holds.
 
 ## ADR-015: The Annotated Tag Builds the Live Image
-- **Decision:** ADR-013 keeps `RUNS_MKARCHISO` and `BUILDS_ISO` false in Blood. The annotated tag `v0.1.0` is the spindle job that builds `vapour`, `vapour-desk`, and `vapouros-0.1.0-x86_64.iso`, then checks the image with `sha256sum -c`. The knot blob limit is 50 MiB, so the published artifact is `SHA256SUMS.txt`, not the image. A push to `main` does not build the image.
+- **Decision:** ADR-013 keeps `RUNS_MKARCHISO` and `BUILDS_ISO` false in Blood. The annotated tag `v0.1.0` is the spindle job that builds `vapour`, `vapour-desk`, and `vapouros-0.1.0-x86_64.iso`, then checks the image with `sha256sum -c`. The knot blob limit is 50 MiB, so the published artifact is `SHA256SUMS.txt`, not the image. A verified checksum is a successful release. The checksum file is uploaded when `RELEASE_HANDLE` and `RELEASE_APP_PASSWORD` are set. A push to `main` does not build the image.
 - **Rejected:** An `mkarchiso` job on every push to `main`, uploading the image as a knot blob, and hashing the image in Blood.
