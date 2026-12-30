@@ -1,8 +1,6 @@
 namespace vapour_session
 
-// Do-it-all session manager. One tick chooses the kernel image, advances the
-// Blood theme stage, solves a tile, and plans a Wayland configure plus an
-// atomic commit. It does not take the DRM seat or replace the host compositor.
+// One tick: kernel image, theme stage, tile, Wayland configure, atomic commit. No DRM seat.
 
 pub const OWNS_DRM_SEAT: bool = false
 pub const REPLACES_HOST: bool = false
@@ -10,7 +8,7 @@ pub const STAGE_W: i32 = 1280
 pub const STAGE_H: i32 = 720
 
 @derive(Copy, Eq)
-pub struct FrameAsk {
+pub struct FrameOptions {
     pub game: bool
     pub sync_fence: bool
 }
@@ -24,25 +22,15 @@ pub struct Modules {
 }
 
 pub struct SessionOrder {
-    pub owns_drm_seat: bool
-    pub replaces_host: bool
-    pub kernel_image: str
-    pub kernel_built_here: bool
-    pub stage: u32
-    pub theme_id: u32
-    pub background_theme_id: u32
-    pub uses_plymouth: bool
-    pub background_hz: u32
+    pub kernel: vapour_kernel.KernelChoice
+    pub scene: vapour_stage.ThemeLoop
     pub tile_w: i32
     pub tile_h: i32
     pub configure_len: u32
     pub commit_ready: bool
     pub async_flip: bool
     pub scanout: bool
-    pub ai: bool
-    pub games: bool
-    pub flatpak: bool
-    pub apps: bool
+    pub modules: Modules
 }
 
 pub fn standard_modules() -> Modules {
@@ -52,14 +40,13 @@ pub fn standard_modules() -> Modules {
 pub fn manage(
     path: vapour_boot.BootPath,
     theme_id: u32,
-    stage: u32,
-    ask: FrameAsk,
+    stage: vapour_stage.Stage,
+    options: FrameOptions,
     mods: Modules,
 ) -> SessionOrder {
-    let kernel = vapour_kernel.choose_for_path(path)
-    let playing = ask.game && mods.games
+    let playing = options.game && mods.games
     let scene = vapour_stage.frame(stage, theme_id, playing)
-    let profile = vapour_games.fastest_stable(ask.sync_fence)
+    let profile = vapour_games.fastest_stable(options.sync_fence)
     let mode = if playing { vapour_policy.LayoutMode.Monocle } else { vapour_policy.LayoutMode.Dwindle }
     let gap: u32 = if playing { 0 } else { 12 }
     let policy = vapour_policy.normalise_tiling(vapour_policy.TilingPolicy {
@@ -78,7 +65,7 @@ pub fn manage(
         fullscreen: playing,
         allow_tearing: tearing,
         protected_content: false,
-        sync_fence_signaled: ask.sync_fence,
+        sync_fence_signaled: options.sync_fence,
     }
     let commit = vapour_comp.plan_atomic_commit(1, surf, rect)
     let wire = vapour_comp.encode_xdg_configure(1, rect.w, rect.h, vapour_layout.tiled_edges_for_mode(policy.mode))
@@ -91,24 +78,14 @@ pub fn manage(
         policy: policy,
     }
     SessionOrder {
-        owns_drm_seat: false,
-        replaces_host: false,
-        kernel_image: kernel.image,
-        kernel_built_here: kernel.built_here,
-        stage: scene.stage,
-        theme_id: scene.theme_id,
-        background_theme_id: scene.background_theme_id,
-        uses_plymouth: scene.uses_plymouth,
-        background_hz: scene.background_hz,
+        kernel: vapour_kernel.choose(path),
+        scene: scene,
         tile_w: rect.w,
         tile_h: rect.h,
         configure_len: wire.len().to_u32(),
         commit_ready: commit.ready_to_scanout,
         async_flip: commit.async_flip,
         scanout: vapour_layout.direct_scanout_eligible(ws),
-        ai: mods.ai,
-        games: mods.games,
-        flatpak: mods.flatpak,
-        apps: mods.apps,
+        modules: mods,
     }
 }

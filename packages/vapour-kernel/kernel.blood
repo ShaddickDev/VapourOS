@@ -1,73 +1,50 @@
 namespace vapour_kernel
 
-// Image contract for vapouros-boot. This package does not compile a vmlinuz,
-// sign an EFI binary, or write a boot entry. The recognised anti-cheat image
-// stays the upstream-signed linux-cachyos-eac. The own image is named
-// linux-vapour and is built on the vapour-build line, not here.
+// Names the two boot images. Builds neither and writes no boot entry.
 
 pub const PRODUCES_IMAGE: bool = false
 pub const WRITES_BOOT: bool = false
 pub const RECOGNISED_IMAGE: str = "linux-cachyos-eac"
 pub const OWN_IMAGE: str = "linux-vapour"
 
-// Own-image specification. These flags describe the intended linux-vapour
-// config. They are not evidence that this tree compiled that config.
-pub const SPEC_HZ: u32 = 1000
-pub const SPEC_PREEMPT: bool = true
-pub const SPEC_NTSYNC: bool = true
-pub const SPEC_BORE: bool = true
-pub const SPEC_LOCKDOWN_INTEGRITY: bool = true
-pub const SPEC_MODULE_SIG_FORCE: bool = true
-pub const SPEC_KEXEC: bool = false
-pub const SPEC_HIBERNATION: bool = false
-
 @derive(Copy, Eq)
-pub enum KernelRole {
-    OwnSigned,
-    EacRecognised,
+pub struct OwnSpec {
+    pub hz: u32
+    pub preempt: bool
+    pub ntsync: bool
+    pub bore: bool
+    pub lockdown_integrity: bool
+    pub module_sig_force: bool
+    pub kexec: bool
+    pub hibernation: bool
 }
 
 pub struct KernelChoice {
-    pub role: KernelRole
+    pub path: vapour_boot.BootPath
     pub image: str
-    pub built_here: bool
-    pub writes_boot: bool
 }
 
-pub fn role_for_path(path: vapour_boot.BootPath) -> KernelRole {
-    match path {
-        .OwnSigned => .OwnSigned,
-        .EacRecognised => .EacRecognised,
+pub fn own_spec() -> OwnSpec {
+    OwnSpec {
+        hz: 1000,
+        preempt: true,
+        ntsync: true,
+        bore: true,
+        lockdown_integrity: true,
+        module_sig_force: true,
+        kexec: false,
+        hibernation: false,
     }
 }
 
-pub fn choose(role: KernelRole) -> KernelChoice {
-    let image = match role {
+pub fn keeps_lockdown(spec: OwnSpec) -> bool {
+    spec.lockdown_integrity && spec.module_sig_force && !spec.kexec && !spec.hibernation
+}
+
+pub fn choose(path: vapour_boot.BootPath) -> KernelChoice {
+    let image = match path {
         .OwnSigned => OWN_IMAGE,
         .EacRecognised => RECOGNISED_IMAGE,
     }
-    KernelChoice { role: role, image: image, built_here: false, writes_boot: false }
-}
-
-pub fn choose_for_path(path: vapour_boot.BootPath) -> KernelChoice {
-    choose(role_for_path(path))
-}
-
-/// The recognised image name is the upstream signed kernel, never one this package emits.
-pub fn recognised_stays_upstream() -> bool {
-    RECOGNISED_IMAGE == "linux-cachyos-eac" && !PRODUCES_IMAGE && !WRITES_BOOT
-}
-
-/// Own-image speed and lockdown specification. True means the spec is intact, not that a binary exists.
-pub fn own_image_specified() -> bool {
-    OWN_IMAGE == "linux-vapour"
-        && SPEC_HZ == 1000
-        && SPEC_PREEMPT
-        && SPEC_NTSYNC
-        && SPEC_BORE
-        && SPEC_LOCKDOWN_INTEGRITY
-        && SPEC_MODULE_SIG_FORCE
-        && !SPEC_KEXEC
-        && !SPEC_HIBERNATION
-        && !PRODUCES_IMAGE
+    KernelChoice { path: path, image: image }
 }

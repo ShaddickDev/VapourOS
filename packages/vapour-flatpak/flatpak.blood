@@ -1,8 +1,6 @@
 namespace vapour_flatpak
 
-// Flathub policy. Wayland and the desktop portal are on. Host and home
-// filesystems, every device node, and X11 are off. GPU and network are
-// per app. This package does not invoke the flatpak command.
+// Flathub, Wayland, and the portal. The filesystem stays closed. Does not call flatpak.
 
 pub const DEFAULT_REMOTE: str = "flathub"
 pub const DEFAULT_REMOTE_URL: str = "https://dl.flathub.org/repo/"
@@ -16,45 +14,42 @@ pub struct AppNeeds {
 }
 
 @derive(Copy, Eq)
-pub struct Override {
-    pub filesystem_host: bool
-    pub filesystem_home: bool
+pub enum Filesystem {
+    Closed,
+    Home,
+    Host,
+}
+
+@derive(Copy, Eq)
+pub struct Sandbox {
+    pub filesystem: Filesystem
     pub device_all: bool
     pub wayland: bool
     pub x11: bool
     pub dri: bool
     pub network: bool
-    pub talk_portal: bool
+    pub portal: bool
 }
 
-pub fn baseline() -> Override {
-    Override {
-        filesystem_host: false,
-        filesystem_home: false,
+pub fn baseline() -> Sandbox {
+    Sandbox {
+        filesystem: .Closed,
         device_all: false,
         wayland: true,
         x11: false,
         dri: false,
         network: false,
-        talk_portal: true,
+        portal: true,
     }
 }
 
-pub fn for_app(needs: AppNeeds) -> Override {
+pub fn for_app(needs: AppNeeds) -> Sandbox {
     let base = baseline()
-    Override { dri: needs.gpu, network: needs.net, ..base }
+    Sandbox { dri: needs.gpu, network: needs.net, ..base }
 }
 
-pub fn is_safe(policy: Override) -> bool {
-    !policy.filesystem_host
-        && !policy.filesystem_home
-        && !policy.device_all
-        && !policy.x11
-        && policy.wayland
-        && policy.talk_portal
-        && !EXTRA_REMOTES
-        && !CALLS_FLATPAK
-        && DEFAULT_REMOTE == "flathub"
+pub fn is_safe(sandbox: Sandbox) -> bool {
+    sandbox.filesystem is .Closed && !sandbox.device_all && !sandbox.x11 && sandbox.wayland && sandbox.portal && !CALLS_FLATPAK
 }
 
 pub fn remote_is_flathub() -> bool {

@@ -1,92 +1,76 @@
 namespace vapour_apps
 
-// Native catalogue and install planner. Native rows are pacman names.
-// Flatpak rows are refs under the vapour-flatpak policy. Nothing here
-// calls pacman or flatpak.
+// Install plans name pacman packages and Flatpak refs. Nothing is executed.
 
-pub const SOURCE_NATIVE: u32 = 0
-pub const SOURCE_FLATPAK: u32 = 1
 pub const CALLS_PACMAN: bool = false
 pub const CALLS_FLATPAK: bool = false
 
+@derive(Copy, Eq)
+pub enum Source {
+    Native,
+    Flatpak,
+}
+
 pub struct AppRecord {
     pub id: str
-    pub source: u32
+    pub source: Source
     pub package: str
-    pub needs_gpu: bool
-    pub needs_net: bool
+    pub needs: vapour_flatpak.AppNeeds
 }
 
 pub struct InstallStep {
-    pub source: u32
+    pub source: Source
     pub package: str
     pub executed: bool
     pub flatpak_safe: bool
 }
 
 pub struct InstallPlan {
-    pub steps: [InstallStep; 8]
-    pub count: u32
-    pub calls_pacman: bool
-    pub calls_flatpak: bool
+    pub steps: Vec<InstallStep>
+}
+
+priv fn row(id: str, source: Source, package: str, gpu: bool, net: bool) -> AppRecord {
+    AppRecord { id: id.clone(), source: source, package: package.clone(), needs: vapour_flatpak.AppNeeds { gpu: gpu, net: net } }
 }
 
 pub fn catalogue() -> [AppRecord; 7] {
     [
-        AppRecord { id: "foot", source: SOURCE_NATIVE, package: "foot", needs_gpu: false, needs_net: false },
-        AppRecord { id: "gamescope", source: SOURCE_NATIVE, package: "gamescope", needs_gpu: true, needs_net: false },
-        AppRecord { id: "gamemode", source: SOURCE_NATIVE, package: "gamemode", needs_gpu: false, needs_net: false },
-        AppRecord { id: "steam", source: SOURCE_NATIVE, package: "steam", needs_gpu: true, needs_net: true },
-        AppRecord { id: "portal", source: SOURCE_NATIVE, package: "xdg-desktop-portal", needs_gpu: false, needs_net: false },
-        AppRecord { id: "flatpak", source: SOURCE_NATIVE, package: "flatpak", needs_gpu: false, needs_net: true },
-        AppRecord { id: "firefox", source: SOURCE_FLATPAK, package: "org.mozilla.firefox", needs_gpu: false, needs_net: true },
+        row("foot", .Native, "foot", false, false),
+        row("gamescope", .Native, "gamescope", true, false),
+        row("gamemode", .Native, "gamemode", false, false),
+        row("steam", .Native, "steam", true, true),
+        row("portal", .Native, "xdg-desktop-portal", false, false),
+        row("flatpak", .Native, "flatpak", false, true),
+        row("firefox", .Flatpak, "org.mozilla.firefox", false, true),
     ]
+}
+
+priv fn clone_app(row: AppRecord) -> AppRecord {
+    AppRecord { id: row.id.clone(), source: row.source, package: row.package.clone(), needs: row.needs }
 }
 
 pub fn find_app(id: str) -> AppRecord
     fails { std.NotFound }
 {
-    for row in catalogue() {
-        if row.id == id {
-            return AppRecord {
-                id: row.id.clone(),
-                source: row.source,
-                package: row.package.clone(),
-                needs_gpu: row.needs_gpu,
-                needs_net: row.needs_net,
-            }
-        }
+    for listed in catalogue() {
+        if listed.id == id { return clone_app(listed) }
     }
     fail std.NotFound {}
 }
 
-priv fn blank_step() -> InstallStep {
-    InstallStep { source: SOURCE_NATIVE, package: "", executed: false, flatpak_safe: true }
-}
-
 priv fn step_for(move app: AppRecord) -> InstallStep {
-    let safe = if app.source == SOURCE_FLATPAK {
-        vapour_flatpak.is_safe(vapour_flatpak.for_app(vapour_flatpak.AppNeeds { gpu: app.needs_gpu, net: app.needs_net }))
-    } else {
-        true
-    }
+    let safe = app.source is .Native || vapour_flatpak.is_safe(vapour_flatpak.for_app(app.needs))
     InstallStep { source: app.source, package: app.package, executed: false, flatpak_safe: safe }
 }
 
 pub fn plan_install(ids: [str]) -> InstallPlan
     fails { std.NotFound }
 {
-    if ids.len() > 8 { fail std.NotFound {} }
-    let steps: [InstallStep; 8] = [
-        blank_step(), blank_step(), blank_step(), blank_step(),
-        blank_step(), blank_step(), blank_step(), blank_step(),
-    ]
-    let n = ids.len().to_u32()
-    for i in 0..n {
-        let app = find_app(ids[i])?
-        steps[i] = step_for(move app)
+    let steps: Vec<InstallStep> = []
+    for id in ids {
+        steps.push(step_for(move find_app(id)?))
     }
-    InstallPlan { steps: steps, count: n, calls_pacman: false, calls_flatpak: false }
+    InstallPlan { steps: steps }
 }
 
 pub fn plan_gaming() -> InstallPlan

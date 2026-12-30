@@ -4,7 +4,6 @@ test "fastest stable profile pauses the scene and keeps lockdown" {
     let torn = fastest_stable(true)
     let held = fastest_stable(false)
     assert is_stable(torn) && is_stable(held)
-    assert torn.allow_tearing && !held.allow_tearing
-    assert torn.background_hz == 0 && held.keep_lockdown
-    assert !torn.writes_sysctl && !torn.launches_game && !torn.disables_mitigations
+    assert torn.allow_tearing && !held.allow_tearing && torn.background_hz == 0 && held.keep_lockdown
+    assert !WRITES_SYSCTL && !LAUNCHES_GAME && !DISABLES_MITIGATIONS
 }

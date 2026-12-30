@@ -1,37 +1,28 @@
 namespace vapour_ai
 
 test "easy model setup and the Odysseus helper stay contained" {
-    let kinds = all_kinds()
-    assert kinds.len() == 9
-    for id in kinds {
-        let setup = easy_setup(id)?
-        let spec = kind_spec(id)?
-        assert !setup.downloads_weights && !setup.stores_key
-        assert setup.kind == id && kind_name(id) != ""
-        if spec.local {
-            assert setup.mode == MODE_LOCAL_ONLY
-        } else {
-            assert setup.mode == MODE_CLOUD_ALLOWED && spec.needs_key
-        }
+    assert all_kinds().len() == 9 && !DOWNLOADS_WEIGHTS && !STORES_KEY
+    for kind in all_kinds() {
+        let setup = easy_setup(kind)
+        assert setup.kind == kind && kind_name(kind) != ""
+        assert setup.mode == (if is_local(kind) { MODE_LOCAL_ONLY } else { MODE_CLOUD_ALLOWED })
     }
     let ollama = easy_named("ollama")?
     assert ollama.endpoint == "http://127.0.0.1:11434" && ollama.mode == MODE_LOCAL_ONLY
     let gguf = easy_named("gguf")?
-    assert gguf.endpoint == "" && !gguf.downloads_weights
-    let missing = try easy_named("ajax-weights")
-    assert missing.is_err()
+    assert gguf.endpoint == ""
+    assert (try easy_named("ajax-weights")).is_err()
     let cloud = easy_named("openrouter")?
     let gate = PortalGate { mode: cloud.mode, user_asked: true, game_active: true, surface_protected: false }
-    assert !portal_allows_read(gate)
-    assert is_forbidden_area("keys") && is_forbidden_area("luks")
+    assert !portal_allows_read(gate) && is_forbidden_area("keys") && is_forbidden_area("luks")
     let off = odysseus_off()
-    assert !off.enabled && !off.theme_sync && !helper_offers_theme(off) && helper_is_contained(off)
-    let plain = enable_odysseus(false, 1)
-    assert plain.enabled && !plain.theme_sync && plain.theme_id == THEME_UNSET && helper_is_contained(plain)
-    let themed = enable_odysseus(true, 1)
-    assert helper_offers_theme(themed) && themed.theme_id == 1 && helper_is_contained(themed)
-    let renamed = LocalHelper { model_name: "other", ..themed }
-    assert !helper_is_contained(renamed)
+    assert !off.enabled && off.theme_id.is_none() && !offers_theme(off) && is_contained(off)
+    let plain = enable_odysseus(.None)
+    assert plain.enabled && !offers_theme(plain) && is_contained(plain)
+    let themed = enable_odysseus(.Some(1))
+    let .Some(theme) = themed.theme_id else { fail std.NotFound {} }
+    assert theme == 1 && offers_theme(themed) && is_contained(themed)
+    assert !is_contained(LocalHelper { model_name: "other", ..themed })
     assert ODYSSEUS_NAME == "odysseus" && AJAX_MODEL == "ajax" && AJAX_BASE == "qwen3.5-9b"
     assert !VENDORS_ODYSSEUS && !READS_DESKTOP
 }
