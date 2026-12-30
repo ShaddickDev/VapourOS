@@ -20,11 +20,6 @@ dependencies:
   - unstable#atproto-goat
 
 steps:
-  - name: release-secrets
-    command: |
-      set -euo pipefail
-      test -n "${RELEASE_HANDLE:-}"
-      test -n "${RELEASE_APP_PASSWORD:-}"
   - name: build-release-iso
     command: |
       set -euo pipefail
@@ -70,6 +65,10 @@ steps:
       cp release-out/SHA256SUMS.txt dist/SHA256SUMS.txt
       test ! -e dist/vapouros-0.1.0-x86_64.iso
       cat dist/SHA256SUMS.txt
+      if [ -z "${RELEASE_HANDLE:-}" ] || [ -z "${RELEASE_APP_PASSWORD:-}" ]; then
+        echo "checksum verified; knot upload skipped until RELEASE_HANDLE and RELEASE_APP_PASSWORD are set"
+        exit 1
+      fi
       goat account login -u "$RELEASE_HANDLE" -p "$RELEASE_APP_PASSWORD"
       file="dist/SHA256SUMS.txt"
       xrpc="https://$TANGLED_REPO_KNOT/xrpc"
