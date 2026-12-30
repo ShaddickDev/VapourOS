@@ -1,0 +1,22 @@
+namespace vapour_install
+
+// The installer's questions, in the order the person is asked.
+// Answering them writes no account and no disk.
+
+pub const QUESTION_COUNT: u32 = 12
+
+pub fn installer_question(index: u32) -> str {
+    if index == 0 { return "language" }
+    if index == 1 { return "keyboard" }
+    if index == 2 { return "region" }
+    if index == 3 { return "formats" }
+    if index == 4 { return "network" }
+    if index == 5 { return "name" }
+    if index == 6 { return "password" }
+    if index == 7 { return "unlock" }
+    if index == 8 { return "disk" }
+    if index == 9 { return "recovery" }
+    if index == 10 { return "extras" }
+    if index == 11 { return "summary" }
+    ""
+}

@@ -1,0 +1,41 @@
+namespace vapour_hwmatch
+
+// The x86-64 level from a processor's flag words, as the hardware scan read them.
+// Level 2, then 3, then 4. A higher list does not count without the ones before it.
+
+priv fn has_word(flags: str, name: str) -> bool {
+    let n = name.len()
+    if n == 0 || flags.len() < n { return false }
+    let i: u64 = 0
+    while i + n <= flags.len() {
+        let at_start = i == 0 || flags.byte(i - 1) == 32
+        let end = i + n
+        let at_end = end == flags.len() || flags.byte(end) == 32
+        if at_start && at_end && flags[i..end] == name { return true }
+        i = i + 1
+    }
+    false
+}
+
+priv fn has_level2(flags: str) -> bool {
+    has_word(flags, "cx16") && has_word(flags, "lahf_lm") && has_word(flags, "popcnt")
+        && has_word(flags, "sse4_1") && has_word(flags, "sse4_2") && has_word(flags, "ssse3")
+}
+
+priv fn has_level3(flags: str) -> bool {
+    has_word(flags, "avx") && has_word(flags, "avx2") && has_word(flags, "bmi1") && has_word(flags, "bmi2")
+        && has_word(flags, "f16c") && has_word(flags, "fma") && has_word(flags, "abm")
+        && has_word(flags, "movbe") && has_word(flags, "xsave")
+}
+
+priv fn has_level4(flags: str) -> bool {
+    has_word(flags, "avx512f") && has_word(flags, "avx512bw") && has_word(flags, "avx512cd")
+        && has_word(flags, "avx512dq") && has_word(flags, "avx512vl")
+}
+
+pub fn cpu_level(flags: str) -> u32 {
+    if !has_level2(flags) { return 1 }
+    if !has_level3(flags) { return 2 }
+    if !has_level4(flags) { return 3 }
+    4
+}

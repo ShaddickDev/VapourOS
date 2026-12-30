@@ -142,3 +142,29 @@ pub fn choose(path: vapour_boot.BootPath) -> KernelChoice {
     }
     KernelChoice { path: path, image: image }
 }
+
+/// The six section names of a unified kernel image, in the order they are added.
+/// This package does not join the bytes.
+pub const JOINS_IMAGE: bool = false
+pub const UKI_SECTIONS: u32 = 6
+
+pub fn uki_section(index: u32) -> str {
+    if index == 0 { return ".osrel" }
+    if index == 1 { return ".cmdline" }
+    if index == 2 { return ".uname" }
+    if index == 3 { return ".ucode" }
+    if index == 4 { return ".initrd" }
+    if index == 5 { return ".linux" }
+    ""
+}
+
+/// A kernel command line the stub can carry: one line of printable ASCII.
+pub fn uki_options_ok(text: str) -> bool {
+    let i: u64 = 0
+    while i < text.len() {
+        let b = text.byte(i)
+        if b < 32 || b > 126 { return false }
+        i = i + 1
+    }
+    true
+}

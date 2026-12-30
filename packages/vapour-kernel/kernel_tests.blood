@@ -11,5 +11,7 @@ test "kernel contract names both images and builds neither" {
     assert cmdline_allows_eac(COMMON_CMDLINE)
     assert !cmdline_allows_eac("quiet iommu=pt lockdown=integrity module.sig_enforce=1 iommu.passthrough=0 lsm=landlock,lockdown,yama,integrity,bpf")
     assert !cmdline_allows_eac("lockdown=integrity module.sig_enforce=1 iommu.passthrough=0 lsm=landlock,lockdown,yama,integrity")
-    assert !PRODUCES_IMAGE && !WRITES_BOOT
+    assert !PRODUCES_IMAGE && !WRITES_BOOT && !JOINS_IMAGE && UKI_SECTIONS == 6
+    assert uki_section(1) == ".cmdline" && uki_section(5) == ".linux" && uki_section(6) == ""
+    assert uki_options_ok(COMMON_CMDLINE) && uki_options_ok("") && !uki_options_ok("quiet\n")
 }
