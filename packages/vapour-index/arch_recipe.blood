@@ -3,7 +3,9 @@ namespace vapour_index
 // Arch still reads these paths. They are not committed: the knot counts
 // a blob named PKGBUILD, and a blob whose name ends in .sh, as Shell.
 
-pub const ARCH_PKGBUILD: str = """
+/// Renders `packaging/arch/PKGBUILD` dynamically from the active `Blood.toml` toolchain pin.
+pub fn render_pkgbuild(blood_ver: str, blood_sha256: str) -> str {
+    """
     # Maintainer: VapourOS <https://tangled.org/shaddickdev.tngl.sh/VapourOS>
     pkgname=vapouros-blood
     pkgver=0.1.0
@@ -14,9 +16,9 @@ pub const ARCH_PKGBUILD: str = """
     license=('MIT')
     depends=('glibc' 'mesa' 'pipewire' 'systemd' 'dbus-broker' 'polkit' 'wayland')
     makedepends=('clang' 'lld')
-    _bloodver=0.0.25
+    _bloodver=${blood_ver}
     source=("blood-$${_bloodver}-linux-x86_64.tar.gz::https://github.com/anomalyco/blood/releases/download/v$${_bloodver}/blood-$${_bloodver}-linux-x86_64.tar.gz")
-    sha256sums=('0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84')
+    sha256sums=('${blood_sha256}')
     
     build() {
       local blood_bin="$${srcdir}/blood"
@@ -46,6 +48,7 @@ pub const ARCH_PKGBUILD: str = """
     }
 
     """
+}
 
 pub const ISO_PROFILE: str = """
     #!/usr/bin/env bash

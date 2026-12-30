@@ -19,7 +19,7 @@ pub fn format_media_plan(dry_run: bool) -> str {
     "VapourOS media installer (${mode}):\n  option 1 (download):    ${iso}\n  option 2 (build-local): automatic 3-step Arch Linux x86_64 build\n    1. blood run vapour_index.main\n    2. blood build vapour_cli.main --release -o ${prof}/airootfs/usr/bin/vapour\n    3. mkarchiso -v -w ${work} -o ${out} ${prof}\n"
 }
 
-priv fn run_step(program: str, argv: Vec<str>) -> Option<str>
+pub fn run_step(program: str, argv: Vec<str>) -> Option<str>
     needs { std.sys.Process }
 {
     let base = std.sys.command(program)
@@ -29,7 +29,7 @@ priv fn run_step(program: str, argv: Vec<str>) -> Option<str>
     .Some(output.stdout)
 }
 
-priv fn ensure_dir(path: str) -> bool
+pub fn ensure_dir(path: str) -> bool
     needs { std.sys.Fs }
 {
     let ok: Option<bool> = try {
@@ -53,7 +53,7 @@ pub fn run_media_build_local() -> str
 
     let step1 = run_step("blood", ["run", "vapour_index.main"])
     if step1 is .None {
-        return "error: step 1 failed (`blood run vapour_index.main`). Ensure `blood` v0.0.25 is on PATH.\n"
+        return "error: step 1 failed (`blood run vapour_index.main`). Ensure `blood` is on PATH.\n"
     }
 
     let bin_dir = "${prof}/airootfs/usr/bin"

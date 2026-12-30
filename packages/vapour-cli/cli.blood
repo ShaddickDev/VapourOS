@@ -4,15 +4,16 @@ namespace vapour_cli
 // VapourOS package and live UEFI ISO. Probes live Linux `/proc`, `/sys`, and `/dev`
 // read-only and dispatches `vapouros-boot`, theme, and USB safety checks.
 
-pub const VERSION_LINE: str = "VapourOS 0.1.0 (anomalyco/blood v0.0.25 · Arch Linux x86_64)"
+pub const VERSION_LINE: str = "VapourOS 0.1.0 (anomalyco/blood v0.0.28 · Arch Linux x86_64)"
 
 pub const CLI_HELP: str = "vapour — VapourOS Pure Blood system CLI
-  vapour version              show release and toolchain version
-  vapour status               probe live Linux EFI, TPM 2.0, lockdown and block devices
-  vapour themes               list the 4 living picker themes with OKLCH/WCAG verification
-  vapour media [plan|build-local]  download or automatically build the Arch UEFI ISO locally
-  vapour boot <CMD> [ARGS...] run any vapouros-boot command (try `vapour boot help`)
-  vapour help                 show this help"
+  vapour version                  show release and toolchain version
+  vapour status                   probe live Linux EFI, TPM 2.0, lockdown and block devices
+  vapour themes                   list the 4 living picker themes with OKLCH/WCAG verification
+  vapour media [plan|build-local] download or automatically build the Arch UEFI ISO locally
+  vapour toolchain [status|check|update]  check or update to newest anomalyco/blood release
+  vapour boot <CMD> [ARGS...]     run any vapouros-boot command (try `vapour boot help`)
+  vapour help                     show this help"
 
 /// Live host probe summary read from Linux `/proc`, `/sys`, and `/dev`.
 pub struct HostFacts {
@@ -113,6 +114,8 @@ pub fn main()
             format_status(probe_host())
         } else if args[0] == "media" {
             handle_media(args)
+        } else if args[0] == "toolchain" {
+            handle_toolchain(args)
         } else {
             "error: unknown command `${args[0]}`\n${CLI_HELP}\n"
         }

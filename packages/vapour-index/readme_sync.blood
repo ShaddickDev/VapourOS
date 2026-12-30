@@ -7,6 +7,8 @@ namespace vapour_index
 
 pub const DYNAMIC_START: str = "<!-- VAPOUR:DYNAMIC:START -->"
 pub const DYNAMIC_END: str = "<!-- VAPOUR:DYNAMIC:END -->"
+pub const DOWNLOADS_START: str = "<!-- VAPOUR:DOWNLOADS:START -->"
+pub const DOWNLOADS_END: str = "<!-- VAPOUR:DOWNLOADS:END -->"
 
 /// Live stats collected from one workspace package on disk.
 pub struct PackageMetrics {
@@ -17,19 +19,35 @@ pub struct PackageMetrics {
     pub sandbox: str
 }
 
+priv struct MarkerPair {
+    start_mark: str
+    end_mark: str
+}
+
+priv fn splice_between(readme: str, markers: MarkerPair, generated: str) -> str
+    fails { std.Malformed }
+{
+    let start_idx: Option<u64> = try readme.find(markers.start_mark)
+    let .Some(s) = start_idx else { fail std.Malformed { at: 0 } }
+    let end_idx: Option<u64> = try readme.find(markers.end_mark)
+    let .Some(e) = end_idx else { fail std.Malformed { at: s } }
+    if e < s { fail std.Malformed { at: e } }
+    let prefix = readme[0..s + markers.start_mark.len()]
+    let suffix = readme[e..readme.len()]
+    "${prefix}\n${generated}\n${suffix}"
+}
+
 /// Replaces the dynamic block inside `readme` between `DYNAMIC_START` and `DYNAMIC_END`.
 pub fn splice_dynamic_section(readme: str, generated: str) -> str
     fails { std.Malformed }
 {
-    let start_idx: Option<u64> = try readme.find(DYNAMIC_START)
-    let .Some(s) = start_idx else { fail std.Malformed { at: 0 } }
-    let end_idx: Option<u64> = try readme.find(DYNAMIC_END)
-    let .Some(e) = end_idx else { fail std.Malformed { at: s } }
-    if e < s { fail std.Malformed { at: e } }
-    let prefix = readme[0..s + DYNAMIC_START.len()]
-    let suffix = readme[e..readme.len()]
-    let out = "${prefix}\n${generated}\n${suffix}"
-    out
+    splice_between(readme, MarkerPair { start_mark: DYNAMIC_START, end_mark: DYNAMIC_END }, generated)?
+}
+
+/// Renders the Downloads table dynamically from the active `Blood.toml` toolchain pin.
+pub fn render_downloads_block(toolchain: str, sha256: str) -> str {
+    let url = "https://github.com/anomalyco/blood/releases/download/v${toolchain}/blood-${toolchain}-linux-x86_64.tar.gz"
+    "| Artifact | Target | Link / Build | Checksum / Notes |\n| :--- | :--- | :--- | :--- |\n| **VapourOS ISO** (`vapouros-0.1.0-x86_64.iso`) | Arch Linux `x86_64` (UEFI) | [Releases & Tags](https://tangled.org/shaddickdev.tngl.sh/VapourOS/tags) · `vapour media build-local` | `systemd-boot`, `linux` + `linux-lts`, `/usr/bin/vapour` |\n| **Pure Blood Toolchain** (`v${toolchain}`) | Linux `x86_64` | [blood-${toolchain}-linux-x86_64.tar.gz](${url}) · `vapour toolchain update` | SHA-256 `${sha256}` |\n| **Native CLI** (`/usr/bin/vapour`) | Linux `x86_64` | `blood build vapour_cli.main --release -o vapour` | Native `x86_64` ELF (`libc.so.6` only) |\n| **Source Repository** | Git | `git clone https://tangled.org/shaddickdev.tngl.sh/VapourOS` | 100% Pure Blood workspace |"
 }
 
 /// Renders the live Markdown metrics banner and package table for `README.md`.
@@ -73,14 +91,29 @@ priv fn scan_package(dir: str, summary: str, sandbox: str) -> PackageMetrics
     PackageMetrics { dir: dir.clone(), summary: summary.clone(), files: files, lines: lines, sandbox: sandbox.clone() }
 }
 
+/// Extracts a quoted `key = "value"` string from a flat TOML file such as `Blood.toml`.
+pub fn parse_toml_field(toml: str, key: str) -> str {
+    let prefix = "${key} = \""
+    for raw in toml.lines() {
+        let line = raw.trim()
+        if line.starts_with(prefix) && line.ends_with("\"") && line.len() > prefix.len() + 1 {
+            return line[prefix.len()..line.len() - 1].clone()
+        }
+    }
+    ""
+}
+
 /// CLI entrypoint (`blood run vapour_index.main`): scans `packages/` and updates `README.md`.
 pub fn main()
     fails { std.sys.IoError, std.Malformed }
 {
     provide { std.sys.Host } {
+        let blood_toml = std.sys.Fs.read_text("Blood.toml")?
+        let toolchain = parse_toml_field(blood_toml, "toolchain")
+        let blood_sha = parse_toml_field(blood_toml, "sha256_linux_x86_64")
         let metrics = [
             scan_package("vapour-boot", "Pure Blood `vapouros-boot` commands: entry order, LUKS2 PIN direct-session, 60B handoff v2, and an EAC gate for keys, measured boot, IOMMU, and BPF", "caps: []")?,
-            scan_package("vapour-cli", "Compiled native `/usr/bin/vapour` Pure Blood CLI: live Linux EFI/TPM/lockdown probe, themes, `media build-local`, and `vapouros-boot` commands", "caps: [Env, Fs, Process, Stdio]")?,
+            scan_package("vapour-cli", "Compiled native `/usr/bin/vapour` Pure Blood CLI: live Linux EFI/TPM/lockdown probe, themes, `media build-local`, `toolchain update`, and `vapouros-boot` commands", "caps: [Env, Fs, Process, Stdio]")?,
             scan_package("vapour-kernel", "Kernel image contract: `linux-vapour` keeps lockdown, BPF, and IOMMU passthrough off; `linux-cachyos-eac` is recognised. Names the six UKI sections and joins none", "caps: []")?,
             scan_package("vapour-policy", "Typed invariants: layout, gaps, bar, border, radius, OLED, power, lid, idle, USB, and scale", "caps: []")?,
             scan_package("vapour-ipc", "Canonical 4-byte LE framed Unix-socket JSON `Envelope`/`Response` + stream peeking", "caps: []")?,
@@ -93,7 +126,7 @@ pub fn main()
             scan_package("vapour-hdr-io", "Native FITS 4.0 (JWST `*i2d.fits`) `NAXIS` parser, OpenEXR header, `.cube` 3D LUT validator", "caps: []")?,
             scan_package("vapour-render", "Four plates and themes, a flare, canopy, ripple, or squall for the voice, cover fit, optional HDR grade, contrast gate", "caps: []")?,
             scan_package("vapour-stage", "Boot scene that continues into the desktop, idle screensaver of the plate or a word, loader letter sizes; no Plymouth", "caps: []")?,
-            scan_package("vapour-shell", "Control Centre, Display Manager telemetry & magnetic canvas, rollback tick, Settings search", "caps: [Fs, Stdio]")?,
+            scan_package("vapour-shell", "Control Centre, Display Manager telemetry & magnetic canvas, rollback tick, Settings search", "caps: []")?,
             scan_package("vapour-desk", "Session window and control sheet: gaps, bar styles, border, keys, motion, HDR, boot scene, and the image row", "caps: []")?,
             scan_package("vapour-control", "Eight-room sheet, word-prefix search, and one-origin installer; stages wishes and applies nothing", "caps: []")?,
             scan_package("vapour-session", "Session manager: kernel, theme, tile, Wayland configure, and one unexecuted host tick; does not own the DRM seat", "caps: []")?,
@@ -104,7 +137,7 @@ pub fn main()
             scan_package("vapour-apps", "Install planner for Official, AUR, Flathub, and AppImage snapshots; one origin per plan; never executes them", "caps: []")?,
             scan_package("vapour-agent-tools", "Tool dispatch plus five session skills that stay inert when no AI is installed", "caps: []")?,
             scan_package("vapour-index", "Fuzzy matcher, README sync, and the Arch recipe text written for makepkg", "caps: [Fs, Stdio]")?,
-            scan_package("vapour-usb", "USB creator: Linux and Windows both fetch the Arch ISO, three UKI names, GPT header, Polkit; writes nothing and ships no Windows writer", "caps: []")?,
+            scan_package("vapour-usb", "USB creator: Linux and Windows both fetch the Arch ISO, optional local build plan, three UKI names, GPT header, Polkit", "caps: []")?,
             scan_package("vapour-hwmatch", "Hardware profile choice, x86-64 level, microcode package name, and amd_pstate families; writes nothing", "caps: []")?,
             scan_package("vapour-install", "Installer questions and answers, an Omarchy carry that keeps home, display arrangement, 32 GiB floor, early paths, and a live image that names mkinitcpio-archiso; writes no disk and does not run mkarchiso", "caps: []")?,
             scan_package("vapour-fw", "Firewall open-set: strict, local play, allow and deny; port 22 is limited; does not call nft", "caps: []")?,
@@ -119,10 +152,12 @@ pub fn main()
             scan_package("applets-wasm", "Sandboxed reference ultrawide layout & battery widget (`allow_ffi: false`)", "allow_ffi: false")?,
         ]
         let readme = std.sys.Fs.read_text("README.md")?
-        let block = render_dynamic_block("0.1.0", "0.0.25", metrics)
-        let updated = splice_dynamic_section(readme, block)?
+        let downloads = render_downloads_block(toolchain, blood_sha)
+        let with_dl = splice_between(readme, MarkerPair { start_mark: DOWNLOADS_START, end_mark: DOWNLOADS_END }, downloads)?
+        let block = render_dynamic_block("0.1.0", toolchain, metrics)
+        let updated = splice_dynamic_section(with_dl, block)?
         std.sys.write_text("README.md", updated)?
-        std.sys.write_text("packaging/arch/PKGBUILD", ARCH_PKGBUILD)?
+        std.sys.write_text("packaging/arch/PKGBUILD", render_pkgbuild(toolchain, blood_sha))?
         std.sys.write_text("packaging/arch/iso/profiledef.sh", ISO_PROFILE)?
         let core_matches: u64 = 0
         for m in metrics {

@@ -28,4 +28,17 @@ test "vapour CLI routes version, themes, boot commands and status formatting cle
     let dry = format_media_plan(true)
     assert plan.contains("vapouros-0.1.0-x86_64.iso") && plan.contains("mkarchiso")
     assert dry.contains("dry-run") && dry.contains("blood build vapour_cli.main")
+
+    let ver = parse_latest_version("{\"tag_name\": \"v0.0.28\", \"draft\": false}")
+    assert ver == "0.0.28"
+    let sha = parse_sha256_for_asset(
+        "6722f48ec0407017595c0539682077132385607710f1657e3766884a6483365b  blood-0.0.28-linux-x86_64.tar.gz\n",
+        "blood-0.0.28-linux-x86_64.tar.gz",
+    )
+    assert sha == "6722f48ec0407017595c0539682077132385607710f1657e3766884a6483365b"
+    let updated_toml = rewrite_blood_toml("toolchain = \"0.0.25\"\ntarball = \"old\"\nsha256_linux_x86_64 = \"old\"\n", "0.0.28", sha)
+    assert toml_field(updated_toml, "toolchain") == "0.0.28"
+    assert toml_field(updated_toml, "sha256_linux_x86_64") == sha
+    let updated_ws = rewrite_workspace_blood("Workspace {\n    toolchain: \"0.0.25\"\n}\n", "0.0.28")
+    assert updated_ws.contains("toolchain: \"0.0.28\"")
 }

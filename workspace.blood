@@ -39,5 +39,5 @@ Workspace {
         "packages/vapour-daemon",
         "packages/applets-wasm"
     ]
-    toolchain: "0.0.25"
+    toolchain: "0.0.28"
 }

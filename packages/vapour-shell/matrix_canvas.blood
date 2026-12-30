@@ -39,7 +39,27 @@ pub fn tick_rollback(pop: DisplayPopover, dt_s: u64) -> DisplayPopover {
 
 /// Type-to-search score for Settings and Control Centre entries.
 pub fn search_setting_score(query: str, label: str) -> u32 {
-    vapour_index.fuzzy_score(query, label)
+    if query.is_empty() { return 1 }
+    if label.len() < query.len() { return 0 }
+    let qi: u64 = 0
+    let ci: u64 = 0
+    let score: u32 = 0
+    let streak: u32 = 0
+    while qi < query.len() && ci < label.len() {
+        let qb = query.byte(qi)
+        let cb = label.byte(ci)
+        if qb >= 65 && qb <= 90 { qb = qb + 32 }
+        if cb >= 65 && cb <= 90 { cb = cb + 32 }
+        if qb == cb {
+            streak = streak + 1
+            score = score + 10 + (streak * 5)
+            qi = qi + 1
+        } else {
+            streak = 0
+        }
+        ci = ci + 1
+    }
+    if qi == query.len() { score } else { 0 }
 }
 
 /// Resolves the active Constellations theme specification for shell chrome.
