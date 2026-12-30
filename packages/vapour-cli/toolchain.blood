@@ -156,7 +156,7 @@ priv fn toolchain_status() -> str
     "VapourOS Blood toolchain:\n  pinned (Blood.toml): v${pinned}\n  active (`blood`):    ${active}\n  upstream:            ${UPSTREAM_LATEST}\n"
 }
 
-priv fn verify_sha256_file(path: str, expected_hex: str) -> bool
+pub fn verify_sha256_file(path: str, expected_hex: str) -> bool
     needs { std.sys.Process }
 {
     if !is_hex64(expected_hex) { return false }

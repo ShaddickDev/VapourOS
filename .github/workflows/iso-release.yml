@@ -66,11 +66,12 @@ jobs:
           blood build vapour_desk.main --release -o packaging/arch/iso/airootfs/usr/bin/vapour-desk
           cp -a /tmp/wgpu/lib/libwgpu_native.so* packaging/arch/iso/airootfs/usr/lib/
           cp packaging/arch/iso/airootfs/usr/bin/vapour /out/vapour
+          cp packaging/arch/iso/airootfs/usr/bin/vapour /out/vapour-media-installer-x86_64
           cp packaging/arch/iso/airootfs/usr/bin/vapour-desk /out/vapour-desk
           cp /source/.tangled/ci/pacman.conf packaging/arch/iso/pacman.conf
           mkarchiso -v -w /tmp/archiso-work -o /out packaging/arch/iso
           cd /out
-          sha256sum vapouros-0.1.0-x86_64.iso vapour vapour-desk > SHA256SUMS.txt
+          sha256sum vapouros-0.1.0-x86_64.iso vapour-media-installer-x86_64 vapour vapour-desk > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
           test -s /out/vapouros-0.1.0-x86_64.iso
           ls -lh /out
@@ -105,7 +106,8 @@ jobs:
             echo
             echo "Arch Linux x86_64 BIOS + UEFI live image (syslinux + systemd-boot, cage + vapour-desk)."
             echo
-            echo "Direct download: https://github.com/ShaddickDev/VapourOS/releases/download/${tag}/vapouros-0.1.0-x86_64.iso"
+            echo "Media Installer (any Linux x86_64): https://github.com/ShaddickDev/VapourOS/releases/download/${tag}/vapour-media-installer-x86_64"
+            echo "Direct ISO download: https://github.com/ShaddickDev/VapourOS/releases/download/${tag}/vapouros-0.1.0-x86_64.iso"
             echo
             echo "The same image is the download on Linux and on Windows."
             echo "Source: https://tangled.org/shaddickdev.tngl.sh/VapourOS"
@@ -119,6 +121,7 @@ jobs:
           fi
           gh release upload "${tag}" \
             release-out/vapouros-0.1.0-x86_64.iso \
+            release-out/vapour-media-installer-x86_64 \
             release-out/SHA256SUMS.txt \
             release-out/vapour \
             release-out/vapour-desk \

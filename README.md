@@ -20,9 +20,9 @@
 <!-- VAPOUR:DOWNLOADS:START -->
 | Artifact | Target | Link / Build | Checksum / Notes |
 | :--- | :--- | :--- | :--- |
-| **VapourOS ISO** (`vapouros-0.1.0-x86_64.iso`) | Arch Linux `x86_64` (BIOS + UEFI) | [vapouros-0.1.0-x86_64.iso](https://github.com/ShaddickDev/VapourOS/releases/download/v0.1.0/vapouros-0.1.0-x86_64.iso) | SHA-256 in [SHA256SUMS.txt](https://github.com/ShaddickDev/VapourOS/releases/download/v0.1.0/SHA256SUMS.txt) |
+| **VapourOS Media Installer** (`vapour-media-installer-x86_64`) | Any Linux `x86_64` | [vapour-media-installer-x86_64](https://github.com/ShaddickDev/VapourOS/releases/latest/download/vapour-media-installer-x86_64) (`chmod +x` · `./vapour-media-installer-x86_64 media download`) | Standalone ELF (`libc.so.6` only) · downloads or builds ISO locally |
+| **VapourOS Live ISO** (`vapouros-0.1.0-x86_64.iso`) | Arch Linux `x86_64` (BIOS + UEFI) | [vapouros-0.1.0-x86_64.iso](https://github.com/ShaddickDev/VapourOS/releases/latest/download/vapouros-0.1.0-x86_64.iso) | SHA-256 in [SHA256SUMS.txt](https://github.com/ShaddickDev/VapourOS/releases/latest/download/SHA256SUMS.txt) |
 | **Toolchain** (`v0.0.28`) | Linux `x86_64` | [blood-0.0.28-linux-x86_64.tar.gz](https://github.com/anomalyco/blood/releases/download/v0.0.28/blood-0.0.28-linux-x86_64.tar.gz) · `vapour toolchain update` | SHA-256 `6722f48ec0407017595c0539682077132385607710f1657e3766884a6483365b` |
-| **Native CLI & Desk** (`/usr/bin/vapour`) | Linux `x86_64` | `blood build vapour_cli.main --release -o vapour` | Native `x86_64` ELF (`libc.so.6` only) |
 | **Source Repository** | Git | `git clone https://tangled.org/shaddickdev.tngl.sh/VapourOS` | workspace |
 <!-- VAPOUR:DOWNLOADS:END -->
 
@@ -72,7 +72,7 @@
 ## 📦 Workspace Packages *(Auto-Synced by Blood)*
 
 <!-- VAPOUR:DYNAMIC:START -->
-> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.28` · **38 packages** · **235 `.blood` files** · **14364 lines** · **0 lines of Rust/C/Python/JS**
+> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.28` · **38 packages** · **235 `.blood` files** · **14402 lines** · **0 lines of Rust/C/Python/JS**
 
 <details>
 <summary>View all 38 packages</summary>
@@ -80,7 +80,7 @@
 | Package | Files | Lines | Sandbox | Responsibility |
 | :--- | :---: | :---: | :---: | :--- |
 | [`vapour-boot`](packages/vapour-boot/package.blood) | 12 | 1354 | `caps: []` | `vapouros-boot` commands: entry order, LUKS2 PIN direct-session, 60B handoff v2, and an EAC gate for keys, measured boot, IOMMU, and BPF |
-| [`vapour-cli`](packages/vapour-cli/package.blood) | 5 | 609 | `caps: [Env, Fs, Process, Stdio]` | Compiled native `/usr/bin/vapour` CLI: live Linux EFI/TPM/lockdown probe, themes, `media build-local`, `toolchain update`, and `vapouros-boot` commands |
+| [`vapour-cli`](packages/vapour-cli/package.blood) | 5 | 647 | `caps: [Env, Fs, Process, Stdio]` | Compiled native `/usr/bin/vapour` CLI: live Linux EFI/TPM/lockdown probe, themes, `media build-local`, `toolchain update`, and `vapouros-boot` commands |
 | [`vapour-kernel`](packages/vapour-kernel/package.blood) | 3 | 219 | `caps: []` | Kernel image contract: `linux-vapour` keeps lockdown, BPF, and IOMMU passthrough off; `linux-cachyos-eac` is recognised. Names the six UKI sections and joins none |
 | [`vapour-policy`](packages/vapour-policy/package.blood) | 9 | 504 | `caps: []` | Typed invariants: layout, gaps, bar, border, radius, OLED, power, lid, idle, USB, and scale |
 | [`vapour-ipc`](packages/vapour-ipc/package.blood) | 3 | 107 | `caps: []` | Canonical 4-byte LE framed Unix-socket JSON `Envelope`/`Response` + stream peeking |

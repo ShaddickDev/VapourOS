@@ -10,7 +10,7 @@ pub const CLI_HELP: str = "vapour — VapourOS Pure Blood system CLI
   vapour version                          show release and toolchain version
   vapour status                           probe live Linux EFI, TPM 2.0, lockdown and block devices
   vapour themes [export <name> [gtk|qt]]  list living themes or export GTK4/Qt6 color tokens
-  vapour media [plan|build-local]         download or build the Arch BIOS+UEFI ISO locally (host/container)
+  vapour media [plan|download|build-local] download or build the Arch BIOS+UEFI ISO locally (host/container)
   vapour toolchain [status|check|update]  check or update to newest anomalyco/blood release
   vapour recovery                         show first-boot PIN, 3-try fallback & Btrfs rollback guide
   vapour boot <CMD> [ARGS...]             run any vapouros-boot command (try `vapour boot help`)

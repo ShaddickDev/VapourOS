@@ -5,10 +5,12 @@ namespace vapour_cli
 // build `vapouros-0.1.0-x86_64.iso` locally — natively via Arch `mkarchiso` OR
 // inside a pinned Arch Linux Docker/Podman container on any Linux host.
 
+pub const RELEASE_BASE_URL: str = "https://github.com/ShaddickDev/VapourOS/releases/latest/download"
 pub const ARCH_CONTAINER: str = "docker.io/library/archlinux:base-devel-20261220.0.641360@sha256:754e5935939a70ad97ee24578ecab61bd0d04575d9d6ad0a4063bda57c825d36"
 
 pub const MEDIA_HELP: str = "vapour media — VapourOS bootable media installer
   vapour media plan                       show download vs. local build plan
+  vapour media download [dir]             download official BIOS+UEFI ISO and verify SHA-256
   vapour media build-local                build Arch BIOS+UEFI ISO locally (auto-uses Docker/Podman if no mkarchiso)
   vapour media build-local --container    force containerized Arch build (needs only docker or podman)
   vapour media build-local --dry-run      print the local build pipeline without running"
@@ -20,7 +22,7 @@ pub fn format_media_plan(dry_run: bool) -> str {
     let prof = vapour_usb.ISO_PROFILE_DIR
     let work = vapour_usb.ISO_WORK_DIR
     let out = vapour_usb.ISO_OUT_DIR
-    "VapourOS media installer (${mode}):\n  option 1 (download):    ${iso}\n  option 2 (build-local): automatic Arch Linux x86_64 BIOS+UEFI ISO build\n    1. blood run vapour_index.main\n    2. blood build vapour_cli.main + vapour_desk.main --release -> ${prof}/airootfs/usr/bin/\n    3. mkarchiso -v -w ${work} -o ${out} ${prof}  (or automatic Docker/Podman fallback)\n  option 3 (container):   ${ARCH_CONTAINER}\n"
+    "VapourOS media installer (${mode}):\n  option 1 (download):    ${RELEASE_BASE_URL}/${iso}  (`vapour media download`)\n  option 2 (build-local): automatic Arch Linux x86_64 BIOS+UEFI ISO build\n    1. blood run vapour_index.main\n    2. blood build vapour_cli.main + vapour_desk.main --release -> ${prof}/airootfs/usr/bin/\n    3. mkarchiso -v -w ${work} -o ${out} ${prof}  (or automatic Docker/Podman fallback)\n  option 3 (container):   ${ARCH_CONTAINER}\n"
 }
 
 pub fn run_step(program: str, argv: Vec<str>) -> Option<str>
@@ -49,6 +51,37 @@ priv fn detect_container_runtime() -> Option<str>
     if run_step("podman", ["--version"]) is .Some(_) { return .Some("podman") }
     if run_step("docker", ["--version"]) is .Some(_) { return .Some("docker") }
     .None
+}
+
+/// Downloads the official VapourOS BIOS+UEFI ISO and verifies its SHA-256 against SHA256SUMS.txt.
+pub fn run_media_download(dest_dir: str) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if dest_dir.len() == 0 || dest_dir.contains("..") {
+        return "error: invalid destination directory `${dest_dir}`\n"
+    }
+    if !ensure_dir(dest_dir) {
+        return "error: could not create ${dest_dir}\n"
+    }
+    let iso_name = vapour_usb.LINUX_DOWNLOAD
+    let sums_url = "${RELEASE_BASE_URL}/SHA256SUMS.txt"
+    let iso_url = "${RELEASE_BASE_URL}/${iso_name}"
+    let sums_opt = run_step("curl", ["-fsSL", "-A", "VapourOS-Media-Installer", sums_url.clone()])
+    let .Some(sums_txt) = sums_opt else {
+        return "error: could not fetch ${sums_url}\n"
+    }
+    let expected = parse_sha256_for_asset(sums_txt, iso_name)
+    if !is_hex64(expected) {
+        return "error: could not find SHA-256 for ${iso_name} in SHA256SUMS.txt\n"
+    }
+    let iso_path = "${dest_dir}/${iso_name}"
+    if run_step("curl", ["-fsSL", "-A", "VapourOS-Media-Installer", "-o", iso_path.clone(), iso_url]) is .None {
+        return "error: failed downloading ${iso_name}\n"
+    }
+    if !verify_sha256_file(iso_path, expected) {
+        return "error: SHA-256 verification failed for ${iso_path}\n"
+    }
+    "ok: downloaded and verified ${iso_path}\n  sha256: ${expected}\n  flash:  sudo dd if=${iso_path} of=/dev/sdX bs=4M status=progress oflag=sync\n"
 }
 
 priv fn run_container_iso_build() -> str
@@ -122,6 +155,10 @@ pub fn handle_media(args: [str]) -> str
     }
     if args[1] == "plan" {
         return format_media_plan(false)
+    }
+    if args[1] == "download" {
+        let dest = if args.len() >= 3 { args[2] } else { vapour_usb.ISO_OUT_DIR }
+        return run_media_download(dest)
     }
     if args[1] == "build-local" {
         if args.len() >= 3 && args[2] == "--dry-run" {
