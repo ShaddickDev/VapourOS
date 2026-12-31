@@ -36,9 +36,9 @@ pub struct LocalBuildPlan {
     pub writes_disk: bool
 }
 
-pub const RELEASE_VERSION: str = "0.1.1"
-pub const LINUX_DOWNLOAD: str = "vapouros-0.1.1-x86_64.iso"
-pub const WINDOWS_DOWNLOAD: str = "vapouros-0.1.1-x86_64.iso"
+pub const RELEASE_VERSION: str = "0.1.2"
+pub const LINUX_DOWNLOAD: str = "vapouros-0.1.2-x86_64.iso"
+pub const WINDOWS_DOWNLOAD: str = "vapouros-0.1.2-x86_64.iso"
 
 pub fn download_for(host: WriterHost) -> str {
     if host is .Windows { return WINDOWS_DOWNLOAD }
