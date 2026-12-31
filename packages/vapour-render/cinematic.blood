@@ -1,0 +1,42 @@
+namespace vapour_render
+
+// Graded stills of the four plates. Boot has four frames. Shutdown and restart
+// have three. Firmware cannot play these files; the session window can.
+
+pub const CINE_BOOT: u32 = 0
+pub const CINE_SHUTDOWN: u32 = 1
+pub const CINE_RESTART: u32 = 2
+pub const BOOT_FRAMES: u32 = 4
+pub const STOP_FRAMES: u32 = 3
+
+pub fn theme_slug(id: u32) -> str {
+    if id == THEME_MOSSLIGHT { return "mosslight" }
+    if id == THEME_LILYWATER { return "lilywater" }
+    if id == THEME_STORMGLOW { return "stormglow" }
+    "stardust"
+}
+
+pub fn theme_slot(id: u32) -> u64 {
+    if id == THEME_MOSSLIGHT { return 1 }
+    if id == THEME_LILYWATER { return 2 }
+    if id == THEME_STORMGLOW { return 3 }
+    0
+}
+
+pub fn cine_frames(kind: u32) -> u32 {
+    if kind == CINE_BOOT { return BOOT_FRAMES }
+    if kind == CINE_SHUTDOWN || kind == CINE_RESTART { return STOP_FRAMES }
+    0
+}
+
+pub fn cine_dir(kind: u32) -> str {
+    if kind == CINE_SHUTDOWN { return "shutdown" }
+    if kind == CINE_RESTART { return "restart" }
+    "boot"
+}
+
+pub fn cine_file(kind: u32, theme: u32, frame: u32) -> str {
+    let last = cine_frames(kind)
+    if last == 0 || frame >= last { return "" }
+    "cinematics/${cine_dir(kind)}/${theme_slug(theme)}-${frame}.jpg"
+}

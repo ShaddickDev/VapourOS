@@ -213,8 +213,8 @@ pub fn saver_cover(ask: SaverAsk, out_w: u32, out_h: u32) -> vapour_render.Cover
 
 pub fn saver_line(where: SaverWhere) -> str {
     match where {
-        .Hidden => "Screensaver waits. Lock is a later plan. Nothing is launched.",
-        .Showing => "The plate covers every display. Lock is a later plan. Nothing is launched.",
-        .Locked => "Lock is reported and not performed. The screensaver stays down. Nothing is launched.",
+        .Hidden => "Screensaver waits. Nothing is launched.",
+        .Showing => "The plate covers every display. Nothing is launched.",
+        .Locked => "The plate covers the session. A PIN is not checked. Nothing is launched.",
     }
 }

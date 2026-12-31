@@ -7,7 +7,7 @@ test "shipped chords rebind, and Control cannot be cleared" {
     assert match_shortcut(MOD_CTRL, KEY_SPACE) == ACTION_CONTROL_CENTRE
     assert matched_workspace(table, MOD_SUPER, KEY_1) == 1
     assert bind_label(table.rows[0]) == "Control · Ctrl+Space"
-    assert bind_label(table.rows[1]) == "Lock later · Super+L"
+    assert bind_label(table.rows[1]) == "Lock · Super+L"
 
     let cleared = rebind(table, 0, Chord { mods: 0, key: 0 })
     assert cleared.rows[0].chord.key == KEY_SPACE

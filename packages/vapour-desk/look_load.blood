@@ -1,0 +1,62 @@
+namespace vapour_desk
+
+// Reads the shipped JPEGs and uploads RGBA8 into the open session window.
+
+pub const ART_LIMIT: u64 = 8000000
+
+priv fn art_path(rel: str) -> str
+    needs { std.sys.Fs }
+{
+    let live = "/usr/share/vapour/${rel}"
+    if std.sys.Fs.exists(live) ?? false { return live }
+    let repo = "packages/vapour-render/${rel}"
+    if std.sys.Fs.exists(repo) ?? false { return repo }
+    let beside = "../vapour-render/${rel}"
+    if std.sys.Fs.exists(beside) ?? false { return beside }
+    live
+}
+
+pub fn decode_art(rel: str) -> (u32, u32, Vec<u8>)
+    needs { std.sys.Fs }
+{
+    let pixels: Vec<u8> = []
+    let path = art_path(rel)
+    let bytes: Option<std.bytes.Bytes> = try std.sys.Fs.read_regular_bounded(path, ART_LIMIT)
+    let .Some(raw) = bytes else { return (0, 0, move pixels) }
+    let decoded: Option<(u32, u32)> = try image.decode_jpeg_into(raw.view_of(), image.Caps.default(), image.JpegOptions {}, mut pixels)
+    let .Some((w, h)) = decoded else { return (0, 0, []) }
+    (w, h, move pixels)
+}
+
+priv fn upload_one(mut sh: ui.Window, rel: str) -> ui.ImageId
+    needs { std.sys.Fs, ui.WindowHost }
+{
+    let (w, h, pixels) = decode_art(rel)
+    if w == 0 || h == 0 || pixels.len() == 0 { return ui.ImageId.none() }
+    sh.upload_image(pixels.view_of(), w.to_u64(), h.to_u64())
+}
+
+pub fn upload_look(mut sh: ui.Window) -> LookBank
+    needs { std.sys.Fs, ui.WindowHost }
+{
+    let look = blank_look()
+    let ids = [vapour_render.THEME_STARDUST, vapour_render.THEME_MOSSLIGHT, vapour_render.THEME_LILYWATER, vapour_render.THEME_STORMGLOW]
+    let i: u64 = 0
+    while i < 4 {
+        let theme = ids[i]
+        look.plates[i] = upload_one(mut sh, vapour_render.plate_file(theme))
+        let frame: u32 = 0
+        while frame < 4 {
+            look.boot[i * 4 + frame.to_u64()] = upload_one(mut sh, vapour_render.cine_file(vapour_render.CINE_BOOT, theme, frame))
+            frame = frame + 1
+        }
+        let stop: u32 = 0
+        while stop < 3 {
+            look.shut[i * 3 + stop.to_u64()] = upload_one(mut sh, vapour_render.cine_file(vapour_render.CINE_SHUTDOWN, theme, stop))
+            look.rest[i * 3 + stop.to_u64()] = upload_one(mut sh, vapour_render.cine_file(vapour_render.CINE_RESTART, theme, stop))
+            stop = stop + 1
+        }
+        i = i + 1
+    }
+    LookBank { ready: !look.plates[0].is_none(), ..look }
+}

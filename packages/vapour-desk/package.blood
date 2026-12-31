@@ -1,7 +1,7 @@
 Package {
     name: "vapour_desk"
     entry: "vapour_desk.main"
-    caps: []
+    caps: [.Fs]
     deps: [
         Dep { name: "vapour_comp", source: .Path { path: "../vapour-comp" } },
         Dep { name: "vapour_lang", source: .Path { path: "../vapour-lang" } },
@@ -15,5 +15,6 @@ Package {
         Dep { name: "vapour_render", source: .Path { path: "../vapour-render" } },
         Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] },
         Dep { name: "ui.app", source: .Blood, allow_ffi: true },
+        Dep { name: "image", source: .Blood },
     ]
 }

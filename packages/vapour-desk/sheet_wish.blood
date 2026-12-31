@@ -222,7 +222,7 @@ pub fn run_bind(desk: Desk, index: u8) -> Desk {
     let row = desk.wish.binds.rows[index.to_u64()]
     match row.action {
         .Control => Desk { centre: !desk.centre, ..desk },
-        .Lock => desk,
+        .Lock => toggle_cover(desk),
         .Terminal => open_client(desk, .Terminal),
         .Close => close_focused(desk),
         .FocusNext => focus_delta(desk, 1),

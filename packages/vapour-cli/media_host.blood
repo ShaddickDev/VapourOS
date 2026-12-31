@@ -21,11 +21,15 @@ pub fn prepare_live_dirs(prof: str) -> str
     let etc_dir = "${prof}/airootfs/etc/vapour"
     let polkit_dir = "${prof}/airootfs/usr/share/polkit-1/actions"
     let session_dir = "${prof}/airootfs/usr/share/wayland-sessions"
+    let plate_dir = "${prof}/airootfs/usr/share/vapour/plates"
+    let cine_dir = "${prof}/airootfs/usr/share/vapour/cinematics"
     if !ensure_dir(bin_dir) { return "error: could not create ${bin_dir}\n" }
     if !ensure_dir(lib_dir) { return "error: could not create ${lib_dir}\n" }
     if !ensure_dir(etc_dir) { return "error: could not create ${etc_dir}\n" }
     if !ensure_dir(polkit_dir) { return "error: could not create ${polkit_dir}\n" }
     if !ensure_dir(session_dir) { return "error: could not create ${session_dir}\n" }
+    if !ensure_dir(plate_dir) { return "error: could not create ${plate_dir}\n" }
+    if !ensure_dir(cine_dir) { return "error: could not create ${cine_dir}\n" }
     ""
 }
 
@@ -38,6 +42,14 @@ pub fn stage_live_payloads(prof: str) -> str
     let etc_dir = "${prof}/airootfs/etc/vapour"
     let polkit_dir = "${prof}/airootfs/usr/share/polkit-1/actions"
     let session_dir = "${prof}/airootfs/usr/share/wayland-sessions"
+    let plate_dir = "${prof}/airootfs/usr/share/vapour/plates"
+    let cine_dir = "${prof}/airootfs/usr/share/vapour/cinematics"
+    if !run_step_live("cp", ["-a", "packages/vapour-render/plates/.", "${plate_dir}/"]) {
+        return "error: could not copy the theme plates into the live root\n"
+    }
+    if !run_step_live("cp", ["-a", "packages/vapour-render/cinematics/.", "${cine_dir}/"]) {
+        return "error: could not copy the theme cinematics into the live root\n"
+    }
     if !copy_if_present("/usr/lib/libwgpu_native.so", "${lib_dir}/") {
         return "error: could not copy libwgpu_native.so into the live root\n"
     }
