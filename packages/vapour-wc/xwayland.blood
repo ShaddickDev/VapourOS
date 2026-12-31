@@ -47,8 +47,9 @@ pub fn arm_lazy_xwayland(mut srv: Server, box_id: u64)
 }
 
 pub fn drop_xwayland(mut srv: Server)
-    needs { Wl, Sys, Xwl }
+    needs { std.Unsafe, Wl, Wlr, Sys, Xwl }
 {
+    sweep_x11_slots(mut srv)
     detach_listener(srv.l_xw_ready)
     detach_listener(srv.l_xw_surface)
     detach_listener(srv.l_xw_destroy)
