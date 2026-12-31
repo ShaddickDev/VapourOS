@@ -1,0 +1,18 @@
+namespace vapour_render
+
+test "each picker theme names boot, shutdown, and restart frames" {
+    let ids = [THEME_STARDUST, THEME_MOSSLIGHT, THEME_LILYWATER, THEME_STORMGLOW]
+    let i: u64 = 0
+    while i < 4 {
+        let id = ids[i]
+        assert theme_slot(id) == i
+        assert cine_file(CINE_BOOT, id, 0).contains(theme_slug(id))
+        assert cine_file(CINE_BOOT, id, 3).ends_with("-3.jpg")
+        assert cine_file(CINE_SHUTDOWN, id, 2).contains("shutdown")
+        assert cine_file(CINE_RESTART, id, 2).contains("restart")
+        assert cine_file(CINE_BOOT, id, 4) == ""
+        i = i + 1
+    }
+    assert cine_frames(CINE_BOOT) == 4 && cine_frames(CINE_SHUTDOWN) == 3
+    assert cine_frames(9) == 0 && theme_slug(THEME_HEARTBEAT) == "stardust"
+}

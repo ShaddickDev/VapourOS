@@ -50,6 +50,10 @@ pub fn pick_stop(desk: Desk, id: u8) -> Desk {
     Desk { suite: vapour_control.apply_stop(desk.suite, id), ..desk }
 }
 
+pub fn start_stop_cine(desk: Desk, id: u8) -> Desk {
+    start_cine(desk, if id == 2 { CINE_REST } else { CINE_SHUT })
+}
+
 pub fn desk_home_line(desk: Desk) -> str {
     "${theme_title(desk.theme)} · ${mode_name(desk.mode)} · gap ${desk.gap_px}"
 }

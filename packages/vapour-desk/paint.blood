@@ -49,6 +49,13 @@ pub fn canvas_style(mut v: ui.View<Msg>, theme: u32) -> ui.StyleId {
     })
 }
 
+pub fn ink_canvas(mut v: ui.View<Msg>, theme: u32) -> ui.StyleId {
+    v.style(ui.Style {
+        color: .Some(paint_color(theme, 1)),
+        glass: .Flat,
+    })
+}
+
 pub fn chip_style(mut v: ui.View<Msg>, theme: u32, slot: u8) -> ui.StyleId {
     v.style(ui.Style {
         bg: .Some(paint_color(theme, slot)),

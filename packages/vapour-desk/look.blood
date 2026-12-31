@@ -1,0 +1,89 @@
+namespace vapour_desk
+
+// Uploaded theme images and the cinematic the session window plays.
+// Image ids stay none until the window uploads the decoded plates.
+
+pub const CINE_NONE: u8 = 0
+pub const CINE_BOOT: u8 = 1
+pub const CINE_SHUT: u8 = 2
+pub const CINE_REST: u8 = 3
+pub const CINE_HOLD_NS: u64 = 500000000
+
+@derive(Copy)
+pub struct LookBank {
+    pub ready: bool
+    pub plates: [ui.ImageId; 4]
+    pub boot: [ui.ImageId; 16]
+    pub shut: [ui.ImageId; 12]
+    pub rest: [ui.ImageId; 12]
+}
+
+pub fn blank_look() -> LookBank {
+    let z = ui.ImageId.none()
+    LookBank {
+        ready: false,
+        plates: [z, z, z, z],
+        boot: [z, z, z, z, z, z, z, z, z, z, z, z, z, z, z, z],
+        shut: [z, z, z, z, z, z, z, z, z, z, z, z],
+        rest: [z, z, z, z, z, z, z, z, z, z, z, z],
+    }
+}
+
+pub fn plate_id(look: LookBank, theme: u32) -> ui.ImageId {
+    look.plates[vapour_render.theme_slot(theme)]
+}
+
+pub fn cine_id(look: LookBank, cine: u8, theme: u32, frame: u8) -> ui.ImageId {
+    let slot = vapour_render.theme_slot(theme)
+    if cine == CINE_BOOT && frame < 4 { return look.boot[slot * 4 + frame.to_u64()] }
+    if cine == CINE_SHUT && frame < 3 { return look.shut[slot * 3 + frame.to_u64()] }
+    if cine == CINE_REST && frame < 3 { return look.rest[slot * 3 + frame.to_u64()] }
+    ui.ImageId.none()
+}
+
+pub fn wall_id(desk: Desk) -> ui.ImageId {
+    if desk.cine != CINE_NONE {
+        let shown = cine_id(desk.look, desk.cine, desk.theme, desk.cine_frame)
+        if !shown.is_none() { return shown }
+    }
+    plate_id(desk.look, desk.theme)
+}
+
+pub fn cine_count(cine: u8) -> u8 {
+    if cine == CINE_BOOT { return 4 }
+    if cine == CINE_SHUT || cine == CINE_REST { return 3 }
+    0
+}
+
+pub fn start_cine(desk: Desk, cine: u8) -> Desk {
+    Desk { cine: cine, cine_frame: 0, cine_at: 0, centre: false, cover: false, ..desk }
+}
+
+pub fn end_cine(desk: Desk) -> Desk {
+    Desk { cine: CINE_NONE, cine_frame: 0, cine_at: 0, ..desk }
+}
+
+pub fn tick_cine(desk: Desk, now_ns: u64) -> Desk {
+    if desk.cine == CINE_NONE { return desk }
+    if desk.cine_at == 0 { return Desk { cine_at: now_ns, ..desk } }
+    let quiet = desk.wish.motions[0].reduce_motion
+    let last = cine_count(desk.cine)
+    if last == 0 { return end_cine(desk) }
+    if quiet { return end_cine(desk) }
+    if now_ns < desk.cine_at + CINE_HOLD_NS { return desk }
+    let next = desk.cine_frame + 1
+    if next >= last { return end_cine(desk) }
+    Desk { cine_frame: next, cine_at: now_ns, ..desk }
+}
+
+pub fn toggle_cover(desk: Desk) -> Desk {
+    if desk.cine != CINE_NONE { return desk }
+    Desk { cover: !desk.cover, centre: false, ..desk }
+}
+
+pub fn plate_covers(desk: Desk) -> bool {
+    if desk.cover { return true }
+    let held = desk.gaming || desk.media
+    let where = vapour_stage.saver_hold(desk.theme, desk.idle_seconds, held)
+    where is .Showing || where is .Locked
+}

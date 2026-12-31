@@ -26,7 +26,7 @@
 - **Rejected:** A host-capable boot binary inside this package, and any Blood implementation of LUKS cryptography.
 
 ## ADR-007: The Session Window Does Not Take the DRM Seat
-- **Decision:** `vapour-desk` is the Blood desktop session: a dynamic tiling window and a control centre, drawn with `ui.app` on the host Wayland display. Frame planning calls `vapour_layout.solve_tile`, `vapour_comp.encode_xdg_configure`, and `vapour_comp.plan_atomic_commit`. Gap, bar style, bar edge, border, and radius are `vapour-policy` chrome. The compositor plan insets a tiled window by the border. Display rollback, scale, brightness, and the power governor call `vapour-policy` and `vapour-display`. The package keeps `caps: []`. `OWNS_DRM_SEAT` stays false.
+- **Decision:** `vapour-desk` is the Blood desktop session: a dynamic tiling window and a control centre, drawn with `ui.app` on the host Wayland display. Frame planning calls `vapour_layout.solve_tile`, `vapour_comp.encode_xdg_configure`, and `vapour_comp.plan_atomic_commit`. Gap, bar style, bar edge, border, and radius are `vapour-policy` chrome. The compositor plan insets a tiled window by the border. Display rollback, scale, brightness, and the power governor call `vapour-policy` and `vapour-display`. The package keeps `caps: [.Fs]` to read the theme plates. `OWNS_DRM_SEAT` stays false.
 - **Rejected:** A from-scratch DRM/KMS seat in this package, host sysctl/firewall/EFI writes, and treating the control centre as if it had replaced the host compositor.
 
 ## ADR-008: Session Modules Plan, They Do Not Take the Machine

@@ -160,7 +160,7 @@ pub fn reduce(desk: Desk, msg: Msg) -> Desk {
         .DnsPick(id) => pick_dns(desk, id),
         .KeepDns => keep_dns(desk),
         .RevertDns => revert_dns(desk),
-        .StopPick(id) => pick_stop(desk, id),
+        .StopPick(id) => start_stop_cine(pick_stop(desk, id), id),
         .BindPick(id) => pick_bind(desk, id),
         .BindMod(id) => toggle_mod(desk, id),
         .BindKey => cycle_key(desk),

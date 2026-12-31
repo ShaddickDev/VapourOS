@@ -43,6 +43,11 @@ pub struct Desk {
     pub display_pending: bool
     pub suite: vapour_control.Suite
     pub wish: SessionWish
+    pub look: LookBank
+    pub cine: u8
+    pub cine_frame: u8
+    pub cine_at: u64
+    pub cover: bool
 }
 
 @derive(Copy)
@@ -50,18 +55,6 @@ pub struct StageDisplay {
     pub output: vapour_display.OutputState
     pub text_size_percent: u32
     pub rollback_remaining_s: u64
-}
-
-pub fn session_mode() -> vapour_display.DisplayMode {
-    vapour_display.DisplayMode { width: 2560, height: 1440, refresh_mhz: 280000, width_mm: 597, height_mm: 336 }
-}
-
-pub fn session_popover() -> StageDisplay {
-    StageDisplay {
-        output: vapour_display.auto_configure(session_mode(), 0, 0),
-        text_size_percent: 100,
-        rollback_remaining_s: 0,
-    }
 }
 
 pub fn stage_controls(current: StageDisplay, brightness: u32, text_percent: u32, scale_percent: u32) -> StageDisplay {
@@ -84,41 +77,6 @@ pub fn stage_controls(current: StageDisplay, brightness: u32, text_percent: u32,
 pub fn tick_stage(current: StageDisplay, dt_s: u64) -> StageDisplay {
     let rem = if current.rollback_remaining_s > dt_s { current.rollback_remaining_s - dt_s } else { 0 }
     StageDisplay { rollback_remaining_s: rem, ..current }
-}
-
-pub fn fresh() -> Desk {
-    let pop = session_popover()
-    let card = vapour_lang.default_card()
-    Desk {
-        clients: fresh_clients(),
-        count: 0,
-        next_id: 1,
-        focus_id: 0,
-        workspace: 1,
-        mode: card.layout,
-        gap_px: card.gap_px,
-        master_permille: 550,
-        theme: vapour_render.THEME_STARDUST,
-        power: .Balanced,
-        panel: .Look,
-        centre: false,
-        scratch_open: false,
-        bar: !(card.bar is .Hidden),
-        bar_style: card.bar,
-        bar_edge: card.edge,
-        border_px: card.border_px,
-        radius_px: card.radius_px,
-        gaming: false,
-        on_battery: false,
-        media: false,
-        idle_seconds: 0,
-        battery_percent: 100,
-        committed: pop,
-        staged: pop,
-        display_pending: false,
-        suite: vapour_control.fresh_suite(),
-        wish: fresh_wish(),
-    }
 }
 
 pub fn tiling_policy(desk: Desk) -> vapour_policy.TilingPolicy {

@@ -1,0 +1,30 @@
+namespace vapour_desk
+
+test "the session starts on the boot cinematic and Stop plays shutdown or restart" {
+    let desk = fresh()
+    assert desk.cine == CINE_BOOT && desk.cine_frame == 0 && !desk.look.ready
+    assert cine_count(CINE_BOOT) == 4 && cine_count(CINE_SHUT) == 3
+    let shut = reduce(desk, .StopPick(0))
+    assert shut.cine == CINE_SHUT && shut.suite.stop_chosen
+    let shut_done = tick_cine(tick_cine(tick_cine(Desk { cine_at: 1, cine_frame: 2, ..shut }, 1 + CINE_HOLD_NS), 1 + CINE_HOLD_NS), 1 + CINE_HOLD_NS)
+    assert shut_done.cine == CINE_NONE
+    let rest = reduce(desk, .StopPick(2))
+    assert rest.cine == CINE_REST
+    let covered = reduce(end_cine(desk), .RunBind(1))
+    assert covered.cover
+    assert !reduce(covered, .RunBind(1)).cover
+    let quiet = reduce(desk, .ToggleReduce)
+    let done = tick_cine(Desk { cine_at: 1, ..quiet }, 2)
+    assert done.cine == CINE_NONE
+}
+
+test "the Stardust plate decodes to the shipped JPEG size" {
+    provide { std.sys.Host } {
+        let (w, h, pixels) = decode_art(vapour_render.plate_file(vapour_render.THEME_STARDUST))
+        assert w == vapour_render.plate_width(vapour_render.THEME_STARDUST)
+        assert h == vapour_render.plate_height(vapour_render.THEME_STARDUST)
+        assert pixels.len() == w.to_u64() * h.to_u64() * 4
+        let (bw, bh, boot) = decode_art(vapour_render.cine_file(vapour_render.CINE_BOOT, vapour_render.THEME_STARDUST, 0))
+        assert bw == 1920 && bh == 1080 && boot.len() == 1920 * 1080 * 4
+    }
+}
