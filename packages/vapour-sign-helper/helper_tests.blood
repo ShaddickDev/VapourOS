@@ -1,0 +1,19 @@
+namespace vapour_sign_helper
+
+test "sign helper requires confirm and refuses EAC or foreign targets" {
+    assert keys_usage_ok(["keys", "--confirm"])
+    assert !keys_usage_ok(["keys"])
+    assert sign_usage_ok(["sign", vapour_sign.OWN_UKI, "--confirm"])
+    assert sign_usage_ok(["sign", vapour_sign.OWN_KERNEL, "--confirm"])
+    assert !sign_usage_ok(["sign", vapour_sign.OWN_UKI])
+    assert !sign_usage_ok(["sign", "/efi/EFI/Linux/vapour-linux-eac+3-0.efi", "--confirm"])
+    assert !sign_usage_ok(["sign", "/boot/vmlinuz-linux", "--confirm"])
+    assert modules_usage_ok(["modules", "/usr/lib/modules/7.3.0-linux-vapour", "--confirm"])
+    assert !modules_usage_ok(["modules", "/usr/lib/modules/7.3.0-linux-vapour"])
+    assert !modules_usage_ok(["modules", "/usr/lib/modules/7.3.0-arch1-1", "--confirm"])
+    assert enroll_usage_ok(["enroll", "--confirm"])
+    assert !enroll_usage_ok(["enroll"])
+    assert verify_usage_ok(["verify", vapour_sign.OWN_UKI])
+    assert !verify_usage_ok(["verify", "/efi/EFI/Linux/vapour-linux-eac+3-0.efi"])
+    assert HELPER_HELP.contains("--confirm")
+}

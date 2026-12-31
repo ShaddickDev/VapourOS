@@ -6,6 +6,7 @@ Package {
         Dep { name: "vapour_boot", source: .Path { path: "../vapour-boot" } },
         Dep { name: "vapour_kernel", source: .Path { path: "../vapour-kernel" } },
         Dep { name: "vapour_render", source: .Path { path: "../vapour-render" } },
-        Dep { name: "vapour_usb", source: .Path { path: "../vapour-usb" } }
+        Dep { name: "vapour_usb", source: .Path { path: "../vapour-usb" } },
+        Dep { name: "vapour_sign", source: .Path { path: "../vapour-sign" } }
     ]
 }

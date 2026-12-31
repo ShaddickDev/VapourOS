@@ -1,11 +1,14 @@
 # mkinitcpio Unified Kernel Image preset for VapourOS (`vapouros-boot`, Arch Linux x86_64)
 # Supports `OwnSigned` (default UKI), `EacRecognised` (signed path + Secure Boot/TPM 2.0),
 # and `fallback` (linux-lts recovery UKI).
+# After building linux-vapour, set default_kver=/boot/vmlinuz-linux-vapour and sign the
+# own UKI with `vapour sign uki --confirm`. Owner MOK signing is not Fortnite/EAC ready.
 ALL_config="/etc/mkinitcpio.conf"
 
 PRESETS=('default' 'eac' 'fallback')
 
 default_kver="/boot/vmlinuz-linux"
+# default_kver="/boot/vmlinuz-linux-vapour"
 default_uki="/efi/EFI/Linux/vapour-linux+3-0.efi"
 default_options=""
 

@@ -53,7 +53,7 @@ test "the preset and the iso profile share the image plan names" {
         assert profile.starts_with("#!/usr/bin/env bash\n")
         assert profile.contains("vapouros") && profile.contains("squashfs") && profile.contains("x86_64")
         assert profile.contains("bios.syslinux") && profile.contains("uefi.systemd-boot")
-        assert profile.contains("/usr/bin/vapourised") && profile.contains("/usr/bin/vapour-usb-helper")
+        assert profile.contains("/usr/bin/vapourised") && profile.contains("/usr/bin/vapour-usb-helper") && profile.contains("/usr/bin/vapour-sign-helper")
         let syslinux = std.sys.Fs.read_text("packaging/arch/iso/syslinux/syslinux.cfg")?
         assert syslinux.contains("vmlinuz-linux") && syslinux.contains("lockdown=integrity") && syslinux.contains("module.sig_enforce=1") && syslinux.contains("nomodeset")
         assert !syslinux.contains("Fortnite/EAC Ready")
@@ -61,7 +61,11 @@ test "the preset and the iso profile share the image plan names" {
         let ver = parse_toml_field(blood_toml, "toolchain")
         let sha = parse_toml_field(blood_toml, "sha256_linux_x86_64")
         assert ver.len() > 0 && sha.len() == 64
-        assert blood_toml.contains("packages/vapourised") && blood_toml.contains("packages/vapour-usb-helper")
+        assert blood_toml.contains("packages/vapourised") && blood_toml.contains("packages/vapour-usb-helper") && blood_toml.contains("packages/vapour-sign-helper")
+        let sign_policy = std.sys.Fs.read_text("packaging/arch/polkit/org.vapouros.sign.policy")?
+        assert sign_policy.contains("/usr/bin/vapour-sign-helper")
+        let preset_sign = preset
+        assert preset_sign.contains("vapour sign uki --confirm") && preset_sign.contains("not Fortnite/EAC ready")
         let motd = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/motd")?
         assert motd.contains("Fortnite has not been run") && !motd.contains("Fortnite/EAC kernel ready")
         let pkgbuild = render_pkgbuild(ver, sha)

@@ -27,7 +27,7 @@ test "vapour CLI routes version, themes, boot commands and status formatting cle
     let plan = format_media_plan(false)
     let dry = format_media_plan(true)
     assert plan.contains("vapouros-0.1.0-x86_64.iso") && plan.contains("mkarchiso") && plan.contains(RELEASE_BASE_URL)
-    assert dry.contains("dry-run") && dry.contains("blood build vapour_cli.main") && dry.contains("vapourised.main") && dry.contains("vapour_usb_helper.main")
+    assert dry.contains("dry-run") && dry.contains("blood build vapour_cli.main") && dry.contains("vapourised.main") && dry.contains("vapour_usb_helper.main") && dry.contains("vapour_sign_helper.main")
     assert MEDIA_HELP.contains("vapour media download")
 
     let ver = parse_latest_version("{\"tag_name\": \"v0.0.28\", \"draft\": false}")
@@ -49,6 +49,10 @@ test "vapour CLI routes version, themes, boot commands and status formatting cle
     let qt_opt = route_pure(["themes", "export", "stormglow", "qt"])
     let .Some(qt_out) = qt_opt else { assert false; return }
     assert qt_out.contains("[Colors:Selection]") && qt_out.contains("#e8a849")
+    let sign_opt = route_pure(["sign", "plan"])
+    let .Some(sign_out) = sign_opt else { assert false; return }
+    assert sign_out.contains("not Fortnite/EAC ready") && sign_out.contains("linux-vapour") && sign_out.contains("MokManager")
+
     let rec_opt = route_pure(["recovery"])
     let .Some(rec_out) = rec_opt else { assert false; return }
     assert rec_out.contains("linux-lts+3-0.efi") && rec_out.contains("Btrfs rollback")

@@ -72,15 +72,15 @@
 ## 📦 Workspace Packages *(Auto-Synced by Blood)*
 
 <!-- VAPOUR:DYNAMIC:START -->
-> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.28` · **41 packages** · **250 `.blood` files** · **16882 lines** · **0 lines of Rust/C/Python/JS**
+> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.28` · **43 packages** · **259 `.blood` files** · **17515 lines** · **0 lines of Rust/C/Python/JS**
 
 <details>
-<summary>View all 41 packages</summary>
+<summary>View all 43 packages</summary>
 
 | Package | Files | Lines | Sandbox | Responsibility |
 | :--- | :---: | :---: | :---: | :--- |
 | [`vapour-boot`](packages/vapour-boot/package.blood) | 12 | 1354 | `caps: []` | `vapouros-boot` commands: entry order, LUKS2 PIN direct-session, 60B handoff v2, and an EAC gate for keys, measured boot, IOMMU, and BPF |
-| [`vapour-cli`](packages/vapour-cli/package.blood) | 7 | 959 | `caps: [Env, Fs, Process, Stdio]` | Compiled native `/usr/bin/vapour` CLI: live Linux EFI/TPM/lockdown probe, themes, `media build-local`, `toolchain update`, and `vapouros-boot` commands |
+| [`vapour-cli`](packages/vapour-cli/package.blood) | 8 | 1057 | `caps: [Env, Fs, Process, Stdio]` | Compiled native `/usr/bin/vapour` CLI: live Linux EFI/TPM/lockdown probe, themes, `media build-local`, `toolchain update`, and `vapouros-boot` commands |
 | [`vapour-kernel`](packages/vapour-kernel/package.blood) | 3 | 219 | `caps: []` | Kernel image contract: `linux-vapour` keeps lockdown, BPF, and IOMMU passthrough off; `linux-cachyos-eac` is recognised. Names the six UKI sections and joins none |
 | [`vapour-policy`](packages/vapour-policy/package.blood) | 9 | 504 | `caps: []` | Typed invariants: layout, gaps, bar, border, radius, OLED, power, lid, idle, USB, and scale |
 | [`vapour-ipc`](packages/vapour-ipc/package.blood) | 3 | 107 | `caps: []` | Canonical 4-byte LE framed Unix-socket JSON `Envelope`/`Response` + stream peeking |
@@ -104,7 +104,7 @@
 | [`vapour-flatpak`](packages/vapour-flatpak/package.blood) | 3 | 73 | `caps: []` | Flathub-only policy: Wayland and portals, no host or home filesystem; does not call flatpak |
 | [`vapour-apps`](packages/vapour-apps/package.blood) | 6 | 384 | `caps: []` | Install planner for Official, AUR, Flathub, and AppImage snapshots; one origin per plan; never executes them |
 | [`vapour-agent-tools`](packages/vapour-agent-tools/package.blood) | 5 | 178 | `caps: []` | Tool dispatch plus five session skills that stay inert when no AI is installed |
-| [`vapour-index`](packages/vapour-index/package.blood) | 6 | 427 | `caps: [Fs, Stdio]` | Fuzzy matcher, README sync, and the Arch recipe text written for makepkg |
+| [`vapour-index`](packages/vapour-index/package.blood) | 6 | 437 | `caps: [Fs, Stdio]` | Fuzzy matcher, README sync, and the Arch recipe text written for makepkg |
 | [`vapour-usb`](packages/vapour-usb/package.blood) | 8 | 437 | `caps: []` | USB creator: Linux and Windows both fetch the Arch ISO, optional local build plan, three UKI names, GPT header, Polkit |
 | [`vapour-hwmatch`](packages/vapour-hwmatch/package.blood) | 5 | 169 | `caps: []` | Hardware profile choice, x86-64 level, microcode package name, and amd_pstate families; writes nothing |
 | [`vapour-install`](packages/vapour-install/package.blood) | 14 | 957 | `caps: []` | Installer questions and answers, an Omarchy carry that keeps home, display arrangement, 32 GiB floor, early paths, and a live image that names mkinitcpio-archiso; writes no disk and does not run mkarchiso |
@@ -119,6 +119,8 @@
 | [`vapour-daemon`](packages/vapour-daemon/package.blood) | 7 | 129 | `caps: []` | Named parts, vapour verbs, and host unit names; runs no command and starts no unit |
 | [`vapourised`](packages/vapourised/package.blood) | 4 | 506 | `caps: [Env, Fs, Process, Stdio]` | Compiled native `/usr/bin/vapourised` online provisioning & system update daemon: waits for internet, enables `[multilib]`, auto-detects GPUs, installs Steam/Proton/EAC gaming & desktop stack |
 | [`vapour-usb-helper`](packages/vapour-usb-helper/package.blood) | 3 | 190 | `caps: [Env, Fs, Process, Stdio]` | Polkit USB flash helper (`/usr/bin/vapour-usb-helper`): validates a removable target, then asks Arch `dd` to write the ISO |
+| [`vapour-sign`](packages/vapour-sign/package.blood) | 3 | 149 | `caps: []` | Owner shim/MOK plan for linux-vapour: key paths, EAC refusals, and the signing steps; generates no key and computes no signature |
+| [`vapour-sign-helper`](packages/vapour-sign-helper/package.blood) | 5 | 376 | `caps: [Env, Fs, Process, Stdio]` | Polkit owner-key helper (`/usr/bin/vapour-sign-helper`): generates the MOK with OpenSSL, signs with sbsign/sign-file, and queues enrollment with mokutil |
 | [`applets-wasm`](packages/applets-wasm/package.blood) | 3 | 48 | `allow_ffi: false` | Sandboxed reference ultrawide layout & battery widget (`allow_ffi: false`) |
 
 </details>
@@ -153,4 +155,4 @@ BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test --guard
 
 ## 📚 Docs
 
-[`SCOPE.md`](SCOPE.md) · [`recovery.md`](docs/recovery.md) · [`security-plan.md`](docs/security-plan.md) · [`boot-and-eac.md`](docs/boot-and-eac.md) · [`substrate-ledger.md`](docs/substrate-ledger.md) · [`theme-plan.md`](docs/theme-plan.md) · [`decisions.md`](docs/decisions.md) · [`progress.md`](docs/progress.md)
+[`SCOPE.md`](SCOPE.md) · [`recovery.md`](docs/recovery.md) · [`security-plan.md`](docs/security-plan.md) · [`boot-and-eac.md`](docs/boot-and-eac.md) · [`own-key-signing.md`](docs/own-key-signing.md) · [`substrate-ledger.md`](docs/substrate-ledger.md) · [`theme-plan.md`](docs/theme-plan.md) · [`decisions.md`](docs/decisions.md) · [`progress.md`](docs/progress.md)

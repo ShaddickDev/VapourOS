@@ -12,6 +12,7 @@ pub const CLI_HELP: str = "vapour — VapourOS Pure Blood system CLI
   vapour gaming [status|setup]            check Fortnite/EAC kernel readiness or run online gaming setup
   vapour update [--dry-run|--force|...]   run Pure Blood vapourised online system update & provisioning
   vapour usb [list|flash ISO DEV --confirm] list removable disks or flash through vapour-usb-helper
+  vapour sign [plan|status|keys|uki|modules|enroll] owner shim/MOK signing for linux-vapour
   vapour themes [export <name> [gtk|qt]]  list living themes or export GTK4/Qt6 color tokens
   vapour media [plan|download|build-local] download or build the Arch BIOS+UEFI ISO locally (host/container)
   vapour toolchain [status|check|update]  check or update to newest anomalyco/blood release
@@ -94,6 +95,10 @@ pub fn route_pure(args: [str]) -> Option<str> {
         }
         return .Some(format_themes())
     }
+    if args[0] == "sign" && (args.len() == 1 || args[1] == "help" || args[1] == "--help" || args[1] == "plan") {
+        if args.len() >= 2 && args[1] == "plan" { return .Some(vapour_sign.plan_text()) }
+        return .Some("${vapour_sign.SIGN_HELP}\n")
+    }
     if args[0] == "boot" {
         let rest: Vec<str> = []
         for i in 1..args.len() {
@@ -150,6 +155,8 @@ pub fn main() -> u8
             handle_update(args)
         } else if args[0] == "usb" {
             handle_usb(args)
+        } else if args[0] == "sign" {
+            handle_sign(args)
         } else if args[0] == "media" {
             handle_media(args)
         } else if args[0] == "toolchain" {
