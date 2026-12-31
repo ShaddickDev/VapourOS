@@ -7,12 +7,12 @@ Pure Blood desktop preview for Arch Linux `x86_64`. First-party code is `anomaly
 <!-- VAPOUR:DOWNLOADS:START -->
 Latest published release: [v0.1.1](https://github.com/ShaddickDev/VapourOS/releases/latest).
 
-1. Download [vapouros-0.1.0-x86_64.iso](https://github.com/ShaddickDev/VapourOS/releases/latest/download/vapouros-0.1.0-x86_64.iso) from `v0.1.1` — Arch Linux `x86_64`, BIOS + UEFI, about 903 MiB. The published filename still uses `0.1.0`.
+1. Download [vapouros-0.1.1-x86_64.iso](https://github.com/ShaddickDev/VapourOS/releases/latest/download/vapouros-0.1.1-x86_64.iso) — Arch Linux `x86_64`, BIOS + UEFI, about 903 MiB.
 2. Download [SHA256SUMS.txt](https://github.com/ShaddickDev/VapourOS/releases/latest/download/SHA256SUMS.txt) into the same folder and run `sha256sum -c SHA256SUMS.txt --ignore-missing`.
 3. Boot the ISO in a VM (UEFI, 2 GiB RAM) or a spare machine. The live image does not install to disk.
 
 ```sh
-curl -fL -o vapouros-0.1.0-x86_64.iso https://github.com/ShaddickDev/VapourOS/releases/latest/download/vapouros-0.1.0-x86_64.iso
+curl -fL -o vapouros-0.1.1-x86_64.iso https://github.com/ShaddickDev/VapourOS/releases/latest/download/vapouros-0.1.1-x86_64.iso
 curl -fL -o SHA256SUMS.txt https://github.com/ShaddickDev/VapourOS/releases/latest/download/SHA256SUMS.txt
 sha256sum -c SHA256SUMS.txt --ignore-missing
 ```
@@ -64,6 +64,6 @@ BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test --guard
 ```
 
 <!-- VAPOUR:DYNAMIC:START -->
-> Workspace `v0.1.0` · `anomalyco/blood` `v0.0.28` · **43 packages** · **259 `.blood` files** · **17607 lines** · **0 lines of Rust/C/Python/JS**
+> Workspace `v0.1.1` · `anomalyco/blood` `v0.0.28` · **43 packages** · **259 `.blood` files** · **17612 lines** · **0 lines of Rust/C/Python/JS**
 
 <!-- VAPOUR:DYNAMIC:END -->

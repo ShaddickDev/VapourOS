@@ -1,3 +1,3 @@
-VapourOS 0.1.0 (slim live image · Pure Blood `vapourwc` + `vapour-desk`).
+VapourOS 0.1.1 (slim live image · Pure Blood `vapourwc` + `vapour-desk`).
 Live kernel is stock Arch `linux`. Fortnite has not been run from this tree. tty1 autologins as `vapour`. `vapourised` is present and not enabled; run `sudo vapour update` after connecting to the internet, then `vapour gaming status`. USB writes: `vapour usb flash ISO /dev/sdX --confirm`. Session lock and the disk installer are unfinished.
 Hotkeys: Super+Return (foot) | Super+Tab (layout) | Super+F (fullscreen) | Super+1..9 / Super+Shift+1..9 (workspaces) | Super+Q (close).

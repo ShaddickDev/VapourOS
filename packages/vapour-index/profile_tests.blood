@@ -52,6 +52,7 @@ test "the preset and the iso profile share the image plan names" {
         let profile = ISO_PROFILE
         assert profile.starts_with("#!/usr/bin/env bash\n")
         assert profile.contains("vapouros") && profile.contains("squashfs") && profile.contains("x86_64")
+        assert profile.contains("iso_version=\"${vapour_usb.RELEASE_VERSION}\"")
         assert profile.contains("bios.syslinux") && profile.contains("uefi.systemd-boot")
         assert profile.contains("/usr/bin/vapourised") && profile.contains("/usr/bin/vapour-usb-helper") && profile.contains("/usr/bin/vapour-sign-helper")
         let syslinux = std.sys.Fs.read_text("packaging/arch/iso/syslinux/syslinux.cfg")?

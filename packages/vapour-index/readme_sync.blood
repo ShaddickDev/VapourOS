@@ -51,12 +51,13 @@ pub fn render_downloads_block(toolchain: str, sha256: str) -> str {
     let url = "https://github.com/anomalyco/blood/releases/download/v${toolchain}/blood-${toolchain}-linux-x86_64.tar.gz"
     let latest = "https://github.com/ShaddickDev/VapourOS/releases/latest"
     let dl = "${latest}/download"
-    let out = "Latest published release: [v0.1.1](${latest}).\n\n"
-    out.push("1. Download [vapouros-0.1.0-x86_64.iso](${dl}/vapouros-0.1.0-x86_64.iso) from `v0.1.1` — Arch Linux `x86_64`, BIOS + UEFI, about 903 MiB. The published filename still uses `0.1.0`.\n")
+    let iso = vapour_usb.LINUX_DOWNLOAD
+    let out = "Latest published release: [v${vapour_usb.RELEASE_VERSION}](${latest}).\n\n"
+    out.push("1. Download [${iso}](${dl}/${iso}) — Arch Linux `x86_64`, BIOS + UEFI, about 903 MiB.\n")
     out.push("2. Download [SHA256SUMS.txt](${dl}/SHA256SUMS.txt) into the same folder and run `sha256sum -c SHA256SUMS.txt --ignore-missing`.\n")
     out.push("3. Boot the ISO in a VM (UEFI, 2 GiB RAM) or a spare machine. The live image does not install to disk.\n\n")
     out.push("```sh\n")
-    out.push("curl -fL -o vapouros-0.1.0-x86_64.iso ${dl}/vapouros-0.1.0-x86_64.iso\n")
+    out.push("curl -fL -o ${iso} ${dl}/${iso}\n")
     out.push("curl -fL -o SHA256SUMS.txt ${dl}/SHA256SUMS.txt\n")
     out.push("sha256sum -c SHA256SUMS.txt --ignore-missing\n")
     out.push("```\n\n")
@@ -166,7 +167,7 @@ pub fn main()
         let readme = std.sys.Fs.read_text("README.md")?
         let downloads = render_downloads_block(toolchain, blood_sha)
         let with_dl = splice_between(readme, MarkerPair { start_mark: DOWNLOADS_START, end_mark: DOWNLOADS_END }, downloads)?
-        let block = render_dynamic_block("0.1.0", toolchain, metrics)
+        let block = render_dynamic_block(vapour_usb.RELEASE_VERSION, toolchain, metrics)
         let updated = splice_dynamic_section(with_dl, block)?
         std.sys.write_text("README.md", updated)?
         std.sys.write_text("packaging/arch/PKGBUILD", render_pkgbuild(toolchain, blood_sha))?
