@@ -36,7 +36,10 @@ fn run_session() -> u8
 {
     let r = ui.app.Runner.open<ui.app.Main, Msg>()
     defer r.close()
-    let desk = fresh()
+    let desk = match snapshot_mode() {
+        .Some(mode) => desk_for_snapshot(mode, fresh()),
+        .None => fresh(),
+    }
     let opened = false
     let clean = true
     defer { if !clean { r.abort_turn() } }
@@ -51,10 +54,19 @@ fn run_session() -> u8
             opened = true
         }
         fill_window(mut desk, mut r)
+        let now_ns = r.now_ns()
         let before = desk.cine_frame
         let cine_was = desk.cine
-        desk = tick_cine(desk, r.now_ns())
-        if desk.cine_frame != before || desk.cine != cine_was { r.invalidate_all() }
+        desk = tick_cine(desk, now_ns)
+        desk = tick_sky(desk, now_ns)
+        let elapsed_ms = if desk.sky_origin_ns == 0 { 0 } else { ((now_ns - desk.sky_origin_ns) / 1000000).to_u32() }
+        let sky_before = desk.sky_elapsed_ms
+        let (ch, cm) = clock_parts_from_ns(now_ns)
+        desk = Desk { sky_elapsed_ms: elapsed_ms, clock_hour: ch, clock_min: cm, ..desk }
+        let sky_anim = sky_hz(desk) > 0
+        if desk.cine_frame != before || desk.cine != cine_was || (sky_anim && desk.sky_elapsed_ms != sky_before) {
+            r.invalidate_all()
+        }
         let pump = r.begin_pre_shell()
         loop {
             match move pump {

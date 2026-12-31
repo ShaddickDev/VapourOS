@@ -1,0 +1,31 @@
+namespace vapour_desk
+
+// Optional headless PNG capture: write `desktop` or `centre` to /tmp/vapour-desk-snapshot.mode
+// before `vapour-desk --headless-render out.png --frames N`.
+
+pub const SNAPSHOT_TAG_PATH: str = "/tmp/vapour-desk-snapshot.mode"
+
+pub fn snapshot_mode() -> Option<str>
+    needs { std.sys.Fs }
+{
+    let text: Option<str> = try std.sys.Fs.read_text(SNAPSHOT_TAG_PATH)
+    move text
+}
+
+pub fn desk_for_snapshot(mode: str, desk: Desk) -> Desk {
+    let seeded = open_client(
+        Desk {
+            theme: vapour_render.THEME_MOSSLIGHT,
+            cine: CINE_NONE,
+            cine_frame: 0,
+            clock_hour: 14,
+            clock_min: 32,
+            sky_origin_ns: 5_000_000_000,
+            ..desk
+        },
+        .Terminal,
+    )
+    if mode == "centre" { return Desk { centre: true, ..seeded } }
+    if mode == "desktop" { return seeded }
+    seeded
+}

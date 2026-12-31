@@ -24,10 +24,16 @@ pub fn mode_name(mode: vapour_policy.LayoutMode) -> str {
 }
 
 pub fn theme_title(id: u32) -> str {
-    if id == vapour_render.THEME_MOSSLIGHT { return "Mosslight" }
-    if id == vapour_render.THEME_LILYWATER { return "Lilywater" }
+    if id == vapour_render.THEME_MOSSLIGHT { return "Tadpole galaxy" }
+    if id == vapour_render.THEME_LILYWATER { return "Deep field" }
     if id == vapour_render.THEME_STORMGLOW { return "Stormglow" }
-    "Stardust"
+    "Cosmic cliffs"
+}
+
+pub fn sky_picker_title(id: u32) -> str {
+    if id == vapour_render.THEME_MOSSLIGHT { return "Tadpole" }
+    if id == vapour_render.THEME_LILYWATER { return "Ultra deep" }
+    "Cliffs"
 }
 
 pub fn power_name(profile: vapour_policy.PowerProfile) -> str {

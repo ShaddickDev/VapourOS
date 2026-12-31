@@ -1,16 +1,21 @@
 # VapourOS Theme Plan (Pure Blood · OKLCH / AgX)
 
-One living scene from boot to desktop, defined in [`packages/vapour-render/themes.blood`](../packages/vapour-render/themes.blood) and rendered across the compositor and shell. The session window draws the shipped plates and the boot, shutdown, and restart cinematics. Super+L covers the session with the plate. A PIN is not checked.
+One deep-space desk from boot to session, defined in [`packages/vapour-render/themes.blood`](../packages/vapour-render/themes.blood). The session window draws NASA/ESA JPEG plates with slow drift and crossfade — not a procedural galaxy renderer — plus boot, shutdown, and restart cinematics. Super+L covers the session with the plate. A PIN is not checked.
 
 ## 1. Canonical Theme Naming
 
-### Four Standard Themes (Shown in Picker)
-| Theme | ID | Visual Archetype | Palette & Character | Voice-Reactive |
+The shipped fresh desk uses **Tadpole galaxy** (`mosslight`): Hubble ACS plate UGC 10214 (Arp 188), release `heic0206a`. Cosmic cliffs and ultra deep field stay in the picker as alternates.
+
+### Three NASA sky plates (shown in picker)
+| Theme | ID | Visual Archetype | Sky plate | Session motion |
 | --- | --- | --- | --- | --- |
-| **Stardust** | `stardust` | Galaxy (`ARCHETYPE_GALAXY`) | Webb NIRCam Cosmic Cliffs. Night `L=0.115`, violet accent `H=275°`. Speech moves AgX from Base to Punchy | **Flare** |
-| **Mosslight** | `mosslight` | Organic (`ARCHETYPE_ORGANIC`) | A moss forest. Slate `L=0.120`, aurora accent `H=152°`. Speech lifts the canopy warp | **Canopy** |
-| **Lilywater** | `lilywater` | Monet (`ARCHETYPE_MONET`) | Water Lilies, 1906. Daylight canvas `L=0.955`, ink `L=0.240`. Speech is a pale ripple on the brush | **Ripple** |
-| **Stormglow** | `stormglow` | Turner (`ARCHETYPE_TURNER`) | A NOAA storm. Indigo `L=0.135`, amber horizon `H=42°`. Speech drives that horizon | **Squall** |
+| **Tadpole galaxy** | `mosslight` | Galaxy (`ARCHETYPE_GALAXY`) | Hubble ACS Tadpole Galaxy UGC 10214 (`heic0206a`, natural colour) | **Default desk.** Slow JPEG drift and crossfade — not a GPU nebula shader |
+| **Cosmic cliffs** | `stardust` | Galaxy (`ARCHETYPE_GALAXY`) | Webb NIRCam Cosmic Cliffs (representative IR colour) | Same plate motion |
+| **Deep field** | `lilywater` | Galaxy (`ARCHETYPE_GALAXY`) | Hubble Ultra Deep Field (natural-colour composite) | Same plate motion |
+
+`stormglow` stays in the tree as an unlisted legacy slot (old storm art). It is not offered in the live sky picker.
+
+Chrome uses near-black ink and one restrained accent from the NASA palette (`H≈42°` dust amber), with a ≥50% bar scrim over busy nebula plates.
 
 ### Credit Theme (`listed_in_picker = false`)
 Heartbeat stays out of the picker. Oxide was the Rust credit theme, and Rust is not a language of this tree.
@@ -23,7 +28,7 @@ Heartbeat stays out of the picker. Oxide was the Rust credit theme, and Rust is 
 ## 2. Legibility & OKLCH / AgX Guardrails
 Enforced by `vapour_render.meets_oklch_legibility`:
 - **Dark themes:** canvas $L \le 0.15$, body text $L \ge 0.85$.
-- **Light themes (`Lilywater`):** canvas $L \ge 0.94$, body text $L \le 0.30$ and chroma $C \le 0.05$.
+- **Light themes:** none ship in the default NASA sky set (all picker skies are dark).
 - **Accent discipline:** avoid the mid-lightness trap ($L \in [0.55, 0.65]$) on dynamic interactive chips.
 - **Clear-glass chrome:** confined to shell surfaces (bar, dock, popovers) with a $\ge 35\%$ dark scrim over bright plates so worst-pixel WCAG 2.2 AA contrast ($\ge 4.5:1$ text, $\ge 3:1$ UI) always holds.
 - **Tone mapping:** AgX view transforms (`Base`, `Golden`, `Punchy`) ahead of Wayland `color-management-v1`.

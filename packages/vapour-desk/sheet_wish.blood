@@ -34,7 +34,7 @@ pub fn fresh_wish() -> SessionWish {
         motions: vapour_render.shipped_motions(),
         motion_index: 0,
         hdr: vapour_comp.shipped_hdr(),
-        boot: vapour_stage.shipped_scene(vapour_render.THEME_STARDUST),
+        boot: vapour_stage.shipped_scene(vapour_render.THEME_MOSSLIGHT),
         boot_index: 0,
         image_kind: .Iso,
         writer: .Linux,

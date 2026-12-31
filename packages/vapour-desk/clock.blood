@@ -1,0 +1,21 @@
+namespace vapour_desk
+
+// Bar clock from UTC unix seconds. Uses integer math only.
+
+pub fn clock_parts_utc(unix_s: u64) -> (u8, u8) {
+    if unix_s == 0 { return (0, 0) }
+    let sod = unix_s % 86400
+    let hour = (sod / 3600).to_u8()
+    let minute = ((sod % 3600) / 60).to_u8()
+    (hour, minute)
+}
+
+pub fn clock_parts_from_ns(now_ns: u64) -> (u8, u8) {
+    clock_parts_utc(now_ns / 1000000000)
+}
+
+pub fn format_clock(hour: u8, min: u8) -> str {
+    let hh = if hour < 10 { "0${hour}" } else { "${hour}" }
+    let mm = if min < 10 { "0${min}" } else { "${min}" }
+    "${hh}:${mm}"
+}

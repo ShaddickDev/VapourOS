@@ -42,13 +42,22 @@ pub fn toolkit_colors(theme_id: u32) -> ToolkitColors {
             accent_fg: "#14110b",
         }
     }
-    // Default: THEME_STARDUST
+    if theme_id == THEME_STARDUST {
+        return ToolkitColors {
+            bg: "#08090c",
+            surface: "#101218",
+            fg: "#e4e6eb",
+            accent: "#c49458",
+            accent_fg: "#08090c",
+        }
+    }
+    // Default fresh desk: THEME_MOSSLIGHT (Hubble Tadpole spiral)
     ToolkitColors {
-        bg: "#0e1018",
-        surface: "#171a26",
-        fg: "#ebeef8",
-        accent: "#8fa8ff",
-        accent_fg: "#0b0e16",
+        bg: "#101712",
+        surface: "#18221b",
+        fg: "#e6efe8",
+        accent: "#7fd49b",
+        accent_fg: "#0c140e",
     }
 }
 

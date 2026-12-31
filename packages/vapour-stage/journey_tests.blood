@@ -19,11 +19,11 @@ test "the scene fades in and keeps drifting after the desktop begins" {
     assert journey_sentence().contains("firmware")
     let lily = journey_frame(JourneyAsk { theme_id: vapour_render.THEME_LILYWATER, phase: .Speaking, level: 1000, ..quiet })
     let storm = journey_frame(JourneyAsk { theme_id: vapour_render.THEME_STORMGLOW, phase: .Speaking, level: 1000, ..quiet })
-    assert lily.voice == 500 && storm.voice == 1000 && storm.drift_x != lily.drift_x
+    assert lily.voice == 500 && storm.voice == 0 && storm.drift_x != lily.drift_x
     let pulse = journey_frame(JourneyAsk { theme_id: vapour_render.THEME_HEARTBEAT, ..quiet })
     assert pulse.drift_x == 0 && pulse.drift_y == 0 && pulse.answer == 0
     assert open.answer == 444 && spoken.answer == 197 && spoken.answer != open.answer
-    assert lily.answer == 574 && storm.answer == 1000 && lily.answer != storm.answer
+    assert lily.answer == 197 && storm.answer == 1000 && lily.answer != storm.answer
     let beat = journey_frame(JourneyAsk { theme_id: vapour_render.THEME_HEARTBEAT, phase: .Speaking, level: 800, ..quiet })
     assert beat.answer == 600 && beat.drift_y == 0 && beat.drift_x == 150
 }

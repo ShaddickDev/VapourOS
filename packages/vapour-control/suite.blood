@@ -102,7 +102,7 @@ pub fn room_label(room: Room) -> str {
 }
 
 pub fn room_keywords(room: Room) -> str {
-    if room is .Desk { return "desk look display power layout gap bar border radius key bind shortcut motion animation hdr screensaver" }
+    if room is .Desk { return "desk sky galaxy wallpaper look display brightness power layout gap bar border radius key bind shortcut motion animation hdr screensaver" }
     if room is .Machine { return "machine hardware chassis cpu gpu daemon" }
     if room is .Boot { return "boot eac secure enrolment path tries scene dissolve caption" }
     if room is .Disk { return "disk layout install usb efi partition copy iso image media omarchy carry home" }
@@ -155,6 +155,17 @@ pub fn room_hits(query: str, room: Room) -> bool {
 }
 
 pub fn rooms_for(query: str) -> Vec<Room> {
+    let rooms = [Room.Desk, Room.Machine, Room.Boot, Room.Disk, Room.Network, Room.Software, Room.People, Room.Stop]
+    let out: Vec<Room> = []
+    let i: u64 = 0
+    while i < rooms.len() {
+        if room_hits(query, rooms[i]) { out.push(rooms[i]) }
+        i = i + 1
+    }
+    out
+}
+
+pub fn rooms_for_live(query: str) -> Vec<Room> {
     let rooms = [Room.Desk, Room.Machine, Room.Boot, Room.Disk, Room.Network, Room.Software, Room.People, Room.Stop]
     let out: Vec<Room> = []
     let i: u64 = 0
