@@ -23,7 +23,9 @@ pub fn clock_parts_wall() -> (u8, u8)
 }
 
 pub fn format_clock(hour: u8, min: u8) -> str {
-    let hh = if hour < 10 { "0${hour}" } else { "${hour}" }
-    let mm = if min < 10 { "0${min}" } else { "${min}" }
+    let safe_hour = if hour > 23 { 0 } else { hour }
+    let safe_min = if min > 59 { 0 } else { min }
+    let hh = if safe_hour < 10 { "0${safe_hour}" } else { "${safe_hour}" }
+    let mm = if safe_min < 10 { "0${safe_min}" } else { "${safe_min}" }
     "${hh}:${mm}"
 }

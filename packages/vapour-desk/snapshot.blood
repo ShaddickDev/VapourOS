@@ -1,6 +1,6 @@
 namespace vapour_desk
 
-// Optional headless PNG capture: write `desktop` or `centre` to /tmp/vapour-desk-snapshot.mode
+// Optional headless PNG capture: write `desktop`, `centre`, or a bar face to /tmp/vapour-desk-snapshot.mode
 // before `vapour-desk --headless-render out.png --frames N`.
 
 pub const SNAPSHOT_TAG_PATH: str = "/tmp/vapour-desk-snapshot.mode"
@@ -26,5 +26,9 @@ pub fn desk_for_snapshot(mode: str, desk: Desk) -> Desk {
     let shown = Desk { ai: SessionAi { assistant_open: false, ..ready.ai }, ..ready }
     if mode == "centre" { return Desk { centre: true, ..shown } }
     if mode == "flyout" { return Desk { flyout: true, flyout_at: 0, ..shown } }
+    if mode == "bar-glyphs" { return Desk { bar_face: BAR_FACE_GLYPHS, ..shown } }
+    if mode == "bar-clock" { return Desk { bar_face: BAR_FACE_CLOCK, ..shown } }
+    if mode == "bar-spaces" { return Desk { bar_face: BAR_FACE_SPACES, ..shown } }
+    if mode == "bar-status" { return Desk { bar_face: BAR_FACE_STATUS, ..shown } }
     shown
 }

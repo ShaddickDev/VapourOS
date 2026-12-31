@@ -35,6 +35,7 @@ pub fn fresh() -> Desk {
         bar_style: card.bar,
         bar_edge: card.edge,
         bar_items: BAR_ITEMS_ALL,
+        bar_face: BAR_FACE_CLOCK,
         border_px: card.border_px,
         radius_px: card.radius_px,
         gaming: false,
