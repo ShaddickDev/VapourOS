@@ -1,0 +1,9 @@
+namespace vapour_sign
+
+test "shim staging names Microsoft paths only" {
+    assert shim_dest_ok(SHIM_EFI)
+    assert !shim_dest_ok("/efi/EFI/shim/shimx64.efi")
+    assert SHIM_MS_CERT.contains("MicrosoftUEFI")
+    let line = shim_plan_line()
+    assert line.contains("sign shim") && line.contains("Microsoft-signed") && !line.contains("owner MOK")
+}

@@ -1,0 +1,57 @@
+namespace vapour_sign_helper
+
+// Copy a Microsoft-signed shim from Arch packages. Owner MOK never signs shim.
+
+priv fn ms_shim_verified(path: str) -> bool
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if !(std.sys.Fs.exists(path) ?? false) { return false }
+    if std.sys.Fs.exists(vapour_sign.SHIM_MS_CERT) ?? false {
+        if run_ok("sbverify", ["--cert", vapour_sign.SHIM_MS_CERT.clone(), path.clone()]) {
+            return true
+        }
+    }
+    let listed = capture("sbverify", ["--list", path.clone()])
+    listed.contains("signature") || listed.contains("Signature")
+}
+
+priv fn find_ms_shim() -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if ms_shim_verified(vapour_sign.SHIM_SOURCE_ARCH) {
+        return vapour_sign.SHIM_SOURCE_ARCH
+    }
+    if ms_shim_verified(vapour_sign.SHIM_SOURCE_AUR) {
+        return vapour_sign.SHIM_SOURCE_AUR
+    }
+    ""
+}
+
+pub fn stage_shim() -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if std.sys.Fs.exists(vapour_sign.SHIM_EFI) ?? false {
+        if ms_shim_verified(vapour_sign.SHIM_EFI) {
+            return "ok: Microsoft-signed shim already at ${vapour_sign.SHIM_EFI}\n"
+        }
+        return "error: ${vapour_sign.SHIM_EFI} exists but is not a verified Microsoft-signed shim; remove it manually\n"
+    }
+    let src = find_ms_shim()
+    if src.len() == 0 {
+        return "error: no Microsoft-signed shim found. Install Arch `shim` (`pacman -S --needed shim sbsigntool`) or AUR `shim-signed`\n"
+    }
+    let made: Option<bool> = try {
+        std.sys.Fs.make_dir_all(vapour_sign.SHIM_BOOT_DIR)?
+        true
+    }
+    if !(made ?? false) {
+        return "error: could not create ${vapour_sign.SHIM_BOOT_DIR} (is /efi mounted?)\n"
+    }
+    if !run_ok("cp", ["-f", src.clone(), vapour_sign.SHIM_EFI.clone()]) {
+        return "error: could not copy `${src}` to ${vapour_sign.SHIM_EFI}\n"
+    }
+    if !ms_shim_verified(vapour_sign.SHIM_EFI) {
+        return "error: staged shim at ${vapour_sign.SHIM_EFI} failed Microsoft signature verification\n"
+    }
+    "ok: staged Microsoft-signed shim from `${src}` to ${vapour_sign.SHIM_EFI}\n  enroll your owner MOK separately; this file is not signed by the owner key\n  add a systemd-boot entry that boots shim, then your signed vapour UKI\n"
+}

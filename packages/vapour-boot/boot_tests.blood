@@ -1,5 +1,11 @@
 namespace vapour_boot
 
+test "recognised eac plan stays honest" {
+    let plan = recognised_eac_plan()
+    assert plan.contains("linux-cachyos-eac") && plan.contains("Fortnite has not been run")
+    assert plan.contains("well-known") && plan.contains("owner MOK")
+}
+
 @budget(max_heap_allocs: 0)
 priv fn assert_boot_and_eac_zero_alloc() {
     let c0 = BootCounter { tries_left: 3, tries_done: 0 }

@@ -46,6 +46,11 @@ pub fn handle_sign(args: [str]) -> str
         }
         return "error: owner MOK verify failed\n"
     }
+    if args[1] == "shim" {
+        if args.len() < 3 || args[2] != "--confirm" { return "error: vapour sign shim --confirm\n" }
+        if run_sign_helper(["shim", "--confirm"]) { return "ok: Microsoft-signed shim staged at ${vapour_sign.SHIM_EFI}\n" }
+        return "error: shim staging refused or failed (install Arch `shim`, mount /efi, and retry)\n"
+    }
     if args[1] == "keys" {
         if args.len() < 3 || args[2] != "--confirm" { return "error: vapour sign keys --confirm\n" }
         if run_sign_helper(["keys", "--confirm"]) { return "ok: owner MOK helper finished\n" }
