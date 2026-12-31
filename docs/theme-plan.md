@@ -15,7 +15,9 @@ The shipped fresh desk uses **Tadpole galaxy** (`mosslight`): Hubble ACS plate U
 
 `stormglow` stays in the tree as an unlisted legacy slot (old storm art). It is not offered in the live sky picker.
 
-Chrome uses near-black ink and one restrained accent from the NASA palette (`H≈42°` dust amber), with a ≥50% bar scrim over busy nebula plates.
+The six theme names are Tadpole, Cliffs, Ultra deep, Mosslight, Stardust, and Lily Water. The three NASA plates stay on `mosslight`, `stardust`, and `lilywater`. Mosslight, Stardust, and Lily Water are added beside those skies. They do not reuse the NASA slugs and they do not replace the NASA plates. This branch still ships the three NASA picker skies. The organic three arrive beside them.
+
+Chrome uses near-black ink and one restrained accent from the NASA palette (`H≈42°` dust amber), with a ≥50% bar scrim over busy nebula plates. The default bar is the 26 px Slim strip. The bar mark is the 256×256 JPEG at `packages/vapour-render/logo.jpg`.
 
 ### Credit Theme (`listed_in_picker = false`)
 Heartbeat stays out of the picker. Oxide was the Rust credit theme, and Rust is not a language of this tree.

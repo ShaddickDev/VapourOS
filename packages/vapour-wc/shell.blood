@@ -3,7 +3,7 @@ namespace vapour_wc
 // The first mapped client is the desk. It stays the wallpaper and bar.
 // Later windows tile below the bar and leave the desk fullscreen behind them.
 
-pub const BAR_PX: i32 = 52
+pub const BAR_PX: i32 = 26
 
 pub fn is_shell(wm: WmState, slot: u64) -> bool {
     wm.shell_slot >= 0 && wm.shell_slot.to_u64() == slot

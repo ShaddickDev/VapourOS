@@ -4,6 +4,11 @@ namespace vapour_render
 // from the picker. Stormglow remains only as an unlisted legacy slot.
 
 pub const PLATE_COUNT: u32 = 4
+pub const LOGO_PX: u32 = 256
+
+pub fn logo_file() -> str {
+    "logo.jpg"
+}
 
 @derive(Copy, Eq)
 pub struct PlateMean {

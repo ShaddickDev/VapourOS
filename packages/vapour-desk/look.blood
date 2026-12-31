@@ -16,6 +16,7 @@ pub struct LookBank {
     pub boot: [ui.ImageId; 16]
     pub shut: [ui.ImageId; 12]
     pub rest: [ui.ImageId; 12]
+    pub mark: ui.ImageId
 }
 
 pub fn blank_look() -> LookBank {
@@ -26,6 +27,7 @@ pub fn blank_look() -> LookBank {
         boot: [z, z, z, z, z, z, z, z, z, z, z, z, z, z, z, z],
         shut: [z, z, z, z, z, z, z, z, z, z, z, z],
         rest: [z, z, z, z, z, z, z, z, z, z, z, z],
+        mark: z,
     }
 }
 

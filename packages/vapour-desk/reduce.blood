@@ -65,6 +65,8 @@ pub enum Msg {
     QueryPop
     SuiteBack
     OpenRoom { id: u8 }
+    RoomPrev
+    RoomNext
     Origin { id: u8 }
     StageApp
     DnsPick { id: u8 }
@@ -180,6 +182,8 @@ pub fn reduce(desk: Desk, msg: Msg) -> Desk {
         .QueryPop => pop_search(desk),
         .SuiteBack => suite_back(desk),
         .OpenRoom(id) => open_suite_room(desk, id),
+        .RoomPrev => step_suite_room(desk, -1),
+        .RoomNext => step_suite_room(desk, 1),
         .Origin(id) => pick_origin(desk, id),
         .StageApp => stage_app(desk),
         .DnsPick(id) => pick_dns(desk, id),

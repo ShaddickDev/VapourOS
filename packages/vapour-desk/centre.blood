@@ -1,6 +1,6 @@
 namespace vapour_desk
 
-// Control opens from the bar as a compact menu. The wallpaper stays the desktop.
+// Control is a compact two-pane panel over the wallpaper. Escape steps back, then closes.
 
 pub fn paint_centre(desk: Desk, mut v: ui.View<Msg>) {
     let panel = centre_panel_style(mut v, desk.theme)
@@ -9,31 +9,37 @@ pub fn paint_centre(desk: Desk, mut v: ui.View<Msg>) {
     let ink = ink_style(mut v, desk.theme)
     let typed = vapour_control.query_text(desk.suite)
     let query = if typed.len() == 0 { s(desk, "search") } else { typed }
-    v.scroll("centre", ui.Box { w: .Fixed(340.0), h: .Fixed(520.0), gap: 6.0, style: panel }) { mut v =>
+    v.col("centre", ui.Box { w: .Fixed(680.0), h: .Fixed(420.0), gap: 8.0, style: panel }) { mut v =>
         v.text("centre-title", s(desk, "control"), ink)
         v.text("centre-query", query, ink)
-        paint_radio_home(desk, ink, mut v)
-        if desk.suite.inside {
-            v.button_styled("back", s(desk, "back"), chip, .SuiteBack)
-            if desk.suite.room is .Desk {
-                paint_this_desk(desk, chip, hot, ink, mut v)
-            } else {
-                paint_other_room(desk, chip, hot, ink, mut v)
+        v.row("centre-panes", ui.Box { w: .Fill, h: .Fill, gap: 10.0 }) { mut v =>
+            v.scroll("centre-rooms", ui.Box { w: .Fixed(180.0), h: .Fill, gap: 4.0 }) { mut v =>
+                paint_room_names(desk, chip, hot, mut v)
             }
-        } else if typed.len() > 0 {
-            paint_room_list(desk, chip, ink, mut v)
-        } else {
-            paint_quick_sheet(desk, chip, hot, ink, mut v)
+            v.scroll("centre-work", ui.Box { w: .Fill, h: .Fill, gap: 6.0 }) { mut v =>
+                paint_centre_work(desk, chip, hot, ink, mut v)
+            }
         }
+        v.text("centre-status", centre_status(desk), ink)
     }
 }
 
-priv fn paint_quick_sheet(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
-    v.text("sky-quick-h", s(desk, "look"), ink)
-    paint_plates(desk, chip, hot, ink, mut v)
-    v.button_styled("keys-open", s(desk, "keys"), chip, .Panel(panel_id(.Keys)))
-    v.text("net-quick-h", s(desk, "network"), ink)
-    paint_network(desk, chip, hot, ink, mut v)
-    v.text("more-h", s(desk, "settings"), ink)
-    paint_room_list(desk, chip, ink, mut v)
+priv fn paint_centre_work(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+    if !desk.suite.inside {
+        v.text("centre-ready", "Ready. Up and Down choose a room. Enter opens it.", ink)
+        return
+    }
+    v.button_styled("back", s(desk, "back"), chip, .SuiteBack)
+    if desk.suite.room is .Desk {
+        paint_this_desk(desk, chip, hot, ink, mut v)
+    } else {
+        paint_other_room(desk, chip, hot, ink, mut v)
+    }
+}
+
+pub fn centre_status(desk: Desk) -> str {
+    if !desk.suite.inside { return "Ready" }
+    if desk.suite.room is .Desk { return desk_home_line(desk) }
+    if desk.suite.room is .Ai { return assistant_line(desk) }
+    vapour_control.line_for(desk.suite.room, desk.suite)
 }

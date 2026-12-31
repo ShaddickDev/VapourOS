@@ -55,5 +55,8 @@ test "each picker theme decodes its plate and cinematic frames" {
             i = i + 1
         }
         assert !look_complete(blank_look())
+        let (mw, mh, mark) = decode_art(vapour_render.logo_file())
+        assert mw == vapour_render.LOGO_PX && mh == vapour_render.LOGO_PX
+        assert mark.len() == vapour_render.LOGO_PX.to_u64() * vapour_render.LOGO_PX.to_u64() * 4
     }
 }

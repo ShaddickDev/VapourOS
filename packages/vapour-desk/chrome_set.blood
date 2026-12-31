@@ -36,7 +36,7 @@ pub fn toggle_bar(desk: Desk) -> Desk {
     if desk.bar {
         return Desk { bar: false, ..desk }
     }
-    let style = if desk.bar_style is .Hidden { vapour_policy.BarStyle.Solid } else { desk.bar_style }
+    let style = if desk.bar_style is .Hidden { vapour_policy.BarStyle.Slim } else { desk.bar_style }
     Desk { bar: true, bar_style: style, ..desk }
 }
 

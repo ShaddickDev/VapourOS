@@ -2,7 +2,7 @@ namespace vapour_desk
 
 // The rooms beyond this desk. Each page is one column and one accent.
 
-priv fn room_number(room: vapour_control.Room) -> u8 {
+pub fn room_number(room: vapour_control.Room) -> u8 {
     if room is .Machine { return 1 }
     if room is .Boot { return 2 }
     if room is .Disk { return 3 }
@@ -14,16 +14,15 @@ priv fn room_number(room: vapour_control.Room) -> u8 {
     0
 }
 
-pub fn paint_room_list(desk: Desk, chip: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+pub fn paint_room_names(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, mut v: ui.View<Msg>) {
     let rooms = vapour_control.rooms_for_live(vapour_control.query_text(desk.suite))
     let i: u64 = 0
     while i < rooms.len() {
         let room = rooms[i]
-        let line = if room is .Desk { desk_home_line(desk) } else if room is .Ai { assistant_line(desk) } else { vapour_control.line_for(room, desk.suite) }
         let label = room_title(desk, room)
         let tag = if room is .Boot || room is .Disk { " · install only" } else { "" }
-        v.button_styled("room-${i}", "${label}${tag}", chip, .OpenRoom(room_number(room)))
-        v.text("room-line-${i}", line, ink)
+        let style = if desk.suite.inside && room == desk.suite.room { hot } else { chip }
+        v.button_styled("room-${i}", "${label}${tag}", style, .OpenRoom(room_number(room)))
         i = i + 1
     }
 }
