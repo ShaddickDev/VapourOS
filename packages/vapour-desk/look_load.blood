@@ -1,6 +1,6 @@
 namespace vapour_desk
 
-// Reads the shipped JPEGs and uploads RGBA8 into the open session window.
+// Reads the shipped plates and the transparent bar PNG, then uploads RGBA8.
 
 pub const ART_LIMIT: u64 = 8000000
 
@@ -23,6 +23,13 @@ pub fn decode_art(rel: str) -> (u32, u32, Vec<u8>)
     let path = art_path(rel)
     let bytes: Option<std.bytes.Bytes> = try std.sys.Fs.read_regular_bounded(path, ART_LIMIT)
     let .Some(raw) = bytes else { return (0, 0, move pixels) }
+    if rel.ends_with(".png") {
+        let decoded: Option<image.Header> = try image.decode_into(raw.view_of(), image.Caps.default(), mut pixels)
+        let .Some(_) = decoded else { return (0, 0, []) }
+        let need = vapour_render.LOGO_PX.to_u64() * vapour_render.LOGO_PX.to_u64() * 4
+        if pixels.len() != need { return (0, 0, []) }
+        return (vapour_render.LOGO_PX, vapour_render.LOGO_PX, move pixels)
+    }
     let decoded: Option<(u32, u32)> = try image.decode_jpeg_into(raw.view_of(), image.Caps.default(), image.JpegOptions {}, mut pixels)
     let .Some((w, h)) = decoded else { return (0, 0, []) }
     (w, h, move pixels)

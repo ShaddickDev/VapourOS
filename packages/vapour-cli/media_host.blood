@@ -50,7 +50,7 @@ pub fn stage_live_payloads(prof: str) -> str
     if !run_step_live("cp", ["-a", "packages/vapour-render/cinematics/.", "${cine_dir}/"]) {
         return "error: could not copy the theme cinematics into the live root\n"
     }
-    if !run_step_live("cp", ["packages/vapour-render/logo.jpg", "${prof}/airootfs/usr/share/vapour/logo.jpg"]) {
+    if !run_step_live("cp", ["packages/vapour-render/logo-bar-512.png", "${prof}/airootfs/usr/share/vapour/logo-bar-512.png"]) {
         return "error: could not copy the bar mark into the live root\n"
     }
     if !copy_if_present("/usr/lib/libwgpu_native.so", "${lib_dir}/") {

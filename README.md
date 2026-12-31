@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="packages/vapour-render/logo-512.png" alt="VapourOS mark: a two-arm spiral galaxy with an amber core on a star field" width="96" height="96">
+  <img src="packages/vapour-render/logo-512.png" alt="VapourOS mark: a two-arm spiral galaxy with a star core inside an amber ring" width="96" height="96">
 </p>
 
 # VapourOS

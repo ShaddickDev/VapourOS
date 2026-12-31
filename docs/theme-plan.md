@@ -24,7 +24,7 @@ The shipped fresh desk uses **Tadpole galaxy** (`mosslight`): Hubble ACS plate U
 
 The six theme names are Tadpole, Cliffs, Ultra deep, Mosslight, Stardust, and Lily Water. The three NASA plates stay on `mosslight`, `stardust`, and `lilywater`. Mosslight, Stardust, and Lily Water sit beside those skies. They do not reuse the NASA slugs and they do not replace the NASA plates.
 
-NASA chrome uses near-black ink and one restrained accent from the NASA palette (`H≈42°` dust amber), with a ≥50% bar scrim over busy nebula plates. Mosslight uses forest green, Stardust uses violet chrome, and Lily Water is the light desk. The default bar is the 26 px Slim strip. The bar mark is the 512×512 JPEG at `packages/vapour-render/logo.jpg`, drawn from the galaxy cut in `mark-bar.svg`. Keyboard bar faces are Glyphs, Clock, Spaces, and Status. The bar shows workspace numbers 1 through 5. Other bar marks are shapes and symbols.
+NASA chrome uses near-black ink and one restrained accent from the NASA palette (`H≈42°` dust amber), with a ≥50% bar scrim over busy nebula plates. Mosslight uses forest green, Stardust uses violet chrome, and Lily Water is the light desk. The default bar is the 26 px Slim strip. The bar mark is the transparent 512×512 PNG at `packages/vapour-render/logo-bar-512.png`, drawn from the galaxy cut in `mark-bar.svg`. Keyboard bar faces are Glyphs, Clock, Spaces, and Status. The bar shows workspace numbers 1 through 5. Other bar marks are shapes and symbols.
 
 ### Credit Theme (`listed_in_picker = false`)
 Heartbeat stays out of the picker. Oxide was the Rust credit theme, and Rust is not a language of this tree.
