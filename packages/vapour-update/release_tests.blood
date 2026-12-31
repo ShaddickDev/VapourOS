@@ -1,0 +1,15 @@
+namespace vapour_update
+
+test "release versions compare and stay unfetched in the planner" {
+    assert TREE_VERSION == "0.1.1"
+    assert parse_semver("v0.1.1") == (0, 1, 1)
+    assert parse_semver("0.1.1") == (0, 1, 1)
+    assert version_newer("0.1.2", "0.1.1")
+    assert !version_newer("0.1.1", "0.1.2")
+    assert version_same("v0.1.1", "0.1.1")
+    assert check_sentence("0.1.1", "0.1.2").contains("update available")
+    assert check_sentence("0.1.1", "0.1.1").contains("already on the newest")
+    assert check_sentence("0.1.1", "").starts_with("error:")
+    assert stage_dir_for("/home/vapour") == "/home/vapour/.cache/vapour/update"
+    assert !FETCHES && !COMPUTES_SIGNATURE && ISO_ASSET == "vapouros-0.1.1-x86_64.iso"
+}

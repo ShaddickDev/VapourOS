@@ -1,0 +1,62 @@
+namespace vapour_control
+
+// System-wide menu rows. The sheet still plans. A live click names a Blood CLI
+// command. Disk install, session-lock PIN, and power-off stay unfinished.
+
+pub const MENU_COUNT: u8 = 12
+
+@derive(Copy, Eq, Show)
+pub enum MenuKind {
+    Cli,
+    Control,
+    Terminal,
+    Refuse,
+}
+
+pub fn menu_label(id: u8) -> str {
+    if id == 0 { return "Check for updates" }
+    if id == 1 { return "Stage latest release" }
+    if id == 2 { return "Update this system" }
+    if id == 3 { return "Install foot" }
+    if id == 4 { return "Install firefox" }
+    if id == 5 { return "Install steam" }
+    if id == 6 { return "Download live ISO" }
+    if id == 7 { return "Control sheet" }
+    if id == 8 { return "Terminal" }
+    if id == 9 { return "Install to disk" }
+    if id == 10 { return "Lock with PIN" }
+    "Power off"
+}
+
+pub fn menu_kind(id: u8) -> MenuKind {
+    if id == 7 { return .Control }
+    if id == 8 { return .Terminal }
+    if id >= 9 { return .Refuse }
+    .Cli
+}
+
+pub fn menu_cli(id: u8) -> str {
+    if id == 0 { return "update check" }
+    if id == 1 { return "update stage" }
+    if id == 2 { return "update apply --confirm" }
+    if id == 3 { return "install foot --confirm" }
+    if id == 4 { return "install firefox --confirm" }
+    if id == 5 { return "install steam --confirm" }
+    if id == 6 { return "media download" }
+    ""
+}
+
+pub fn menu_needs_root(id: u8) -> bool {
+    id == 2 || id == 3 || id == 4 || id == 5
+}
+
+pub fn menu_refusal(id: u8) -> str {
+    if id == 9 { return "The disk installer is unfinished. The live ISO does not write a target root." }
+    if id == 10 { return "Session lock PIN is unfinished. Super+L does not check a PIN." }
+    if id == 11 { return "Power off does not run from this tree. The Stop room only stages a wish." }
+    ""
+}
+
+pub fn menu_runs(id: u8) -> bool {
+    id < MENU_COUNT && !(menu_kind(id) is .Refuse)
+}

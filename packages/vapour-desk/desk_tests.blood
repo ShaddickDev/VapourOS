@@ -3,7 +3,7 @@ namespace vapour_desk
 test "session desk tiles, configures Wayland frames, and stages control-centre policy" {
     assert !OWNS_DRM_SEAT
     let fresh_desk = fresh()
-    assert fresh_desk.count == 0 && fresh_desk.mode is .Dwindle && !fresh_desk.centre
+    assert fresh_desk.count == 0 && fresh_desk.mode is .Dwindle && !fresh_desk.centre && !fresh_desk.menu
     assert fresh_desk.theme == vapour_render.THEME_MOSSLIGHT
     assert plan_session(fresh_desk).commits == 0
 
@@ -125,4 +125,12 @@ test "session desk tiles, configures Wayland frames, and stages control-centre p
     assert nudge_radius(fresh_desk, 100).radius_px == vapour_policy.MAX_RADIUS_PX
     assert reduce(fresh_desk, .BorderNudge(false)).border_px == 1
     assert reduce(fresh_desk, .RadiusNudge(true)).radius_px == 14
+    let opened = reduce(fresh_desk, .ToggleMenu)
+    assert opened.menu && !opened.centre
+    let refused = reduce(opened, .MenuPick(9))
+    assert refused.menu && refused.pending_act == 0 && menu_note_text(refused).contains("disk installer")
+    let staged = reduce(opened, .MenuPick(0))
+    assert staged.pending_act == 1
+    assert reduce(opened, .SuiteBack).menu == false
+    assert vapour_control.menu_cli(2) == "update apply --confirm"
 }

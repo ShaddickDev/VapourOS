@@ -56,6 +56,8 @@ pub fn paint_bar(desk: Desk, mut v: ui.View<Msg>) {
         }
         v.spacer("bar-fill", .Fill, .Fixed(1.0))
         v.button_styled("assistant", s(desk, "assistant"), if desk.ai.assistant_open { hot } else { chip }, .ToggleAssistant)
+        let menu_label = if desk.menu { "Close menu" } else { "Menu" }
+        v.button_styled("menu", menu_label, hot, .ToggleMenu)
         if bar_item_on(desk.bar_items, BAR_ITEM_CONTROL) {
             let centre_label = if desk.centre { s(desk, "close") } else { s(desk, "control") }
             v.button_styled("centre", centre_label, hot, .ToggleCentre)

@@ -121,7 +121,7 @@ pub fn main()
         let blood_sha = parse_toml_field(blood_toml, "sha256_linux_x86_64")
         let metrics = [
             scan_package("vapour-boot", "`vapouros-boot` commands: entry order, LUKS2 PIN policy, 60B handoff v2, and an EAC gate for keys, measured boot, IOMMU, and BPF. Plans an installed system; the live ISO does not install it", "caps: []")?,
-            scan_package("vapour-cli", "Compiled native `/usr/bin/vapour` CLI: live Linux EFI/TPM/lockdown probe, themes, `media build-local`, `toolchain update`, GitHub sign-in and person-asked upload through host `gh`, `vapouros-boot` commands, default assistant setup, and language", "caps: [Env, Fs, Process, Stdio]")?,
+            scan_package("vapour-cli", "Compiled native `/usr/bin/vapour` CLI: live Linux EFI/TPM/lockdown probe, themes, `media build-local`, `toolchain update`, `update check|stage|apply`, `install`, GitHub sign-in and person-asked upload through host `gh`, `vapouros-boot` commands, default assistant setup, and language", "caps: [Env, Fs, Process, Stdio]")?,
             scan_package("vapour-kernel", "Kernel image contract: `linux-vapour` keeps lockdown, BPF, and IOMMU passthrough off; `linux-cachyos-eac` is recognised. Names the six UKI sections and joins none", "caps: []")?,
             scan_package("vapour-policy", "Typed invariants: layout, gaps, bar, border, radius, OLED, power, lid, idle, USB, and scale", "caps: []")?,
             scan_package("vapour-ipc", "Canonical 4-byte LE framed Unix-socket JSON `Envelope`/`Response` + stream peeking", "caps: []")?,
@@ -137,7 +137,7 @@ pub fn main()
             scan_package("vapour-render", "Four plates and themes, boot/shutdown/restart cinematic frames, a flare, canopy, ripple, or squall for the voice, cover fit, optional HDR grade, contrast gate", "caps: []")?,
             scan_package("vapour-stage", "Boot scene that continues into the desktop, idle screensaver of the plate or a word, loader letter sizes; no Plymouth", "caps: []")?,
             scan_package("vapour-shell", "Control Centre, Display Manager telemetry & magnetic canvas, rollback tick, Settings search", "caps: []")?,
-            scan_package("vapour-desk", "Session window and control sheet: first-use assistant setup, theme plates, boot/shutdown/restart cinematics, gaps, bar styles, border, keys, motion, HDR, boot scene, the image row, and Control Sign in that starts host GitHub login in foot", "caps: [Fs, Process]")?,
+            scan_package("vapour-desk", "Session window, control sheet, and system menu: first-use assistant setup, theme plates, boot/shutdown/restart cinematics, gaps, bar styles, bar items, border, keys, motion, HDR, boot scene, the image row, Control Sign in that starts host GitHub login in foot, and CLI install/update clicks", "caps: [Env, Fs, Process, Stdio]")?,
             scan_package("vapour-control", "Nine-room sheet, word-prefix search, and one-origin package plan; stages wishes and applies nothing", "caps: []")?,
             scan_package("vapour-session", "Session manager: kernel, theme, tile, Wayland configure, and one unexecuted host tick; does not own the DRM seat", "caps: []")?,
             scan_package("vapour-wasm", "Zero-host-import wasm check, 16 MiB module room, crash breaker, and the bar clock text", "caps: []")?,
@@ -157,7 +157,7 @@ pub fn main()
             scan_package("vapour-vpn", "WireGuard kill switch and hook refusal; file commands never run; stores no keys", "caps: []")?,
             scan_package("vapour-clip", "In-memory clipboard gate: secrets refused before they are read; bounds from the shipped settings", "caps: []")?,
             scan_package("vapour-snap", "Btrfs steps: keep newest 5, skip the running and the kept, switch and go-back leave a whole @", "caps: []")?,
-            scan_package("vapour-update", "Update verdict, channel, 10 GiB spare, and a .new boot entry; fetches and signs nothing", "caps: []")?,
+            scan_package("vapour-update", "Update verdict, channel, 10 GiB spare, release version compare, and a .new boot entry; fetches and signs nothing", "caps: []")?,
             scan_package("vapour-lock", "Lockout waits, and a chosen PIN of 4 to 64 beside the six-digit boot prompt", "caps: []")?,
             scan_package("vapour-shutdown", "Shutdown order: unmount last-first, detach virtual mounts, handoff only on reboot, never kexec", "caps: []")?,
             scan_package("vapour-daemon", "Named parts, vapour verbs, and host unit names; runs no command and starts no unit", "caps: []")?,

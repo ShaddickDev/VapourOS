@@ -57,5 +57,9 @@ pub fn fresh() -> Desk {
         clock_hour: 0,
         clock_min: 0,
         ai: fresh_ai(),
+        menu: false,
+        pending_act: 0,
+        menu_note: [0; 192],
+        menu_note_len: 0,
     }
 }

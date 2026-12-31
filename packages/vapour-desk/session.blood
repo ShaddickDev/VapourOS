@@ -18,11 +18,12 @@ priv fn bind_query(mut v: ui.View<Msg>) {
 }
 
 priv fn ui_mods(mods: u32) -> ui.Mods {
+    // Linux host events map Ctrl to cmd and Super to ctrl.
     ui.Mods {
-        ctrl: (mods & vapour_input.MOD_CTRL) != 0,
+        cmd: (mods & vapour_input.MOD_CTRL) != 0,
         opt: (mods & vapour_input.MOD_ALT) != 0,
         shift: (mods & vapour_input.MOD_SHIFT) != 0,
-        cmd: (mods & vapour_input.MOD_SUPER) != 0,
+        ctrl: (mods & vapour_input.MOD_SUPER) != 0,
     }
 }
 
@@ -67,7 +68,8 @@ priv fn bind_keys(desk: Desk, mut v: ui.View<Msg>) {
     v.key(.Right, ui.Mods {}, .FocusNext)
     v.key(.Tab, ui.Mods {}, .CycleLayout)
     v.key(.Escape, ui.Mods {}, .SuiteBack)
-    v.key(.Char('w'), ui.Mods { ctrl: true }, .Quit)
+    v.key(.Space, ui.Mods { ctrl: true }, .ToggleMenu)
+    v.key(.Char('w'), ui.Mods { cmd: true }, .Quit)
     letter(mut v, '1', .Workspace(1))
     letter(mut v, '2', .Workspace(2))
     letter(mut v, '3', .Workspace(3))
@@ -100,6 +102,7 @@ fn draw(desk: Desk, mut v: ui.View<Msg>) {
             v.col("chrome", ui.Box { h: .Fill, w: .Fill, gap: 0.0 }) { mut v =>
                 if show && chrome.edge is .Top { paint_bar(desk, mut v) }
                 v.row("body", ui.Box { h: .Fill, gap: 0.0 }) { mut v =>
+                    if desk.menu { paint_menu(desk, mut v) }
                     paint_stage(desk, mut v)
                     if desk.centre {
                         paint_centre(desk, mut v)
@@ -116,7 +119,7 @@ fn draw(desk: Desk, mut v: ui.View<Msg>) {
 }
 
 fn on(mut desk: Desk, move msg: Msg, mut cmds: ui.Cmds<Msg>)
-    needs { std.sys.Process }
+    needs { std.sys.Fs, std.sys.Process }
 {
     if msg is .Quit {
         cmds.quit()
@@ -136,5 +139,11 @@ fn on(mut desk: Desk, move msg: Msg, mut cmds: ui.Cmds<Msg>)
     if msg is .GitHubUpload {
         let _started = start_github_upload_term()
     }
+    if msg is .ToggleMenu && desk.cine != CINE_NONE {
+        desk = end_cine(desk)
+    }
+    let open_term = msg is .OpenTerminal
     desk = reduce(desk, msg)
+    if open_term { let _started = spawn_session_terminal() }
+    desk = run_pending(desk)
 }

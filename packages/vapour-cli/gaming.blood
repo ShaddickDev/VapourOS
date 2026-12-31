@@ -84,28 +84,8 @@ pub fn format_gaming_probe(p: GamingProbe) -> str {
     "VapourOS host kernel and cmdline probes (not an EAC-ready verdict):\n  verdict:      ${verdict}\n  kernel:       ${p.kernel_release}\n  lockdown:     ${yn(p.lockdown_integrity)} (integrity)\n  bpf-lsm:      ${yn(p.bpf_lsm_active)}\n  eac-cmdline:  ${yn(p.cmdline_eac_ok)}\n  iommu-groups: ${p.iommu_groups}\n  uefi / tpm2:  ${yn(p.uefi_booted)} / ${yn(p.tpm2_present)}\n  max_map_cnt:  ${yn(p.max_map_count_ok)} (>= 2147483642 recommended)\n  ntsync:       ${yn(p.ntsync_present)} (/dev/ntsync)\n  scx_lavd:     ${yn(p.scx_installed)} | gamemode: ${yn(p.gamemode_installed)} | steam: ${yn(p.steam_installed)}\n  vapourised:   ${yn(p.provisioned)} (/var/lib/vapour/provisioned.state)\n  note:         Fortnite has not been run from this tree. The live kernel is stock Arch linux. Epic still requires well-known Secure Boot keys and linux-cachyos-eac\n"
 }
 
-pub fn handle_update(args: [str]) -> str
-    needs { std.sys.Fs, std.sys.Process }
-{
-    let forward: Vec<str> = []
-    if args.len() <= 1 {
-        forward.push("--once")
-        forward.push("--profile")
-        forward.push("gaming")
-    } else {
-        for i in 1..args.len() {
-            forward.push(args[i].clone())
-        }
-    }
-    let bin = if std.sys.Fs.exists("/usr/bin/vapourised") ?? false { "/usr/bin/vapourised" } else { "vapourised" }
-    if run_step_live(bin, forward) {
-        return ""
-    }
-    "error: vapourised update failed (ensure `/usr/bin/vapourised` is installed and you have root + internet)\n"
-}
-
 pub fn handle_gaming(args: [str]) -> str
-    needs { std.sys.Fs, std.sys.Process }
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process }
 {
     if args.len() >= 2 && args[1] == "setup" {
         return handle_update(["update", "--once", "--force", "--profile", "gaming"])

@@ -10,6 +10,8 @@ Package {
         Dep { name: "vapour_sign", source: .Path { path: "../vapour-sign" } },
         Dep { name: "vapour_ai", source: .Path { path: "../vapour-ai" } },
         Dep { name: "vapour_locale", source: .Path { path: "../vapour-locale" } },
-        Dep { name: "vapour_github", source: .Path { path: "../vapour-github" } }
+        Dep { name: "vapour_github", source: .Path { path: "../vapour-github" } },
+        Dep { name: "vapour_update", source: .Path { path: "../vapour-update" } },
+        Dep { name: "vapour_apps", source: .Path { path: "../vapour-apps" } }
     ]
 }

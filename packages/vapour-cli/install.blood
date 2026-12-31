@@ -1,0 +1,70 @@
+namespace vapour_cli
+
+// One-click official install through Arch pacman or Flatpak.
+// Names come from the built-in catalogue. AUR and AppImage stay unexecuted.
+
+pub const INSTALL_HELP: str = "vapour install — install one built-in catalogue app
+  vapour install <name> --confirm     install foot, gamescope, gamemode, steam, portal, flatpak, or firefox
+  vapour install help                 show this help
+Does not build an AUR PKGBUILD, write an AppImage, or install VapourOS to disk."
+
+pub fn install_name_ok(name: str) -> bool {
+    if name.len() == 0 || name.len() > 64 { return false }
+    if name.contains("/") || name.contains("..") || name.contains(" ") { return false }
+    let found: Option<vapour_apps.AppRecord> = try vapour_apps.find_app(name)
+    found is .Some(_)
+}
+
+priv fn elevate(program: str, argv: Vec<str>) -> bool
+    needs { std.sys.Process }
+{
+    let uid_opt = run_step("id", ["-u"])
+    let uid = match uid_opt { .Some(s) => s.trim(), .None => "" }
+    if uid == "0" {
+        return run_step_live(program, argv)
+    }
+    let args: Vec<str> = [program.clone()]
+    for a in argv { args.push(a.clone()) }
+    run_step_live("sudo", args)
+}
+
+pub fn run_install(name: str, confirm: bool) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if !install_name_ok(name) {
+        return "error: unknown or unsafe install name `${name}` (use foot|gamescope|gamemode|steam|portal|flatpak|firefox)\n"
+    }
+    if !confirm {
+        return "vapour install ${name} --confirm\n"
+    }
+    let app_opt: Option<vapour_apps.AppRecord> = try vapour_apps.find_app(name)
+    let .Some(app) = app_opt else {
+        return "error: catalogue miss `${name}`\n"
+    }
+    if app.source is .Flatpak {
+        if !(std.sys.Fs.exists("/usr/bin/flatpak") ?? false) {
+            return "error: flatpak is not installed; cannot install ${app.package}\n"
+        }
+        if elevate("flatpak", ["install", "-y", "flathub", app.package.clone()]) {
+            return "ok: flatpak installed ${app.package}\n"
+        }
+        return "error: flatpak install failed for ${app.package}\n"
+    }
+    if run_step("pacman", ["--version"]) is .None {
+        return "error: pacman is not on this host; cannot install ${app.package}\n"
+    }
+    if elevate("pacman", ["-S", "--needed", "--noconfirm", app.package.clone()]) {
+        return "ok: pacman installed ${app.package}\n"
+    }
+    "error: pacman install failed for ${app.package} (need root and Arch pacman)\n"
+}
+
+pub fn handle_install(args: [str]) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if args.len() < 2 || args[1] == "help" || args[1] == "--help" {
+        return "${INSTALL_HELP}\n"
+    }
+    let confirm = args.len() >= 3 && args[2] == "--confirm"
+    run_install(args[1], confirm)
+}

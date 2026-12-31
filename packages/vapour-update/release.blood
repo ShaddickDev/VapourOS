@@ -1,0 +1,70 @@
+namespace vapour_update
+
+// Pure release facts. The planner still fetches nothing and signs nothing.
+// Host curl and sha256sum live in the Blood CLI.
+
+pub const TREE_VERSION: str = "0.1.1"
+pub const RELEASE_LATEST: str = "https://github.com/ShaddickDev/VapourOS/releases/latest"
+pub const RELEASE_DOWNLOAD: str = "https://github.com/ShaddickDev/VapourOS/releases/latest/download"
+pub const SUMS_NAME: str = "SHA256SUMS.txt"
+pub const ISO_ASSET: str = "vapouros-0.1.1-x86_64.iso"
+pub const STAGE_MARK: str = "staged.state"
+
+priv fn semver_digit(b: u8) -> u64 {
+    (b - 48).to_u64()
+}
+
+/// Parses `major.minor.patch`. Extra pre-release text after the patch is ignored.
+pub fn parse_semver(ver: str) -> (u64, u64, u64) {
+    let clean = if ver.starts_with("v") { ver[1..ver.len()].clone() } else { ver.clone() }
+    let major: u64 = 0
+    let minor: u64 = 0
+    let patch: u64 = 0
+    let part: u8 = 0
+    let i: u64 = 0
+    while i < clean.len() {
+        let b = clean.byte(i)
+        if b == 46 {
+            part = part + 1
+            if part > 2 { break }
+        } else if b >= 48 && b <= 57 {
+            if part == 0 { major = major * 10 + semver_digit(b) }
+            else if part == 1 { minor = minor * 10 + semver_digit(b) }
+            else { patch = patch * 10 + semver_digit(b) }
+        } else {
+            break
+        }
+        i = i + 1
+    }
+    (major, minor, patch)
+}
+
+pub fn version_newer(latest: str, current: str) -> bool {
+    let (lm, ln, lp) = parse_semver(latest)
+    let (cm, cn, cp) = parse_semver(current)
+    if lm != cm { return lm > cm }
+    if ln != cn { return ln > cn }
+    lp > cp
+}
+
+pub fn version_same(a: str, b: str) -> bool {
+    let (am, an, ap) = parse_semver(a)
+    let (bm, bn, bp) = parse_semver(b)
+    am == bm && an == bn && ap == bp
+}
+
+pub fn check_sentence(current: str, latest: str) -> str {
+    if latest.len() == 0 { return "error: could not read the latest VapourOS release\n" }
+    if version_same(latest, current) {
+        return "ok: VapourOS is already on the newest release (v${current})\n"
+    }
+    if version_newer(latest, current) {
+        return "update available: VapourOS v${current} -> v${latest}\n  check:  vapour update check\n  stage:  vapour update stage\n  apply:  vapour update apply --confirm\n"
+    }
+    "ok: this tree (v${current}) is newer than the published release (v${latest})\n"
+}
+
+pub fn stage_dir_for(home: str) -> str {
+    if home.len() == 0 { return "/tmp/vapour-update" }
+    "${home}/.cache/vapour/update"
+}

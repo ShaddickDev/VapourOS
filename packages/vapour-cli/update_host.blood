@@ -1,0 +1,186 @@
+namespace vapour_cli
+
+// Dynamic VapourOS release check, stage, and apply. TLS is Arch curl.
+// Digests are Arch sha256sum. This path does not rewrite a live ISO in place.
+
+pub const UPDATE_HELP: str = "vapour update — check, stage, or apply a VapourOS release, or provision packages
+  vapour update                           run vapourised online package update and provisioning
+  vapour update check                     compare this tree with the latest GitHub release
+  vapour update stage [dir]               download SHA256SUMS.txt and the live ISO, then verify SHA-256
+  vapour update apply --confirm           apply a staged release note and run pacman -Syu when pacman exists
+  vapour update --dry-run                 print the vapourised package plan without changing disk"
+
+priv fn uid_now() -> str
+    needs { std.sys.Process }
+{
+    let out_opt = run_step("id", ["-u"])
+    let .Some(out) = out_opt else { return "" }
+    out.trim()
+}
+
+priv fn latest_release_version() -> str
+    needs { std.sys.Process }
+{
+    let latest_opt = run_step("curl", ["-fsSL", "-o", "/dev/null", "-w", "%{url_effective}", vapour_update.RELEASE_LATEST])
+    let .Some(latest_url) = latest_opt else { return "" }
+    parse_latest_version(latest_url)
+}
+
+priv fn stage_root(explicit: str) -> str
+    needs { std.sys.Env }
+{
+    if explicit.len() > 0 && !explicit.contains("..") { return explicit.clone() }
+    let home_opt: Option<str> = std.sys.Env.var("HOME")
+    let .Some(home) = home_opt else { return vapour_update.stage_dir_for("") }
+    vapour_update.stage_dir_for(home)
+}
+
+pub fn update_check() -> str
+    needs { std.sys.Process }
+{
+    let latest = latest_release_version()
+    if !is_safe_version(latest) {
+        return "error: could not query ${vapour_update.RELEASE_LATEST}\n"
+    }
+    vapour_update.check_sentence(vapour_update.TREE_VERSION, latest)
+}
+
+pub fn update_stage(dest: str) -> str
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process }
+{
+    let dir = stage_root(dest)
+    if !ensure_dir(dir) {
+        return "error: could not create ${dir}\n"
+    }
+    let sums_url = "${vapour_update.RELEASE_DOWNLOAD}/${vapour_update.SUMS_NAME}"
+    let sums_opt = run_step("curl", ["-fsSL", "-A", "VapourOS-CLI", sums_url.clone()])
+    let .Some(sums_txt) = sums_opt else {
+        return "error: could not fetch ${sums_url}\n"
+    }
+    let iso = iso_from_sums(sums_txt)
+    let expected = parse_sha256_for_asset(sums_txt, iso)
+    if !is_hex64(expected) {
+        return "error: could not find SHA-256 for ${iso} in SHA256SUMS.txt\n"
+    }
+    let sums_path = "${dir}/${vapour_update.SUMS_NAME}"
+    let wrote: Option<bool> = try { std.sys.write_text(sums_path, sums_txt)?; true }
+    if !(wrote ?? false) {
+        return "error: could not write ${sums_path}\n"
+    }
+    let iso_path = "${dir}/${iso}"
+    let iso_url = "${vapour_update.RELEASE_DOWNLOAD}/${iso}"
+    if !run_step_live("curl", ["-fL", "--progress-bar", "-A", "VapourOS-CLI", "-o", iso_path.clone(), iso_url]) {
+        return "error: failed downloading ${iso}\n"
+    }
+    if !(std.sys.Fs.exists(iso_path) ?? false) {
+        return "error: downloaded file missing at ${iso_path}\n"
+    }
+    if !verify_sha256_file(iso_path, expected) {
+        return "error: SHA-256 verification failed for ${iso_path}\n"
+    }
+    let latest = latest_release_version()
+    let mark = "version=${latest}\niso=${iso_path}\nsha256=${expected}\n"
+    let marked: Option<bool> = try { std.sys.write_text("${dir}/${vapour_update.STAGE_MARK}", mark)?; true }
+    if !(marked ?? false) {
+        return "error: verified ${iso_path} but could not write the stage mark\n"
+    }
+    "ok: staged ${iso_path}\n  sha256: ${expected}\n  latest: v${latest}\n  apply:  vapour update apply --confirm\n  note:   the live session cannot rewrite the running ISO; flash with vapour usb flash\n"
+}
+
+priv fn iso_from_sums(sums: str) -> str {
+    let prefer = vapour_update.ISO_ASSET
+    if is_hex64(parse_sha256_for_asset(sums, prefer)) { return prefer }
+    for raw in sums.lines() {
+        let line = raw.trim()
+        if line.len() > 66 && line.ends_with(".iso") {
+            return line[66..line.len()].clone()
+        }
+    }
+    prefer
+}
+
+priv fn staged_note(dir: str) -> str
+    needs { std.sys.Fs }
+{
+    let path = "${dir}/${vapour_update.STAGE_MARK}"
+    let text: Option<str> = try std.sys.Fs.read_text(path)
+    let .Some(s) = text else { return "no staged release in ${dir}" }
+    s.trim()
+}
+
+priv fn run_root(program: str, argv: Vec<str>) -> bool
+    needs { std.sys.Process }
+{
+    if uid_now() == "0" {
+        return run_step_live(program, argv)
+    }
+    let args: Vec<str> = [program.clone()]
+    for a in argv { args.push(a.clone()) }
+    run_step_live("sudo", args)
+}
+
+pub fn update_apply(confirm: bool) -> str
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process }
+{
+    let dir = stage_root("")
+    let staged = staged_note(dir)
+    if !confirm {
+        return "vapour update apply --confirm\n  staged: ${staged}\n  host:   pacman -Syu when pacman is present\n  live:   a staged ISO is not written over the running image\n"
+    }
+    let out = "vapour update apply\n  staged: ${staged}\n"
+    if run_step("pacman", ["--version"]) is .Some(_) {
+        if run_root("pacman", ["-Syu", "--noconfirm"]) {
+            out.push("ok: pacman -Syu finished\n")
+        } else {
+            return "error: pacman -Syu failed (need root and Arch pacman)\n  staged: ${staged}\n"
+        }
+    } else {
+        out.push("note: pacman is not on this host; package apply did not run\n")
+    }
+    out.push("note: the live ISO is not rewritten in place. Session lock PIN, disk install, and power-off still do not run.\n")
+    if staged.starts_with("no staged") && !(run_step("pacman", ["--version"]) is .Some(_)) {
+        return "error: nothing staged and pacman is missing. Run `vapour update stage` first.\n"
+    }
+    out
+}
+
+priv fn provision_update(args: [str]) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let forward: Vec<str> = []
+    if args.len() <= 1 {
+        forward.push("--once")
+        forward.push("--profile")
+        forward.push("gaming")
+    } else {
+        for i in 1..args.len() {
+            forward.push(args[i].clone())
+        }
+    }
+    let bin = if std.sys.Fs.exists("/usr/bin/vapourised") ?? false { "/usr/bin/vapourised" } else { "vapourised" }
+    if run_step_live(bin, forward) {
+        return ""
+    }
+    "error: vapourised update failed (ensure `/usr/bin/vapourised` is installed and you have root + internet)\n"
+}
+
+/// Dispatches `vapour update ...`.
+pub fn handle_update(args: [str]) -> str
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process }
+{
+    if args.len() >= 2 && (args[1] == "help" || args[1] == "--help") {
+        return "${UPDATE_HELP}\n"
+    }
+    if args.len() >= 2 && args[1] == "check" {
+        return update_check()
+    }
+    if args.len() >= 2 && args[1] == "stage" {
+        let dest = if args.len() >= 3 { args[2] } else { "" }
+        return update_stage(dest)
+    }
+    if args.len() >= 2 && args[1] == "apply" {
+        let confirm = args.len() >= 3 && args[2] == "--confirm"
+        return update_apply(confirm)
+    }
+    provision_update(args)
+}
