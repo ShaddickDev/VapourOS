@@ -1,0 +1,99 @@
+namespace vapour_display_host
+
+// DRM connector probe from sysfs. Programming a physical output stays with
+// vapourwc / wlroots after the compositor starts.
+
+pub const DRM_CLASS: str = "/sys/class/drm"
+pub const DISPLAY_BOOT_REPORT: str = "/run/vapour/display.boot"
+
+@derive(Eq)
+pub struct ConnectedOutput {
+    pub name: str
+    pub w: u32
+    pub h: u32
+}
+
+pub fn drm_entry_is_connector(entry: str) -> bool {
+    if !entry.starts_with("card") { return false }
+    vapour_display.strip_card_prefix(entry) != entry && !entry.contains("Writeback")
+}
+
+priv fn read_trimmed(path: str) -> str
+    needs { std.sys.Fs }
+{
+    let text: Option<str> = try std.sys.Fs.read_text(path)
+    let .Some(s) = text else { return "" }
+    s.trim()
+}
+
+priv fn leading_u32(text: str) -> Option<u32> {
+    let i: u64 = 0
+    let digits = ""
+    while i < text.len() {
+        let b = text.byte(i)
+        if b < 48 || b > 57 { break }
+        digits.push(text[i..i + 1])
+        i = i + 1
+    }
+    if digits.len() == 0 { return .None }
+    vapour_display.parse_u32_token(digits)
+}
+
+pub fn parse_mode_token(token: str) -> Option<ConnectedOutput> {
+    let cut: Option<u64> = try token.find("x")
+    let .Some(at) = cut else { return .None }
+    if at == 0 || at + 1 >= token.len() { return .None }
+    let .Some(w) = vapour_display.parse_u32_token(token[0..at]) else { return .None }
+    let .Some(h) = leading_u32(token[(at + 1)..token.len()]) else { return .None }
+    if w == 0 || h == 0 { return .None }
+    .Some(ConnectedOutput { name: "", w: w, h: h })
+}
+
+priv fn first_mode(name: str) -> ConnectedOutput
+    needs { std.sys.Fs }
+{
+    let text = read_trimmed("/sys/class/drm/${name}/modes")
+    for line in text.lines() {
+        let .Some(mode) = parse_mode_token(line.trim()) else { continue }
+        return ConnectedOutput { name: vapour_display.strip_card_prefix(name), w: mode.w, h: mode.h }
+    }
+    ConnectedOutput { name: vapour_display.strip_card_prefix(name), w: 1920, h: 1080 }
+}
+
+pub fn list_connected() -> Vec<ConnectedOutput>
+    needs { std.sys.Fs }
+{
+    let found: Vec<ConnectedOutput> = []
+    let entries_opt: Option<Vec<std.sys.DirEntry>> = try std.sys.Fs.list(DRM_CLASS)
+    let .Some(entries) = entries_opt else { return found }
+    for entry in entries {
+        if !drm_entry_is_connector(entry.name) { continue }
+        let status = read_trimmed("/sys/class/drm/${entry.name}/status")
+        if status != "connected" { continue }
+        found.push(first_mode(entry.name))
+        if found.len() >= vapour_display.MAX_SEATS.to_u64() { break }
+    }
+    found
+}
+
+pub fn format_probe(outputs: [ConnectedOutput]) -> str {
+    let out = "vapour-display probe\n"
+    out.push("  connected: ${outputs.len()}\n")
+    if outputs.len() == 0 { out.push("  drm: none\n") }
+    for item in outputs {
+        out.push("  ${item.name} ${item.w}x${item.h}\n")
+    }
+    out
+}
+
+pub fn snapshot_default(outputs: [ConnectedOutput]) -> Vec<vapour_display.SavedSeat> {
+    let names: Vec<str> = []
+    let widths: Vec<u32> = []
+    let heights: Vec<u32> = []
+    for item in outputs {
+        names.push(item.name.clone())
+        widths.push(item.w)
+        heights.push(item.h)
+    }
+    vapour_display.default_beside(names, widths, heights, outputs.len().to_u32())
+}

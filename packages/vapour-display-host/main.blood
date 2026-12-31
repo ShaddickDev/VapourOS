@@ -1,0 +1,29 @@
+namespace vapour_display_host
+
+pub const DISPLAY_HELP: str = "vapour-display — saved display arrangement for the next boot
+  vapour-display probe              list connected DRM outputs
+  vapour-display keep --confirm     save the current connected arrangement
+  vapour-display boot               probe outputs and stage the saved layout for vapourwc
+  vapour-display help               show this help
+The desk window cannot program a physical output. vapourwc applies the staged layout."
+
+pub fn main() -> u8
+    fails { std.sys.IoError }
+{
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let out = if args.len() == 0 || args[0] == "help" || args[0] == "--help" {
+            "${DISPLAY_HELP}\n"
+        } else if args[0] == "probe" {
+            format_probe(list_connected())
+        } else if args[0] == "keep" {
+            keep_layout(args.len() >= 2 && args[1] == "--confirm")
+        } else if args[0] == "boot" {
+            boot_display()
+        } else {
+            "error: unknown command `${args[0]}`\n${DISPLAY_HELP}\n"
+        }
+        std.sys.Stdio.write_out(std.bytes.of_str(out))?
+        if out.starts_with("error:") { 1 } else { 0 }
+    }
+}

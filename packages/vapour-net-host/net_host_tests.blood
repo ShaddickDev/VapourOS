@@ -1,0 +1,19 @@
+namespace vapour_net_host
+
+test "wireless markers, saved profile names, and detect text stay free of secrets" {
+    assert skip_iface("lo") && skip_iface("docker0") && !skip_iface("wlan0") && !skip_iface("enp0s3")
+    assert wireless_markers(true, false) && wireless_markers(false, true) && !wireless_markers(false, false)
+    assert saved_profile_name("Cafe.psk") && saved_profile_name("Guest.open") && saved_profile_name("Edu.8021x")
+    assert !saved_profile_name("readme.txt")
+    assert profile_ssid("Cafe.psk") == "Cafe" && profile_ssid("Guest.open") == "Guest"
+    let text = format_detect(["enp0s3", "wlan0"], ["wlan0"], ["Cafe"])
+    assert text.contains("wlan0 wireless") && text.contains("enp0s3 wired-or-other")
+    assert text.contains("saved Cafe") && !text.contains("password") && !text.contains("Passphrase")
+    let none = format_detect(["enp0s3"], [], [])
+    assert none.contains("radio: none") && none.contains("wireless: 0")
+    provide { std.sys.Host } {
+        let live = format_detect(list_ifaces(), list_wireless(), list_saved_profiles())
+        assert live.starts_with("vapour-net detect\n")
+        assert !live.contains("Passphrase")
+    }
+}

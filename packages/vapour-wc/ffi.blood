@@ -7,6 +7,7 @@ namespace vapour_wc
 pub const OFF_BACKEND_NEW_INPUT: u64 = 32
 pub const OFF_BACKEND_NEW_OUTPUT: u64 = 48
 
+pub const OFF_OUTPUT_NAME: u64 = 48
 pub const OFF_OUTPUT_WIDTH: u64 = 128
 pub const OFF_OUTPUT_HEIGHT: u64 = 132
 pub const OFF_OUTPUT_FRAME: u64 = 192
@@ -154,6 +155,7 @@ extern service Wlr {
     fn data_device_manager_create(display: u64) -> u64 = "wlr_data_device_manager_create"
 
     fn output_layout_create(display: u64) -> u64 = "wlr_output_layout_create"
+    fn output_layout_add(layout: u64, output: u64, lx: i32, ly: i32) -> u64 = "wlr_output_layout_add"
     fn output_layout_add_auto(layout: u64, output: u64) -> u64 = "wlr_output_layout_add_auto"
     fn output_layout_remove(layout: u64, output: u64) = "wlr_output_layout_remove"
     fn output_init_render(output: u64, allocator: u64, renderer: u64) -> bool = "wlr_output_init_render"

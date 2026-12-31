@@ -1,0 +1,92 @@
+namespace vapour_net_host
+
+// Read wireless facts from sysfs. Passwords stay in iwd's own store.
+
+pub const IWD_STATE_DIR: str = "/var/lib/iwd"
+pub const NET_BOOT_REPORT: str = "/run/vapour/net.boot"
+
+pub fn skip_iface(name: str) -> bool {
+    name == "lo" || name.starts_with("docker") || name.starts_with("veth") || name.starts_with("br-") || name.starts_with("virbr")
+}
+
+priv fn wireless_markers(has_wireless_dir: bool, has_phy80211: bool) -> bool {
+    has_wireless_dir || has_phy80211
+}
+
+pub fn saved_profile_name(file: str) -> bool {
+    file.ends_with(".psk") || file.ends_with(".open") || file.ends_with(".8021x")
+}
+
+pub fn profile_ssid(file: str) -> str {
+    if file.ends_with(".psk") { return file[0..(file.len() - 4)].clone() }
+    if file.ends_with(".open") { return file[0..(file.len() - 5)].clone() }
+    if file.ends_with(".8021x") { return file[0..(file.len() - 6)].clone() }
+    ""
+}
+
+priv fn sys_exists(path: str) -> bool
+    needs { std.sys.Fs }
+{
+    std.sys.Fs.exists(path) ?? false
+}
+
+pub fn iface_is_wireless(name: str) -> bool
+    needs { std.sys.Fs }
+{
+    if !vapour_net.is_device(name) || skip_iface(name) { return false }
+    wireless_markers(sys_exists("/sys/class/net/${name}/wireless"), sys_exists("/sys/class/net/${name}/phy80211"))
+}
+
+pub fn list_ifaces() -> Vec<str>
+    needs { std.sys.Fs }
+{
+    let names: Vec<str> = []
+    let entries_opt: Option<Vec<std.sys.DirEntry>> = try std.sys.Fs.list("/sys/class/net")
+    let .Some(entries) = entries_opt else { return names }
+    for entry in entries {
+        if skip_iface(entry.name) { continue }
+        if vapour_net.is_device(entry.name) { names.push(entry.name.clone()) }
+    }
+    names
+}
+
+pub fn list_wireless() -> Vec<str>
+    needs { std.sys.Fs }
+{
+    let found: Vec<str> = []
+    for name in list_ifaces() {
+        if iface_is_wireless(name) { found.push(name.clone()) }
+    }
+    found
+}
+
+pub fn list_saved_profiles() -> Vec<str>
+    needs { std.sys.Fs }
+{
+    let found: Vec<str> = []
+    let entries_opt: Option<Vec<std.sys.DirEntry>> = try std.sys.Fs.list(IWD_STATE_DIR)
+    let .Some(entries) = entries_opt else { return found }
+    for entry in entries {
+        if saved_profile_name(entry.name) { found.push(profile_ssid(entry.name)) }
+    }
+    found
+}
+
+pub fn format_detect(ifaces: [str], wireless: [str], saved: [str]) -> str {
+    let out = "vapour-net detect\n"
+    out.push("  interfaces: ${ifaces.len()}\n")
+    for name in ifaces {
+        let kind = "wired-or-other"
+        for radio in wireless {
+            if radio == name { kind = "wireless" }
+        }
+        out.push("  ${name} ${kind}\n")
+    }
+    out.push("  wireless: ${wireless.len()}\n")
+    if wireless.len() == 0 { out.push("  radio: none\n") }
+    out.push("  saved-networks: ${saved.len()}\n")
+    for ssid in saved {
+        if ssid.len() > 0 { out.push("  saved ${ssid}\n") }
+    }
+    out
+}

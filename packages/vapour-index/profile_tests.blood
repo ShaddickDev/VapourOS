@@ -46,6 +46,16 @@ test "the preset and the iso profile share the image plan names" {
         let ether = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/systemd/network/20-ethernet.network")?
         let wlan = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/systemd/network/20-wlan.network")?
         assert ether.contains("DHCP=yes") && wlan.contains("DHCP=yes") && wlan.contains("Type=wlan")
+        let iwd_main = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/iwd/main.conf")?
+        assert iwd_main.contains("EnableNetworkConfiguration=false")
+        let net_boot = std.sys.Fs.read_text("packaging/arch/iso/airootfs/usr/lib/systemd/system/vapour-net-boot.service")?
+        assert net_boot.contains("/usr/bin/vapour-net boot") && net_boot.contains("iwd.service") && net_boot.contains("systemd-networkd.service")
+        let display_boot = std.sys.Fs.read_text("packaging/arch/iso/airootfs/usr/lib/systemd/system/vapour-display-boot.service")?
+        assert display_boot.contains("/usr/bin/vapour-display boot")
+        assert std.sys.Fs.exists("packaging/arch/iso/airootfs/etc/systemd/system/multi-user.target.wants/vapour-net-boot.service") ?? false
+        assert std.sys.Fs.exists("packaging/arch/iso/airootfs/etc/systemd/system/multi-user.target.wants/vapour-display-boot.service") ?? false
+        assert std.sys.Fs.exists("packaging/arch/iso/airootfs/etc/systemd/system/multi-user.target.wants/iwd.service") ?? false
+        assert std.sys.Fs.exists("packaging/arch/iso/airootfs/etc/systemd/system/multi-user.target.wants/systemd-networkd.service") ?? false
         assert vapour_install.live_medium_ready()
         let loader = std.sys.Fs.read_text("packaging/arch/iso/efiboot/loader/loader.conf")?
         assert loader.contains("default vapour.conf")
@@ -55,6 +65,7 @@ test "the preset and the iso profile share the image plan names" {
         assert profile.contains("iso_version=\"${vapour_usb.RELEASE_VERSION}\"")
         assert profile.contains("bios.syslinux") && profile.contains("uefi.systemd-boot")
         assert profile.contains("/usr/bin/vapourised") && profile.contains("/usr/bin/vapour-usb-helper") && profile.contains("/usr/bin/vapour-sign-helper")
+        assert profile.contains("/usr/bin/vapour-net") && profile.contains("/usr/bin/vapour-display")
         let syslinux = std.sys.Fs.read_text("packaging/arch/iso/syslinux/syslinux.cfg")?
         assert syslinux.contains("vmlinuz-linux") && syslinux.contains("lockdown=integrity") && syslinux.contains("module.sig_enforce=1") && syslinux.contains("nomodeset")
         assert !syslinux.contains("Fortnite/EAC Ready")
@@ -63,6 +74,7 @@ test "the preset and the iso profile share the image plan names" {
         let sha = parse_toml_field(blood_toml, "sha256_linux_x86_64")
         assert ver.len() > 0 && sha.len() == 64
         assert blood_toml.contains("packages/vapourised") && blood_toml.contains("packages/vapour-usb-helper") && blood_toml.contains("packages/vapour-sign-helper")
+        assert blood_toml.contains("packages/vapour-net-host") && blood_toml.contains("packages/vapour-display-host")
         let sign_policy = std.sys.Fs.read_text("packaging/arch/polkit/org.vapouros.sign.policy")?
         assert sign_policy.contains("/usr/bin/vapour-sign-helper")
         let preset_sign = preset

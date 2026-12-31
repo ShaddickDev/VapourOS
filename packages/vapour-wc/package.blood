@@ -1,7 +1,7 @@
 Package {
     name: "vapour_wc"
     entry: "vapour_wc.main"
-    caps: [Env, Process, Stdio]
+    caps: [Env, Fs, Process, Stdio]
     ffi: Ffi {
         symbols: [
             "wl_*",
@@ -25,5 +25,6 @@ Package {
     deps: [
         Dep { name: "vapour_layout", source: .Path { path: "../vapour-layout" } },
         Dep { name: "vapour_policy", source: .Path { path: "../vapour-policy" } },
+        Dep { name: "vapour_display", source: .Path { path: "../vapour-display" } },
     ]
 }

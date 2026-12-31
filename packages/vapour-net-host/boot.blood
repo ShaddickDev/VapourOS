@@ -1,0 +1,97 @@
+namespace vapour_net_host
+
+// Boot bring-up. Arch iwd and systemd-networkd do association and DHCP.
+
+priv fn run_ok(program: str, argv: Vec<str>) -> bool
+    needs { std.sys.Process }
+{
+    let base = std.sys.command(program)
+    let cmd = std.sys.Command { args: argv.clone(), ..base }
+    let out_opt: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+    out_opt is .Some(_)
+}
+
+priv fn have_bin(path: str) -> bool
+    needs { std.sys.Fs }
+{
+    std.sys.Fs.exists(path) ?? false
+}
+
+priv fn start_unit(unit: str) -> bool
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if !have_bin("/usr/bin/systemctl") && !have_bin("/bin/systemctl") { return false }
+    run_ok("systemctl", ["start", unit.clone()])
+}
+
+priv fn unblock_wifi()
+    needs { std.sys.Fs }
+{
+    let entries_opt: Option<Vec<std.sys.DirEntry>> = try std.sys.Fs.list("/sys/class/rfkill")
+    let .Some(entries) = entries_opt else { return }
+    for entry in entries {
+        let kind_opt: Option<str> = try std.sys.Fs.read_text("/sys/class/rfkill/${entry.name}/type")
+        let .Some(kind) = kind_opt else { continue }
+        if kind.trim() != "wlan" { continue }
+        let wrote: Option<bool> = try { std.sys.write_text("/sys/class/rfkill/${entry.name}/state", "1\n")?; true }
+        let _ok = wrote
+    }
+}
+
+priv fn bring_up(name: str) -> bool
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if have_bin("/usr/bin/networkctl") {
+        if run_ok("networkctl", ["up", name.clone()]) { return true }
+    }
+    if have_bin("/usr/bin/ip") || have_bin("/sbin/ip") || have_bin("/usr/sbin/ip") {
+        return run_ok("ip", ["link", "set", name.clone(), "up"])
+    }
+    false
+}
+
+priv fn scan_station(name: str)
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if !have_bin("/usr/bin/iwctl") { return }
+    let _powered = run_ok("iwctl", ["device", name.clone(), "set-property", "Powered", "on"])
+    let _scan = run_ok("iwctl", ["station", name.clone(), "scan"])
+}
+
+priv fn write_report(text: str)
+    needs { std.sys.Fs }
+{
+    let _dir: Option<bool> = try { std.sys.Fs.make_dir_all("/run/vapour")?; true }
+    let _wrote: Option<bool> = try { std.sys.write_text(NET_BOOT_REPORT, text)?; true }
+}
+
+pub fn boot_network() -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let iwd_started = start_unit("iwd.service")
+    let networkd_started = start_unit("systemd-networkd.service")
+    unblock_wifi()
+    let ifaces = list_ifaces()
+    let wireless = list_wireless()
+    let saved = list_saved_profiles()
+    let report = format_detect(ifaces, wireless, saved)
+    report.push("  iwd-start: ${iwd_started}\n")
+    report.push("  networkd-start: ${networkd_started}\n")
+    if wireless.len() == 0 {
+        report.push("  boot: no wireless radio; wired DHCP stays with systemd-networkd\n")
+        write_report(report)
+        return report
+    }
+    for name in wireless {
+        let up = bring_up(name)
+        scan_station(name)
+        report.push("  radio ${name} up=${up}\n")
+    }
+    if saved.len() > 0 {
+        report.push("  boot: saved iwd profiles present; iwd autoconnects, networkd applies 20-wlan.network\n")
+    } else {
+        report.push("  boot: radio ready for detection; no saved iwd profile on this machine\n")
+    }
+    write_report(report)
+    report
+}

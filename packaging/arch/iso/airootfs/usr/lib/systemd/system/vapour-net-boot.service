@@ -1,0 +1,14 @@
+[Unit]
+Description=Detect wireless radios and bring saved Wi-Fi up
+After=iwd.service systemd-networkd.service systemd-rfkill.service
+Wants=iwd.service systemd-networkd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/vapour-net boot
+RemainAfterExit=yes
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
