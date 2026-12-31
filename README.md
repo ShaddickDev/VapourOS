@@ -1,6 +1,16 @@
+<p align="center">
+  <img src="packages/vapour-render/logo.jpg" alt="VapourOS mark: a white V in a gold ring" width="96" height="96">
+</p>
+
 # VapourOS
 
-Pure Blood desktop preview for Arch Linux `x86_64`. First-party code is `anomalyco/blood`. The live ISO boots stock Arch `linux` into a Wayland session (`vapourwc` + `vapour-desk`). First use sets the language and opens Grok. Other agents stay optional. Try it in a VM first. There is no disk installer and no shipped `linux-vapour`. Session lock uses a PIN. Fortnite has not been run from this tree.
+**Pure Blood desktop preview for Arch Linux `x86_64`.**
+
+[![Language: Blood](https://img.shields.io/badge/language-Blood-cf1020?style=flat-square)](#languages)
+[![Platform: Arch Linux x86_64](https://img.shields.io/badge/platform-Arch%20Linux%20x86__64-1793d1?style=flat-square)](#build)
+[![Latest release](https://img.shields.io/github/v/release/ShaddickDev/VapourOS?label=release&style=flat-square)](https://github.com/ShaddickDev/VapourOS/releases/latest)
+
+First-party code is `anomalyco/blood`. The live ISO boots stock Arch `linux` into a Wayland session (`vapourwc` + `vapour-desk`). First use sets the language and opens Grok. Other agents stay optional. Try it in a VM first. There is no disk installer and no shipped `linux-vapour`. Session lock uses a PIN. Fortnite has not been run from this tree.
 
 ## Languages
 
