@@ -23,7 +23,9 @@ pub fn send_wc(line: str) -> bool
 {
     let path = cmd_path()
     if path.len() == 0 { return false }
-    let wrote: Option<bool> = try { std.sys.write_text(path, "${line}\n")?; true }
+    let prev: Option<str> = try std.sys.Fs.read_text(path)
+    let body = if prev is .Some(text) { "${text}${line}\n" } else { "${line}\n" }
+    let wrote: Option<bool> = try { std.sys.write_text(path, body)?; true }
     wrote ?? false
 }
 
@@ -82,6 +84,8 @@ pub fn handle_wc(args: [str]) -> str
         return "error: could not write the compositor command\n"
     }
     if op == "unlock" {
+        let token = "${ensure_runtime()}/unlock.ok"
+        if !(std.sys.Fs.exists(token) ?? false) { return "error: unlock needs a successful PIN check\n" }
         if send_wc("unlock") { return "ok: unlock\n" }
         return "error: could not write the compositor command\n"
     }

@@ -8,6 +8,8 @@ namespace vapourised
 
 pub const STATE_DIR: str = "/var/lib/vapour"
 pub const STATE_FILE: str = "/var/lib/vapour/provisioned.state"
+pub const RUNNING_FILE: str = "/var/lib/vapour/provisioned.running"
+pub const ERROR_FILE: str = "/var/lib/vapour/provisioned.error"
 pub const PACMAN_CONF: str = "/etc/pacman.conf"
 pub const FLATHUB_URL: str = "https://dl.flathub.org/repo/flathub.flatpakrepo"
 

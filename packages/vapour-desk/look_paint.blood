@@ -51,7 +51,7 @@ pub fn paint_plates(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.Style
     v.text("sky-h", "Sky", ink)
     v.text("sky-colour", vapour_render.plate_colour_note(desk.theme), ink)
     v.text("sky-credit", vapour_render.plate_credit(desk.theme), ink)
-    v.row("plates", ui.Box { gap: 6.0 }) { mut v =>
+    v.row("plates", ui.Box { gap: GAP_CHIP }) { mut v =>
         let i: u32 = 0
         while i < vapour_render.PICKER_COUNT {
             paint_plate_pick(desk, vapour_render.picker_theme(i), chip, hot, mut v)
@@ -65,7 +65,7 @@ priv fn paint_plate_pick(desk: Desk, theme: u32, chip: ui.StyleId, hot: ui.Style
     let style = if desk.theme == theme { hot } else { chip }
     let name = sky_picker_title(theme)
     let id = plate_id(desk.look, theme)
-    v.col("plate-${theme}", ui.Box { gap: 4.0 }) { mut v =>
+    v.col("plate-${theme}", ui.Box { gap: GAP_CHIP }) { mut v =>
         if !id.is_none() {
             v.image("plate-img-${theme}", ui.Size { w: 132.0, h: 74.0 }, id)
             v.on_click(.Theme(theme))

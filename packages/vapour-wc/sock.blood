@@ -1,0 +1,62 @@
+namespace vapour_wc
+
+// Unix control socket for `vapour msg`. Line commands share apply_ctl_line.
+
+pub fn sock_path() -> str
+    needs { std.sys.Env, std.sys.Process }
+{
+    "${ctl_dir()}/wc.sock"
+}
+
+pub fn arm_sock(mut srv: Server)
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Unix, std.sys.Net }
+{
+    if srv.sock_raw >= 0 { return }
+    let dir = ctl_dir()
+    let made: Option<bool> = try { std.sys.Fs.make_dir_all(dir)?; true }
+    let _ = made
+    let path = sock_path()
+    let removed: Option<bool> = try { std.sys.Fs.remove(path)?; true }
+    let _ = removed
+    let listened: Option<std.os.Fd> = try std.sys.Unix.listen_with_mode(path, 8, 384)
+    let .Some(fd) = listened else { return }
+    let nonblock: Option<bool> = try { std.sys.Net.set_nonblocking(fd, true)?; true }
+    if !(nonblock ?? false) {
+        std.sys.Fs.close_quiet(move fd)
+        return
+    }
+    srv.sock_raw = std.os.into_raw(move fd)
+}
+
+priv fn reply_line(srv: Server) -> str {
+    let layout = match srv.wm.mode {
+        .Dwindle => "Dwindle",
+        .MasterStack => "MasterStack",
+        .Scrolling => "Scrolling",
+        .Monocle => "Monocle",
+        .Float => "Float",
+    }
+    let locked = if srv.locked { "1" } else { "0" }
+    "ok: workspace ${srv.wm.workspace} layout ${layout} gap ${srv.wm.gap_px} locked ${locked}\n"
+}
+
+pub fn poll_sock(mut srv: Server)
+    needs { Wlr, Sys, std.sys.Fs, std.sys.Process, std.sys.Unix, std.sys.Net, std.sys.Env }
+{
+    arm_sock(mut srv)
+    if srv.sock_raw < 0 { return }
+    let listener = std.os.from_raw(srv.sock_raw)
+    let accepted: Option<std.os.Fd> = try std.sys.Unix.accept(listener)
+    srv.sock_raw = std.os.into_raw(move listener)
+    let .Some(client) = accepted else { return }
+    let buf = std.bytes.Bytes.new()
+    let n: Option<u64> = try std.sys.Fs.read_some(client, mut buf)
+    let _ = n
+    let text = std.bytes.Bytes.to_str(buf) ?? ""
+    for line in text.lines() {
+        apply_ctl_line(mut srv, line)
+    }
+    let wrote: Option<bool> = try { std.sys.Fs.write_all(client, std.bytes.of_str(reply_line(srv)))?; true }
+    let _ = wrote
+    std.sys.Fs.close_quiet(move client)
+}

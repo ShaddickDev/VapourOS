@@ -65,6 +65,7 @@ pub fn fresh() -> Desk {
         volume_muted: false,
         ai: fresh_ai(),
         menu: false,
+        menu_at: 0,
         pending_act: 0,
         menu_note: [0; 192],
         menu_note_len: 0,
@@ -72,5 +73,12 @@ pub fn fresh() -> Desk {
         radios: fresh_radios(),
         flyout: false,
         flyout_at: 0,
+        files_open: false,
+        files_at: 0,
+        files_count: 0,
+        files_path: [0; 160],
+        files_path_len: 0,
+        files_names: [0; 576],
+        provision: PROVISION_PENDING,
     }
 }

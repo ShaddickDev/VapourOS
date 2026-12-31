@@ -1,0 +1,52 @@
+namespace vapour_wc
+
+// Super chords for vpr-wc. Scrolling pans instead of only cycling focus.
+
+pub fn resolve_keybind(mods: u32, sym: u32) -> WmAction {
+    let super_held = (mods & WLR_MOD_LOGO) != 0
+    let alt_held = (mods & WLR_MOD_ALT) != 0
+    let shift_held = (mods & WLR_MOD_SHIFT) != 0
+    if !super_held && !alt_held { return .Forward }
+    if sym == XKB_KEY_RETURN && super_held { return .SpawnTerminal }
+    if (sym == XKB_KEY_L || sym == XKB_KEY_L_UPPER) && super_held { return .LockSession }
+    if (sym == XKB_KEY_Q || sym == XKB_KEY_Q_UPPER) && (super_held || (alt_held && shift_held)) { return .CloseFocused }
+    if (sym == XKB_KEY_F || sym == XKB_KEY_F_UPPER) && super_held { return .ToggleFullscreen }
+    if (sym == XKB_KEY_E || sym == XKB_KEY_E_UPPER) && super_held && shift_held { return .ExitCompositor }
+    if sym == XKB_KEY_TAB && super_held { return .CycleLayout }
+    if sym == XKB_KEY_LEFT && super_held { return .FocusPrev }
+    if sym == XKB_KEY_RIGHT && super_held { return .FocusNext }
+    if super_held && sym >= XKB_KEY_1 && sym <= XKB_KEY_9 {
+        let ws = (sym - XKB_KEY_1 + 1).to_u8()
+        if shift_held { return .MoveToWorkspace(ws) }
+        return .SwitchWorkspace(ws)
+    }
+    .Forward
+}
+
+pub fn follow_scroll(mut wm: WmState) {
+    if !(wm.mode is .Scrolling) {
+        wm.scroll_x = 0
+        return
+    }
+    let apps = app_visible_count(wm)
+    if apps == 0 { wm.scroll_x = 0; return }
+    let area = tile_area(wm)
+    let policy = vapour_policy.normalise_tiling(vapour_policy.TilingPolicy {
+        mode: wm.mode, gap_px: wm.gap_px, master_permille: wm.master_permille,
+    })
+    let idx: u32 = 0
+    let found = for i in 0..MAX_WINDOWS {
+        let w = wm.windows[i]
+        if w.active && w.mapped && w.workspace == wm.workspace && !is_shell(wm, i) {
+            if wm.focused_slot == i.to_i32() { break true }
+            idx = idx + 1
+        }
+    } else { false }
+    if !found { return }
+    let rect = vapour_layout.solve_tile(area, apps, idx, policy)
+    let left = rect.x - wm.scroll_x
+    let right = left + rect.w
+    if left < area.x { wm.scroll_x = rect.x - area.x }
+    if right > area.x + area.w { wm.scroll_x = rect.x + rect.w - (area.x + area.w) }
+    if wm.scroll_x < 0 { wm.scroll_x = 0 }
+}

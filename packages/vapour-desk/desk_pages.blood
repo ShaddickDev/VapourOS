@@ -3,13 +3,13 @@ namespace vapour_desk
 // This desk. Nine sections. Tab ids come from panel_id.
 
 priv fn tabs(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, mut v: ui.View<Msg>) {
-    v.row("tabs", ui.Box { gap: 4.0 }) { mut v =>
+    v.row("tabs", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("tab-${panel_id(.Look)}", s(desk, "look"), if desk.panel is .Look { hot } else { chip }, .Panel(panel_id(.Look)))
         v.button_styled("tab-${panel_id(.Display)}", s(desk, "display"), if desk.panel is .Display { hot } else { chip }, .Panel(panel_id(.Display)))
         v.button_styled("tab-${panel_id(.Power)}", s(desk, "power"), if desk.panel is .Power { hot } else { chip }, .Panel(panel_id(.Power)))
         v.button_styled("tab-${panel_id(.Gaming)}", s(desk, "gaming"), if desk.panel is .Gaming { hot } else { chip }, .Panel(panel_id(.Gaming)))
     }
-    v.row("tabs-b", ui.Box { gap: 4.0 }) { mut v =>
+    v.row("tabs-b", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("tab-${panel_id(.Session)}", s(desk, "session"), if desk.panel is .Session { hot } else { chip }, .Panel(panel_id(.Session)))
         v.button_styled("tab-${panel_id(.About)}", s(desk, "about"), if desk.panel is .About { hot } else { chip }, .Panel(panel_id(.About)))
         v.button_styled("tab-${panel_id(.Keys)}", s(desk, "keys"), if desk.panel is .Keys { hot } else { chip }, .Panel(panel_id(.Keys)))
@@ -25,7 +25,7 @@ priv fn paint_look(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleI
     v.text("look-v", "Motion uses slow NASA plate drift and crossfade. No procedural shader.", ink)
     v.text("look-wm", "Compositor ${vapour_comp.COMPOSITOR_NAME} · manager ${vapour_comp.MANAGER_NAME}", ink)
     paint_plates(desk, chip, hot, ink, mut v)
-    v.row("modes", ui.Box { gap: 4.0 }) { mut v =>
+    v.row("modes", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("m-d", "Dwindle", if desk.mode is .Dwindle { hot } else { chip }, .ModeDwindle)
         v.button_styled("m-m", "Master", if desk.mode is .MasterStack { hot } else { chip }, .ModeMaster)
         v.button_styled("m-s", "Scroll", if desk.mode is .Scrolling { hot } else { chip }, .ModeScroll)
@@ -33,13 +33,13 @@ priv fn paint_look(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleI
         v.button_styled("m-f", "Float", if desk.mode is .Float { hot } else { chip }, .ModeFloat)
     }
     v.text("gap", "Gap ${desk.gap_px} px · 0–${vapour_policy.MAX_GAP_PX} · master ${desk.master_permille}", ink)
-    v.row("gap-set", ui.Box { gap: 4.0 }) { mut v =>
+    v.row("gap-set", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("g-0", "None", if desk.gap_px == vapour_policy.GAP_NONE { hot } else { chip }, .GapPick(0))
         v.button_styled("g-8", "Tight", if desk.gap_px == vapour_policy.GAP_TIGHT { hot } else { chip }, .GapPick(1))
         v.button_styled("g-12", "Room", if desk.gap_px == vapour_policy.GAP_ROOM { hot } else { chip }, .GapPick(2))
         v.button_styled("g-24", "Wide", if desk.gap_px == vapour_policy.GAP_WIDE { hot } else { chip }, .GapPick(3))
     }
-    v.row("gaps", ui.Box { gap: 4.0 }) { mut v =>
+    v.row("gaps", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("g-d", "Gap -", chip, .GapDown)
         v.button_styled("g-u", "Gap +", chip, .GapUp)
         v.button_styled("p-d", "Master -", chip, .MasterDown)
@@ -48,25 +48,31 @@ priv fn paint_look(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleI
     let chrome = chrome_of(desk)
     let place = if desk.bar { vapour_policy.edge_name(desk.bar_edge) } else { "off" }
     v.text("chrome", "Bar ${vapour_policy.bar_name(desk.bar_style)} · ${bar_face_name(desk.bar_face)} · ${place} · border ${chrome.border_px} · radius ${chrome.radius_px}", ink)
-    v.row("bars", ui.Box { gap: 4.0 }) { mut v =>
+    v.row("bars", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("bar-s", "Solid", if desk.bar_style is .Solid { hot } else { chip }, .BarPick(0))
         v.button_styled("bar-g", "Glass", if desk.bar_style is .Glass { hot } else { chip }, .BarPick(1))
         v.button_styled("bar-l", "Slim", if desk.bar_style is .Slim { hot } else { chip }, .BarPick(2))
         v.button_styled("bar-h", "Hidden", if desk.bar_style is .Hidden { hot } else { chip }, .BarPick(3))
     }
-    v.row("edges", ui.Box { gap: 4.0 }) { mut v =>
+    v.row("faces", ui.Box { gap: GAP_CHIP }) { mut v =>
+        v.button_styled("face-g", "Glyphs", if desk.bar_face == BAR_FACE_GLYPHS { hot } else { chip }, .BarFace(0))
+        v.button_styled("face-k", "Clock", if desk.bar_face == BAR_FACE_CLOCK { hot } else { chip }, .BarFace(1))
+        v.button_styled("face-w", "Spaces", if desk.bar_face == BAR_FACE_SPACES { hot } else { chip }, .BarFace(2))
+        v.button_styled("face-d", "Status", if desk.bar_face == BAR_FACE_STATUS { hot } else { chip }, .BarFace(3))
+    }
+    v.row("edges", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("edge-t", "Top", if desk.bar_edge is .Top { hot } else { chip }, .EdgePick(0))
         v.button_styled("edge-b", "Bottom", if desk.bar_edge is .Bottom { hot } else { chip }, .EdgePick(1))
     }
     v.text("bar-items", "Bar items ${bar_item_count(desk.bar_items)} of 5. The bar follows Look without a restart.", ink)
-    v.row("bar-bits", ui.Box { gap: 4.0 }) { mut v =>
+    v.row("bar-bits", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("bi-0", "Mark", if bar_item_on(desk.bar_items, BAR_ITEM_MARK) { hot } else { chip }, .BarItem(0))
         v.button_styled("bi-1", "Spaces", if bar_item_on(desk.bar_items, BAR_ITEM_SPACES) { hot } else { chip }, .BarItem(1))
         v.button_styled("bi-2", "Layout", if bar_item_on(desk.bar_items, BAR_ITEM_LAYOUT) { hot } else { chip }, .BarItem(2))
         v.button_styled("bi-3", "Clock", if bar_item_on(desk.bar_items, BAR_ITEM_CLOCK) { hot } else { chip }, .BarItem(3))
         v.button_styled("bi-4", "Control", if bar_item_on(desk.bar_items, BAR_ITEM_CONTROL) { hot } else { chip }, .BarItem(4))
     }
-    v.row("chrome-nudge", ui.Box { gap: 4.0 }) { mut v =>
+    v.row("chrome-nudge", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("bd-d", "Border -", chip, .BorderNudge(false))
         v.button_styled("bd-u", "Border +", chip, .BorderNudge(true))
         v.button_styled("rd-d", "Radius -", chip, .RadiusNudge(false))
@@ -79,13 +85,13 @@ priv fn paint_display(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.Sty
     let pending = if desk.display_pending { "try ${desk.staged.rollback_remaining_s}s" } else { "kept" }
     v.text("disp-h", header, ink)
     v.text("disp-n", "Brightness ${desk.staged.output.brightness_percent}% · text ${desk.staged.text_size_percent}% · scale ${desk.staged.output.scale_percent}% · ${pending}", ink)
-    v.row("bright", ui.Box { gap: 4.0 }) { mut v =>
+    v.row("bright", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("b-d", "Bright -", chip, .BrightDown)
         v.button_styled("b-u", "Bright +", chip, .BrightUp)
         v.button_styled("t-d", "Text -", chip, .TextDown)
         v.button_styled("t-u", "Text +", chip, .TextUp)
     }
-    v.row("scale", ui.Box { gap: 4.0 }) { mut v =>
+    v.row("scale", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("s-d", "Scale -", chip, .ScaleDown)
         v.button_styled("s-u", "Scale +", chip, .ScaleUp)
         v.button_styled("keep", "Keep", hot, .KeepDisplay)
@@ -99,19 +105,19 @@ priv fn paint_display(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.Sty
 priv fn paint_power(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
     v.text("pow-h", "Profile ${power_name(desk.power)} · governor ${power_name(governor_profile(desk))} · OLED ${oled_name(oled_now(desk))}", ink)
     v.text("pow-s", "Battery ${desk.battery_percent}% · idle ${desk.idle_seconds}s · game ${desk.gaming} · media ${desk.media}", ink)
-    v.row("prof", ui.Box { gap: 4.0 }) { mut v =>
+    v.row("prof", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("p-s", "Saver", if desk.power is .Saver { hot } else { chip }, .PowerSaver)
         v.button_styled("p-b", "Balanced", if desk.power is .Balanced { hot } else { chip }, .PowerBalanced)
         v.button_styled("p-p", "Performance", if desk.power is .Performance { hot } else { chip }, .PowerPerformance)
         v.button_styled("p-g", "Apply governor", hot, .ApplyGovernor)
     }
-    v.row("pow-b", ui.Box { gap: 4.0 }) { mut v =>
+    v.row("pow-b", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("bat", "Battery", if desk.on_battery { hot } else { chip }, .ToggleBattery)
         v.button_styled("low", "Low 15%", chip, .BatteryLow)
         v.button_styled("full", "Full", chip, .BatteryFull)
         v.button_styled("media", "Media", if desk.media { hot } else { chip }, .ToggleMedia)
     }
-    v.row("pow-c", ui.Box { gap: 4.0 }) { mut v =>
+    v.row("pow-c", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("game", "Game", if desk.gaming { hot } else { chip }, .ToggleGaming)
         v.button_styled("idle", "Idle +30", chip, .IdleUp)
         v.button_styled("idle0", "Idle 0", chip, .IdleReset)
@@ -127,16 +133,17 @@ priv fn paint_gaming(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.Styl
     let gaming = desk.mode is .Monocle && desk.gap_px == 0 && desk.power is .Performance && desk.gaming
     let balanced = desk.mode is .MasterStack && desk.gap_px == 8 && desk.master_permille == 600 && desk.power is .Balanced && !desk.gaming
     v.text("game-h", "Presets set layout, gap, and the session power profile.", ink)
-    v.row("presets", ui.Box { gap: 4.0 }) { mut v =>
+    v.row("presets", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("pre-d", "Desktop", if desktop { hot } else { chip }, .PresetDesktop)
         v.button_styled("pre-g", "Gaming", if gaming { hot } else { chip }, .PresetGaming)
         v.button_styled("pre-b", "Balanced", if balanced { hot } else { chip }, .PresetBalanced)
     }
     v.text("game-n", "Now ${mode_name(desk.mode)} · gap ${desk.gap_px} · ${power_name(desk.power)}", ink)
+    v.text("game-p", provision_line(desk.provision), ink)
 }
 
 priv fn paint_session(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
-    v.row("apps", ui.Box { gap: 4.0 }) { mut v =>
+    v.row("apps", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("a-ai", s(desk, "assistant"), hot, .ToggleAssistant)
         v.button_styled("a-t", s(desk, "terminal"), chip, .OpenTerminal)
         v.button_styled("a-l", "Lock", chip, .RunBind(1))
@@ -145,14 +152,14 @@ priv fn paint_session(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.Sty
         v.button_styled("a-o", s(desk, "store"), chip, .OpenStore)
         v.button_styled("a-g", s(desk, "game"), chip, .OpenGame)
     }
-    v.row("sess", ui.Box { gap: 4.0 }) { mut v =>
+    v.row("sess", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("s-p", s(desk, "scratch"), chip, .ToggleScratch)
         let bar_label = if desk.bar { s(desk, "hide_bar") } else { s(desk, "show_bar") }
         v.button_styled("s-b", bar_label, chip, .ToggleBar)
-        v.button_styled("quit", s(desk, "quit"), hot, .Quit)
     }
+    v.text("sess-esc", "Super+Q closes the focused window. Escape steps back.", ink)
     v.text("lang-h", s(desk, "language"), ink)
-    v.row("lang-a", ui.Box { gap: 4.0 }) { mut v =>
+    v.row("lang-a", ui.Box { gap: GAP_CHIP }) { mut v =>
         let i: u8 = 0
         while i < 7 {
             let loc = vapour_locale.locale_from_id(i)
@@ -161,7 +168,7 @@ priv fn paint_session(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.Sty
             i = i + 1
         }
     }
-    v.row("lang-b", ui.Box { gap: 4.0 }) { mut v =>
+    v.row("lang-b", ui.Box { gap: GAP_CHIP }) { mut v =>
         let i: u8 = 7
         while i < 14 {
             let loc = vapour_locale.locale_from_id(i)
@@ -170,7 +177,7 @@ priv fn paint_session(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.Sty
             i = i + 1
         }
     }
-    v.row("lang-c", ui.Box { gap: 4.0 }) { mut v =>
+    v.row("lang-c", ui.Box { gap: GAP_CHIP }) { mut v =>
         let i: u8 = 14
         while i < 21 {
             let loc = vapour_locale.locale_from_id(i)
@@ -179,7 +186,7 @@ priv fn paint_session(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.Sty
             i = i + 1
         }
     }
-    v.row("lang-d", ui.Box { gap: 4.0 }) { mut v =>
+    v.row("lang-d", ui.Box { gap: GAP_CHIP }) { mut v =>
         let i: u8 = 21
         while i < 28 {
             let loc = vapour_locale.locale_from_id(i)
@@ -198,7 +205,7 @@ priv fn paint_about(ink: ui.StyleId, mut v: ui.View<Msg>) {
     v.text("a4", "Stop calls systemctl after the shutdown cinematic.", ink)
     v.text("a5", "The desktop, wallpaper, and Look page draw the shipped theme plate.", ink)
     v.text("a5b", "The bar is Solid, Glass, Slim, or Hidden, on the top or the bottom. Look also chooses which items stay on it. A tiled window is inset by the border.", ink)
-    v.text("a6", "NASA / ESA sky plates only in the picker. Heartbeat stays a credit theme.", ink)
+    v.text("a6", "The picker lists Tadpole, Cliffs, Ultra deep, Mosslight, Stardust, and Lily Water. Heartbeat stays a credit theme.", ink)
 }
 
 pub fn paint_this_desk(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {

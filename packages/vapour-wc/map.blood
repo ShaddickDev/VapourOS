@@ -1,0 +1,89 @@
+namespace vapour_wc
+
+// xdg toplevel map, unmap, commit, and destroy for vpr-wc.
+
+@export("vapourwc_on_surface_commit")
+pub fn on_surface_commit(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wlr } {
+        let slot = listener_tag(listener).to_i32()
+        let _res = std.hot.try_with_box_mut(listener_box(listener)) { (mut srv: Server) -> bool =>
+            if slot < 0 || slot.to_u64() >= MAX_WINDOWS { return false }
+            let w = srv.wm.windows[slot.to_u64()]
+            if !w.active || w.toplevel_ptr == 0 { return false }
+            let base = read_u64(w.toplevel_ptr + OFF_XDG_TOPLEVEL_BASE)
+            if base != 0 && read_u8(base + OFF_XDG_SURFACE_INITIAL_COMMIT) != 0 {
+                let _s = Wlr.xdg_toplevel_set_size(w.toplevel_ptr, 0, 0)
+            }
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_surface_map")
+pub fn on_surface_map(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wlr } {
+        let slot = listener_tag(listener).to_i32()
+        let _res = std.hot.try_with_box_mut(listener_box(listener)) { (mut srv: Server) -> bool =>
+            map_window(mut srv.wm, slot); retile_and_focus(mut srv)
+            if srv.locked { note_lock_window(mut srv, slot) }
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_surface_unmap")
+pub fn on_surface_unmap(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wlr } {
+        let slot = listener_tag(listener).to_i32()
+        let _res = std.hot.try_with_box_mut(listener_box(listener)) { (mut srv: Server) -> bool =>
+            unmap_window(mut srv.wm, slot); retile_and_focus(mut srv); true
+        }
+    }
+}
+
+@export("vapourwc_on_toplevel_destroy")
+pub fn on_toplevel_destroy(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wl, Wlr, Sys } {
+        let slot = listener_tag(listener).to_i32()
+        let _res = std.hot.try_with_box_mut(listener_box(listener)) { (mut srv: Server) -> bool =>
+            if slot >= 0 && slot.to_u64() < MAX_WINDOWS {
+                let w = srv.wm.windows[slot.to_u64()]
+                detach_listener(w.l_commit)
+                detach_listener(w.l_map)
+                detach_listener(w.l_unmap)
+                detach_listener(w.l_destroy)
+                detach_listener(w.l_maximize)
+                detach_listener(w.l_fullscreen)
+            }
+            remove_window(mut srv.wm, slot)
+            retile_and_focus(mut srv)
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_new_toplevel")
+pub fn on_new_toplevel(listener: u64, toplevel_ptr: u64) {
+    provide { std.Unsafe, Wl, Wlr, Sys } {
+        if toplevel_ptr == 0 { return }
+        let xdg_surface = read_u64(toplevel_ptr + OFF_XDG_TOPLEVEL_BASE)
+        if xdg_surface == 0 { return }
+        let surface = read_u64(xdg_surface + OFF_XDG_SURFACE_SURFACE)
+        if surface == 0 { return }
+        let box_id = listener_box(listener)
+        let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
+            if find_free_slot(srv.wm) < 0 { return false }
+            let tree = Wlr.scene_xdg_surface_create(srv.window_tree, xdg_surface)
+            let slot = register_window(mut srv.wm, toplevel_ptr, surface, tree)
+            if slot < 0 { return false }
+            let tag = slot.to_u64()
+            srv.wm.windows[tag].l_commit = attach_listener(surface + OFF_SURFACE_COMMIT, c"vapourwc_on_surface_commit", tag, box_id)
+            srv.wm.windows[tag].l_map = attach_listener(surface + OFF_SURFACE_MAP, c"vapourwc_on_surface_map", tag, box_id)
+            srv.wm.windows[tag].l_unmap = attach_listener(surface + OFF_SURFACE_UNMAP, c"vapourwc_on_surface_unmap", tag, box_id)
+            srv.wm.windows[tag].l_destroy = attach_listener(toplevel_ptr + OFF_XDG_TOPLEVEL_DESTROY, c"vapourwc_on_toplevel_destroy", tag, box_id)
+            srv.wm.windows[tag].l_maximize = attach_listener(toplevel_ptr + OFF_XDG_TOPLEVEL_REQUEST_MAXIMIZE, c"vapourwc_on_request_maximize", tag, box_id)
+            srv.wm.windows[tag].l_fullscreen = attach_listener(toplevel_ptr + OFF_XDG_TOPLEVEL_REQUEST_FULLSCREEN, c"vapourwc_on_request_fullscreen", tag, box_id)
+            true
+        }
+    }
+}

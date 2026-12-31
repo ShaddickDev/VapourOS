@@ -118,8 +118,15 @@ pub fn wait_for_internet(max_attempts: u32) -> bool
 priv fn format_status() -> str
     needs { std.sys.Fs, std.sys.Process }
 {
-    let done = std.sys.Fs.exists(STATE_FILE) ?? false
-    let state_txt = if done { "provisioned (${STATE_FILE})" } else { "pending (run sudo vapour update; live image does not enable vapourised.service)" }
+    let state_txt = if std.sys.Fs.exists(RUNNING_FILE) ?? false {
+        "running (${RUNNING_FILE})"
+    } else if std.sys.Fs.exists(ERROR_FILE) ?? false {
+        "error (${ERROR_FILE})"
+    } else if provisioned_ok() {
+        "provisioned (${STATE_FILE})"
+    } else {
+        "pending (run sudo vapour update; live image does not enable vapourised.service)"
+    }
     let gpus = detect_gpus()
     let gpu_s = ""
     for g in gpus {
@@ -151,28 +158,44 @@ pub fn run_provision(opts: ProvisionOpts) -> str
     if !opts.force && (std.sys.Fs.exists(STATE_FILE) ?? false) {
         return "ok: vapourised already provisioned (${STATE_FILE}); pass --force to re-run\n"
     }
+    let _ = mark_running()
     if opts.wait_net {
         if !wait_for_internet(40) {
-            return "error: internet not reachable after waiting; re-run `vapour update` once online\n"
+            return fail_provision("error: internet not reachable after waiting; re-run `vapour update` once online\n")
         }
     } else if !internet_reachable() {
-        return "error: internet not reachable; connect to Wi-Fi/Ethernet and run `vapour update`\n"
+        return fail_provision("error: internet not reachable; connect to Wi-Fi/Ethernet and run `vapour update`\n")
     }
 
     if !apply_multilib() {
-        return "error: could not enable [multilib] in ${PACMAN_CONF}\n"
+        return fail_provision("error: could not enable [multilib] in ${PACMAN_CONF}\n")
     }
     let pacman_args: Vec<str> = ["-Syu", "--noconfirm", "--needed"]
     for p in pkgs { pacman_args.push(p.clone()) }
     if !run_live("pacman", pacman_args) {
-        return "error: pacman system update / gaming package installation failed\n"
+        return fail_provision("error: pacman system update / gaming package installation failed\n")
     }
     let post = apply_post_steps()
-    if post.len() > 0 { return post }
+    if post.len() > 0 { return fail_provision(post) }
     if !mark_provisioned(opts.profile, pkgs.len()) {
-        return "error: could not write ${STATE_FILE}\n"
+        return fail_provision("error: could not write ${STATE_FILE}\n")
     }
     "ok: vapourised completed system update & ${profile_name(opts.profile)} provisioning (${pkgs.len()} packages)\n"
+}
+
+priv fn provisioned_ok() -> bool
+    needs { std.sys.Fs }
+{
+    let text: Option<str> = try std.sys.Fs.read_text(STATE_FILE)
+    let .Some(body) = text else { return false }
+    body.contains("profile=") && body.contains("packages=")
+}
+
+priv fn fail_provision(move text: str) -> str
+    needs { std.sys.Fs }
+{
+    let _ = mark_error(text)
+    text
 }
 
 pub fn main() -> u8

@@ -2,7 +2,6 @@ namespace vapour_wc
 
 // Exact C ABI bindings for Arch Linux x86_64 `wlroots-0.20` (0.20.3-2),
 // `libwayland-server` (1.26.0), `libxkbcommon` (1.13.3), and `libc`.
-// All offsets verified by probing pinned Arch headers.
 
 pub const OFF_BACKEND_NEW_INPUT: u64 = 32
 pub const OFF_BACKEND_NEW_OUTPUT: u64 = 48
@@ -121,9 +120,7 @@ pub struct RgbaF32 {
 }
 
 pub fn zero_output_state() -> WlrOutputStateBuf {
-    WlrOutputStateBuf {
-        words: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    }
+    WlrOutputStateBuf { words: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
 }
 
 extern service Wl {
@@ -185,6 +182,11 @@ extern service Wlr {
     fn scene_node_at(node: u64, lx: f64, ly: f64, mut sx: f64, mut sy: f64) -> u64 = "wlr_scene_node_at"
     fn scene_buffer_from_node(node: u64) -> u64 = "wlr_scene_buffer_from_node"
     fn scene_surface_try_from_buffer(buffer: u64) -> u64 = "wlr_scene_surface_try_from_buffer"
+
+    fn layer_shell_create(display: u64, version: u32) -> u64 = "wlr_layer_shell_v1_create"
+    fn scene_layer_create(parent: u64, layer: u64) -> u64 = "wlr_scene_layer_surface_v1_create"
+    fn scene_layer_configure(scene_layer: u64, full_area: u64, usable_area: u64) = "wlr_scene_layer_surface_v1_configure"
+    fn layer_exclusive_edge(layer: u64) -> u32 = "wlr_layer_surface_v1_get_exclusive_edge"
 
     fn xdg_shell_create(display: u64, version: u32) -> u64 = "wlr_xdg_shell_create"
     fn xdg_toplevel_set_size(toplevel: u64, width: i32, height: i32) -> u32 = "wlr_xdg_toplevel_set_size"

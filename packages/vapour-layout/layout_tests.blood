@@ -48,4 +48,11 @@ test "Phase 1 layout: exhaustive modes, exclusive zones, mullion snap, scratchpa
     let tiny = Rect { x: 0, y: 0, w: 12, h: 12 }
     let t0 = solve_tile(tiny, 4, 3, dwindle)
     assert t0.w >= 0 && t0.h >= 0
+
+    let scroll = vapour_policy.TilingPolicy { mode: .Scrolling, gap_px: 8, master_permille: 550 }
+    let s0 = solve_tile(screen, 3, 0, scroll)
+    let s1 = solve_tile(screen, 3, 1, scroll)
+    let s2 = solve_tile(screen, 3, 2, scroll)
+    assert s0.w == ((screen.w - 16) * 2) / 3
+    assert s1.x > s0.x && s2.x > screen.w
 }

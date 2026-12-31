@@ -4,11 +4,13 @@ test "the system menu names CLI actions and refuses the unfinished disk install"
     assert MENU_COUNT == 12
     assert menu_label(0) == "Check for updates"
     assert menu_cli(0) == "update check"
-    assert menu_cli(2) == "update apply --confirm"
+    assert menu_cli(2) == "update"
     assert menu_cli(3) == "install foot --confirm"
     assert menu_needs_root(2) && menu_needs_root(4) && !menu_needs_root(0)
     assert menu_kind(7) is .Control && menu_kind(8) is .Terminal
     assert !menu_runs(9) && menu_runs(10) && menu_runs(11)
     assert menu_refusal(9).contains("disk installer")
     assert menu_runs(1) && menu_runs(6)
+    assert menu_label(2) == "Update this system"
+    assert menu_label(7) != "Menu" && menu_label(9) != "Close"
 }

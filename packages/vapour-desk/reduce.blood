@@ -1,5 +1,4 @@
 namespace vapour_desk
-// One message updates the desk. Quit is handled by the window loop.
 
 @derive(Copy, Eq)
 pub enum Msg {
@@ -122,6 +121,7 @@ pub enum Msg {
     FlyoutNext
     FlyoutPick
     FlyoutSlot { n: u8 }
+    FilesPick { at: u8 }
 }
 
 pub fn reduce(desk: Desk, msg: Msg) -> Desk {
@@ -136,9 +136,9 @@ pub fn reduce(desk: Desk, msg: Msg) -> Desk {
         .CycleTheme => cycle_theme(desk),
         .OpenTerminal => desk,
         .OpenFiles => desk,
-        .OpenSettings => desk,
-        .OpenStore => desk,
-        .OpenGame => desk,
+        .OpenSettings => set_panel(desk, panel_id(.Look)),
+        .OpenStore => open_suite_room(desk, room_number(.Software)),
+        .OpenGame => set_panel(desk, panel_id(.Gaming)),
         .CloseFocus => close_focused(desk),
         .FocusPrev => focus_delta(desk, -1),
         .FocusNext => focus_delta(desk, 1),
@@ -192,9 +192,9 @@ pub fn reduce(desk: Desk, msg: Msg) -> Desk {
         .QueryPop => pop_search(desk),
         .SuiteBack => suite_back(desk),
         .OpenRoom(id) => open_suite_room(desk, id),
-        .RoomPrev => step_suite_room(desk, -1),
-        .RoomNext => step_suite_room(desk, 1),
-        .RoomOpen => open_selected_room(desk),
+        .RoomPrev => if desk.files_open { files_delta(desk, -1) } else if desk.menu { menu_delta(desk, -1) } else { step_suite_room(desk, -1) },
+        .RoomNext => if desk.files_open { files_delta(desk, 1) } else if desk.menu { menu_delta(desk, 1) } else { step_suite_room(desk, 1) },
+        .RoomOpen => if desk.files_open { desk } else if desk.menu { menu_open_at(desk) } else { open_selected_room(desk) },
         .Origin(id) => pick_origin(desk, id),
         .StageApp => stage_app(desk),
         .DnsPick(id) => pick_dns(desk, id),
@@ -244,6 +244,6 @@ pub fn reduce(desk: Desk, msg: Msg) -> Desk {
         .FlyoutPrev => flyout_delta(desk, -1),
         .FlyoutNext => flyout_delta(desk, 1),
         .FlyoutPick => flyout_pick(desk),
-        .FlyoutSlot(n) => flyout_slot(desk, n),
+        .FlyoutSlot(n) => flyout_slot(desk, n), .FilesPick(at) => Desk { files_at: at, ..desk },
     }
 }

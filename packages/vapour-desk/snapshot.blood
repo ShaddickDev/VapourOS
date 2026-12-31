@@ -24,7 +24,10 @@ pub fn desk_for_snapshot(mode: str, desk: Desk) -> Desk {
         ..desk
     })
     let shown = Desk { ai: SessionAi { assistant_open: false, ..ready.ai }, ..ready }
-    if mode == "centre" { return Desk { centre: true, ..shown } }
+    if mode == "centre" {
+        return Desk { centre: true, suite: vapour_control.open_room(shown.suite, .Desk), ..shown }
+    }
+    if mode == "files" { return Desk { files_open: true, ..shown } }
     if mode == "flyout" { return Desk { flyout: true, flyout_at: 0, ..shown } }
     if mode == "bar-glyphs" { return Desk { bar_face: BAR_FACE_GLYPHS, ..shown } }
     if mode == "bar-clock" { return Desk { bar_face: BAR_FACE_CLOCK, ..shown } }

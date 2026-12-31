@@ -124,7 +124,11 @@ pub fn apply_host(desk: Desk, msg: Msg)
     needs { std.sys.Fs, std.sys.Process }
 {
     match msg {
-        .Query(ch) => { if ch == 110 { launch_terminal() } },
+        .Query(ch) => {
+            if ch == LETTER_N && !desk.centre && !desk.menu && !desk.files_open && !desk.ai.assistant_open {
+                launch_terminal()
+            }
+        },
         .RunBind(index) => apply_bind_host(desk, index),
         .Workspace(n) => tell_workspace(n),
         .CycleLayout | .ModeDwindle | .ModeMaster | .ModeScroll | .ModeMonocle | .ModeFloat | .PresetDesktop | .PresetGaming | .PresetBalanced => tell_layout(desk),

@@ -32,4 +32,7 @@ test "vapourised plans GPU-matched gaming packages and enables multilib cleanly"
 
     let plan_txt = format_plan(.Gaming, [.Amd, .Intel], amd_pkgs)
     assert plan_txt.contains("AMD, Intel") && plan_txt.contains("lockdown=integrity")
+    assert RUNNING_FILE == "/var/lib/vapour/provisioned.running"
+    assert ERROR_FILE == "/var/lib/vapour/provisioned.error"
+    assert STATE_FILE == "/var/lib/vapour/provisioned.state"
 }

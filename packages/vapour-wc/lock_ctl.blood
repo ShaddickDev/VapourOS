@@ -1,0 +1,98 @@
+namespace vapour_wc
+
+// Session lock for vpr-wc. The desk lock client owns the PIN. Unlock needs the token.
+
+pub fn spawn_detached_prog(program: str, argv: Vec<str>)
+    needs { std.sys.Process }
+{
+    let base = std.sys.command(program)
+    let cmd = std.sys.Command { args: argv.clone(), ..base }
+    let opts = std.sys.SpawnOptions {
+        stdin: .Null, stdout: .Inherit, stderr: .Inherit,
+        own_group: true, reset_sigpipe: true, detached: true,
+    }
+    let child_opt: Option<std.sys.IoChild> = try std.sys.spawn_io(cmd, opts)
+    match move child_opt {
+        .Some(child) => {
+            let dr = std.sys.IoChild.detach(move child)
+            match move dr {
+                .Ok(_) => {},
+                .Err(e) => {
+                    let std.sys.IoDetachError { child: ch, error: _ } = move e
+                    std.sys.IoChild.abort(move ch)
+                },
+            }
+        },
+        .None => {},
+    }
+}
+
+pub fn desk_bin() -> str
+    needs { std.sys.Fs }
+{
+    if std.sys.Fs.exists("/usr/bin/vapour-desk") ?? false { "/usr/bin/vapour-desk" } else { "vapour-desk" }
+}
+
+pub fn begin_lock(mut srv: Server)
+    needs { Wlr, std.sys.Fs, std.sys.Process }
+{
+    if srv.locked { return }
+    srv.locked = true
+    srv.lock_slot = -1
+    hide_session_windows(srv)
+    spawn_detached_prog(desk_bin(), ["lock"])
+}
+
+pub fn hide_session_windows(srv: Server)
+    needs { Wlr }
+{
+    for i in 0..MAX_WINDOWS {
+        let w = srv.wm.windows[i]
+        if w.active && w.scene_tree_ptr != 0 {
+            let keep = srv.locked && srv.lock_slot == i.to_i32()
+            Wlr.scene_node_set_enabled(w.scene_tree_ptr, keep)
+        }
+    }
+    Wlr.seat_keyboard_clear_focus(srv.seat)
+}
+
+pub fn finish_unlock(mut srv: Server)
+    needs { Wlr }
+{
+    srv.locked = false
+    if srv.lock_rect != 0 { Wlr.scene_node_set_enabled(srv.lock_rect, false) }
+    if srv.lock_slot >= 0 && srv.lock_slot.to_u64() < MAX_WINDOWS {
+        let w = srv.wm.windows[srv.lock_slot.to_u64()]
+        if w.active && w.toplevel_ptr != 0 { Wlr.xdg_toplevel_send_close(w.toplevel_ptr) }
+    }
+    srv.lock_slot = -1
+    retile_and_focus(mut srv)
+}
+
+pub fn note_lock_window(mut srv: Server, slot: i32)
+    needs { Wlr }
+{
+    if !srv.locked || slot < 0 { return }
+    if srv.lock_slot < 0 { srv.lock_slot = slot }
+    if srv.lock_rect != 0 { Wlr.scene_node_raise_to_top(srv.lock_rect) }
+    let w = srv.wm.windows[slot.to_u64()]
+    if w.scene_tree_ptr != 0 {
+        Wlr.scene_node_set_enabled(w.scene_tree_ptr, true)
+        Wlr.scene_node_raise_to_top(w.scene_tree_ptr)
+        Wlr.scene_node_set_position(w.scene_tree_ptr, 0, 0)
+    }
+    if w.toplevel_ptr != 0 {
+        let _s = Wlr.xdg_toplevel_set_size(w.toplevel_ptr, srv.wm.output_w, srv.wm.output_h)
+        let _a = Wlr.xdg_toplevel_set_activated(w.toplevel_ptr, true)
+        let _f = Wlr.xdg_toplevel_set_fullscreen(w.toplevel_ptr, true)
+    }
+}
+
+pub fn take_unlock_token() -> bool
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process }
+{
+    let path = "${ctl_dir()}/unlock.ok"
+    if !(std.sys.Fs.exists(path) ?? false) { return false }
+    let removed: Option<bool> = try { std.sys.Fs.remove(path)?; true }
+    removed ?? false
+}

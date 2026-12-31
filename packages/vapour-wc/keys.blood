@@ -1,0 +1,149 @@
+namespace vapour_wc
+
+// Keyboard and new-input callbacks for vpr-wc.
+
+@export("vapourwc_on_keyboard_modifiers")
+pub fn on_keyboard_modifiers(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wlr } {
+        let kb = listener_tag(listener)
+        if kb == 0 { return }
+        let _res = std.hot.try_with_box_mut(listener_box(listener)) { (mut srv: Server) -> bool =>
+            Wlr.seat_set_keyboard(srv.seat, kb)
+            Wlr.seat_keyboard_notify_modifiers(srv.seat, kb + OFF_KEYBOARD_MODIFIERS)
+            true
+        }
+    }
+}
+
+priv fn apply_action(mut srv: Server, action: WmAction)
+    needs { std.sys.Host, Wl, Wlr, Sys }
+{
+    match action {
+        .Forward => {},
+        .SpawnTerminal => {
+            if !srv.locked && Sys.fork() == 0 {
+                let _rc = Sys.execlp(c"foot", c"foot", 0)
+                Sys.exit_now(127)
+            }
+        },
+        .LockSession => { begin_lock(mut srv) },
+        .CloseFocused => {
+            if srv.locked { return }
+            if srv.wm.focused_slot >= 0 && srv.wm.focused_slot.to_u64() < MAX_WINDOWS {
+                let fw = srv.wm.windows[srv.wm.focused_slot.to_u64()]
+                if fw.active && fw.toplevel_ptr != 0 && !is_shell(srv.wm, srv.wm.focused_slot.to_u64()) {
+                    Wlr.xdg_toplevel_send_close(fw.toplevel_ptr)
+                }
+            }
+        },
+        .ToggleFullscreen => {
+            if srv.wm.focused_slot >= 0 && srv.wm.focused_slot.to_u64() < MAX_WINDOWS {
+                let fw = srv.wm.windows[srv.wm.focused_slot.to_u64()]
+                if fw.active && fw.toplevel_ptr != 0 {
+                    let next_fs = !fw.fullscreen
+                    set_fullscreen(mut srv.wm, srv.wm.focused_slot, next_fs)
+                    let _r = Wlr.xdg_toplevel_set_fullscreen(fw.toplevel_ptr, next_fs)
+                    retile_and_focus(mut srv)
+                }
+            }
+        },
+        .CycleLayout => { srv.wm.mode = next_layout_mode(srv.wm.mode); retile_and_focus(mut srv) },
+        .FocusPrev => { cycle_focus(mut srv.wm, -1); follow_scroll(mut srv.wm); retile_and_focus(mut srv) },
+        .FocusNext => { cycle_focus(mut srv.wm, 1); follow_scroll(mut srv.wm); retile_and_focus(mut srv) },
+        .SwitchWorkspace(ws) => { switch_workspace(mut srv.wm, ws); retile_and_focus(mut srv) },
+        .MoveToWorkspace(ws) => { move_focused_to_workspace(mut srv.wm, ws); retile_and_focus(mut srv) },
+        .ExitCompositor => { Wl.display_terminate(srv.display) },
+    }
+}
+
+@export("vapourwc_on_keyboard_key")
+pub fn on_keyboard_key(listener: u64, event_ptr: u64) {
+    provide { std.sys.Host, std.Unsafe, Wl, Wlr, Xkb, Sys } {
+        let kb = listener_tag(listener)
+        if kb == 0 || event_ptr == 0 { return }
+        let box_id = listener_box(listener)
+        if box_id == 0 { return }
+        let time_msec = read_u32(event_ptr + OFF_KEY_EVENT_TIME)
+        let keycode = read_u32(event_ptr + OFF_KEY_EVENT_KEYCODE)
+        let state = read_u32(event_ptr + OFF_KEY_EVENT_STATE)
+        let handled = false
+        if state == WL_KEYBOARD_KEY_STATE_PRESSED {
+            let xkb_state = read_u64(kb + OFF_KEYBOARD_XKB_STATE)
+            let mods = Wlr.keyboard_get_modifiers(kb)
+            if xkb_state != 0 {
+                let action = resolve_keybind(mods, Xkb.state_key_get_one_sym(xkb_state, keycode + 8))
+                let locked_now = false
+                let _lk = std.hot.try_with_box_mut(box_id) { (mut peek: Server) -> bool =>
+                    locked_now = peek.locked
+                    true
+                }
+                if locked_now && !(action is .ExitCompositor) {
+                    handled = false
+                } else if !(action is .Forward) {
+                    handled = true
+                    let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
+                        apply_action(mut srv, action)
+                        true
+                    }
+                }
+            }
+        }
+        if !handled {
+            let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
+                if srv.seat == 0 { return true }
+                Wlr.seat_set_keyboard(srv.seat, kb)
+                Wlr.seat_keyboard_notify_key(srv.seat, time_msec, keycode, state)
+                true
+            }
+        }
+    }
+}
+
+@export("vapourwc_on_new_input")
+pub fn on_new_input(listener: u64, device_ptr: u64) {
+    provide { std.Unsafe, Wl, Wlr, Xkb, Sys } {
+        if device_ptr == 0 { return }
+        let box_id = listener_box(listener)
+        let dev_type = read_u32(device_ptr + OFF_INPUT_TYPE)
+        let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
+            if dev_type == WLR_INPUT_DEVICE_KEYBOARD {
+                let kb = Wlr.keyboard_from_input_device(device_ptr)
+                if kb != 0 {
+                    let ctx = Xkb.context_new(0)
+                    if ctx != 0 {
+                        let km = Xkb.keymap_new_from_names(ctx, 0, 0)
+                        if km != 0 { let _ok = Wlr.keyboard_set_keymap(kb, km); Xkb.keymap_unref(km) }
+                        Xkb.context_unref(ctx)
+                    }
+                    Wlr.keyboard_set_repeat_info(kb, 25, 600)
+                    let lk = attach_listener(kb + OFF_KEYBOARD_KEY, c"vapourwc_on_keyboard_key", kb, box_id)
+                    let lm = attach_listener(kb + OFF_KEYBOARD_MODIFIERS_SIG, c"vapourwc_on_keyboard_modifiers", kb, box_id)
+                    let ld = attach_listener(device_ptr + OFF_INPUT_DESTROY, c"vapourwc_on_input_destroy", device_ptr, box_id)
+                    let stored = false
+                    for ki in 0..MAX_INPUTS {
+                        if !stored && srv.inputs[ki].device_ptr == 0 {
+                            srv.inputs[ki] = InputListeners { device_ptr: device_ptr, keyboard_ptr: kb, l_key: lk, l_mod: lm, l_destroy: ld }
+                            stored = true
+                        }
+                    }
+                    Wlr.seat_set_keyboard(srv.seat, kb)
+                    srv.active_keyboard = kb
+                    srv.has_keyboard = true
+                }
+            } else if dev_type == WLR_INPUT_DEVICE_POINTER {
+                Wlr.cursor_attach_input_device(srv.cursor, device_ptr)
+                srv.has_pointer = true
+            }
+            let caps: u32 = (if srv.has_pointer { WL_SEAT_CAPABILITY_POINTER } else { 0 })
+                | (if srv.has_keyboard { WL_SEAT_CAPABILITY_KEYBOARD } else { 0 })
+            Wlr.seat_set_capabilities(srv.seat, caps)
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_exit_timer")
+pub fn on_exit_timer(display: u64) -> i32 {
+    provide { Wl } { if display != 0 { Wl.display_terminate(display) } }
+    0
+}

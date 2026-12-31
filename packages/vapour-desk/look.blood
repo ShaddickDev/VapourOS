@@ -32,9 +32,10 @@ pub fn blank_look() -> LookBank {
 }
 
 pub fn look_complete(look: LookBank) -> bool {
-    let i: u64 = 0
-    while i < 7 {
-        if look.plates[i].is_none() { return false }
+    let i: u32 = 0
+    while i < vapour_render.PICKER_COUNT {
+        let slot = vapour_render.theme_slot(vapour_render.picker_theme(i))
+        if look.plates[slot].is_none() { return false }
         i = i + 1
     }
     true

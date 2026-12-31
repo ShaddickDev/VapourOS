@@ -19,4 +19,11 @@ test "session host plans foot, compositor commands, shutdown verbs, and lock pol
         assert hash_matches("correcthorse", hash)
         assert !hash_matches("wrong-pin-value", hash)
     }
+    provide { std.sys.Host } {
+        let dir = ensure_runtime()
+        if dir.len() > 0 && !(std.sys.Fs.exists("${dir}/unlock.ok") ?? false) {
+            let denied = handle_wc(["wc", "unlock"])
+            assert denied.contains("PIN")
+        }
+    }
 }

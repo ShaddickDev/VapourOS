@@ -12,7 +12,7 @@ pub fn paint_keys(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId
         i = i + 1
     }
     let mods = desk.wish.staged_mods
-    v.row("bind-mods", ui.Box { gap: 4.0 }) { mut v =>
+        v.row("bind-mods", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("mod-c", if (mods & vapour_input.MOD_CTRL) != 0 { "› Ctrl" } else { "Ctrl" }, chip, .BindMod(0))
         v.button_styled("mod-a", if (mods & vapour_input.MOD_ALT) != 0 { "› Alt" } else { "Alt" }, chip, .BindMod(1))
         v.button_styled("mod-s", if (mods & vapour_input.MOD_SHIFT) != 0 { "› Shift" } else { "Shift" }, chip, .BindMod(2))
@@ -33,7 +33,7 @@ pub fn paint_motion(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.Style
         i = i + 1
     }
     let reduced = desk.wish.motions[0].reduce_motion
-    v.row("mot-edit", ui.Box { gap: 4.0 }) { mut v =>
+    v.row("mot-edit", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("mot-d", "Shorter", chip, .MotionMs(false))
         v.button_styled("mot-u", "Longer", chip, .MotionMs(true))
         v.button_styled("mot-e", "Easing", chip, .MotionEase)
@@ -46,7 +46,7 @@ pub fn paint_hdr(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId,
     v.text("hdr-h", vapour_comp.hdr_sentence(desk.wish.hdr), ink)
     let hdr = desk.wish.hdr
     let transfer = if hdr.transfer is .Hlg { "HLG" } else { "PQ" }
-    v.row("hdr-row", ui.Box { gap: 4.0 }) { mut v =>
+    v.row("hdr-row", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("hdr-on", if hdr.enabled { "HDR on" } else { "HDR off" }, if hdr.enabled { hot } else { chip }, .HdrToggle)
         v.button_styled("hdr-w", if hdr.wide_color { "Wide on" } else { "Wide off" }, chip, .HdrWide)
         v.button_styled("hdr-t", transfer, chip, .HdrTransfer)
@@ -67,7 +67,7 @@ pub fn paint_boot_scene(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.S
         v.button_styled("scene-${i}", "${names[i]} · ${hold} ms · ${fade}", style, .BootPick(i.to_u8()))
         i = i + 1
     }
-    v.row("scene-edit", ui.Box { gap: 4.0 }) { mut v =>
+    v.row("scene-edit", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("hold-d", "Hold -", chip, .BootHold(false))
         v.button_styled("hold-u", "Hold +", chip, .BootHold(true))
         v.button_styled("fade-d", "Fade -", chip, .BootFade(false))
@@ -83,17 +83,17 @@ pub fn paint_media(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleI
     let host = desk.wish.writer
     let source = desk.wish.media_source
     v.text("media-h", vapour_usb.creator_source_line(host, source, plan, build), ink)
-    v.row("media-host", ui.Box { gap: 4.0 }) { mut v =>
+    v.row("media-host", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("host-l", "Linux", if host is .Linux { hot } else { chip }, .WriterPick(0))
         v.button_styled("host-w", "Windows", if host is .Windows { hot } else { chip }, .WriterPick(1))
     }
-    v.row("media-source", ui.Box { gap: 4.0 }) { mut v =>
+    v.row("media-source", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("src-dl", "Download", if source is .Download { hot } else { chip }, .MediaSourcePick(0))
         v.button_styled("src-local", "Build local", if source is .BuildLocal { hot } else { chip }, .MediaSourcePick(1))
     }
     let detail = if source is .BuildLocal { vapour_usb.local_build_sentence(build) } else { vapour_usb.download_for(host) }
     v.text("media-file", detail, ink)
-    v.row("media-kind", ui.Box { gap: 4.0 }) { mut v =>
+    v.row("media-kind", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("img-iso", "ISO", if desk.wish.image_kind is .Iso { hot } else { chip }, .ImageKindPick(0))
         v.button_styled("img-uki", "UKI", if desk.wish.image_kind is .Uki { hot } else { chip }, .ImageKindPick(1))
         let stage_label = if desk.wish.media_staged { "Staged" } else { "Stage" }

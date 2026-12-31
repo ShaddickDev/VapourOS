@@ -1,0 +1,68 @@
+namespace vapour_wc
+
+// vpr-wc server state. Listener tables stay Copy so the hot box can store them.
+
+pub const MAX_OUTPUTS: u64 = 8
+pub const MAX_INPUTS: u64 = 16
+
+@derive(Copy, Eq)
+pub struct OutputListeners {
+    pub output_ptr: u64
+    pub l_frame: u64
+    pub l_req_state: u64
+    pub l_destroy: u64
+}
+
+@derive(Copy, Eq)
+pub struct InputListeners {
+    pub device_ptr: u64
+    pub keyboard_ptr: u64
+    pub l_key: u64
+    pub l_mod: u64
+    pub l_destroy: u64
+}
+
+pub fn empty_output_listeners() -> OutputListeners {
+    OutputListeners { output_ptr: 0, l_frame: 0, l_req_state: 0, l_destroy: 0 }
+}
+
+pub fn empty_input_listeners() -> InputListeners {
+    InputListeners { device_ptr: 0, keyboard_ptr: 0, l_key: 0, l_mod: 0, l_destroy: 0 }
+}
+
+pub struct Server {
+    pub display: u64
+    pub event_loop: u64
+    pub backend: u64
+    pub renderer: u64
+    pub allocator: u64
+    pub scene: u64
+    pub bg_tree: u64
+    pub frame_tree: u64
+    pub window_tree: u64
+    pub popup_tree: u64
+    pub layer_tree: u64
+    pub borders: [u64; 32]
+    pub output_layout: u64
+    pub scene_layout: u64
+    pub xdg_shell: u64
+    pub layer_shell: u64
+    pub seat: u64
+    pub cursor: u64
+    pub cursor_mgr: u64
+    pub active_keyboard: u64
+    pub has_keyboard: bool
+    pub has_pointer: bool
+    pub outputs: [OutputListeners; 8]
+    pub inputs: [InputListeners; 16]
+    pub wm: WmState
+    pub locked: bool
+    pub lock_rect: u64
+    pub lock_slot: i32
+    pub ctl_timer: u64
+    pub sock_raw: i32
+    pub anim_from: [AnimRect; 32]
+    pub anim_to: [AnimRect; 32]
+    pub anim_step: u8
+    pub layers: [LayerSlot; 8]
+}

@@ -131,12 +131,30 @@ pub fn lock_draw(lock: LockUi, mut v: ui.View<LockMsg>) {
     v.key(.Backspace, ui.Mods {}, .Pop)
     v.key(.Enter, ui.Mods {}, .Submit)
     let shown = if lock.need_confirm { lock.confirm.len() } else { lock.pin.len() }
-    v.col("lock", ui.Box { h: .Fill, w: .Fill, gap: 12.0, pad: ui.Insets { left: 24.0, top: 48.0, right: 24.0, bottom: 24.0 } }) { mut v =>
-        let ink = v.style(ui.Style { color: .Some(ui.Color.srgb(228, 230, 235, 1.0)) })
+    let canvas = v.style(ui.Style {
+        bg: .Some(ui.Color.srgb(NASA_CANVAS_R, NASA_CANVAS_G, NASA_CANVAS_B, 1.0)),
+        color: .Some(ui.Color.srgb(NASA_INK_R, NASA_INK_G, NASA_INK_B, 1.0)),
+        glass: .Flat,
+    })
+    let ink = v.style(ui.Style {
+        color: .Some(ui.Color.srgb(NASA_INK_R, NASA_INK_G, NASA_INK_B, 1.0)),
+        font: ui.Font.sized(FONT_BODY, 0),
+    })
+    let focus = v.style(ui.Style {
+        bg: .Some(ui.Color.srgb(NASA_RAISE_R, NASA_RAISE_G, NASA_RAISE_B, 1.0)),
+        color: .Some(ui.Color.srgb(NASA_ACCENT_R, NASA_ACCENT_G, NASA_ACCENT_B, 1.0)),
+        radius: RADIUS_CHIP,
+        border: .Some(ui.Color.srgb(NASA_ACCENT_R, NASA_ACCENT_G, NASA_ACCENT_B, 1.0)),
+        pad: ui.Insets { left: 10.0, top: 5.0, right: 10.0, bottom: 5.0 },
+    })
+    v.col("lock", ui.Box {
+        h: .Fill, w: .Fill, gap: GAP_CHIP, style: canvas,
+        pad: ui.Insets { left: 24.0, top: 48.0, right: 24.0, bottom: 24.0 },
+    }) { mut v =>
         v.text("lock-h", "VapourOS session lock", ink)
         v.text("lock-n", lock.note, ink)
-        v.text("lock-p", "PIN length ${shown}", ink)
-        v.button_styled("lock-go", "Unlock", ink, .Submit)
+        v.button_styled("lock-p", "PIN length ${shown}", focus, .Submit)
+        v.text("lock-enter", "Enter submits the PIN.", ink)
     }
 }
 

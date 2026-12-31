@@ -118,6 +118,11 @@ pub fn check_secret(secret: str) -> str
     let also = if ok { true } else { account_accepts(secret) }
     if also {
         let _ = write_tries(0, now_seconds())
+        let dir = ensure_runtime()
+        if dir.len() > 0 {
+            let marked: Option<bool> = try { std.sys.write_text("${dir}/unlock.ok", "ok\n")?; true }
+            let _ = marked
+        }
         return "ok: unlocked\n"
     }
     let (wrong, _) = read_tries()

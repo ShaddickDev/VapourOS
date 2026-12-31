@@ -1,0 +1,131 @@
+namespace vapour_wc
+
+// Output bring-up, frame commit, and destroy for vpr-wc.
+
+@export("vapourwc_on_output_frame")
+pub fn on_output_frame(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wlr, Sys } {
+        let scene_output = listener_tag(listener)
+        if scene_output == 0 { return }
+        let _box = std.hot.try_with_box_mut(listener_box(listener)) { (mut srv: Server) -> bool =>
+            tick_anim(mut srv)
+            true
+        }
+        let _ok = Wlr.scene_output_commit(scene_output, 0)
+        let now = Timespec { tv_sec: 0, tv_nsec: 0 }
+        let _rc = Sys.clock_gettime(CLOCK_MONOTONIC, mut now)
+        Wlr.scene_output_send_frame_done(scene_output, now)
+    }
+}
+
+@export("vapourwc_on_output_request_state")
+pub fn on_output_request_state(listener: u64, event_ptr: u64) {
+    provide { std.Unsafe, Wlr } {
+        if event_ptr == 0 { return }
+        let output = read_u64(event_ptr + OFF_REQ_STATE_OUTPUT)
+        let state = read_u64(event_ptr + OFF_REQ_STATE_STATE)
+        if output == 0 || state == 0 { return }
+        let _ok = Wlr.output_commit_state(output, state)
+        let w = read_i32(output + OFF_OUTPUT_WIDTH)
+        let h = read_i32(output + OFF_OUTPUT_HEIGHT)
+        let _res = std.hot.try_with_box_mut(listener_box(listener)) { (mut srv: Server) -> bool =>
+            if w > 0 && h > 0 { srv.wm.output_w = w; srv.wm.output_h = h; retile_and_focus(mut srv) }
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_new_output")
+pub fn on_new_output(listener: u64, output_ptr: u64) {
+    provide { std.sys.Host, std.Unsafe, Wl, Wlr, Sys } {
+        if output_ptr == 0 { return }
+        let box_id = listener_box(listener)
+        let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
+            let _init = Wlr.output_init_render(output_ptr, srv.allocator, srv.renderer)
+            let state = zero_output_state()
+            Wlr.output_state_init(mut state)
+            Wlr.output_state_set_enabled(mut state, true)
+            let mode = Wlr.output_preferred_mode(output_ptr)
+            if mode != 0 { Wlr.output_state_set_mode(mut state, mode) }
+            let _committed = Wlr.output_commit_state_buf(output_ptr, state)
+            Wlr.output_state_finish(mut state)
+
+            let l_out = place_output(srv.output_layout, output_ptr)
+            let s_out = Wlr.scene_output_create(srv.scene, output_ptr)
+            Wlr.scene_output_layout_add_output(srv.scene_layout, l_out, s_out)
+            let lf = attach_listener(output_ptr + OFF_OUTPUT_FRAME, c"vapourwc_on_output_frame", s_out, box_id)
+            let lr = attach_listener(output_ptr + OFF_OUTPUT_REQUEST_STATE, c"vapourwc_on_output_request_state", output_ptr, box_id)
+            let ld = attach_listener(output_ptr + OFF_OUTPUT_DESTROY, c"vapourwc_on_output_destroy", output_ptr, box_id)
+            let stored = false
+            for oi in 0..MAX_OUTPUTS {
+                if !stored && srv.outputs[oi].output_ptr == 0 {
+                    srv.outputs[oi] = OutputListeners { output_ptr: output_ptr, l_frame: lf, l_req_state: lr, l_destroy: ld }
+                    stored = true
+                }
+            }
+
+            let w = read_i32(output_ptr + OFF_OUTPUT_WIDTH)
+            let h = read_i32(output_ptr + OFF_OUTPUT_HEIGHT)
+            if w > 0 && h > 0 { srv.wm.output_w = w; srv.wm.output_h = h }
+            let bg = RgbaF32 { r: 0.031, g: 0.035, b: 0.047, a: 1.0 }
+            let rect = Wlr.scene_rect_create(srv.bg_tree, srv.wm.output_w, srv.wm.output_h, bg)
+            if rect != 0 { Wlr.scene_node_lower_to_bottom(rect) }
+            retile_and_focus(mut srv)
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_output_destroy")
+pub fn on_output_destroy(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wl, Wlr, Sys } {
+        let out_ptr = listener_tag(listener)
+        let box_id = listener_box(listener)
+        let found = false
+        let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
+            for i in 0..MAX_OUTPUTS {
+                if srv.outputs[i].output_ptr == out_ptr && out_ptr != 0 {
+                    detach_listener(srv.outputs[i].l_frame)
+                    detach_listener(srv.outputs[i].l_req_state)
+                    detach_listener(srv.outputs[i].l_destroy)
+                    srv.outputs[i] = empty_output_listeners()
+                    found = true
+                }
+            }
+            if out_ptr != 0 {
+                Wlr.output_layout_remove(srv.output_layout, out_ptr)
+            }
+            true
+        }
+        if !found {
+            detach_listener(listener)
+        }
+    }
+}
+
+@export("vapourwc_on_input_destroy")
+pub fn on_input_destroy(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wl, Sys } {
+        let dev_ptr = listener_tag(listener)
+        let box_id = listener_box(listener)
+        let found = false
+        let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
+            for i in 0..MAX_INPUTS {
+                if srv.inputs[i].device_ptr == dev_ptr && dev_ptr != 0 {
+                    if srv.active_keyboard == srv.inputs[i].keyboard_ptr {
+                        srv.active_keyboard = 0
+                    }
+                    detach_listener(srv.inputs[i].l_key)
+                    detach_listener(srv.inputs[i].l_mod)
+                    detach_listener(srv.inputs[i].l_destroy)
+                    srv.inputs[i] = empty_input_listeners()
+                    found = true
+                }
+            }
+            true
+        }
+        if !found {
+            detach_listener(listener)
+        }
+    }
+}

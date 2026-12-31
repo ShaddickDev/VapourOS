@@ -1,0 +1,35 @@
+namespace vapour_wc
+
+// Tile motion. Each output frame steps placed windows toward the latest rect.
+
+pub const ANIM_STEPS: u8 = 6
+
+@derive(Copy, Eq)
+pub struct AnimRect {
+    pub x: i32
+    pub y: i32
+    pub w: i32
+    pub h: i32
+    pub live: bool
+}
+
+pub fn empty_anim() -> [AnimRect; 32] {
+    let z = AnimRect { x: 0, y: 0, w: 0, h: 0, live: false }
+    [z, z, z, z, z, z, z, z, z, z, z, z, z, z, z, z, z, z, z, z, z, z, z, z, z, z, z, z, z, z, z, z]
+}
+
+pub fn lerp_i32(from: i32, to: i32, step: u8, steps: u8) -> i32 {
+    if steps == 0 || step >= steps { return to }
+    let span = to.to_i64() - from.to_i64()
+    (from.to_i64() + (span * step.to_i64()) / steps.to_i64()).to_i32()
+}
+
+pub fn step_anim(from: AnimRect, to: AnimRect, step: u8) -> AnimRect {
+    AnimRect {
+        x: lerp_i32(from.x, to.x, step, ANIM_STEPS),
+        y: lerp_i32(from.y, to.y, step, ANIM_STEPS),
+        w: lerp_i32(from.w, to.w, step, ANIM_STEPS),
+        h: lerp_i32(from.h, to.h, step, ANIM_STEPS),
+        live: to.live,
+    }
+}

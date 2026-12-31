@@ -1,0 +1,47 @@
+namespace vapour_desk
+
+// One design language for every desk surface. NASA chrome is near-black with
+// dust amber. Organic themes keep their own palettes and share this geometry.
+
+pub const NASA_CANVAS_R: u8 = 8
+pub const NASA_CANVAS_G: u8 = 9
+pub const NASA_CANVAS_B: u8 = 12
+pub const NASA_INK_R: u8 = 228
+pub const NASA_INK_G: u8 = 230
+pub const NASA_INK_B: u8 = 235
+pub const NASA_ACCENT_R: u8 = 196
+pub const NASA_ACCENT_G: u8 = 148
+pub const NASA_ACCENT_B: u8 = 88
+pub const NASA_RAISE_R: u8 = 16
+pub const NASA_RAISE_G: u8 = 17
+pub const NASA_RAISE_B: u8 = 22
+
+pub const FONT_BAR: f32 = 12.0
+pub const FONT_BODY: f32 = 13.0
+pub const RADIUS_BAR: f32 = 4.0
+pub const RADIUS_CHIP: f32 = 8.0
+pub const RADIUS_PANEL: f32 = 12.0
+pub const GAP_CHIP: f32 = 6.0
+pub const PAD_PANEL: f32 = 12.0
+pub const PAD_BAR_X: f32 = 14.0
+pub const PAD_BAR_Y: f32 = 2.0
+pub const MARK_PX: f32 = 16.0
+pub const CENTRE_W: f32 = 680.0
+pub const CENTRE_H: f32 = 420.0
+pub const CENTRE_ROOMS_W: f32 = 180.0
+pub const MENU_W: f32 = 280.0
+pub const MENU_H: f32 = 420.0
+pub const FROST_CHIP: f32 = 10.0
+pub const FROST_PANEL: f32 = 12.0
+pub const FROST_BAR: f32 = 18.0
+
+pub const PROVISION_PENDING: u8 = 0
+pub const PROVISION_RUNNING: u8 = 1
+pub const PROVISION_DONE: u8 = 2
+pub const PROVISION_ERROR: u8 = 3
+
+pub const FILES_SLOT_MAX: u8 = 12
+pub const FILES_NAME_BYTES: u64 = 48
+pub const FILES_PATH_BYTES: u64 = 160
+pub const LETTER_N: u32 = 110
+pub const LETTER_Q: u32 = 113

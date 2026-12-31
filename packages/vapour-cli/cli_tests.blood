@@ -119,3 +119,20 @@ test "vapour CLI routes version, themes, boot commands and status formatting cle
     })
     assert gp.contains("PROBES-OK") && gp.contains("Fortnite has not been run") && gp.contains("ntsync:       ok") && gp.contains("iommu-groups: 16") && gp.contains("sb / tpm")
 }
+
+test "vapour msg refuses an empty command and the help names the compositor socket" {
+    provide { std.sys.Host } {
+        assert handle_msg(["msg"]).starts_with("error:")
+    }
+    assert CLI_HELP.contains("vapour msg")
+    provide { std.sys.MemFs } {
+        assert queue_wc_line("/run/vapour", "layout Scrolling")
+        let first: Option<str> = try std.sys.Fs.read_text("/run/vapour/wc.cmd")
+        let .Some(one) = first else { assert false; return }
+        assert one == "layout Scrolling\n"
+        assert queue_wc_line("/run/vapour", "close")
+        let second: Option<str> = try std.sys.Fs.read_text("/run/vapour/wc.cmd")
+        let .Some(two) = second else { assert false; return }
+        assert two == "layout Scrolling\nclose\n"
+    }
+}

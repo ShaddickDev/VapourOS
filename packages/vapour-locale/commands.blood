@@ -17,6 +17,7 @@ priv fn english_verb(name: str) -> bool {
     if name == "help" { return true }
     if name == "ai" { return true }
     if name == "lang" { return true }
+    if name == "msg" { return true }
     false
 }
 

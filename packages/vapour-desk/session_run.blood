@@ -44,6 +44,9 @@ fn run_session() -> u8
         .None => fresh(),
     }
     desk = probe_radios(desk)
+    desk = probe_provision(desk)
+    tell_bar(desk)
+    tell_layout(desk)
     let opened = false
     let clean = true
     defer { if !clean { r.abort_turn() } }
@@ -81,6 +84,7 @@ fn run_session() -> u8
         desk = sync_tray(desk)
         if !desk.radios.probed { desk = probe_radios(desk) }
         if !desk.volume_probed { desk = probe_volume(desk) }
+        if desk.centre { desk = probe_provision(desk) }
         let sky_anim = sky_hz(desk) > 0
         let clock_moved = desk.clock_hour != clock_was_hour || desk.clock_min != clock_was_min
         if desk.cine_frame != before || desk.cine != cine_was || (sky_anim && desk.sky_elapsed_ms != sky_before) || desk.radios.tray != tray_was || clock_moved {

@@ -1,0 +1,51 @@
+namespace vapour_wc
+
+// Pointer reads and tagged wl_listeners for vpr-wc.
+
+pub fn read_u64(addr: u64) -> u64 needs { std.Unsafe } {
+    std.ffi.Ptr.read(std.ffi.Ptr.from_raw(addr))
+}
+
+pub fn read_u32(addr: u64) -> u32 needs { std.Unsafe } {
+    std.ffi.Ptr.read(std.ffi.Ptr.from_raw(addr))
+}
+
+pub fn read_i32(addr: u64) -> i32 needs { std.Unsafe } {
+    std.ffi.Ptr.read(std.ffi.Ptr.from_raw(addr))
+}
+
+pub fn read_u8(addr: u64) -> u8 needs { std.Unsafe } {
+    std.ffi.Ptr.read(std.ffi.Ptr.from_raw(addr))
+}
+
+pub fn read_f64(addr: u64) -> f64 needs { std.Unsafe } {
+    std.ffi.Ptr.read(std.ffi.Ptr.from_raw(addr))
+}
+
+pub fn attach_listener(signal_addr: u64, cb_sym: std.ffi.CStr, tag: u64, box_id: u64) -> u64
+    needs { std.Unsafe, Wl, Sys }
+{
+    let cb_ptr = Sys.dlsym(0, cb_sym)
+    if cb_ptr == 0 { return 0 }
+    let raw = Sys.calloc(1, 40)
+    if raw == 0 { return 0 }
+    let p: std.ffi.MutPtr<TaggedListener> = std.ffi.MutPtr.from_raw(raw)
+    std.ffi.MutPtr.write(p, TaggedListener { prev: 0, next: 0, notify: cb_ptr, tag: tag, box_id: box_id })
+    Wl.list_insert(signal_addr, raw)
+    raw
+}
+
+pub fn detach_listener(ptr: u64) needs { Wl, Sys } {
+    if ptr != 0 {
+        Wl.list_remove(ptr)
+        Sys.free(ptr)
+    }
+}
+
+pub fn listener_tag(listener_addr: u64) -> u64 needs { std.Unsafe } {
+    read_u64(listener_addr + 24)
+}
+
+pub fn listener_box(listener_addr: u64) -> u64 needs { std.Unsafe } {
+    read_u64(listener_addr + 32)
+}

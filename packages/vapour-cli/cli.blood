@@ -23,6 +23,7 @@ pub const CLI_HELP: str = "vapour — VapourOS Pure Blood system CLI
   vapour boot <CMD> [ARGS...]             run any vapouros-boot command (try `vapour boot help`)
   vapour ai [ask TEXT|kind NAME]          default assistant Grok; other model kinds optional; no key and no weights
   vapour lang [LOCALE]                    show the desk language. English is the fallback
+  vapour msg <command>                    send a line to vpr-wc on wc.sock
   vapour help                             show this help"
 
 pub const RECOVERY_GUIDE: str = "VapourOS Recovery & Rollback (planned installed system; the live ISO does not install it):
@@ -186,6 +187,8 @@ pub fn main() -> u8
             text
         } else if args[0] == "status" {
             format_status(probe_host())
+        } else if args[0] == "msg" {
+            handle_msg(args)
         } else if args[0] == "gaming" {
             handle_gaming(args)
         } else if args[0] == "update" {
