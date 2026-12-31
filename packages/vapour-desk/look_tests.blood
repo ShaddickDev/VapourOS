@@ -31,10 +31,9 @@ test "the Stardust plate decodes to the shipped JPEG size" {
 
 test "each picker theme decodes its plate and cinematic frames" {
     provide { std.sys.Host } {
-        let ids = [vapour_render.THEME_STARDUST, vapour_render.THEME_MOSSLIGHT, vapour_render.THEME_LILYWATER, vapour_render.THEME_STORMGLOW]
         let i: u64 = 0
-        while i < 4 {
-            let id = ids[i]
+        while i < 7 {
+            let id = vapour_render.art_theme(i)
             let (w, h, pixels) = decode_art(vapour_render.plate_file(id))
             assert w == vapour_render.plate_width(id) && h == vapour_render.plate_height(id)
             assert pixels.len() == w.to_u64() * h.to_u64() * 4

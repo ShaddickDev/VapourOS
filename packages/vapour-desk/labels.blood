@@ -58,13 +58,23 @@ pub fn theme_title(id: u32) -> str {
     if id == vapour_render.THEME_MOSSLIGHT { return "Tadpole galaxy" }
     if id == vapour_render.THEME_LILYWATER { return "Deep field" }
     if id == vapour_render.THEME_STORMGLOW { return "Stormglow" }
+    if id == vapour_render.THEME_MOSS { return "Mosslight" }
+    if id == vapour_render.THEME_STARLIGHT { return "Stardust" }
+    if id == vapour_render.THEME_LILY { return "Lily Water" }
     "Cosmic cliffs"
 }
 
 pub fn sky_picker_title(id: u32) -> str {
     if id == vapour_render.THEME_MOSSLIGHT { return "Tadpole" }
     if id == vapour_render.THEME_LILYWATER { return "Ultra deep" }
+    if id == vapour_render.THEME_MOSS { return "Mosslight" }
+    if id == vapour_render.THEME_STARLIGHT { return "Stardust" }
+    if id == vapour_render.THEME_LILY { return "Lily Water" }
     "Cliffs"
+}
+
+pub fn flyout_title(id: u32) -> str {
+    sky_picker_title(id)
 }
 
 pub fn power_name(profile: vapour_policy.PowerProfile) -> str {

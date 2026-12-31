@@ -1,8 +1,7 @@
 namespace vapour_render
 
 // Every-toolkit theming: exports deterministic GTK4/libadwaita CSS and Qt6/Kvantum
-// color palettes directly from VapourOS's 4 WCAG-AA living themes so third-party
-// Arch Linux apps match the active desktop theme.
+// color palettes so third-party Arch Linux apps match the active desktop theme.
 
 @derive(Eq)
 pub struct ToolkitColors {
@@ -13,9 +12,19 @@ pub struct ToolkitColors {
     pub accent_fg: str
 }
 
+priv fn nasa_toolkit() -> ToolkitColors {
+    ToolkitColors {
+        bg: "#08090c",
+        surface: "#101218",
+        fg: "#e4e6eb",
+        accent: "#c49458",
+        accent_fg: "#08090c",
+    }
+}
+
 /// Returns the deterministic sRGB hex palette for a VapourOS living theme.
 pub fn toolkit_colors(theme_id: u32) -> ToolkitColors {
-    if theme_id == THEME_MOSSLIGHT {
+    if theme_id == THEME_MOSS {
         return ToolkitColors {
             bg: "#101712",
             surface: "#18221b",
@@ -24,13 +33,22 @@ pub fn toolkit_colors(theme_id: u32) -> ToolkitColors {
             accent_fg: "#0c140e",
         }
     }
-    if theme_id == THEME_LILYWATER {
+    if theme_id == THEME_LILY {
         return ToolkitColors {
             bg: "#f3f6f4",
             surface: "#e6ede9",
             fg: "#1d2a24",
             accent: "#3d7a68",
             accent_fg: "#f7faf8",
+        }
+    }
+    if theme_id == THEME_STARLIGHT {
+        return ToolkitColors {
+            bg: "#161228",
+            surface: "#241e3e",
+            fg: "#ece8f8",
+            accent: "#b092ff",
+            accent_fg: "#120e1c",
         }
     }
     if theme_id == THEME_STORMGLOW {
@@ -42,23 +60,7 @@ pub fn toolkit_colors(theme_id: u32) -> ToolkitColors {
             accent_fg: "#14110b",
         }
     }
-    if theme_id == THEME_STARDUST {
-        return ToolkitColors {
-            bg: "#08090c",
-            surface: "#101218",
-            fg: "#e4e6eb",
-            accent: "#c49458",
-            accent_fg: "#08090c",
-        }
-    }
-    // Default fresh desk: THEME_MOSSLIGHT (Hubble Tadpole spiral)
-    ToolkitColors {
-        bg: "#101712",
-        surface: "#18221b",
-        fg: "#e6efe8",
-        accent: "#7fd49b",
-        accent_fg: "#0c140e",
-    }
+    nasa_toolkit()
 }
 
 /// Renders a GTK4 / libadwaita CSS override matching `theme_id`.

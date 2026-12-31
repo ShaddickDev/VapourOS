@@ -18,6 +18,8 @@ pub fn voice_way(theme_id: u32) -> str {
     if id == THEME_LILYWATER { return "drift" }
     if id == THEME_STORMGLOW { return "squall" }
     if id == THEME_HEARTBEAT { return "pulse" }
+    if id == THEME_MOSS { return "canopy" }
+    if id == THEME_LILY { return "ripple" }
     "flare"
 }
 
@@ -26,11 +28,11 @@ pub fn voice_gain(theme_id: u32, phase: VoicePhase, level_permille: u32) -> u32 
     if !spec.voice_reactive || phase is .Silent { return 0 }
     let level = if level_permille > 1000 { 1000 } else { level_permille }
     let id = spec.id
-    if id == THEME_MOSSLIGHT {
+    if id == THEME_MOSSLIGHT || id == THEME_MOSS {
         if phase is .Listening { return level / 3 }
         return (level * 3) / 4
     }
-    if id == THEME_LILYWATER {
+    if id == THEME_LILYWATER || id == THEME_LILY {
         if phase is .Listening { return level / 8 }
         return level / 2
     }
@@ -46,14 +48,29 @@ pub fn voice_gain(theme_id: u32, phase: VoicePhase, level_permille: u32) -> u32 
     level
 }
 
-/// The picture carried for this theme. Stardust grades a night sample, Mosslight
-/// reports one canopy ribbon, Lilywater lifts the brush, Stormglow lights the
+/// The picture carried for this theme. NASA skies grade a night sample, Mosslight
+/// reports one canopy ribbon, Lily Water lifts the brush, Stormglow lights the
 /// horizon, and Heartbeat is the pulse with no grade.
 pub fn voice_answer(theme_id: u32, phase: VoicePhase, level_permille: u32) -> u32 {
     let id = theme_spec(theme_id).id
     let gain = voice_gain(id, phase, level_permille)
     if id == THEME_MOSSLIGHT || id == THEME_LILYWATER {
         return agx_view_transform(800, galaxy_grade(phase, level_permille))
+    }
+    if id == THEME_MOSS {
+        let warp = organic_warp_offset(10, 20, 1, gain)
+        if warp < 0 { return (0 - warp).to_u32() }
+        return warp.to_u32()
+    }
+    if id == THEME_LILY {
+        let brush = (plate_mean(id).g * 1000) / 255
+        let picked = kuwahara_pick_mean(
+            KuwaharaQuad { mean: brush, variance: 30 },
+            KuwaharaQuad { mean: brush + 40, variance: 9 },
+            KuwaharaQuad { mean: brush + 80, variance: 70 },
+            KuwaharaQuad { mean: brush + 15, variance: 18 },
+        )
+        return monet_lift(picked, gain)
     }
     if id == THEME_STORMGLOW {
         return turner_horizon_luma(720, storm_solar(phase, level_permille))

@@ -4,8 +4,21 @@ test "vapour CLI routes version, themes, boot commands and status formatting cle
     assert route_pure(["version"]) == .Some("${VERSION_LINE}\n")
     let themes_opt = route_pure(["themes"])
     let .Some(themes) = themes_opt else { assert false; return }
-    assert themes.contains("stardust") && themes.contains("mosslight") && themes.contains("WCAG-AA")
-    assert !themes.contains("heartbeat")
+    assert themes.contains("stardust") && themes.contains("mosslight") && themes.contains("lilywater") && themes.contains("WCAG-AA")
+    assert themes.contains("moss") && themes.contains("starlight") && themes.contains("lily")
+    assert !themes.contains("heartbeat") && !themes.contains("stormglow")
+    let tadpole = route_pure(["themes", "export", "mosslight", "gtk"])
+    let .Some(tadpole_css) = tadpole else { assert false; return }
+    assert tadpole_css.contains("#08090c") && !tadpole_css.contains("#101712")
+    let ultra = route_pure(["themes", "export", "lilywater", "gtk"])
+    let .Some(ultra_css) = ultra else { assert false; return }
+    assert ultra_css.contains("#08090c") && !ultra_css.contains("#f3f6f4")
+    let moss_css = route_pure(["themes", "export", "moss", "gtk"])
+    let .Some(moss_out) = moss_css else { assert false; return }
+    assert moss_out.contains("#101712") && moss_out.contains("VapourOS GTK4 theme: moss")
+    let lily_css = route_pure(["themes", "export", "lily", "gtk"])
+    let .Some(lily_out) = lily_css else { assert false; return }
+    assert lily_out.contains("#f3f6f4") && lily_out.contains("VapourOS GTK4 theme: lily")
 
     let boot_opt = route_pure(["boot", "classify", "linux-cachyos-eac+3-0.efi"])
     let .Some(boot_out) = boot_opt else { assert false; return }

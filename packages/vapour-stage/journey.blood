@@ -44,8 +44,8 @@ priv fn wave(t: u32, period: u32) -> u32 {
 }
 
 priv fn period_for(theme_id: u32) -> u32 {
-    if theme_id == vapour_render.THEME_MOSSLIGHT { return 10000 }
-    if theme_id == vapour_render.THEME_LILYWATER { return 12000 }
+    if theme_id == vapour_render.THEME_MOSSLIGHT || theme_id == vapour_render.THEME_MOSS { return 10000 }
+    if theme_id == vapour_render.THEME_LILYWATER || theme_id == vapour_render.THEME_LILY { return 12000 }
     if theme_id == vapour_render.THEME_STORMGLOW { return 4000 }
     8000
 }
@@ -100,11 +100,11 @@ pub fn journey_frame(ask: JourneyAsk) -> JourneyFrame {
     let push = if ask.reduce_motion { 0 } else { voice.to_i32() }
     let drift_x = travel + push / 2
     let drift_y = travel / 5
-    if id == vapour_render.THEME_MOSSLIGHT {
+    if id == vapour_render.THEME_MOSSLIGHT || id == vapour_render.THEME_MOSS {
         drift_x = travel / 5
         drift_y = travel + push / 2
     }
-    if id == vapour_render.THEME_LILYWATER {
+    if id == vapour_render.THEME_LILYWATER || id == vapour_render.THEME_LILY {
         drift_x = travel / 2 + push / 8
         drift_y = travel / 8
     }

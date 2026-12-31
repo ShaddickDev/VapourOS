@@ -24,7 +24,7 @@ priv fn assert_render_phase2_zero_alloc() {
 test "Phase 2 visual engine: 5 themes pass OKLCH + WCAG 2.2 AA, 4 archetypes and OLED Hz governor hold" {
     assert_render_phase2_zero_alloc()
 
-    let ids: Vec<u32> = [THEME_STARDUST, THEME_MOSSLIGHT, THEME_LILYWATER, THEME_STORMGLOW, THEME_HEARTBEAT]
+    let ids: Vec<u32> = [THEME_STARDUST, THEME_MOSSLIGHT, THEME_LILYWATER, THEME_STORMGLOW, THEME_HEARTBEAT, THEME_MOSS, THEME_STARLIGHT, THEME_LILY]
     assert (try theme_id_from_name("oxide")).is_err()
     let i: u64 = 0
     while i < ids.len() {

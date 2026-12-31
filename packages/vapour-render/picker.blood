@@ -1,0 +1,33 @@
+namespace vapour_render
+
+// Six listed themes: three NASA skies, then Mosslight, Stardust, and Lily Water.
+
+pub const PICKER_COUNT: u32 = 6
+
+pub fn picker_theme(index: u32) -> u32 {
+    if index == 0 { return THEME_MOSSLIGHT }
+    if index == 1 { return THEME_STARDUST }
+    if index == 2 { return THEME_LILYWATER }
+    if index == 3 { return THEME_MOSS }
+    if index == 4 { return THEME_STARLIGHT }
+    THEME_LILY
+}
+
+pub fn picker_index(id: u32) -> u32 {
+    let i: u32 = 0
+    while i < PICKER_COUNT {
+        if picker_theme(i) == id { return i }
+        i = i + 1
+    }
+    0
+}
+
+pub fn art_theme(slot: u64) -> u32 {
+    if slot == 1 { return THEME_MOSSLIGHT }
+    if slot == 2 { return THEME_LILYWATER }
+    if slot == 3 { return THEME_STORMGLOW }
+    if slot == 4 { return THEME_MOSS }
+    if slot == 5 { return THEME_STARLIGHT }
+    if slot == 6 { return THEME_LILY }
+    THEME_STARDUST
+}

@@ -90,7 +90,7 @@ pub fn toggle_centre_sheet(desk: Desk) -> Desk {
     }
     let suite = vapour_control.open_room(desk.suite, .Desk)
     if desk.ai.assistant_open {
-        return Desk { centre: true, suite: suite, ai: SessionAi { assistant_open: false, ..desk.ai }, ..desk }
+        return Desk { centre: true, suite: suite, flyout: false, ai: SessionAi { assistant_open: false, ..desk.ai }, ..desk }
     }
-    Desk { centre: true, menu: false, suite: suite, ..desk }
+    Desk { centre: true, menu: false, flyout: false, suite: suite, ..desk }
 }

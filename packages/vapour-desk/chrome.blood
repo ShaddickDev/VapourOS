@@ -44,6 +44,7 @@ pub fn paint_bar(desk: Desk, mut v: ui.View<Msg>) {
             }
         }
         v.row("bar-end", ui.Box { w: .Fill, gap: 6.0, align: .Center, justify: .End }) { mut v =>
+            v.button_styled("sky", flyout_title(desk.theme), if desk.flyout { hot } else { chip }, .ToggleFlyout)
             v.button_styled("wifi", radio_bar_wifi(desk.radios), chip, .Panel(8))
             v.button_styled("eth", radio_bar_eth(desk.radios), chip, .Panel(8))
             v.button_styled("bt", radio_bar_bt(desk.radios), chip, .Panel(8))

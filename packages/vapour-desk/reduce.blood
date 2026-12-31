@@ -114,6 +114,11 @@ pub enum Msg {
     BtPower
     NotifyPost
     NotifyDismiss
+    ToggleFlyout
+    FlyoutPrev
+    FlyoutNext
+    FlyoutPick
+    FlyoutSlot { n: u8 }
 }
 
 pub fn reduce(desk: Desk, msg: Msg) -> Desk {
@@ -228,5 +233,10 @@ pub fn reduce(desk: Desk, msg: Msg) -> Desk {
         .BtPower => desk,
         .NotifyPost => notify_post(desk),
         .NotifyDismiss => notify_dismiss(desk),
+        .ToggleFlyout => toggle_flyout(desk),
+        .FlyoutPrev => flyout_delta(desk, -1),
+        .FlyoutNext => flyout_delta(desk, 1),
+        .FlyoutPick => flyout_pick(desk),
+        .FlyoutSlot(n) => flyout_slot(desk, n),
     }
 }

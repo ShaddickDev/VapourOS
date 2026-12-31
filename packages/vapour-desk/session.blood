@@ -64,20 +64,35 @@ priv fn bind_table(desk: Desk, mut v: ui.View<Msg>) {
 priv fn bind_keys(desk: Desk, mut v: ui.View<Msg>) {
     bind_query(mut v)
     bind_table(desk, mut v)
-    v.key(.Left, ui.Mods {}, .FocusPrev)
-    v.key(.Right, ui.Mods {}, .FocusNext)
-    v.key(.Up, ui.Mods {}, .RoomPrev)
-    v.key(.Down, ui.Mods {}, .RoomNext)
+    if desk.flyout {
+        v.key(.Left, ui.Mods {}, .FlyoutPrev)
+        v.key(.Right, ui.Mods {}, .FlyoutNext)
+        v.key(.Up, ui.Mods {}, .FlyoutPrev)
+        v.key(.Down, ui.Mods {}, .FlyoutNext)
+        v.key(.Enter, ui.Mods {}, .FlyoutPick)
+        letter(mut v, '1', .FlyoutSlot(1))
+        letter(mut v, '2', .FlyoutSlot(2))
+        letter(mut v, '3', .FlyoutSlot(3))
+        letter(mut v, '4', .FlyoutSlot(4))
+        letter(mut v, '5', .FlyoutSlot(5))
+        letter(mut v, '6', .FlyoutSlot(6))
+    } else {
+        v.key(.Left, ui.Mods {}, .FocusPrev)
+        v.key(.Right, ui.Mods {}, .FocusNext)
+        v.key(.Up, ui.Mods {}, .RoomPrev)
+        v.key(.Down, ui.Mods {}, .RoomNext)
+        letter(mut v, '1', .Workspace(1))
+        letter(mut v, '2', .Workspace(2))
+        letter(mut v, '3', .Workspace(3))
+        letter(mut v, '4', .Workspace(4))
+        letter(mut v, '5', .Workspace(5))
+        letter(mut v, '6', .Workspace(6))
+    }
     v.key(.Tab, ui.Mods {}, .CycleLayout)
     v.key(.Escape, ui.Mods {}, .SuiteBack)
     v.key(.Space, ui.Mods { ctrl: true }, .ToggleMenu)
+    v.key(.Char('t'), ui.Mods { ctrl: true }, .ToggleFlyout)
     v.key(.Char('w'), ui.Mods { cmd: true }, .Quit)
-    letter(mut v, '1', .Workspace(1))
-    letter(mut v, '2', .Workspace(2))
-    letter(mut v, '3', .Workspace(3))
-    letter(mut v, '4', .Workspace(4))
-    letter(mut v, '5', .Workspace(5))
-    letter(mut v, '6', .Workspace(6))
     letter(mut v, '7', .Workspace(7))
     letter(mut v, '8', .Workspace(8))
     letter(mut v, '9', .Workspace(9))
@@ -103,6 +118,7 @@ fn draw(desk: Desk, mut v: ui.View<Msg>) {
         if !hide_chrome {
             v.col("chrome", ui.Box { h: .Fill, w: .Fill, gap: 0.0 }) { mut v =>
                 if show && chrome.edge is .Top { paint_bar(desk, mut v) }
+                if desk.flyout && chrome.edge is .Top { paint_flyout(desk, mut v) }
                 v.row("body", ui.Box { h: .Fill, gap: 8.0 }) { mut v =>
                     if desk.menu { paint_menu(desk, mut v) }
                     paint_stage(desk, mut v)
@@ -115,7 +131,9 @@ fn draw(desk: Desk, mut v: ui.View<Msg>) {
                         paint_first_use(desk, mut v)
                     }
                 }
+                if desk.flyout && chrome.edge is .Bottom { paint_flyout(desk, mut v) }
                 if show && chrome.edge is .Bottom { paint_bar(desk, mut v) }
+                if desk.flyout && !show { paint_flyout(desk, mut v) }
             }
         }
     }

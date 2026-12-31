@@ -45,16 +45,21 @@ priv fn theme_id_from_name(name: str) -> Option<u32> {
     if name == "mosslight" { return .Some(vapour_render.THEME_MOSSLIGHT) }
     if name == "lilywater" { return .Some(vapour_render.THEME_LILYWATER) }
     if name == "stormglow" { return .Some(vapour_render.THEME_STORMGLOW) }
+    if name == "moss" { return .Some(vapour_render.THEME_MOSS) }
+    if name == "starlight" { return .Some(vapour_render.THEME_STARLIGHT) }
+    if name == "lily" { return .Some(vapour_render.THEME_LILY) }
     .None
 }
 
-/// Formats the 4 living picker themes with live OKLCH & WCAG 2.2 AA verification.
+/// Formats the six listed picker themes with live OKLCH & WCAG 2.2 AA verification.
 pub fn format_themes() -> str {
     let ids: Vec<u32> = [
-        vapour_render.THEME_STARDUST,
         vapour_render.THEME_MOSSLIGHT,
+        vapour_render.THEME_STARDUST,
         vapour_render.THEME_LILYWATER,
-        vapour_render.THEME_STORMGLOW,
+        vapour_render.THEME_MOSS,
+        vapour_render.THEME_STARLIGHT,
+        vapour_render.THEME_LILY,
     ]
     let out = "VapourOS living themes (picker):\n"
     for id in ids {
@@ -89,7 +94,7 @@ pub fn route_pure(args: [str]) -> Option<str> {
     if args[0] == "themes" {
         if args.len() >= 3 && args[1] == "export" {
             let .Some(id) = theme_id_from_name(args[2]) else {
-                return .Some("error: unknown theme `${args[2]}` (use stardust|mosslight|lilywater|stormglow)\n")
+                return .Some("error: unknown theme `${args[2]}` (use mosslight|stardust|lilywater|moss|starlight|lily)\n")
             }
             if args.len() >= 4 {
                 if args[3] == "qt" { return .Some(vapour_render.qt_palette(id)) }
