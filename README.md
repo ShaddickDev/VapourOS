@@ -65,6 +65,6 @@ BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test --guard
 ```
 
 <!-- VAPOUR:DYNAMIC:START -->
-> Workspace `v0.1.1` · `anomalyco/blood` `v0.0.28` · **47 packages** · **342 `.blood` files** · **24028 lines** · **0 lines of Rust/C/Python/JS**
+> Workspace `v0.1.1` · `anomalyco/blood` `v0.0.28` · **48 packages** · **355 `.blood` files** · **25312 lines** · **0 lines of Rust/C/Python/JS**
 
 <!-- VAPOUR:DYNAMIC:END -->
