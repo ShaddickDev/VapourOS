@@ -56,6 +56,9 @@ pub fn stage_live_payloads(prof: str) -> str
     if !run_step_live("cp", ["packaging/arch/polkit/org.vapouros.usb.policy", "${polkit_dir}/org.vapouros.usb.policy"]) {
         return "error: could not copy the USB polkit policy\n"
     }
+    if !run_step_live("cp", ["packaging/arch/polkit/org.vapouros.sign.policy", "${polkit_dir}/org.vapouros.sign.policy"]) {
+        return "error: could not copy the sign polkit policy\n"
+    }
     if std.sys.Fs.exists(HOST_PACMAN_CONF) ?? false {
         if !run_step_live("cp", [HOST_PACMAN_CONF, "${prof}/pacman.conf"]) {
             return "error: could not copy the dated pacman.conf into the ISO profile\n"
@@ -98,6 +101,9 @@ pub fn build_live_binaries(bin_dir: str) -> str
     }
     if !build_release("vapour_usb_helper.main", "${bin_dir}/vapour-usb-helper", false) {
         return "error: step 2 failed (`blood build vapour_usb_helper.main --release`).\n"
+    }
+    if !build_release("vapour_sign_helper.main", "${bin_dir}/vapour-sign-helper", false) {
+        return "error: step 2 failed (`blood build vapour_sign_helper.main --release`).\n"
     }
     if !build_release("vapour_wc.main", "${bin_dir}/vapourwc", true) {
         return "error: step 2 failed (`blood build vapour_wc.main --release --export-rt`).\n"

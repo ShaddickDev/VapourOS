@@ -16,7 +16,7 @@ VapourOS divides execution into three strict trust domains:
 - **Forbidden in production auth, TLS, signing, and disk verification:** `std.crypto`, `pkg/tls`, `pkg/jwt`, `pkg/bls`, `pkg/kzg`, `pkg/merkle`, `pkg/secp256k1`.
 - **Mandated Arch Linux substrates:**
   - Disk encryption & integrity: `cryptsetup` (LUKS2 / Argon2id / AES-XTS) and `dm-verity`.
-  - Boot & kernel signing: `sbsigntool`, UEFI Secure Boot, `mkinitcpio` UKI (`systemd-boot`).
+  - Boot & kernel signing: `sbsigntool`, OpenSSL, `mokutil`, UEFI Secure Boot, `mkinitcpio` UKI (`systemd-boot`). Owner MOK signing for `linux-vapour` is `vapour sign` plus `/usr/bin/vapour-sign-helper`; see [`docs/own-key-signing.md`](own-key-signing.md). That path is not EAC ready.
   - Network TLS: Arch OpenSSL / GnuTLS / kernel `kTLS`.
 
 ## 3. AI Semantic Bus & Zero-Trust Containment (`vapour-ai`, `vapour-agent-tools`)
@@ -32,7 +32,7 @@ VapourOS divides execution into three strict trust domains:
 ## 4. Arch Bootable USB & Privilege Boundary (`vapour-policy/usb.blood`, `vapour-usb`)
 
 - **Six-Gate Target Validator (`UsbVerdict`):** Refuses unattended AI-agent calls (`UnattendedAgent`), internal drives (`InternalDisk`), active OS/root/boot/swap disks (`SystemDisk`), mounted partitions (`MountedPartitions`), drives `< 4 GiB` (`TooSmall`), and serial-less devices (`MissingSerial`).
-- **Polkit Elevation Boundary:** Destructive block-device writes run only in `/usr/bin/vapour-usb-helper` (`packages/vapour-usb-helper`) gated by [`packaging/arch/polkit/org.vapouros.usb.policy`](../packaging/arch/polkit/org.vapouros.usb.policy) (`auth_admin_keep` active / `auth_admin` inactive). The helper refuses internal, mounted, serial-less, and undersized targets, then calls Arch `dd`. `vapour media download` no longer prints a `sudo dd` recipe.
+- **Polkit Elevation Boundary:** Destructive block-device writes run only in `/usr/bin/vapour-usb-helper` (`packages/vapour-usb-helper`) gated by [`packaging/arch/polkit/org.vapouros.usb.policy`](../packaging/arch/polkit/org.vapouros.usb.policy) (`auth_admin_keep` active / `auth_admin` inactive). The helper refuses internal, mounted, serial-less, and undersized targets, then calls Arch `dd`. `vapour media download` no longer prints a `sudo dd` recipe. Owner MOK generation, UKI signing, and enrollment run only in `/usr/bin/vapour-sign-helper` gated by [`packaging/arch/polkit/org.vapouros.sign.policy`](../packaging/arch/polkit/org.vapouros.sign.policy). That helper calls Arch OpenSSL, `sbsign`, and `mokutil`.
 - **Write Integrity:** 1 MiB-aligned UEFI GPT primary header (`"EFI PART"`, IEEE 802.3 CRC32) + FAT32 ESP (`BOOTX64.EFI` UKI) + full read-back verification (`verify_readback`).
 
 ## 5. Supply-Chain & Memory-Safety Gates (CI)

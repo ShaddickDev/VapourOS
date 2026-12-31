@@ -1,0 +1,177 @@
+namespace vapour_sign_helper
+
+// Arch OpenSSL, sbsigntool, mokutil, and kernel sign-file do the cryptography.
+// This file only starts those programs.
+
+pub fn uid_is_root() -> bool
+    needs { std.sys.Process }
+{
+    let base = std.sys.command("id")
+    let cmd = std.sys.Command { args: ["-u"], ..base }
+    let out_opt: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+    let .Some(out) = out_opt else { return false }
+    out.stdout.trim() == "0"
+}
+
+pub fn run_ok(program: str, argv: Vec<str>) -> bool
+    needs { std.sys.Process }
+{
+    let base = std.sys.command(program)
+    let cmd = std.sys.Command { args: argv.clone(), ..base }
+    let out_opt: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+    out_opt is .Some(_)
+}
+
+pub fn run_live(program: str, argv: Vec<str>) -> bool
+    needs { std.sys.Process }
+{
+    let base = std.sys.command(program)
+    let cmd = std.sys.Command { args: argv.clone(), ..base }
+    let opts = std.sys.SpawnOptions {
+        stdin: .Inherit, stdout: .Inherit, stderr: .Inherit,
+        own_group: false, reset_sigpipe: true, detached: false,
+    }
+    let child_opt: Option<std.sys.IoChild> = try std.sys.spawn_io(cmd, opts)
+    match move child_opt {
+        .Some(child) => {
+            let status_opt: Option<std.sys.Exit> = try std.sys.IoChild.wait(move child)
+            match status_opt {
+                .Some(st) => match st { .Code { code } => code == 0, _ => false },
+                .None => false,
+            }
+        },
+        .None => false,
+    }
+}
+
+pub fn capture(program: str, argv: Vec<str>) -> str
+    needs { std.sys.Process }
+{
+    let base = std.sys.command(program)
+    let cmd = std.sys.Command { args: argv.clone(), ..base }
+    let out_opt: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+    let .Some(out) = out_opt else { return "" }
+    out.stdout
+}
+
+pub fn keys_exist() -> bool
+    needs { std.sys.Fs }
+{
+    (std.sys.Fs.exists(vapour_sign.MOK_KEY) ?? false) && (std.sys.Fs.exists(vapour_sign.MOK_CRT) ?? false) && (std.sys.Fs.exists(vapour_sign.MOK_CER) ?? false)
+}
+
+pub fn generate_keys() -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if keys_exist() {
+        return "error: owner MOK already exists at ${vapour_sign.KEY_DIR}; refusing to replace it\n"
+    }
+    let made: Option<bool> = try {
+        std.sys.Fs.make_dir_all(vapour_sign.KEY_DIR)?
+        true
+    }
+    if !(made ?? false) {
+        return "error: could not create ${vapour_sign.KEY_DIR}\n"
+    }
+    if !run_ok("chmod", ["700", vapour_sign.KEY_DIR]) {
+        return "error: chmod 700 ${vapour_sign.KEY_DIR} failed\n"
+    }
+    if !run_ok("openssl", [
+        "req", "-new", "-x509", "-newkey", "rsa:2048", "-sha256", "-days", "3650", "-nodes",
+        "-subj", "/CN=${vapour_sign.KEY_CN}/",
+        "-keyout", vapour_sign.MOK_KEY,
+        "-out", vapour_sign.MOK_CRT,
+    ]) {
+        return "error: Arch OpenSSL could not generate the owner MOK\n"
+    }
+    if !run_ok("openssl", ["x509", "-in", vapour_sign.MOK_CRT, "-outform", "DER", "-out", vapour_sign.MOK_CER]) {
+        return "error: Arch OpenSSL could not write the DER certificate\n"
+    }
+    if !run_ok("chmod", ["600", vapour_sign.MOK_KEY]) {
+        return "error: chmod 600 ${vapour_sign.MOK_KEY} failed\n"
+    }
+    if !run_ok("chmod", ["644", vapour_sign.MOK_CRT]) || !run_ok("chmod", ["644", vapour_sign.MOK_CER]) {
+        return "error: chmod 644 on the owner certificates failed\n"
+    }
+    "ok: owner MOK written under ${vapour_sign.KEY_DIR}\n  private key stays mode 600\n  enroll with `vapour sign enroll --confirm`\n"
+}
+
+priv fn sbsign_path(path: str) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if !keys_exist() { return "error: owner MOK is missing; run `vapour sign keys --confirm` first\n" }
+    if !(std.sys.Fs.exists(path) ?? false) { return "error: missing `${path}`\n" }
+    let signed = "${path}.vapour-signed"
+    if !run_ok("sbsign", ["--key", vapour_sign.MOK_KEY, "--cert", vapour_sign.MOK_CRT, "--output", signed.clone(), path.clone()]) {
+        return "error: Arch sbsign failed for `${path}`\n"
+    }
+    if !run_ok("sbverify", ["--cert", vapour_sign.MOK_CRT, signed.clone()]) {
+        return "error: Arch sbverify refused the new signature on `${path}`\n"
+    }
+    if !run_ok("cp", ["-f", signed, path.clone()]) {
+        return "error: could not install the signed file at `${path}`\n"
+    }
+    "ok: signed ${path} with the owner MOK\n"
+}
+
+priv fn read_preset() -> str
+    needs { std.sys.Fs }
+{
+    let installed: Option<str> = try std.sys.Fs.read_text("/etc/mkinitcpio.d/vapour.preset")
+    if installed is .Some(text) { return text }
+    let tree: Option<str> = try std.sys.Fs.read_text("packaging/arch/vapour.preset")
+    tree ?? ""
+}
+
+priv fn uki_source_ok(path: str) -> str
+    needs { std.sys.Fs }
+{
+    if !vapour_sign.uki_needs_own_kernel(path) { return "" }
+    if !(std.sys.Fs.exists(vapour_sign.OWN_KERNEL) ?? false) {
+        return "error: `${path}` is the vapour UKI name, but ${vapour_sign.OWN_KERNEL} is absent. This tree does not wrap stock Arch linux as linux-vapour\n"
+    }
+    if !vapour_sign.preset_names_vapour_kernel(read_preset()) {
+        return "error: vapour.preset still names stock Arch linux. Point default_kver at ${vapour_sign.OWN_KERNEL} before signing ${path}\n"
+    }
+    ""
+}
+
+pub fn sign_efi_or_kernel(path: str) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if vapour_sign.sign_file_verdict(path) != .Ok {
+        return "error: refused sign target `${path}` (${vapour_sign.sign_file_verdict(path)})\n"
+    }
+    if !vapour_sign.efi_or_kernel_ok(path) {
+        return "error: `${path}` is not an EFI image or the linux-vapour kernel\n"
+    }
+    let blocked = uki_source_ok(path)
+    if blocked.len() > 0 { return blocked }
+    sbsign_path(path)
+}
+
+pub fn verify_file(path: str) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if vapour_sign.sign_file_verdict(path) != .Ok {
+        return "error: refused verify target `${path}`\n"
+    }
+    if !(std.sys.Fs.exists(path) ?? false) { return "error: missing `${path}`\n" }
+    if !(std.sys.Fs.exists(vapour_sign.MOK_CRT) ?? false) { return "error: owner certificate is missing\n" }
+    if run_ok("sbverify", ["--cert", vapour_sign.MOK_CRT, path.clone()]) {
+        return "ok: ${path} is signed by the owner MOK\n"
+    }
+    "error: ${path} is not signed by the owner MOK\n"
+}
+
+pub fn enroll_mok() -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if !(std.sys.Fs.exists(vapour_sign.MOK_CER) ?? false) {
+        return "error: owner DER certificate is missing; run `vapour sign keys --confirm` first\n"
+    }
+    if !run_live("mokutil", ["--import", vapour_sign.MOK_CER]) {
+        return "error: Arch mokutil could not queue the owner MOK\n"
+    }
+    "ok: owner MOK queued\n  reboot, open MokManager, and confirm the VapourOS Owner MOK\n  this enrollment is not Fortnite/EAC ready\n"
+}

@@ -1,0 +1,8 @@
+Package {
+    name: "vapour_sign_helper"
+    entry: "vapour_sign_helper.main"
+    caps: [.Env, .Fs, .Process, .Stdio]
+    deps: [
+        Dep { name: "vapour_sign", source: .Path { path: "../vapour-sign" } },
+    ]
+}

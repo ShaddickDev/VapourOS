@@ -1,0 +1,133 @@
+namespace vapour_sign
+
+// Owner shim / Machine Owner Key plan for the own-signed `linux-vapour` UKI.
+// This package names paths and refuses unsafe targets. It generates no key,
+// writes no EFI variable, and computes no signature.
+
+pub const SIGNS_FILES: bool = false
+pub const ENROLLS_MOK: bool = false
+pub const WRITES_EFI: bool = false
+pub const EAC_READY: bool = false
+pub const KEY_DIR: str = "/var/lib/vapour/secureboot"
+pub const MOK_KEY: str = "/var/lib/vapour/secureboot/MOK.key"
+pub const MOK_CRT: str = "/var/lib/vapour/secureboot/MOK.crt"
+pub const MOK_CER: str = "/var/lib/vapour/secureboot/MOK.cer"
+pub const KEY_CN: str = "VapourOS Owner MOK"
+pub const OWN_KERNEL: str = "/boot/vmlinuz-linux-vapour"
+pub const OWN_UKI: str = "/efi/EFI/Linux/vapour-linux+3-0.efi"
+pub const SHIM_EFI: str = "/efi/EFI/VapourOS/shimx64.efi"
+pub const MODULE_ROOT: str = "/usr/lib/modules"
+
+pub const SIGN_HELP: str = "vapour sign — owner shim / MOK signing for linux-vapour
+  vapour sign plan                         show the owner-key process
+  vapour sign status                       report key, kernel, UKI, and shim files
+  vapour sign keys --confirm               generate the owner MOK with Arch OpenSSL
+  vapour sign uki --confirm                sign the own-signed vapour UKI with sbsign
+  vapour sign kernel --confirm             sign /boot/vmlinuz-linux-vapour with sbsign
+  vapour sign file PATH --confirm          sign one own-path EFI, kernel, or module
+  vapour sign modules DIR --confirm        sign linux-vapour modules under /usr/lib/modules
+  vapour sign enroll --confirm             queue the owner cert with mokutil
+  vapour sign verify PATH                  check a signature with sbverify
+  This tree does not compile linux-vapour. The UKI sign refuses a missing kernel
+  or a preset that still names stock Arch linux.
+  This path is not Fortnite/EAC ready. EAC wants well-known keys and linux-cachyos-eac."
+
+@derive(Copy, Eq, Show)
+pub enum SignVerdict {
+    Ok,
+    Empty,
+    Relative,
+    Traversal,
+    EacArtifact,
+    ForeignPath,
+    BadSuffix,
+}
+
+priv fn has_dotdot(path: str) -> bool {
+    path.contains("..")
+}
+
+priv fn kernel_image_name(path: str) -> bool {
+    path.ends_with("vmlinuz-linux-vapour") || path.ends_with("bzImage-linux-vapour")
+}
+
+/// Recognised EAC images and UKIs stay unmodified. Owner keys do not sign them.
+pub fn is_eac_artifact(path: str) -> bool {
+    path.contains("linux-cachyos-eac") || path.contains("vapour-linux-eac") || path.contains("/eac/")
+}
+
+pub fn path_shape_ok(path: str) -> SignVerdict {
+    if path.len() == 0 { return .Empty }
+    if !path.starts_with("/") { return .Relative }
+    if has_dotdot(path) { return .Traversal }
+    if is_eac_artifact(path) { return .EacArtifact }
+    .Ok
+}
+
+pub fn efi_or_kernel_ok(path: str) -> bool {
+    path.ends_with(".efi") || kernel_image_name(path)
+}
+
+pub fn module_file_ok(path: str) -> bool {
+    path.starts_with("${MODULE_ROOT}/") && path.contains("linux-vapour") && (path.ends_with(".ko") || path.ends_with(".ko.zst"))
+}
+
+pub fn module_dir_ok(path: str) -> bool {
+    path.starts_with("${MODULE_ROOT}/") && path.contains("linux-vapour") && !path.ends_with(".ko") && !path.ends_with(".ko.zst")
+}
+
+/// The vapour UKI name is also used when the preset wraps stock Arch linux.
+/// Signing that UKI is allowed only after `/boot/vmlinuz-linux-vapour` exists
+/// and the preset names that kernel.
+pub fn uki_needs_own_kernel(path: str) -> bool {
+    path == OWN_UKI || (path.ends_with(".efi") && path.contains("vapour-linux") && !path.contains("linux-vapour") && !is_eac_artifact(path))
+}
+
+pub fn preset_names_vapour_kernel(text: str) -> bool {
+    text.starts_with("default_kver=\"/boot/vmlinuz-linux-vapour\"") || text.contains("\ndefault_kver=\"/boot/vmlinuz-linux-vapour\"")
+}
+
+/// One file the helper may sign: own UKI, own kernel, or a linux-vapour module.
+pub fn sign_file_verdict(path: str) -> SignVerdict {
+    let shape = path_shape_ok(path)
+    if shape != .Ok { return shape }
+    if efi_or_kernel_ok(path) {
+        if path.contains("linux-vapour") || path.contains("vapour-linux") { return .Ok }
+        return .ForeignPath
+    }
+    if module_file_ok(path) { return .Ok }
+    if path.ends_with(".efi") || path.ends_with(".ko") || path.ends_with(".ko.zst") || path.contains("vmlinuz") {
+        return .ForeignPath
+    }
+    .BadSuffix
+}
+
+pub fn sign_modules_verdict(path: str) -> SignVerdict {
+    let shape = path_shape_ok(path)
+    if shape != .Ok { return shape }
+    if module_dir_ok(path) { return .Ok }
+    .ForeignPath
+}
+
+pub fn plan_text() -> str {
+    "VapourOS owner shim / MOK process for linux-vapour:
+  1. pacman -S --needed openssl sbsigntool mokutil zstd
+  2. Install a Microsoft-signed shim (AUR shim-signed) at ${SHIM_EFI}
+  3. vapour sign keys --confirm
+     Arch OpenSSL writes ${MOK_KEY} (mode 600), ${MOK_CRT}, and ${MOK_CER}
+  4. Build linux-vapour separately. This tree does not compile it.
+     Point default_kver at ${OWN_KERNEL}, then build the UKI to ${OWN_UKI}
+  5. vapour sign uki --confirm
+     Refuses if ${OWN_KERNEL} is absent or the preset still names stock linux.
+     Arch sbsign signs the UKI; sbverify checks it
+  6. vapour sign modules /usr/lib/modules/<ver>-linux-vapour --confirm
+     Arch scripts/sign-file signs each .ko with the same owner key
+  7. vapour sign enroll --confirm
+     mokutil queues ${MOK_CER}; reboot and confirm in MokManager
+  8. Boot firmware -> shim -> signed vapour UKI
+  Owner keys are yours. This path is not Fortnite/EAC ready.
+  EAC Linux v2 wants well-known keys and unmodified linux-cachyos-eac.
+  Keep that recognised entry separate. Do not enroll this MOK if you need EAC on the same firmware key list.
+  Blood does not generate keys or compute signatures.
+"
+}

@@ -1,0 +1,83 @@
+namespace vapour_cli
+
+// `vapour sign ...` — owner shim / MOK process. Blood plans and Polkit-elevates;
+// Arch OpenSSL, sbsign, sbverify, and mokutil perform the cryptography.
+
+priv fn present(path: str) -> str
+    needs { std.sys.Fs }
+{
+    if std.sys.Fs.exists(path) ?? false { "present" } else { "absent" }
+}
+
+pub fn format_sign_status() -> str
+    needs { std.sys.Fs }
+{
+    "VapourOS owner MOK status:\n  key-dir: ${vapour_sign.KEY_DIR}\n  mok.key: ${present(vapour_sign.MOK_KEY)}\n  mok.crt: ${present(vapour_sign.MOK_CRT)}\n  mok.cer: ${present(vapour_sign.MOK_CER)}\n  kernel:  ${present(vapour_sign.OWN_KERNEL)} (${vapour_sign.OWN_KERNEL})\n  uki:     ${present(vapour_sign.OWN_UKI)} (${vapour_sign.OWN_UKI})\n  shim:    ${present(vapour_sign.SHIM_EFI)} (${vapour_sign.SHIM_EFI})\n  eac:     this owner-key path is not Fortnite/EAC ready\n"
+}
+
+priv fn run_sign_helper(argv: Vec<str>) -> bool
+    needs { std.sys.Process }
+{
+    let helper = "/usr/bin/vapour-sign-helper"
+    if uid_text() == "0" {
+        return run_step_live(helper, argv)
+    }
+    let elevated: Vec<str> = [helper]
+    for a in argv { elevated.push(a.clone()) }
+    run_step_live("pkexec", elevated)
+}
+
+pub fn handle_sign(args: [str]) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if args.len() < 2 || args[1] == "help" || args[1] == "--help" {
+        return "${vapour_sign.SIGN_HELP}\n"
+    }
+    if args[1] == "plan" {
+        return vapour_sign.plan_text()
+    }
+    if args[1] == "status" {
+        return format_sign_status()
+    }
+    if args[1] == "verify" {
+        if args.len() < 3 { return "error: vapour sign verify PATH\n" }
+        if run_sign_helper(["verify", args[2].clone()]) {
+            return "ok: owner MOK signature verified\n"
+        }
+        return "error: owner MOK verify failed\n"
+    }
+    if args[1] == "keys" {
+        if args.len() < 3 || args[2] != "--confirm" { return "error: vapour sign keys --confirm\n" }
+        if run_sign_helper(["keys", "--confirm"]) { return "ok: owner MOK helper finished\n" }
+        return "error: owner MOK key generation refused or failed\n"
+    }
+    if args[1] == "uki" {
+        if args.len() < 3 || args[2] != "--confirm" { return "error: vapour sign uki --confirm\n" }
+        if !(std.sys.Fs.exists(vapour_sign.OWN_KERNEL) ?? false) {
+            return "error: ${vapour_sign.OWN_KERNEL} is absent. This tree does not compile linux-vapour, and the vapour UKI name can wrap stock Arch linux\n"
+        }
+        if run_sign_helper(["sign", vapour_sign.OWN_UKI, "--confirm"]) { return "ok: signed ${vapour_sign.OWN_UKI}\n" }
+        return "error: UKI signing refused or failed\n"
+    }
+    if args[1] == "kernel" {
+        if args.len() < 3 || args[2] != "--confirm" { return "error: vapour sign kernel --confirm\n" }
+        if run_sign_helper(["sign", vapour_sign.OWN_KERNEL, "--confirm"]) { return "ok: signed ${vapour_sign.OWN_KERNEL}\n" }
+        return "error: kernel signing refused or failed\n"
+    }
+    if args[1] == "file" {
+        if args.len() < 4 || args[3] != "--confirm" { return "error: vapour sign file PATH --confirm\n" }
+        if run_sign_helper(["sign", args[2].clone(), "--confirm"]) { return "ok: signed ${args[2]}\n" }
+        return "error: file signing refused or failed\n"
+    }
+    if args[1] == "modules" {
+        if args.len() < 4 || args[3] != "--confirm" { return "error: vapour sign modules DIR --confirm\n" }
+        if run_sign_helper(["modules", args[2].clone(), "--confirm"]) { return "ok: signed modules under ${args[2]}\n" }
+        return "error: module signing refused or failed\n"
+    }
+    if args[1] == "enroll" {
+        if args.len() < 3 || args[2] != "--confirm" { return "error: vapour sign enroll --confirm\n" }
+        if run_sign_helper(["enroll", "--confirm"]) { return "ok: owner MOK queued; confirm it in MokManager after reboot\n" }
+        return "error: MOK enrollment refused or failed\n"
+    }
+    "error: unknown sign subcommand `${args[1]}`\n${vapour_sign.SIGN_HELP}\n"
+}

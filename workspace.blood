@@ -40,6 +40,8 @@ Workspace {
         "packages/vapour-daemon",
         "packages/vapourised",
         "packages/vapour-usb-helper",
+        "packages/vapour-sign",
+        "packages/vapour-sign-helper",
         "packages/applets-wasm"
     ]
     toolchain: "0.0.28"

@@ -1,0 +1,99 @@
+namespace vapour_sign_helper
+
+// Signs linux-vapour kernel modules with the owner MOK through Arch sign-file.
+
+priv fn find_sign_file(moddir: str) -> str
+    needs { std.sys.Fs }
+{
+    let bundled = "${moddir}/build/scripts/sign-file"
+    if std.sys.Fs.exists(bundled) ?? false { return bundled }
+    if std.sys.Fs.exists("/usr/bin/kmodsign") ?? false { return "/usr/bin/kmodsign" }
+    ""
+}
+
+priv fn sign_one_ko(tool: str, ko: str) -> bool
+    needs { std.sys.Process }
+{
+    run_ok(tool, ["sha256", vapour_sign.MOK_KEY, vapour_sign.MOK_CRT, ko.clone()])
+}
+
+priv fn version_dir(path: str) -> str {
+    let prefix = "${vapour_sign.MODULE_ROOT}/"
+    if !path.starts_with(prefix) { return "" }
+    let rest = path[prefix.len()..path.len()]
+    let i: u64 = 0
+    while i < rest.len() {
+        if rest.byte(i) == 47 {
+            return "${prefix}${rest[0..i]}"
+        }
+        i = i + 1
+    }
+    "${prefix}${rest}"
+}
+
+priv fn sign_plain_or_zst(tool: str, path: str) -> bool
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if path.ends_with(".ko") { return sign_one_ko(tool, path) }
+    if !path.ends_with(".ko.zst") { return false }
+    let plain = path[0..path.len() - 4].clone()
+    if !run_ok("zstd", ["-d", "-f", "-q", path.clone(), "-o", plain.clone()]) { return false }
+    if !sign_one_ko(tool, plain) { return false }
+    if !run_ok("zstd", ["-f", "-q", plain.clone(), "-o", path.clone()]) { return false }
+    let _gone: Option<bool> = try {
+        std.sys.Fs.remove(plain)?
+        true
+    }
+    true
+}
+
+pub fn sign_module_file(path: str) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if vapour_sign.sign_file_verdict(path) != .Ok || !vapour_sign.module_file_ok(path) {
+        return "error: refused module `${path}`\n"
+    }
+    if !keys_exist() { return "error: owner MOK is missing; run `vapour sign keys --confirm` first\n" }
+    if !(std.sys.Fs.exists(path) ?? false) { return "error: missing `${path}`\n" }
+    let dir = version_dir(path)
+    if dir.len() == 0 { return "error: refused module `${path}`\n" }
+    let tool = find_sign_file(dir)
+    if tool.len() == 0 {
+        return "error: no kernel sign-file or kmodsign found for `${path}`\n"
+    }
+    if !sign_plain_or_zst(tool, path) {
+        return "error: module signing failed for `${path}`\n"
+    }
+    "ok: signed module ${path}\n"
+}
+
+pub fn sign_module_dir(dir: str) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if vapour_sign.sign_modules_verdict(dir) != .Ok {
+        return "error: refused module directory `${dir}` (${vapour_sign.sign_modules_verdict(dir)})\n"
+    }
+    if !keys_exist() { return "error: owner MOK is missing; run `vapour sign keys --confirm` first\n" }
+    if !(std.sys.Fs.exists(dir) ?? false) { return "error: missing `${dir}`\n" }
+    let tool = find_sign_file(dir)
+    if tool.len() == 0 {
+        return "error: no kernel sign-file under `${dir}/build/scripts/sign-file` and no kmodsign\n"
+    }
+    let listing = capture("find", [dir.clone(), "-type", "f", "(", "-name", "*.ko", "-o", "-name", "*.ko.zst", ")"])
+    if listing.trim().len() == 0 {
+        return "error: no .ko or .ko.zst modules under `${dir}`\n"
+    }
+    let signed: u64 = 0
+    for line in listing.lines() {
+        let path = line.trim()
+        if path.len() == 0 { continue }
+        if vapour_sign.sign_file_verdict(path) != .Ok {
+            return "error: refused module `${path}`\n"
+        }
+        if !sign_plain_or_zst(tool, path) {
+            return "error: module signing failed for `${path}` after ${signed} modules\n"
+        }
+        signed = signed + 1
+    }
+    "ok: signed ${signed} linux-vapour modules under ${dir}\n"
+}
