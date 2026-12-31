@@ -1,0 +1,65 @@
+namespace vapour_desk
+
+test "design tokens, Control ready selection, Files overlay, and provision copy" {
+    assert NASA_CANVAS_R == 8 && NASA_CANVAS_G == 9 && NASA_CANVAS_B == 12
+    assert NASA_ACCENT_R == 196 && NASA_ACCENT_G == 148 && NASA_ACCENT_B == 88
+    assert RADIUS_PANEL == 12.0 && RADIUS_CHIP == 8.0 && RADIUS_BAR == 4.0
+    assert FONT_BAR == 12.0 && GAP_CHIP == 6.0 && CENTRE_W == 680.0 && CENTRE_H == 420.0
+    let (r, g, b) = paint_rgb(vapour_render.THEME_MOSSLIGHT, 2)
+    assert r == 196 && g == 148 && b == 88
+    let desk = end_cine(fresh())
+    let control = reduce(desk, .ToggleCentre)
+    assert control.centre && control.suite.inside
+    let ready = reduce(control, .SuiteBack)
+    assert ready.centre && !ready.suite.inside && ready.suite.room is .Desk
+    let next = reduce(ready, .RoomNext)
+    assert next.centre && !next.suite.inside && next.suite.room is .Machine
+    let opened = reduce(next, .RoomOpen)
+    assert opened.suite.inside && opened.suite.room is .Machine
+    let typed = query_key(opened, LETTER_N)
+    assert vapour_control.query_text(typed.suite).contains("n")
+    let settings = reduce(desk, .OpenSettings)
+    assert settings.centre && settings.suite.room is .Desk
+    let store = reduce(desk, .OpenStore)
+    assert store.centre && store.suite.inside && store.suite.room is .Software
+    let game = reduce(desk, .OpenGame)
+    assert game.centre && game.panel is .Gaming
+    let files = Desk { files_open: true, files_count: 2, files_at: 0, ..desk }
+    let stepped = reduce(files, .RoomNext)
+    assert stepped.files_at == 1 && stepped.files_open
+    let shut = reduce(stepped, .SuiteBack)
+    assert !shut.files_open
+    assert provision_line(PROVISION_PENDING).contains("pending")
+    assert provision_line(PROVISION_RUNNING).contains("running")
+    assert provision_line(PROVISION_DONE).contains("provisioned")
+    assert provision_line(PROVISION_ERROR).contains("error")
+    assert theme_title(vapour_render.THEME_MOSSLIGHT) == "Tadpole"
+    assert theme_title(vapour_render.THEME_LILY) == "Lily Water"
+    assert MENU_W == 280.0 && MENU_H == CENTRE_H
+    assert PAD_BAR_X == 14.0 && MARK_PX == 16.0
+    assert desk.bar_face == BAR_FACE_CLOCK
+    let glyphs = reduce(desk, .BarFace(0))
+    assert glyphs.bar_face == BAR_FACE_GLYPHS
+    let status = reduce(reduce(desk, .BarFace(3)), .CycleBarFace)
+    assert status.bar_face == BAR_FACE_GLYPHS
+    let fly = reduce(reduce(desk, .ToggleFlyout), .FlyoutNext)
+    let fly_start = vapour_render.picker_index(desk.theme).to_u8()
+    let fly_next = if fly_start + 1 >= 6 { 0 } else { fly_start + 1 }
+    assert fly.flyout && fly.flyout_at == fly_next
+    let fly_shut = reduce(fly, .SuiteBack)
+    assert !fly_shut.flyout
+    let menu = reduce(desk, .ToggleMenu)
+    assert menu.menu && menu.menu_at == 0
+    let menu_next = reduce(menu, .RoomNext)
+    assert menu_next.menu && menu_next.menu_at == 1
+    let menu_run = reduce(menu_next, .RoomOpen)
+    assert menu_run.menu && menu_run.pending_act == 2
+    let menu_shut = reduce(menu_next, .SuiteBack)
+    assert !menu_shut.menu
+    let i: u8 = 0
+    while i < vapour_control.MENU_COUNT {
+        let label = vapour_control.menu_label(i)
+        assert label != "Close" && label != "Menu"
+        i = i + 1
+    }
+}

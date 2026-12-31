@@ -47,17 +47,17 @@ pub fn paint_bar_clock(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.St
 }
 
 pub fn paint_bar_focused(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
-    v.row("bar-start", ui.Box { w: .Hug, gap: 6.0, align: .Center }) { mut v =>
+    v.row("bar-start", ui.Box { w: .Hug, gap: GAP_CHIP, align: .Center }) { mut v =>
         if bar_item_on(desk.bar_items, BAR_ITEM_MARK) {
             paint_bar_mark(desk, ink, mut v)
         }
         paint_bar_language(desk, chip, mut v)
     }
-    v.row("bar-mid", ui.Box { w: .Fill, gap: 6.0, align: .Center, justify: .Center }) { mut v =>
+    v.row("bar-mid", ui.Box { w: .Fill, gap: GAP_CHIP, align: .Center, justify: .Center }) { mut v =>
         paint_bar_spaces(desk, chip, hot, mut v)
         paint_bar_center(desk, ink, mut v)
     }
-    v.row("bar-end", ui.Box { w: .Hug, gap: 6.0, align: .Center }) { mut v =>
+    v.row("bar-end", ui.Box { w: .Hug, gap: GAP_CHIP, align: .Center }) { mut v =>
         paint_bar_modules(desk, chip, hot, mut v)
     }
 }
@@ -69,7 +69,7 @@ pub fn paint_bar_status(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.S
 }
 
 priv fn paint_bar_start(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, power: bool, mut v: ui.View<Msg>) {
-    v.row("bar-start", ui.Box { w: .Fill, gap: 6.0, align: .Center }) { mut v =>
+    v.row("bar-start", ui.Box { w: .Fill, gap: GAP_CHIP, align: .Center }) { mut v =>
         if bar_item_on(desk.bar_items, BAR_ITEM_MARK) {
             paint_bar_mark(desk, ink, mut v)
         }
@@ -110,7 +110,7 @@ priv fn paint_bar_modules(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, mut v: 
 }
 
 priv fn paint_bar_end(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, mut v: ui.View<Msg>) {
-    v.row("bar-end", ui.Box { w: .Fill, gap: 6.0, align: .Center, justify: .End }) { mut v =>
+    v.row("bar-end", ui.Box { w: .Fill, gap: GAP_CHIP, align: .Center, justify: .End }) { mut v =>
         paint_bar_modules(desk, chip, hot, mut v)
     }
 }

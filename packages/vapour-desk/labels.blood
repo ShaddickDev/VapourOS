@@ -55,13 +55,7 @@ pub fn mode_name(mode: vapour_policy.LayoutMode) -> str {
 }
 
 pub fn theme_title(id: u32) -> str {
-    if id == vapour_render.THEME_MOSSLIGHT { return "Tadpole galaxy" }
-    if id == vapour_render.THEME_LILYWATER { return "Deep field" }
-    if id == vapour_render.THEME_STORMGLOW { return "Stormglow" }
-    if id == vapour_render.THEME_MOSS { return "Mosslight" }
-    if id == vapour_render.THEME_STARLIGHT { return "Stardust" }
-    if id == vapour_render.THEME_LILY { return "Lily Water" }
-    "Cosmic cliffs"
+    sky_picker_title(id)
 }
 
 pub fn sky_picker_title(id: u32) -> str {

@@ -70,4 +70,16 @@ test "wm manages 32 slots, tiling modes, workspaces, focus, fullscreen, and hotk
     assert resolve_keybind(WLR_MOD_LOGO | WLR_MOD_SHIFT, XKB_KEY_1 + 3) is .MoveToWorkspace(4)
     assert resolve_keybind(0, XKB_KEY_Q) is .Forward
     assert next_layout_mode(.Float) is .Dwindle
+    let s2 = register_window(mut wm, 102, 202, 302)
+    map_window(mut wm, s2)
+    wm.mode = .Scrolling
+    wm.scroll_x = 40
+    let scrolled = compute_placements(wm)
+    assert scrolled.len() >= 2
+    let stepped = step_anim(
+        AnimRect { x: 0, y: 0, w: 100, h: 100, live: true },
+        AnimRect { x: 60, y: 0, w: 100, h: 100, live: true },
+        3,
+    )
+    assert stepped.x == 30
 }

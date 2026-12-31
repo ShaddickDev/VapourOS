@@ -78,6 +78,11 @@ pub struct WmState {
     pub bar_top: bool
     pub focused_slot: i32
     pub shell_slot: i32
+    pub scroll_x: i32
+    pub zone_top: i32
+    pub zone_bottom: i32
+    pub zone_left: i32
+    pub zone_right: i32
     pub windows: [LiveWindow; 32]
 }
 
@@ -96,6 +101,7 @@ pub fn fresh_wm(output_w: i32, output_h: i32) -> WmState {
         output_h: if output_h > 0 { output_h } else { 800 },
         workspace: 1, mode: .Dwindle, gap_px: DEFAULT_GAP_PX, bar_px: BAR_PX, bar_top: true,
         master_permille: DEFAULT_MASTER_PERMILLE, focused_slot: -1, shell_slot: -1,
+        scroll_x: 0, zone_top: 0, zone_bottom: 0, zone_left: 0, zone_right: 0,
         windows: [e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e],
     }
 }
@@ -225,24 +231,3 @@ pub fn move_focused_to_workspace(mut wm: WmState, ws: u8) {
 }
 
 pub fn compute_placements(wm: WmState) -> Vec<WindowPlacement> { place_windows(wm) }
-
-pub fn resolve_keybind(mods: u32, sym: u32) -> WmAction {
-    let super_held = (mods & WLR_MOD_LOGO) != 0
-    let alt_held = (mods & WLR_MOD_ALT) != 0
-    let shift_held = (mods & WLR_MOD_SHIFT) != 0
-    if !super_held && !alt_held { return .Forward }
-    if sym == XKB_KEY_RETURN && super_held { return .SpawnTerminal }
-    if (sym == XKB_KEY_L || sym == XKB_KEY_L_UPPER) && super_held { return .LockSession }
-    if (sym == XKB_KEY_Q || sym == XKB_KEY_Q_UPPER) && (super_held || (alt_held && shift_held)) { return .CloseFocused }
-    if (sym == XKB_KEY_F || sym == XKB_KEY_F_UPPER) && super_held { return .ToggleFullscreen }
-    if (sym == XKB_KEY_E || sym == XKB_KEY_E_UPPER) && super_held && shift_held { return .ExitCompositor }
-    if sym == XKB_KEY_TAB && super_held { return .CycleLayout }
-    if sym == XKB_KEY_LEFT && super_held { return .FocusPrev }
-    if sym == XKB_KEY_RIGHT && super_held { return .FocusNext }
-    if super_held && sym >= XKB_KEY_1 && sym <= XKB_KEY_9 {
-        let ws = (sym - XKB_KEY_1 + 1).to_u8()
-        if shift_held { return .MoveToWorkspace(ws) }
-        return .SwitchWorkspace(ws)
-    }
-    .Forward
-}

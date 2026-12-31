@@ -71,7 +71,7 @@ test "session desk tiles, configures Wayland frames, and stages control-centre p
     let (storm_r, storm_g, storm_b) = paint_rgb(vapour_render.THEME_STORMGLOW, 0)
     assert storm_b <= storm_r + 8 && storm_b <= storm_g + 8
     let files = reduce(fresh_desk, .OpenFiles)
-    assert files.count == 0
+    assert files.count == 0 && !files.files_open
 
     let low = Desk { on_battery: true, battery_percent: 15, ..fresh_desk }
     assert governor_profile(low) is .Saver
@@ -159,5 +159,8 @@ test "session desk tiles, configures Wayland frames, and stages control-centre p
     let powered = reduce(opened, .MenuPick(11))
     assert powered.pending_act == 12
     assert reduce(opened, .SuiteBack).menu == false
-    assert vapour_control.menu_cli(2) == "update apply --confirm"
+    assert vapour_control.menu_cli(2) == "update"
+    let picked = reduce(ready, .RoomNext)
+    assert picked.centre && !picked.suite.inside
+    assert RADIUS_PANEL == 12.0 && RADIUS_CHIP == 8.0 && NASA_ACCENT_R == 196
 }

@@ -159,14 +159,7 @@ pub fn room_hits(query: str, room: Room) -> bool {
 }
 
 pub fn rooms_for(query: str) -> Vec<Room> {
-    let rooms = [Room.Desk, Room.Machine, Room.Boot, Room.Disk, Room.Network, Room.Software, Room.People, Room.Stop, Room.Ai]
-    let out: Vec<Room> = []
-    let i: u64 = 0
-    while i < rooms.len() {
-        if room_hits(query, rooms[i]) { out.push(rooms[i]) }
-        i = i + 1
-    }
-    out
+    rooms_for_live(query)
 }
 
 pub fn rooms_for_live(query: str) -> Vec<Room> {
@@ -227,6 +220,10 @@ pub fn mark_from(staged: vapour_apps.Staged) -> StagedMark {
 
 pub fn open_room(suite: Suite, room: Room) -> Suite {
     Suite { inside: true, room: room, query_len: 0, ..suite }
+}
+
+pub fn select_room(suite: Suite, room: Room) -> Suite {
+    Suite { inside: false, room: room, ..suite }
 }
 
 pub fn back_room(suite: Suite) -> Suite {

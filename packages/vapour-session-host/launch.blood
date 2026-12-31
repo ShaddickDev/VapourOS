@@ -16,7 +16,6 @@ pub fn launch_foot() -> str
     let bin = foot_bin()
     if dry_run() { return "ok: dry-run spawn ${bin}\n" }
     if spawn_detached(bin, []) {
-        let _ = send_wc("spawned-foot")
         return "ok: launched ${bin}\n"
     }
     "error: could not launch ${bin}\n"

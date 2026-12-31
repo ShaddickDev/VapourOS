@@ -1,0 +1,161 @@
+namespace vapour_wc
+
+// wlr-layer-shell clients. Exclusive zones shrink the tile area beside the desk bar.
+
+pub const MAX_LAYERS: u64 = 8
+pub const OFF_LAYER_SHELL_NEW_SURFACE: u64 = 8
+pub const OFF_LAYER_SURFACE: u64 = 0
+pub const OFF_LAYER_CURRENT_ZONE: u64 = 88
+pub const OFF_LAYER_DESTROY: u64 = 208
+pub const WLR_EDGE_LEFT: u32 = 1
+pub const WLR_EDGE_RIGHT: u32 = 2
+pub const WLR_EDGE_TOP: u32 = 4
+pub const WLR_EDGE_BOTTOM: u32 = 8
+
+@repr(C) @derive(Copy)
+pub struct WlrBox {
+    pub x: i32
+    pub y: i32
+    pub w: i32
+    pub h: i32
+}
+
+@derive(Copy, Eq)
+pub struct LayerSlot {
+    pub layer_ptr: u64
+    pub surface_ptr: u64
+    pub scene_ptr: u64
+    pub l_map: u64
+    pub l_unmap: u64
+    pub l_destroy: u64
+    pub l_commit: u64
+}
+
+pub fn empty_layer() -> LayerSlot {
+    LayerSlot { layer_ptr: 0, surface_ptr: 0, scene_ptr: 0, l_map: 0, l_unmap: 0, l_destroy: 0, l_commit: 0 }
+}
+
+priv fn write_box(ptr: u64, x: i32, y: i32, w: i32, h: i32) needs { std.Unsafe } {
+    let p: std.ffi.MutPtr<WlrBox> = std.ffi.MutPtr.from_raw(ptr)
+    std.ffi.MutPtr.write(p, WlrBox { x: x, y: y, w: w, h: h })
+}
+
+pub fn apply_layer_zones(mut srv: Server)
+    needs { std.Unsafe, Wlr }
+{
+    srv.wm.zone_top = 0
+    srv.wm.zone_bottom = 0
+    srv.wm.zone_left = 0
+    srv.wm.zone_right = 0
+    for i in 0..MAX_LAYERS {
+        let slot = srv.layers[i]
+        if slot.layer_ptr == 0 { continue }
+        let zone = read_i32(slot.layer_ptr + OFF_LAYER_CURRENT_ZONE)
+        if zone <= 0 { continue }
+        let edge = Wlr.layer_exclusive_edge(slot.layer_ptr)
+        if edge == WLR_EDGE_TOP && zone > srv.wm.zone_top { srv.wm.zone_top = zone }
+        if edge == WLR_EDGE_BOTTOM && zone > srv.wm.zone_bottom { srv.wm.zone_bottom = zone }
+        if edge == WLR_EDGE_LEFT && zone > srv.wm.zone_left { srv.wm.zone_left = zone }
+        if edge == WLR_EDGE_RIGHT && zone > srv.wm.zone_right { srv.wm.zone_right = zone }
+    }
+}
+
+pub fn configure_layer(mut srv: Server, index: u64)
+    needs { std.Unsafe, Wlr, Sys }
+{
+    if index >= MAX_LAYERS { return }
+    let slot = srv.layers[index]
+    if slot.layer_ptr == 0 || slot.scene_ptr == 0 { return }
+    let full = Sys.calloc(1, 16)
+    let usable = Sys.calloc(1, 16)
+    if full == 0 || usable == 0 { return }
+    write_box(full, 0, 0, srv.wm.output_w, srv.wm.output_h)
+    let area = tile_area(srv.wm)
+    write_box(usable, area.x, area.y, area.w, area.h)
+    Wlr.scene_layer_configure(slot.scene_ptr, full, usable)
+    Sys.free(full)
+    Sys.free(usable)
+}
+
+@export("vapourwc_on_new_layer")
+pub fn on_new_layer(listener: u64, layer_ptr: u64) {
+    provide { std.Unsafe, Wl, Wlr, Sys } {
+        if layer_ptr == 0 { return }
+        let surface = read_u64(layer_ptr + OFF_LAYER_SURFACE)
+        if surface == 0 { return }
+        let box_id = listener_box(listener)
+        let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
+            let stored = false
+            for i in 0..MAX_LAYERS {
+                if !stored && srv.layers[i].layer_ptr == 0 {
+                    let scene = Wlr.scene_layer_create(srv.layer_tree, layer_ptr)
+                    let tag = i
+                    srv.layers[i] = LayerSlot {
+                        layer_ptr: layer_ptr, surface_ptr: surface, scene_ptr: scene,
+                        l_map: attach_listener(surface + OFF_SURFACE_MAP, c"vapourwc_on_layer_map", tag, box_id),
+                        l_unmap: attach_listener(surface + OFF_SURFACE_UNMAP, c"vapourwc_on_layer_unmap", tag, box_id),
+                        l_destroy: attach_listener(layer_ptr + OFF_LAYER_DESTROY, c"vapourwc_on_layer_destroy", tag, box_id),
+                        l_commit: attach_listener(surface + OFF_SURFACE_COMMIT, c"vapourwc_on_layer_commit", tag, box_id),
+                    }
+                    stored = true
+                }
+            }
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_layer_commit")
+pub fn on_layer_commit(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wlr, Sys } {
+        let index = listener_tag(listener)
+        let _res = std.hot.try_with_box_mut(listener_box(listener)) { (mut srv: Server) -> bool =>
+            configure_layer(mut srv, index)
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_layer_map")
+pub fn on_layer_map(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wlr, Sys } {
+        let index = listener_tag(listener)
+        let _res = std.hot.try_with_box_mut(listener_box(listener)) { (mut srv: Server) -> bool =>
+            apply_layer_zones(mut srv)
+            configure_layer(mut srv, index)
+            retile_and_focus(mut srv)
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_layer_unmap")
+pub fn on_layer_unmap(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wlr } {
+        let _res = std.hot.try_with_box_mut(listener_box(listener)) { (mut srv: Server) -> bool =>
+            apply_layer_zones(mut srv)
+            retile_and_focus(mut srv)
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_layer_destroy")
+pub fn on_layer_destroy(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wl, Wlr, Sys } {
+        let index = listener_tag(listener)
+        let _res = std.hot.try_with_box_mut(listener_box(listener)) { (mut srv: Server) -> bool =>
+            if index < MAX_LAYERS {
+                let slot = srv.layers[index]
+                detach_listener(slot.l_map)
+                detach_listener(slot.l_unmap)
+                detach_listener(slot.l_destroy)
+                detach_listener(slot.l_commit)
+                srv.layers[index] = empty_layer()
+            }
+            apply_layer_zones(mut srv)
+            retile_and_focus(mut srv)
+            true
+        }
+    }
+}

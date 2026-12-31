@@ -20,6 +20,33 @@ pub fn mark_provisioned(profile: ProvisionProfile, pkg_count: u64) -> bool
     if !(mk ?? false) { return false }
     let body = "profile=${profile_name(profile)}\npackages=${pkg_count}\nbus=${vapour_daemon.BUS_NAME}\n"
     let wr: Option<bool> = try { std.sys.write_text(STATE_FILE, body)?; true }
+    if wr ?? false {
+        let gone_run: Option<bool> = try { std.sys.Fs.remove(RUNNING_FILE)?; true }
+        let gone_err: Option<bool> = try { std.sys.Fs.remove(ERROR_FILE)?; true }
+        let _ = gone_run
+        let _ = gone_err
+        return true
+    }
+    false
+}
+
+pub fn mark_running() -> bool
+    needs { std.sys.Fs }
+{
+    let mk: Option<bool> = try { std.sys.Fs.make_dir_all(STATE_DIR)?; true }
+    if !(mk ?? false) { return false }
+    let wr: Option<bool> = try { std.sys.write_text(RUNNING_FILE, "running\n")?; true }
+    wr ?? false
+}
+
+pub fn mark_error(text: str) -> bool
+    needs { std.sys.Fs }
+{
+    let mk: Option<bool> = try { std.sys.Fs.make_dir_all(STATE_DIR)?; true }
+    if !(mk ?? false) { return false }
+    let gone: Option<bool> = try { std.sys.Fs.remove(RUNNING_FILE)?; true }
+    let _ = gone
+    let wr: Option<bool> = try { std.sys.write_text(ERROR_FILE, text)?; true }
     wr ?? false
 }
 

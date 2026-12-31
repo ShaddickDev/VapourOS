@@ -1,0 +1,63 @@
+namespace vapour_cli
+
+// `vapour msg` talks to vpr-wc on the session Unix socket, then falls back to the mailbox.
+
+pub fn wc_dir() -> str
+    needs { std.sys.Env, std.sys.Process }
+{
+    let xdg = std.sys.Env.var("XDG_RUNTIME_DIR")
+    if xdg is .Some(dir) && dir.len() > 0 { return "${dir}/vapour" }
+    let base = std.sys.command("id")
+    let cmd = std.sys.Command { args: ["-u"], ..base }
+    let out_opt: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+    let uid = if out_opt is .Some(out) { out.stdout.trim() } else { "0" }
+    "/tmp/vapour-${uid}"
+}
+
+priv fn join_args(args: [str]) -> str {
+    let out = ""
+    let i: u64 = 1
+    while i < args.len() {
+        if out.len() > 0 { out.push(" ") }
+        out.push(args[i])
+        i = i + 1
+    }
+    out
+}
+
+pub fn queue_wc_line(dir: str, line: str) -> bool
+    needs { std.sys.Fs }
+{
+    let made: Option<bool> = try { std.sys.Fs.make_dir_all(dir)?; true }
+    let _ = made
+    let prev: Option<str> = try std.sys.Fs.read_text("${dir}/wc.cmd")
+    let body = if prev is .Some(text) { "${text}${line}\n" } else { "${line}\n" }
+    let wrote: Option<bool> = try { std.sys.write_text("${dir}/wc.cmd", body)?; true }
+    wrote ?? false
+}
+
+pub fn handle_msg(args: [str]) -> str
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Unix }
+{
+    if args.len() < 2 { return "error: vapour msg needs a compositor command\n" }
+    let line = join_args(args)
+    let dir = wc_dir()
+    let path = "${dir}/wc.sock"
+    let connected: Option<std.os.Fd> = try std.sys.Unix.connect(path)
+    let .Some(fd) = connected else {
+        if queue_wc_line(dir, line) { return "ok: queued ${line}\n" }
+        return "error: vpr-wc socket and mailbox are unavailable\n"
+    }
+    let wrote: Option<bool> = try { std.sys.Fs.write_all(fd, std.bytes.of_str("${line}\n"))?; true }
+    if !(wrote ?? false) {
+        std.sys.Fs.close_quiet(move fd)
+        return "error: could not write the compositor socket\n"
+    }
+    let buf = std.bytes.Bytes.new()
+    let n: Option<u64> = try std.sys.Fs.read_some(fd, mut buf)
+    let _ = n
+    std.sys.Fs.close_quiet(move fd)
+    let text = std.bytes.Bytes.to_str(buf) ?? ""
+    if text.len() == 0 { return "ok: sent ${line}\n" }
+    text
+}

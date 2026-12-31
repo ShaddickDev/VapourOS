@@ -15,9 +15,9 @@ pub fn paint_bar(desk: Desk, mut v: ui.View<Msg>) {
     v.row("bar", ui.Box {
         w: .Fill,
         h: .Fixed(px),
-        gap: 6.0,
+        gap: GAP_CHIP,
         align: .Center,
-        pad: ui.Insets { left: 14.0, top: 2.0, right: 14.0, bottom: 2.0 },
+        pad: ui.Insets { left: PAD_BAR_X, top: PAD_BAR_Y, right: PAD_BAR_X, bottom: PAD_BAR_Y },
         style: look,
     }) { mut v =>
         if desk.bar_face == BAR_FACE_GLYPHS {
@@ -33,8 +33,9 @@ pub fn paint_bar(desk: Desk, mut v: ui.View<Msg>) {
 }
 
 pub fn paint_bar_mark(desk: Desk, ink: ui.StyleId, mut v: ui.View<Msg>) {
+    let _ = ink
     if desk.look.mark.is_none() { return }
-    v.image("mark", ui.Size { w: 16.0, h: 16.0 }, desk.look.mark)
+    v.image("mark", ui.Size { w: MARK_PX, h: MARK_PX }, desk.look.mark)
 }
 
 pub fn paint_stage(desk: Desk, mut v: ui.View<Msg>) {

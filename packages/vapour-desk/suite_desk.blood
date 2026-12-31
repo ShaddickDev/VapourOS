@@ -3,11 +3,11 @@ namespace vapour_desk
 // The sheet's messages. The desk keeps a copy of the wish. The planners stay unexecuted.
 
 pub fn query_key(desk: Desk, ch: u32) -> Desk {
-    if desk.menu { return desk }
+    if desk.menu || desk.files_open { return desk }
     if desk.ai.assistant_open { return Desk { ai: type_prompt(desk.ai, ch), ..desk } }
     if desk.centre { return Desk { suite: vapour_control.type_query(desk.suite, ch), ..desk } }
-    if ch == 110 { return desk }
-    if ch == 113 { return close_focused(desk) }
+    if ch == LETTER_N { return desk }
+    if ch == LETTER_Q { return close_focused(desk) }
     desk
 }
 
@@ -19,9 +19,13 @@ pub fn pop_search(desk: Desk) -> Desk {
 
 pub fn suite_back(desk: Desk) -> Desk {
     if desk.flyout { return close_flyout(desk) }
+    if desk.files_open { return close_files(desk) }
     if desk.menu { return close_menu(desk) }
     if desk.ai.assistant_open { return close_assistant(desk) }
-    if !desk.centre { return desk }
+    if !desk.centre {
+        if vapour_notify.latest_shown(desk.radios.tray) is .Some(_) { return notify_dismiss(desk) }
+        return desk
+    }
     if !desk.suite.inside { return Desk { centre: false, ..desk } }
     Desk { suite: vapour_control.back_room(desk.suite), ..desk }
 }
@@ -58,7 +62,9 @@ pub fn step_suite_room(desk: Desk, delta: i32) -> Desk {
     } else {
         if at + 1 >= n { 0 } else { at + 1 }
     }
-    open_suite_room(desk, room_number(rooms[next]))
+    let room = rooms[next]
+    if desk.suite.inside { return open_suite_room(desk, room_number(room)) }
+    Desk { suite: vapour_control.select_room(desk.suite, room), ..desk }
 }
 
 pub fn pick_origin(desk: Desk, id: u8) -> Desk {

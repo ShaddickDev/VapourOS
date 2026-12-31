@@ -63,6 +63,7 @@ pub struct Desk {
     pub volume_muted: bool
     pub ai: SessionAi
     pub menu: bool
+    pub menu_at: u8
     pub pending_act: u8
     pub menu_note: [u8; 192]
     pub menu_note_len: u8
@@ -70,6 +71,13 @@ pub struct Desk {
     pub radios: RadioDesk
     pub flyout: bool
     pub flyout_at: u8
+    pub files_open: bool
+    pub files_at: u8
+    pub files_count: u8
+    pub files_path: [u8; 160]
+    pub files_path_len: u8
+    pub files_names: [u8; 576]
+    pub provision: u8
 }
 
 @derive(Copy)

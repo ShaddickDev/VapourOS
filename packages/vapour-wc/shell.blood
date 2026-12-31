@@ -20,14 +20,18 @@ pub fn shell_area(wm: WmState) -> vapour_layout.Rect {
 pub fn tile_area(wm: WmState) -> vapour_layout.Rect {
     let full = shell_area(wm)
     let band = wm.bar_px
-    if band <= 0 || full.h <= band + 80 {
-        return vapour_layout.Rect { x: 0, y: 0, w: full.w, h: full.h }
+    let bar_top = if band > 0 && wm.bar_top { band } else { 0 }
+    let bar_bottom = if band > 0 && !wm.bar_top { band } else { 0 }
+    let zones = vapour_layout.ExclusiveZones {
+        top: if wm.zone_top > bar_top { wm.zone_top } else { bar_top },
+        bottom: if wm.zone_bottom > bar_bottom { wm.zone_bottom } else { bar_bottom },
+        left: wm.zone_left,
+        right: wm.zone_right,
     }
-    if wm.bar_top {
-        vapour_layout.Rect { x: 0, y: band, w: full.w, h: full.h - band }
-    } else {
-        vapour_layout.Rect { x: 0, y: 0, w: full.w, h: full.h - band }
+    if full.h <= zones.top + zones.bottom + 80 {
+        return full
     }
+    vapour_layout.subtract_exclusive(full, zones)
 }
 
 pub fn app_visible_count(wm: WmState) -> u32 {
@@ -57,7 +61,12 @@ pub fn place_windows(wm: WmState) -> Vec<WindowPlacement> {
             if is_shell(wm, i) && w.mapped {
                 out.push(WindowPlacement { slot: i, visible: true, rect: full, tiled_edges: 0 })
             } else if w.mapped && w.workspace == wm.workspace && apps > 0 {
-                let rect = if w.fullscreen { full } else { vapour_layout.solve_tile(area, apps, vis_idx, policy) }
+                let placed = if w.fullscreen { full } else { vapour_layout.solve_tile(area, apps, vis_idx, policy) }
+                let rect = if w.fullscreen || !(policy.mode is .Scrolling) {
+                    placed
+                } else {
+                    vapour_layout.Rect { x: placed.x - wm.scroll_x, y: placed.y, w: placed.w, h: placed.h }
+                }
                 let eff_edges = if w.fullscreen { 0 } else { edges }
                 out.push(WindowPlacement { slot: i, visible: true, rect: rect, tiled_edges: eff_edges })
                 vis_idx = vis_idx + 1

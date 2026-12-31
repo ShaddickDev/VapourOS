@@ -1,0 +1,154 @@
+namespace vapour_desk
+
+// Keyboard Files overlay. Names live in a fixed buffer so Desk stays Copy.
+
+pub const FILES_EMPTY: [u8; 576] = [0; 576]
+
+pub fn files_home() -> str
+    needs { std.sys.Env }
+{
+    let home = std.sys.Env.var("HOME")
+    if home is .Some(path) && path.len() > 0 { return path }
+    "/"
+}
+
+pub fn files_path_text(desk: Desk) -> str {
+    let n = desk.files_path_len.to_u64()
+    if n == 0 { return "" }
+    let keep = if n > FILES_PATH_BYTES { FILES_PATH_BYTES } else { n }
+    std.bytes.to_str(desk.files_path[0..keep]) ?? ""
+}
+
+pub fn files_name_at(desk: Desk, index: u8) -> str {
+    if index >= desk.files_count { return "" }
+    let start = index.to_u64() * FILES_NAME_BYTES
+    let end = start + FILES_NAME_BYTES
+    let slice = desk.files_names[start..end]
+    let n: u64 = 0
+    while n < FILES_NAME_BYTES && slice[n] != 0 { n = n + 1 }
+    if n == 0 { return "" }
+    std.bytes.to_str(slice[0..n]) ?? ""
+}
+
+priv fn put_text(mut buf: [u8; 160], text: str) -> u8 {
+    let n = text.len()
+    let keep = if n > 160 { 160 } else { n }
+    let i: u64 = 0
+    while i < 160 {
+        buf[i] = if i < keep { text.byte(i) } else { 0 }
+        i = i + 1
+    }
+    keep.to_u8()
+}
+
+priv fn put_name(mut names: [u8; 576], slot: u8, text: str) {
+    let start = slot.to_u64() * FILES_NAME_BYTES
+    let n = text.len()
+    let keep = if n > FILES_NAME_BYTES { FILES_NAME_BYTES } else { n }
+    let i: u64 = 0
+    while i < FILES_NAME_BYTES {
+        names[start + i] = if i < keep { text.byte(i) } else { 0 }
+        i = i + 1
+    }
+}
+
+pub fn close_files(desk: Desk) -> Desk {
+    Desk { files_open: false, files_at: 0, ..desk }
+}
+
+pub fn load_files(desk: Desk, path: str) -> Desk
+    needs { std.sys.Fs }
+{
+    let names = FILES_EMPTY
+    let stored = desk.files_path
+    let path_len = put_text(mut stored, path)
+    let count: u8 = 0
+    let entries: Option<Vec<std.sys.DirEntry>> = try std.sys.Fs.list(path)
+    let .Some(rows) = entries else {
+        return Desk {
+            files_open: true, files_at: 0, files_count: 0,
+            files_path: stored, files_path_len: path_len, files_names: names, ..desk
+        }
+    }
+    if path != "/" && count < FILES_SLOT_MAX {
+        put_name(mut names, count, "..")
+        count = count + 1
+    }
+    let i: u64 = 0
+    while i < rows.len() && count < FILES_SLOT_MAX {
+        let row = rows[i]
+        if !row.hidden && row.name.len() > 0 {
+            put_name(mut names, count, row.name)
+            count = count + 1
+        }
+        i = i + 1
+    }
+    Desk {
+        files_open: true, files_at: 0, files_count: count,
+        files_path: stored, files_path_len: path_len, files_names: names,
+        centre: false, menu: false, flyout: false, ..desk
+    }
+}
+
+pub fn open_files(desk: Desk) -> Desk
+    needs { std.sys.Env, std.sys.Fs }
+{
+    load_files(desk, files_home())
+}
+
+pub fn files_delta(desk: Desk, delta: i32) -> Desk {
+    if !desk.files_open || desk.files_count == 0 { return desk }
+    let n = desk.files_count.to_i32()
+    let next = desk.files_at.to_i32() + delta
+    let at = if next < 0 { n - 1 } else if next >= n { 0 } else { next }
+    Desk { files_at: at.to_u8(), ..desk }
+}
+
+priv fn parent_path(path: str) -> str {
+    if path.len() <= 1 { return "/" }
+    let i = path.len()
+    while i > 0 {
+        i = i - 1
+        if path.byte(i) == 47 {
+            if i == 0 { return "/" }
+            return path[0..i].clone()
+        }
+    }
+    "/"
+}
+
+pub fn files_enter(desk: Desk) -> Desk
+    needs { std.sys.Fs }
+{
+    if !desk.files_open || desk.files_count == 0 { return desk }
+    let name = files_name_at(desk, desk.files_at)
+    let path = files_path_text(desk)
+    if name == ".." { return load_files(desk, parent_path(path)) }
+    let child = if path == "/" { "/${name}" } else { "${path}/${name}" }
+    let st: Option<std.sys.Stat> = try std.sys.Fs.stat(child)
+    let .Some(info) = st else { return desk }
+    if info.kind is .Dir { return load_files(desk, child) }
+    desk
+}
+
+pub fn paint_files(desk: Desk, mut v: ui.View<Msg>) {
+    if !desk.files_open { return }
+    let panel = centre_panel_style(mut v, desk.theme)
+    let chip = chip_style(mut v, desk.theme, 3)
+    let focus = focus_chip_style(mut v, desk.theme)
+    let ink = ink_style(mut v, desk.theme)
+    v.col("files", ui.Box { w: .Fixed(CENTRE_W), h: .Fixed(CENTRE_H), gap: GAP_CHIP, style: panel }) { mut v =>
+        v.text("files-h", "Files", ink)
+        v.text("files-p", files_path_text(desk), ink)
+        let i: u8 = 0
+        while i < desk.files_count {
+            let style = if i == desk.files_at { focus } else { chip }
+            v.button_styled("file-${i}", files_name_at(desk, i), style, .FilesPick(i))
+            i = i + 1
+        }
+        if desk.files_count == 0 {
+            v.text("files-empty", "This folder could not be listed.", ink)
+        }
+        v.text("files-n", "Up and Down choose. Enter opens a folder. Escape closes.", ink)
+    }
+}

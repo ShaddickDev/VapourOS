@@ -4,10 +4,10 @@ namespace vapour_desk
 
 pub fn paint_radios(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
     v.text("radio-n", vapour_notify.tray_sentence(desk.radios.tray), ink)
-    v.row("note-act", ui.Box { gap: 4.0 }) { mut v =>
+    v.row("note-act", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("note-p", "Notify", hot, .NotifyPost)
-        v.button_styled("note-d", "Dismiss", chip, .NotifyDismiss)
     }
+    v.text("note-esc", "Escape dismisses the shown notice.", ink)
     let i: u64 = 0
     while i < desk.radios.tray.count.to_u64() && i < 4 {
         let note = desk.radios.tray.items[i]
@@ -18,18 +18,18 @@ pub fn paint_radios(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.Style
         i = i + 1
     }
     v.text("wifi-h", "${radio_bar_wifi(desk.radios)} · ${radio_status_wifi(desk.radios)} · ${wifi_line(desk.radios)}", ink)
-    v.row("wifi-act", ui.Box { gap: 4.0 }) { mut v =>
+    v.row("wifi-act", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("wifi-r", "Detect", hot, .RadioRefresh)
         v.button_styled("wifi-s", "Scan", chip, .WifiScan)
         v.button_styled("wifi-x", "Disconnect", chip, .WifiDisconnect)
     }
     v.text("eth-h", "${radio_bar_eth(desk.radios)} · ${radio_status_eth(desk.radios)} · ${ethernet_line(desk.radios)}", ink)
-    v.row("eth-act", ui.Box { gap: 4.0 }) { mut v =>
+    v.row("eth-act", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("eth-u", "Connect", hot, .EthUp)
         v.button_styled("eth-d", "Disconnect", chip, .EthDown)
     }
     v.text("bt-h", "${radio_bar_bt(desk.radios)} · ${radio_status_bt(desk.radios)} · ${bluetooth_line(desk.radios)}", ink)
-    v.row("bt-act", ui.Box { gap: 4.0 }) { mut v =>
+    v.row("bt-act", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("bt-s", "Scan", chip, .BtScan)
         v.button_styled("bt-p", if desk.radios.bt_powered { "Power off" } else { "Power on" }, hot, .BtPower)
     }
@@ -40,10 +40,10 @@ pub fn paint_toast(desk: Desk, mut v: ui.View<Msg>) {
     let .Some(note) = vapour_notify.latest_shown(desk.radios.tray) else { return }
     let ink = ink_style(mut v, desk.theme)
     let panel = panel_style(mut v, desk.theme)
-    v.col("toast", ui.Box { gap: 4.0, style: panel, pad: ui.Insets { left: 12.0, top: 8.0, right: 12.0, bottom: 8.0 } }) { mut v =>
+    v.col("toast", ui.Box { gap: GAP_CHIP, style: panel }) { mut v =>
         v.text("toast-t", vapour_notify.title_of(note), ink)
         v.text("toast-b", vapour_notify.body_of(note), ink)
-        v.button_styled("toast-x", "Dismiss", chip_style(mut v, desk.theme, 2), .NotifyDismiss)
+        v.text("toast-n", "Escape dismisses this notice.", ink)
     }
 }
 
