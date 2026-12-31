@@ -12,6 +12,7 @@ pub fn paint_centre(desk: Desk, mut v: ui.View<Msg>) {
     v.scroll("centre", ui.Box { w: .Fixed(640.0), h: .Fill, gap: 8.0, style: panel }) { mut v =>
         v.text("centre-title", s(desk, "control"), ink)
         v.text("centre-query", query, ink)
+        paint_radio_home(desk, ink, mut v)
         if desk.suite.inside {
             v.button_styled("back", s(desk, "back"), chip, .SuiteBack)
             if desk.suite.room is .Desk {

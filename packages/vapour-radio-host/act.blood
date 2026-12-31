@@ -1,0 +1,176 @@
+namespace vapour_radio_host
+
+// Run the Arch radio tools Blood already chose. A missing tool is unavailable.
+
+pub fn wifi_tool() -> str
+    needs { std.sys.Process }
+{
+    if ran_ok("iwctl", ["device", "list"]) || capture("iwctl", ["--help"]).len() > 0 {
+        return "iwctl"
+    }
+    if ran_ok("iwctl", vapour_radio.iwctl_list_argv()) { return "iwctl" }
+    ""
+}
+
+pub fn bluetooth_tool() -> bool
+    needs { std.sys.Process }
+{
+    capture("bluetoothctl", ["show"]).len() > 0 || ran_ok("bluetoothctl", ["--help"]) || bluetooth_present_tool()
+}
+
+priv fn bluetooth_present_tool() -> bool
+    needs { std.sys.Process }
+{
+    let base = std.sys.command("bluetoothctl")
+    let cmd = std.sys.Command { args: ["--version"], ..base }
+    let out_opt: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+    out_opt is .Some(_)
+}
+
+pub fn network_tool() -> bool
+    needs { std.sys.Process }
+{
+    capture("networkctl", vapour_radio.networkctl_list_argv()).len() > 0
+}
+
+pub fn status_text() -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let wifi = wifi_ifaces()
+    let tool = wifi_tool()
+    let eth = first_ethernet()
+    let eth_state = iface_oper(eth)
+    let bt_tool = bluetooth_tool()
+    let bt_show = if bt_tool { capture("bluetoothctl", vapour_radio.bluetooth_show_argv()) } else { "" }
+    let adapter = bluetooth_present() || vapour_radio.bluetooth_has_adapter(bt_show)
+    let powered = vapour_radio.bluetooth_powered(bt_show)
+    let wifi_line = vapour_radio.wifi_sentence(wifi.len().to_u32(), tool, false)
+    let names = ""
+    for name in wifi {
+        if names.len() > 0 { names.push(",") }
+        names.push(name)
+    }
+    let wifi_extra = if names.len() == 0 { "" } else { " · ${names}" }
+    "${wifi_line}${wifi_extra}\n${vapour_radio.ethernet_sentence(eth, eth_state)}\n${vapour_radio.bluetooth_sentence(vapour_radio.BtFacts { tool: bt_tool, adapter: adapter, powered: powered })}\n"
+}
+
+pub fn wifi_detect_text() -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let wifi = wifi_ifaces()
+    let tool = wifi_tool()
+    let line = vapour_radio.wifi_sentence(wifi.len().to_u32(), tool, false)
+    let out = "${line}\n"
+    for name in wifi {
+        let state = iface_oper(name)
+        out.push("${name} · ${state}\n")
+    }
+    out
+}
+
+pub fn run_wifi(args: [str]) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if args.len() == 1 || args[1] == "detect" || args[1] == "list" {
+        return wifi_detect_text()
+    }
+    let ifaces = wifi_ifaces()
+    if ifaces.len() == 0 { return "error: Wi-Fi unavailable · no wireless interface\n" }
+    let tool = wifi_tool()
+    if tool.len() == 0 { return "error: Wi-Fi unavailable · iwctl missing\n" }
+    let iface = if args.len() >= 3 { args[2] } else { ifaces[0].clone() }
+    if args[1] == "scan" {
+        if !ran_ok("iwctl", vapour_radio.iwctl_scan_argv(iface)) {
+            return "error: Wi-Fi scan failed on ${iface}\n"
+        }
+        return "ok: scanned ${iface}\n${capture("iwctl", ["station", iface.clone(), "get-networks"])}"
+    }
+    if args[1] == "connect" {
+        if args.len() < 4 { return "error: vapour-radio wifi connect IFACE SSID\n" }
+        if !vapour_radio.connect_allowed(args[2], args[3]) { return "error: refused Wi-Fi connect\n" }
+        if !ran_ok("iwctl", vapour_radio.iwctl_connect_argv(args[2], args[3])) {
+            return "error: Wi-Fi connect failed\n"
+        }
+        return "ok: connect requested ${args[2]} ${args[3]}\n"
+    }
+    if args[1] == "disconnect" {
+        let target = if args.len() >= 3 { args[2] } else { ifaces[0].clone() }
+        if !ran_ok("iwctl", vapour_radio.iwctl_disconnect_argv(target)) {
+            return "error: Wi-Fi disconnect failed\n"
+        }
+        return "ok: disconnect requested ${target}\n"
+    }
+    "error: unknown wifi command\n${HOST_HELP}\n"
+}
+
+pub fn run_ethernet(args: [str]) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let eth = first_ethernet()
+    if args.len() == 1 {
+        if eth.len() == 0 { return "Ethernet · unavailable\n" }
+        return "${vapour_radio.ethernet_sentence(eth, iface_oper(eth))}\n"
+    }
+    if !network_tool() { return "error: Ethernet unavailable · networkctl missing\n" }
+    if args.len() < 3 { return "error: vapour-radio ethernet up|down IFACE\n" }
+    if !vapour_radio.iface_ok(args[2]) { return "error: refused interface\n" }
+    if args[1] == "up" {
+        if !ran_ok("networkctl", vapour_radio.networkctl_up_argv(args[2])) { return "error: ethernet up failed\n" }
+        return "ok: ethernet up ${args[2]}\n"
+    }
+    if args[1] == "down" {
+        if !ran_ok("networkctl", vapour_radio.networkctl_down_argv(args[2])) { return "error: ethernet down failed\n" }
+        return "ok: ethernet down ${args[2]}\n"
+    }
+    "error: unknown ethernet command\n"
+}
+
+pub fn run_bluetooth(args: [str]) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if !bluetooth_tool() { return "Bluetooth · unavailable\n" }
+    if args.len() == 1 {
+        let show = capture("bluetoothctl", vapour_radio.bluetooth_show_argv())
+        let adapter = bluetooth_present() || vapour_radio.bluetooth_has_adapter(show)
+        return "${vapour_radio.bluetooth_sentence(vapour_radio.BtFacts { tool: true, adapter: adapter, powered: vapour_radio.bluetooth_powered(show) })}\n"
+    }
+    if args[1] == "scan" {
+        if !ran_ok("bluetoothctl", vapour_radio.bluetooth_scan_argv()) { return "error: Bluetooth scan failed\n" }
+        return "ok: Bluetooth scan requested\n"
+    }
+    if args[1] == "power" {
+        if args.len() < 3 { return "error: vapour-radio bluetooth power on|off\n" }
+        let on = args[2] == "on"
+        if !ran_ok("bluetoothctl", vapour_radio.bluetooth_power_argv(on)) { return "error: Bluetooth power failed\n" }
+        return "ok: Bluetooth power ${args[2]}\n"
+    }
+    if args[1] == "connect" || args[1] == "disconnect" {
+        if args.len() < 3 || !vapour_radio.mac_ok(args[2]) { return "error: refused Bluetooth address\n" }
+        let argv = if args[1] == "connect" { vapour_radio.bluetooth_connect_argv(args[2]) } else { vapour_radio.bluetooth_disconnect_argv(args[2]) }
+        if !ran_ok("bluetoothctl", argv) { return "error: Bluetooth ${args[1]} failed\n" }
+        return "ok: Bluetooth ${args[1]} ${args[2]}\n"
+    }
+    "error: unknown bluetooth command\n"
+}
+
+pub fn handle(args: [str]) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if args.len() == 0 || args[0] == "help" || args[0] == "--help" { return "${HOST_HELP}\n" }
+    if args[0] == "status" { return status_text() }
+    if args[0] == "wifi" { return run_wifi(args) }
+    if args[0] == "ethernet" || args[0] == "ether" { return run_ethernet(args) }
+    if args[0] == "bluetooth" || args[0] == "bt" { return run_bluetooth(args) }
+    "error: unknown command `${args[0]}`\n${HOST_HELP}\n"
+}
+
+pub fn main() -> u8
+    fails { std.sys.IoError }
+{
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let out = handle(args)
+        std.sys.Stdio.write_out(std.bytes.of_str(out))?
+        if out.starts_with("error:") { 1 } else { 0 }
+    }
+}

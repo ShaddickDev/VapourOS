@@ -1,0 +1,27 @@
+namespace vapour_radio_host
+
+test "radio helper help names detect, scan, connect, and disconnect" {
+    assert HOST_HELP.contains("vapour-radio wifi")
+    assert HOST_HELP.contains("detect wireless interfaces without scanning")
+    assert HOST_HELP.contains("vapour-radio bluetooth")
+    assert HOST_HELP.contains("vapour-radio ethernet")
+    assert !vapour_radio.STORES_WIFI_SECRET && !vapour_radio.FAKES_CONNECTED
+}
+
+test "this host reports wireless interfaces without a scan and does not invent a link" {
+    provide { std.sys.Host } {
+        let wifi = wifi_ifaces()
+        let text = wifi_detect_text()
+        assert text.contains("Wi-Fi")
+        if wifi.len() == 0 {
+            assert text.contains("no wireless interface")
+            assert !text.contains("connected")
+        } else {
+            assert text.contains("detected") || text.contains("interface")
+            assert text.contains(wifi[0])
+        }
+        let status = status_text()
+        assert status.contains("Wi-Fi") && status.contains("Ethernet") && status.contains("Bluetooth")
+        assert !status.contains("password")
+    }
+}

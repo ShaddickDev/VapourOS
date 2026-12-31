@@ -1,0 +1,8 @@
+Package {
+    name: "vapour_notifyd"
+    entry: "vapour_notifyd.main"
+    caps: [.Env, .Fs, .Stdio, .Clock]
+    deps: [
+        Dep { name: "vapour_notify", source: .Path { path: "../vapour-notify" } },
+    ]
+}

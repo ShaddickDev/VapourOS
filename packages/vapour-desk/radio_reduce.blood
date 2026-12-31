@@ -1,0 +1,21 @@
+namespace vapour_desk
+
+// Control centre radio messages. Host requests run in the window loop.
+
+pub fn notify_post(desk: Desk) -> Desk {
+    let tray = vapour_notify.show_notice(vapour_notify.accept(desk.radios.tray, "VapourOS", "Session notification"), desk.radios.tray.next_id)
+    with_radios(desk, RadioDesk { tray: tray, ..desk.radios })
+}
+
+pub fn notify_dismiss(desk: Desk) -> Desk {
+    let .Some(note) = vapour_notify.latest_shown(desk.radios.tray) else {
+        if desk.radios.tray.count == 0 { return desk }
+        let last = desk.radios.tray.items[(desk.radios.tray.count - 1).to_u64()]
+        return with_radios(desk, RadioDesk { tray: vapour_notify.dismiss(desk.radios.tray, last.id), ..desk.radios })
+    }
+    with_radios(desk, RadioDesk { tray: vapour_notify.dismiss(desk.radios.tray, note.id), ..desk.radios })
+}
+
+pub fn wants_probe(msg: Msg) -> bool {
+    msg is .ToggleCentre | .RadioRefresh | .WifiScan | .WifiDisconnect | .EthUp | .EthDown | .BtScan | .BtPower | .NotifyPost | .NotifyDismiss | .OpenRoom(_)
+}

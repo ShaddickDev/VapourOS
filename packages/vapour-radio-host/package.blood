@@ -1,0 +1,9 @@
+Package {
+    name: "vapour_radio_host"
+    entry: "vapour_radio_host.main"
+    caps: [.Env, .Fs, .Process, .Stdio]
+    deps: [
+        Dep { name: "vapour_radio", source: .Path { path: "../vapour-radio" } },
+        Dep { name: "vapour_net", source: .Path { path: "../vapour-net" } },
+    ]
+}

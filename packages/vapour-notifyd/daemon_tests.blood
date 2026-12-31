@@ -1,0 +1,12 @@
+namespace vapour_notifyd
+
+test "notify daemon help names send, show, and dismiss" {
+    assert DAEMON_HELP.contains("vapour-notify send")
+    assert DAEMON_HELP.contains("vapour-notify dismiss")
+    assert DAEMON_HELP.contains("vapour-notify serve")
+    assert DAEMON_HELP.contains("vapour-notify drop")
+    assert SERVE_POLL_MS == 250
+    let tray = vapour_notify.show_notice(vapour_notify.accept(vapour_notify.empty_tray(), "Ready", "session"), 1)
+    let listed = format_list(tray)
+    assert listed.contains("shown") && listed.contains("Ready")
+}

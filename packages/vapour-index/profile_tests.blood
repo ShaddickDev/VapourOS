@@ -65,7 +65,8 @@ test "the preset and the iso profile share the image plan names" {
         assert profile.contains("iso_version=\"${vapour_usb.RELEASE_VERSION}\"")
         assert profile.contains("bios.syslinux") && profile.contains("uefi.systemd-boot")
         assert profile.contains("/usr/bin/vapourised") && profile.contains("/usr/bin/vapour-usb-helper") && profile.contains("/usr/bin/vapour-sign-helper")
-        assert profile.contains("/usr/bin/vapour-net") && profile.contains("/usr/bin/vapour-display")
+        assert profile.contains("/usr/bin/vapour-net") && profile.contains("/usr/bin/vapour-display") && profile.contains("/usr/bin/vapour-session")
+        assert profile.contains("/usr/bin/vapour-notify") && profile.contains("/usr/bin/vapour-radio")
         let syslinux = std.sys.Fs.read_text("packaging/arch/iso/syslinux/syslinux.cfg")?
         assert syslinux.contains("vmlinuz-linux") && syslinux.contains("lockdown=integrity") && syslinux.contains("module.sig_enforce=1") && syslinux.contains("nomodeset")
         assert !syslinux.contains("Fortnite/EAC Ready")
@@ -75,6 +76,7 @@ test "the preset and the iso profile share the image plan names" {
         assert ver.len() > 0 && sha.len() == 64
         assert blood_toml.contains("packages/vapourised") && blood_toml.contains("packages/vapour-usb-helper") && blood_toml.contains("packages/vapour-sign-helper")
         assert blood_toml.contains("packages/vapour-net-host") && blood_toml.contains("packages/vapour-display-host") && blood_toml.contains("packages/vapour-session-host")
+        assert blood_toml.contains("packages/vapour-notify") && blood_toml.contains("packages/vapour-radio-host")
         let sign_policy = std.sys.Fs.read_text("packaging/arch/polkit/org.vapouros.sign.policy")?
         assert sign_policy.contains("/usr/bin/vapour-sign-helper")
         let preset_sign = preset

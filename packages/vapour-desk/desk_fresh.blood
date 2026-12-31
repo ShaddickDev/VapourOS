@@ -62,5 +62,6 @@ pub fn fresh() -> Desk {
         menu_note: [0; 192],
         menu_note_len: 0,
         pending_stop: 0,
+        radios: fresh_radios(),
     }
 }

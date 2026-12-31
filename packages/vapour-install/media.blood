@@ -4,7 +4,7 @@ namespace vapour_install
 // heavy desktop/gaming/GPU/LTS packages are provisioned online by `/usr/bin/vapourised`.
 // This package does not run mkarchiso or write a disk.
 
-pub const IMAGE_PACKAGE_COUNT: u32 = 58
+pub const IMAGE_PACKAGE_COUNT: u32 = 60
 pub const RUNS_MKARCHISO: bool = false
 pub const BUILDS_ISO: bool = false
 
@@ -67,6 +67,8 @@ pub fn image_package(index: u32) -> str {
     if index == 55 { return "vulkan-icd-loader" }
     if index == 56 { return "freetype2" }
     if index == 57 { return "harfbuzz" }
+    if index == 58 { return "bluez" }
+    if index == 59 { return "bluez-utils" }
     ""
 }
 

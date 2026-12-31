@@ -1,0 +1,125 @@
+namespace vapour_radio_host
+
+// Live radio probe and Arch tool calls. Missing tools report unavailable.
+// Detection of wireless interfaces does not wait for a scan.
+
+pub const HOST_HELP: str = "vapour-radio — VapourOS Bluetooth, Wi-Fi, and Ethernet controls
+  vapour-radio status                 print radio state from this host
+  vapour-radio wifi                   detect wireless interfaces without scanning
+  vapour-radio wifi scan [IFACE]      ask iwctl to scan
+  vapour-radio wifi connect IFACE SSID
+  vapour-radio wifi disconnect IFACE
+  vapour-radio ethernet               print cable state
+  vapour-radio ethernet up IFACE
+  vapour-radio ethernet down IFACE
+  vapour-radio bluetooth              print adapter state
+  vapour-radio bluetooth scan
+  vapour-radio bluetooth power on|off
+  vapour-radio bluetooth connect MAC
+  vapour-radio bluetooth disconnect MAC
+  vapour-radio help"
+
+pub fn tool_runs(program: str, argv: Vec<str>) -> bool
+    needs { std.sys.Process }
+{
+    capture(program, argv).len() > 0 || ran_ok(program, argv)
+}
+
+pub fn ran_ok(program: str, argv: Vec<str>) -> bool
+    needs { std.sys.Process }
+{
+    let base = std.sys.command(program)
+    let cmd = std.sys.Command { args: argv.clone(), ..base }
+    let out_opt: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+    out_opt is .Some(_)
+}
+
+pub fn capture(program: str, argv: Vec<str>) -> str
+    needs { std.sys.Process }
+{
+    let base = std.sys.command(program)
+    let cmd = std.sys.Command { args: argv.clone(), ..base }
+    let out_opt: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+    let .Some(out) = out_opt else { return "" }
+    if out.stdout.len() > 0 { out.stdout } else { out.stderr }
+}
+
+priv fn read_trimmed(path: str) -> str
+    needs { std.sys.Fs }
+{
+    let text: Option<str> = try std.sys.Fs.read_text(path)
+    let .Some(s) = text else { return "" }
+    s.trim()
+}
+
+priv fn parse_u32(text: str) -> u32 {
+    let n: u32 = 0
+    let i: u64 = 0
+    while i < text.len() {
+        let b = text.byte(i)
+        if b < 48 || b > 57 { break }
+        n = n * 10 + (b - 48).to_u32()
+        i = i + 1
+    }
+    n
+}
+
+pub fn has_wifi_phy(name: str) -> bool
+    needs { std.sys.Fs }
+{
+    (std.sys.Fs.exists("/sys/class/net/${name}/phy80211") ?? false) || (std.sys.Fs.exists("/sys/class/net/${name}/wireless") ?? false)
+}
+
+pub fn list_ifaces() -> Vec<str>
+    needs { std.sys.Fs }
+{
+    let out: Vec<str> = []
+    let entries_opt: Option<Vec<std.sys.DirEntry>> = try std.sys.Fs.list("/sys/class/net")
+    let .Some(entries) = entries_opt else { return out }
+    for entry in entries {
+        if vapour_radio.iface_ok(entry.name) { out.push(entry.name.clone()) }
+    }
+    out
+}
+
+pub fn iface_kind(name: str) -> vapour_radio.LinkKind
+    needs { std.sys.Fs }
+{
+    let sys_type = parse_u32(read_trimmed("/sys/class/net/${name}/type"))
+    vapour_radio.kind_from_facts(name, sys_type, has_wifi_phy(name))
+}
+
+pub fn wifi_ifaces() -> Vec<str>
+    needs { std.sys.Fs }
+{
+    let out: Vec<str> = []
+    for name in list_ifaces() {
+        if iface_kind(name) is .Wifi { out.push(name.clone()) }
+    }
+    out
+}
+
+pub fn first_ethernet() -> str
+    needs { std.sys.Fs }
+{
+    for name in list_ifaces() {
+        if vapour_radio.skip_virtual(name) { continue }
+        if iface_kind(name) is .Ethernet { return name.clone() }
+    }
+    ""
+}
+
+pub fn iface_oper(name: str) -> vapour_radio.RadioState
+    needs { std.sys.Fs }
+{
+    if name.len() == 0 { return .Unavailable }
+    vapour_radio.oper_state(read_trimmed("/sys/class/net/${name}/operstate"))
+}
+
+pub fn bluetooth_present() -> bool
+    needs { std.sys.Fs }
+{
+    let entries_opt: Option<Vec<std.sys.DirEntry>> = try std.sys.Fs.list("/sys/class/bluetooth")
+    let .Some(entries) = entries_opt else { return false }
+    entries.len() > 0
+}

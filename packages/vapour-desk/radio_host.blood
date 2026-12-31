@@ -1,0 +1,175 @@
+namespace vapour_desk
+
+// Control centre host probe. Wireless interfaces are listed from sysfs
+// as soon as Control opens. A scan is a separate request.
+
+priv fn read_trimmed(path: str) -> str
+    needs { std.sys.Fs }
+{
+    let text: Option<str> = try std.sys.Fs.read_text(path)
+    let .Some(s) = text else { return "" }
+    s.trim()
+}
+
+priv fn parse_u32(text: str) -> u32 {
+    let n: u32 = 0
+    let i: u64 = 0
+    while i < text.len() {
+        let b = text.byte(i)
+        if b < 48 || b > 57 { break }
+        n = n * 10 + (b - 48).to_u32()
+        i = i + 1
+    }
+    n
+}
+
+priv fn radio_capture(program: str, argv: Vec<str>) -> str
+    needs { std.sys.Process }
+{
+    let base = std.sys.command(program)
+    let cmd = std.sys.Command { args: argv.clone(), ..base }
+    let out_opt: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+    let .Some(out) = out_opt else { return "" }
+    if out.stdout.len() > 0 { out.stdout } else { out.stderr }
+}
+
+priv fn ran_ok(program: str, argv: Vec<str>) -> bool
+    needs { std.sys.Process }
+{
+    let base = std.sys.command(program)
+    let cmd = std.sys.Command { args: argv.clone(), ..base }
+    let out_opt: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+    out_opt is .Some(_)
+}
+
+priv fn has_phy(name: str) -> bool
+    needs { std.sys.Fs }
+{
+    (std.sys.Fs.exists("/sys/class/net/${name}/phy80211") ?? false) || (std.sys.Fs.exists("/sys/class/net/${name}/wireless") ?? false)
+}
+
+priv fn env_or(name: str) -> str
+    needs { std.sys.Env }
+{
+    let .Some(v) = std.sys.Env.var(name) else { return "" }
+    v
+}
+
+pub fn load_tray() -> vapour_notify.Tray
+    needs { std.sys.Env, std.sys.Fs }
+{
+    let dir = vapour_notify.store_dir(env_or("XDG_RUNTIME_DIR"), env_or("HOME"))
+    let text: Option<str> = try std.sys.Fs.read_text("${dir}/${vapour_notify.STORE_NAME}")
+    let .Some(s) = text else { return vapour_notify.empty_tray() }
+    vapour_notify.decode_tray(s)
+}
+
+pub fn save_tray(tray: vapour_notify.Tray) -> bool
+    needs { std.sys.Env, std.sys.Fs }
+{
+    let dir = vapour_notify.store_dir(env_or("XDG_RUNTIME_DIR"), env_or("HOME"))
+    let made: Option<bool> = try {
+        std.sys.Fs.make_dir_all(dir)?
+        true
+    }
+    if !(made ?? false) { return false }
+    let wrote: Option<bool> = try {
+        std.sys.write_text("${dir}/${vapour_notify.STORE_NAME}", vapour_notify.encode_tray(tray))?
+        std.sys.write_text("${dir}/${vapour_notify.OWNER_NAME}", "vapour-notify\n")?
+        true
+    }
+    wrote ?? false
+}
+
+pub fn sync_tray(desk: Desk) -> Desk
+    needs { std.sys.Env, std.sys.Fs }
+{
+    let tray = load_tray()
+    if tray == desk.radios.tray { return desk }
+    with_radios(desk, RadioDesk { tray: tray, ..desk.radios })
+}
+
+pub fn probe_radios(desk: Desk) -> Desk
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process }
+{
+    let radios = desk.radios
+    radios.probed = true
+    radios.wifi_count = 0
+    radios.wifi_len = 0
+    radios.eth_len = 0
+    radios.eth_state = .Unavailable
+    let entries_opt: Option<Vec<std.sys.DirEntry>> = try std.sys.Fs.list("/sys/class/net")
+    if entries_opt is .Some(entries) {
+        for entry in entries {
+            if !vapour_radio.iface_ok(entry.name) { continue }
+            let sys_type = parse_u32(read_trimmed("/sys/class/net/${entry.name}/type"))
+            let kind = vapour_radio.kind_from_facts(entry.name, sys_type, has_phy(entry.name))
+            if kind is .Wifi {
+                radios.wifi_count = radios.wifi_count + 1
+                if radios.wifi_len == 0 {
+                    let (bytes, len) = put_short(entry.name)
+                    radios.wifi_name = bytes
+                    radios.wifi_len = len
+                }
+            } else if kind is .Ethernet && !vapour_radio.skip_virtual(entry.name) && radios.eth_len == 0 {
+                let (bytes, len) = put_short(entry.name)
+                radios.eth_name = bytes
+                radios.eth_len = len
+                radios.eth_state = vapour_radio.oper_state(read_trimmed("/sys/class/net/${entry.name}/operstate"))
+            }
+        }
+    }
+    radios.wifi_tool = radio_capture("iwctl", vapour_radio.iwctl_list_argv()).len() > 0 || ran_ok("iwctl", ["--version"])
+    let bt_show = radio_capture("bluetoothctl", vapour_radio.bluetooth_show_argv())
+    radios.bt_tool = bt_show.len() > 0 || ran_ok("bluetoothctl", ["--version"])
+    let adapters: Option<Vec<std.sys.DirEntry>> = try std.sys.Fs.list("/sys/class/bluetooth")
+    radios.bt_adapter = (adapters is .Some(list) && list.len() > 0) || vapour_radio.bluetooth_has_adapter(bt_show)
+    radios.bt_powered = vapour_radio.bluetooth_powered(bt_show)
+    radios.tray = load_tray()
+    with_radios(desk, radios)
+}
+
+pub fn request_wifi_scan(desk: Desk) -> Desk
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process }
+{
+    let probed = probe_radios(desk)
+    let iface = wifi_iface(probed.radios)
+    if iface.len() == 0 || !probed.radios.wifi_tool { return probed }
+    let _ = ran_ok("iwctl", vapour_radio.iwctl_scan_argv(iface))
+    with_radios(probed, RadioDesk { scanned: true, ..probed.radios })
+}
+
+pub fn request_wifi_disconnect(desk: Desk) -> Desk
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process }
+{
+    let iface = wifi_iface(desk.radios)
+    if iface.len() > 0 { let _ = ran_ok("iwctl", vapour_radio.iwctl_disconnect_argv(iface)) }
+    probe_radios(desk)
+}
+
+pub fn request_eth(desk: Desk, up: bool) -> Desk
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process }
+{
+    let iface = eth_iface(desk.radios)
+    if iface.len() > 0 {
+        let argv = if up { vapour_radio.networkctl_up_argv(iface) } else { vapour_radio.networkctl_down_argv(iface) }
+        let _ = ran_ok("networkctl", argv)
+    }
+    probe_radios(desk)
+}
+
+pub fn request_bt_scan(desk: Desk) -> Desk
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process }
+{
+    if desk.radios.bt_tool { let _ = ran_ok("bluetoothctl", vapour_radio.bluetooth_scan_argv()) }
+    probe_radios(desk)
+}
+
+pub fn request_bt_power(desk: Desk) -> Desk
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process }
+{
+    if desk.radios.bt_tool {
+        let _ = ran_ok("bluetoothctl", vapour_radio.bluetooth_power_argv(!desk.radios.bt_powered))
+    }
+    probe_radios(desk)
+}

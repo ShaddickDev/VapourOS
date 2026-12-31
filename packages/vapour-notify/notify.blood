@@ -1,0 +1,162 @@
+namespace vapour_notify
+
+// Session notification tray. This package is the source of truth.
+// A foreign notification daemon is not consulted.
+
+pub const FOREIGN_DAEMON: bool = false
+pub const MAX_NOTICES: u32 = 8
+pub const TEXT_MAX: u8 = 64
+
+@derive(Copy, Eq)
+pub struct Notice {
+    pub id: u32
+    pub title: [u8; 64]
+    pub title_len: u8
+    pub body: [u8; 64]
+    pub body_len: u8
+    pub shown: bool
+    pub dismissed: bool
+}
+
+@derive(Copy, Eq)
+pub struct Tray {
+    pub items: [Notice; 8]
+    pub count: u32
+    pub next_id: u32
+}
+
+pub fn empty_notice() -> Notice {
+    Notice {
+        id: 0,
+        title: [0; 64],
+        title_len: 0,
+        body: [0; 64],
+        body_len: 0,
+        shown: false,
+        dismissed: false,
+    }
+}
+
+pub fn empty_tray() -> Tray {
+    Tray { items: [empty_notice(); 8], count: 0, next_id: 1 }
+}
+
+pub fn put_text(text: str) -> ([u8; 64], u8) {
+    let bytes: [u8; 64] = [0; 64]
+    let n = text.len()
+    let keep = if n > 64 { 64 } else { n }
+    let i: u64 = 0
+    while i < keep {
+        bytes[i] = text.byte(i)
+        i = i + 1
+    }
+    (bytes, keep.to_u8())
+}
+
+pub fn text_of(bytes: [u8; 64], len: u8) -> str {
+    let raw = len.to_u64()
+    let n = if raw > 64 { 64 } else { raw }
+    if n == 0 { return "" }
+    std.bytes.to_str(bytes[0..n]) ?? ""
+}
+
+pub fn title_of(note: Notice) -> str {
+    text_of(note.title, note.title_len)
+}
+
+pub fn body_of(note: Notice) -> str {
+    text_of(note.body, note.body_len)
+}
+
+priv fn slot_of(tray: Tray, id: u32) -> Option<u64> {
+    let i: u64 = 0
+    while i < tray.count.to_u64() {
+        if tray.items[i].id == id { return .Some(i) }
+        i = i + 1
+    }
+    .None
+}
+
+pub fn accept(tray: Tray, title: str, body: str) -> Tray {
+    if title.len() == 0 { return tray }
+    let next = tray
+    let (tbytes, tlen) = put_text(title)
+    let (bbytes, blen) = put_text(body)
+    let note = Notice {
+        id: next.next_id,
+        title: tbytes,
+        title_len: tlen,
+        body: bbytes,
+        body_len: blen,
+        shown: false,
+        dismissed: false,
+    }
+    if next.count < MAX_NOTICES {
+        next.items[next.count.to_u64()] = note
+        next.count = next.count + 1
+    } else {
+        let i: u64 = 0
+        while i + 1 < MAX_NOTICES.to_u64() {
+            next.items[i] = next.items[i + 1]
+            i = i + 1
+        }
+        next.items[7] = note
+    }
+    next.next_id = next.next_id + 1
+    next
+}
+
+pub fn show_notice(tray: Tray, id: u32) -> Tray {
+    let .Some(i) = slot_of(tray, id) else { return tray }
+    let next = tray
+    let note = next.items[i]
+    if note.dismissed { return tray }
+    next.items[i] = Notice { shown: true, ..note }
+    next
+}
+
+pub fn dismiss(tray: Tray, id: u32) -> Tray {
+    let .Some(i) = slot_of(tray, id) else { return tray }
+    let next = tray
+    let note = next.items[i]
+    next.items[i] = Notice { dismissed: true, shown: false, ..note }
+    next
+}
+
+pub fn visible_count(tray: Tray) -> u32 {
+    let n: u32 = 0
+    let i: u64 = 0
+    while i < tray.count.to_u64() {
+        let note = tray.items[i]
+        if note.shown && !note.dismissed { n = n + 1 }
+        i = i + 1
+    }
+    n
+}
+
+pub fn open_count(tray: Tray) -> u32 {
+    let n: u32 = 0
+    let i: u64 = 0
+    while i < tray.count.to_u64() {
+        if !tray.items[i].dismissed { n = n + 1 }
+        i = i + 1
+    }
+    n
+}
+
+pub fn latest_shown(tray: Tray) -> Option<Notice> {
+    let i = tray.count
+    while i > 0 {
+        let note = tray.items[(i - 1).to_u64()]
+        if note.shown && !note.dismissed { return .Some(note) }
+        i = i - 1
+    }
+    .None
+}
+
+pub fn tray_sentence(tray: Tray) -> str {
+    let open = open_count(tray)
+    let vis = visible_count(tray)
+    if open == 0 { return "Notifications · none" }
+    "Notifications · ${open} open · ${vis} shown"
+}

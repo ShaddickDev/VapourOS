@@ -43,6 +43,7 @@ fn run_session() -> u8
         .Some(mode) => desk_for_snapshot(mode, fresh()),
         .None => fresh(),
     }
+    if desk.centre { desk = probe_radios(desk) }
     let opened = false
     let clean = true
     defer { if !clean { r.abort_turn() } }
@@ -70,8 +71,11 @@ fn run_session() -> u8
         let sky_before = desk.sky_elapsed_ms
         let (ch, cm) = clock_parts_from_ns(now_ns)
         desk = Desk { sky_elapsed_ms: elapsed_ms, clock_hour: ch, clock_min: cm, ..desk }
+        let tray_was = desk.radios.tray
+        desk = sync_tray(desk)
+        if desk.centre && !desk.radios.probed { desk = probe_radios(desk) }
         let sky_anim = sky_hz(desk) > 0
-        if desk.cine_frame != before || desk.cine != cine_was || (sky_anim && desk.sky_elapsed_ms != sky_before) {
+        if desk.cine_frame != before || desk.cine != cine_was || (sky_anim && desk.sky_elapsed_ms != sky_before) || desk.radios.tray != tray_was {
             r.invalidate_all()
         }
         let pump = r.begin_pre_shell()

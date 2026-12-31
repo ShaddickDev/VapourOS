@@ -1,0 +1,36 @@
+namespace vapour_desk
+
+test "control centre names radios and detects wifi sentences without a scan" {
+    let desk = fresh()
+    assert panel_id(.Radios) == 8
+    assert !desk.radios.probed && desk.radios.wifi_count == 0
+    assert wifi_line(desk.radios) == "Wi-Fi · no wireless interface"
+    assert bluetooth_line(desk.radios) == "Bluetooth · unavailable"
+    assert ethernet_line(desk.radios) == "Ethernet · unavailable"
+    let posted = reduce(desk, .NotifyPost)
+    assert posted.radios.tray.count == 1 && posted.radios.tray.items[0].shown
+    let gone = reduce(posted, .NotifyDismiss)
+    assert gone.radios.tray.items[0].dismissed
+    let radios = reduce(desk, .Panel(8))
+    assert radios.panel is .Radios && radios.centre
+    assert !vapour_radio.FAKES_CONNECTED && !vapour_notify.FOREIGN_DAEMON
+}
+
+test "opening control probes this host and does not invent a wireless network" {
+    provide { std.sys.Host } {
+        let probed = probe_radios(fresh())
+        assert probed.radios.probed
+        let line = wifi_line(probed.radios)
+        assert line.contains("Wi-Fi")
+        if probed.radios.wifi_count == 0 {
+            assert line.contains("no wireless interface")
+            assert wifi_iface(probed.radios).len() == 0
+        } else {
+            assert wifi_iface(probed.radios).len() > 0
+            assert line.contains("detected") || line.contains("interface")
+        }
+        assert !line.contains("connected")
+        assert ethernet_line(probed.radios).contains("Ethernet")
+        assert bluetooth_line(probed.radios).contains("Bluetooth")
+    }
+}

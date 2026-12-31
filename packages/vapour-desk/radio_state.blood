@@ -1,0 +1,85 @@
+namespace vapour_desk
+
+// Copy-only radio and notification snapshot for the control centre.
+// Names live in short buffers so a desk message can still copy the session.
+
+@derive(Copy, Eq)
+pub struct RadioDesk {
+    pub probed: bool
+    pub scanned: bool
+    pub wifi_count: u8
+    pub wifi_name: [u8; 16]
+    pub wifi_len: u8
+    pub wifi_tool: bool
+    pub eth_name: [u8; 16]
+    pub eth_len: u8
+    pub eth_state: vapour_radio.RadioState
+    pub bt_tool: bool
+    pub bt_adapter: bool
+    pub bt_powered: bool
+    pub tray: vapour_notify.Tray
+}
+
+pub fn put_short(text: str) -> ([u8; 16], u8) {
+    let bytes: [u8; 16] = [0; 16]
+    let n = text.len()
+    let keep = if n > 16 { 16 } else { n }
+    let i: u64 = 0
+    while i < keep {
+        bytes[i] = text.byte(i)
+        i = i + 1
+    }
+    (bytes, keep.to_u8())
+}
+
+pub fn short_of(bytes: [u8; 16], len: u8) -> str {
+    let raw = len.to_u64()
+    let n = if raw > 16 { 16 } else { raw }
+    if n == 0 { return "" }
+    std.bytes.to_str(bytes[0..n]) ?? ""
+}
+
+pub fn fresh_radios() -> RadioDesk {
+    RadioDesk {
+        probed: false,
+        scanned: false,
+        wifi_count: 0,
+        wifi_name: [0; 16],
+        wifi_len: 0,
+        wifi_tool: false,
+        eth_name: [0; 16],
+        eth_len: 0,
+        eth_state: .Unavailable,
+        bt_tool: false,
+        bt_adapter: false,
+        bt_powered: false,
+        tray: vapour_notify.empty_tray(),
+    }
+}
+
+pub fn wifi_iface(radio: RadioDesk) -> str {
+    short_of(radio.wifi_name, radio.wifi_len)
+}
+
+pub fn eth_iface(radio: RadioDesk) -> str {
+    short_of(radio.eth_name, radio.eth_len)
+}
+
+pub fn wifi_line(radio: RadioDesk) -> str {
+    let tool = if radio.wifi_tool { "iwctl" } else { "" }
+    let line = vapour_radio.wifi_sentence(radio.wifi_count.to_u32(), tool, radio.scanned)
+    let name = wifi_iface(radio)
+    if name.len() == 0 { line } else { "${line} · ${name}" }
+}
+
+pub fn ethernet_line(radio: RadioDesk) -> str {
+    vapour_radio.ethernet_sentence(eth_iface(radio), radio.eth_state)
+}
+
+pub fn bluetooth_line(radio: RadioDesk) -> str {
+    vapour_radio.bluetooth_sentence(vapour_radio.BtFacts { tool: radio.bt_tool, adapter: radio.bt_adapter, powered: radio.bt_powered })
+}
+
+pub fn with_radios(desk: Desk, radios: RadioDesk) -> Desk {
+    Desk { radios: radios, ..desk }
+}

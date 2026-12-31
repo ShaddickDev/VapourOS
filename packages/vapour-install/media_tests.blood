@@ -3,7 +3,7 @@ namespace vapour_install
 test "the live medium names the slim archiso packages and builds nothing" {
     assert !RUNS_MKARCHISO && !BUILDS_ISO && !BUILDS_INITRAMFS
     assert live_medium_ready()
-    assert IMAGE_PACKAGE_COUNT == 58
+    assert IMAGE_PACKAGE_COUNT == 60
     assert image_package(0) == "linux"
     assert image_package(4) == "wireplumber"
     assert image_package(8) == "dbus-broker-units"
@@ -19,7 +19,9 @@ test "the live medium names the slim archiso packages and builds nothing" {
     assert image_package(51) == "wlroots0.20"
     assert image_package(55) == "vulkan-icd-loader"
     assert image_package(57) == "harfbuzz"
-    assert image_package(58) == ""
-    assert image_has("gh") && image_has("git")
+    assert image_package(58) == "bluez"
+    assert image_package(59) == "bluez-utils"
+    assert image_package(60) == ""
+    assert image_has("gh") && image_has("git") && image_has("bluez") && image_has("bluez-utils")
     assert !image_has("hyprland") && !image_has("sway") && !image_has("noto-fonts-cjk")
 }

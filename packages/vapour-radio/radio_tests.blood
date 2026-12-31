@@ -1,0 +1,37 @@
+namespace vapour_radio
+
+test "wireless names are detected without a scan and a missing radio stays unavailable" {
+    assert !STORES_WIFI_SECRET && !FAKES_CONNECTED
+    assert kind_from_facts("wlan0", 1, true) is .Wifi
+    assert kind_from_facts("wlp2s0", 1, false) is .Wifi
+    assert kind_from_facts("enp0s3", 1, false) is .Ethernet
+    assert kind_from_facts("lo", 772, false) is .Loopback
+    assert wifi_sentence(0, "iwctl", false) == "Wi-Fi · no wireless interface"
+    assert wifi_sentence(1, "", false) == "Wi-Fi · 1 interface · tool unavailable"
+    assert wifi_sentence(1, "iwctl", false) == "Wi-Fi · 1 interface · detected"
+    assert !wifi_sentence(1, "iwctl", false).contains("connected")
+    assert ethernet_sentence("", .Unavailable) == "Ethernet · unavailable"
+    assert ethernet_sentence("enp0s3", .Up) == "Ethernet · enp0s3 · up"
+    assert bluetooth_sentence(BtFacts { tool: false, adapter: false, powered: false }) == "Bluetooth · unavailable"
+    assert bluetooth_sentence(BtFacts { tool: true, adapter: false, powered: false }) == "Bluetooth · no adapter"
+    assert bluetooth_sentence(BtFacts { tool: true, adapter: true, powered: true }) == "Bluetooth · powered"
+    assert oper_state("up\n") is .Up && oper_state("down") is .Down
+}
+
+test "parsers read host tool text and refuse a stored secret" {
+    let list = "IDX LINK TYPE OPERATIONAL SETUP\n  1 lo loopback - unmanaged\n  2 enp0s3 ether - unmanaged\n  3 wlan0 wlan - unmanaged\n"
+    assert count_networkctl_wifi(list) == 1
+    assert first_networkctl_ether(list) == "enp0s3"
+    assert bluetooth_powered("Controller aa\n	Powered: yes\n")
+    assert !bluetooth_powered("Controller aa\n	Powered: no\n")
+    assert bluetooth_has_adapter("Controller 00:11:22:33:44:55")
+    assert iwctl_device_name("wlan0 00:11:22:33:44:55 on phy0 station") == "wlan0"
+    assert iwctl_device_name("Name Address") == ""
+    assert ssid_ok("Cafe") && !ssid_ok("") && !ssid_ok("bad/ssid")
+    assert mac_ok("00:11:22:33:44:55") && !mac_ok("not-a-mac")
+    assert connect_allowed("wlan0", "Cafe")
+    assert !connect_allowed("wlan0", "")
+    let conn = iwctl_connect_argv("wlan0", "Cafe")
+    assert conn.len() == 4 && conn[0] == "station" && conn[3] == "Cafe"
+    assert !STORES_WIFI_SECRET
+}

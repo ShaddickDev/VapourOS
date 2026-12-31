@@ -1,0 +1,35 @@
+namespace vapour_notify
+
+test "the session tray accepts, shows, and dismisses without a foreign daemon" {
+    assert !FOREIGN_DAEMON
+    let tray = empty_tray()
+    assert tray_sentence(tray) == "Notifications · none"
+    let posted = accept(tray, "Cable", "enp0s3 is up")
+    assert posted.count == 1 && posted.next_id == 2
+    assert title_of(posted.items[0]) == "Cable"
+    assert !posted.items[0].shown && !posted.items[0].dismissed
+    let shown = show_notice(posted, 1)
+    assert shown.items[0].shown && visible_count(shown) == 1
+    let .Some(live) = latest_shown(shown) else { assert false; return }
+    assert title_of(live) == "Cable"
+    let gone = dismiss(shown, 1)
+    assert gone.items[0].dismissed && visible_count(gone) == 0
+    assert open_count(gone) == 0
+    assert tray_sentence(gone) == "Notifications · none"
+    let empty_title = accept(tray, "", "ignored")
+    assert empty_title.count == 0
+}
+
+test "the tray store round-trips and refuses a foreign header" {
+    let tray = show_notice(accept(empty_tray(), "Hello", "World"), 1)
+    let text = encode_tray(tray)
+    assert text.starts_with("vapour-notify 1\n")
+    let back = decode_tray(text)
+    assert back.count == 1 && back.items[0].shown
+    assert title_of(back.items[0]) == "Hello" && body_of(back.items[0]) == "World"
+    let foreign = decode_tray("dunst 1\nid 1 1 0\nt Hi\nb There\n")
+    assert foreign.count == 0
+    assert store_dir("/run/user/1000", "/home/vapour") == "/run/user/1000/vapour-notify"
+    assert store_dir("", "/home/vapour") == "/home/vapour/.vapour-notify"
+    assert store_dir("", "") == "/tmp/vapour-notify"
+}

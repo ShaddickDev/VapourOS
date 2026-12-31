@@ -103,6 +103,15 @@ pub enum Msg {
     ToggleMenu
     CloseMenu
     MenuPick { id: u8 }
+    RadioRefresh
+    WifiScan
+    WifiDisconnect
+    EthUp
+    EthDown
+    BtScan
+    BtPower
+    NotifyPost
+    NotifyDismiss
 }
 
 pub fn reduce(desk: Desk, msg: Msg) -> Desk {
@@ -206,5 +215,14 @@ pub fn reduce(desk: Desk, msg: Msg) -> Desk {
         .KindPick(id) => pick_kind(desk, id),
         .ToggleHelper => toggle_helper(desk),
         .AskAssistant => ask_assistant(desk),
+        .RadioRefresh => desk,
+        .WifiScan => desk,
+        .WifiDisconnect => desk,
+        .EthUp => desk,
+        .EthDown => desk,
+        .BtScan => desk,
+        .BtPower => desk,
+        .NotifyPost => notify_post(desk),
+        .NotifyDismiss => notify_dismiss(desk),
     }
 }
