@@ -54,6 +54,10 @@ pub struct Desk {
     pub clock_hour: u8
     pub clock_min: u8
     pub ai: SessionAi
+    pub menu: bool
+    pub pending_act: u8
+    pub menu_note: [u8; 192]
+    pub menu_note_len: u8
 }
 
 @derive(Copy)

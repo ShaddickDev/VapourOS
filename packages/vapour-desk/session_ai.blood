@@ -88,5 +88,5 @@ pub fn toggle_centre_sheet(desk: Desk) -> Desk {
     if desk.ai.assistant_open {
         return Desk { centre: true, ai: SessionAi { assistant_open: false, ..desk.ai }, ..desk }
     }
-    Desk { centre: !desk.centre, ..desk }
+    Desk { centre: !desk.centre, menu: false, ..desk }
 }

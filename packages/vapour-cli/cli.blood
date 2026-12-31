@@ -10,7 +10,9 @@ pub const CLI_HELP: str = "vapour — VapourOS Pure Blood system CLI
   vapour version                          show release and toolchain version
   vapour status                           probe live Linux EFI, TPM 2.0, lockdown and block devices
   vapour gaming [status|setup]            probe live lockdown, IOMMU, and cmdline facts. Fortnite has not been run. Live kernel is stock Arch linux
+  vapour update [check|stage|apply]       check the latest release, stage the ISO, or apply with pacman
   vapour update [--dry-run|--force|...]   run Pure Blood vapourised online system update & provisioning
+  vapour install <name> --confirm         install one built-in app through pacman or Flatpak
   vapour usb [list|flash ISO DEV --confirm] list removable disks or flash through vapour-usb-helper
   vapour sign [plan|status|keys|uki|kernel|file|modules|enroll|verify] owner MOK signing. This tree does not compile linux-vapour. Not Fortnite/EAC ready
   vapour github [login|status|export|upload|menu] sign in with your GitHub account and upload only when you ask
@@ -177,6 +179,8 @@ pub fn main() -> u8
             handle_gaming(args)
         } else if args[0] == "update" {
             handle_update(args)
+        } else if args[0] == "install" {
+            handle_install(args)
         } else if args[0] == "usb" {
             handle_usb(args)
         } else if args[0] == "sign" {

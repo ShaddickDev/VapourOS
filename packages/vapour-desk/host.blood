@@ -1,0 +1,117 @@
+namespace vapour_desk
+
+// Menu clicks call the Blood CLI. The session still does not write a disk,
+// check a lock PIN, or power the machine off.
+
+priv fn vapour_bin() -> str
+    needs { std.sys.Fs }
+{
+    if std.sys.Fs.exists("/usr/bin/vapour") ?? false { return "/usr/bin/vapour" }
+    "vapour"
+}
+
+priv fn capture(program: str, argv: Vec<str>) -> str
+    needs { std.sys.Process }
+{
+    let base = std.sys.command(program)
+    let cmd = std.sys.Command { args: argv.clone(), ..base }
+    let res: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+    let .Some(output) = res else { return "error: `${program}` did not run\n" }
+    let text = output.stdout.trim()
+    if text.len() == 0 { return "ok: ${program} finished\n" }
+    "${text}\n"
+}
+
+priv fn spawn_detached(program: str, argv: Vec<str>) -> bool
+    needs { std.sys.Process }
+{
+    let base = std.sys.command(program)
+    let cmd = std.sys.Command { args: argv.clone(), ..base }
+    let opts = std.sys.SpawnOptions {
+        stdin: .Null, stdout: .Inherit, stderr: .Inherit,
+        own_group: true, reset_sigpipe: true, detached: true,
+    }
+    let child_opt: Option<std.sys.IoChild> = try std.sys.spawn_io(cmd, opts)
+    match move child_opt {
+        .Some(child) => {
+            let dr = std.sys.IoChild.detach(move child)
+            match move dr {
+                .Ok(_) => true,
+                .Err(e) => {
+                    let std.sys.IoDetachError { child: ch, error: _ } = move e
+                    std.sys.IoChild.abort(move ch)
+                    false
+                },
+            }
+        },
+        .None => false,
+    }
+}
+
+priv fn cli_argv(id: u8) -> Vec<str> {
+    let line = vapour_control.menu_cli(id)
+    let out: Vec<str> = []
+    let start: u64 = 0
+    let i: u64 = 0
+    while i <= line.len() {
+        if i == line.len() || line.byte(i) == 32 {
+            if i > start { out.push(line[start..i].clone()) }
+            start = i + 1
+        }
+        i = i + 1
+    }
+    out
+}
+
+priv fn with_root(id: u8, move argv: Vec<str>) -> (str, Vec<str>)
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let bin = vapour_bin()
+    if !vapour_control.menu_needs_root(id) { return (bin, move argv) }
+    let uid_opt = capture("id", ["-u"])
+    if uid_opt.trim() == "0" { return (bin, move argv) }
+    let args: Vec<str> = [bin]
+    for a in argv { args.push(a.clone()) }
+    ("sudo", args)
+}
+
+pub fn run_menu_id(id: u8) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if !(vapour_control.menu_runs(id)) {
+        return vapour_control.menu_refusal(id)
+    }
+    if vapour_control.menu_kind(id) is .Control {
+        return "Control sheet"
+    }
+    if vapour_control.menu_kind(id) is .Terminal {
+        if spawn_detached("foot", []) { return "started foot" }
+        return "error: foot did not start. Super+Return is the compositor terminal bind."
+    }
+    let argv = cli_argv(id)
+    let pair = with_root(id, move argv)
+    let program = pair.0
+    let args = pair.1
+    if id == 0 {
+        return capture(program, args)
+    }
+    if spawn_detached(program, args) {
+        return "started ${vapour_control.menu_label(id)} · ${program}"
+    }
+    "error: could not start ${program} for ${vapour_control.menu_label(id)}"
+}
+
+pub fn spawn_session_terminal() -> bool
+    needs { std.sys.Process }
+{
+    spawn_detached("foot", [])
+}
+
+pub fn run_pending(desk: Desk) -> Desk
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if desk.pending_act == 0 { return desk }
+    let id = desk.pending_act - 1
+    let note = run_menu_id(id)
+    with_menu_note(Desk { pending_act: 0, ..desk }, note)
+}

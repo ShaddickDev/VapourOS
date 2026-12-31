@@ -3,6 +3,7 @@ namespace vapour_desk
 // The sheet's messages. The desk keeps a copy of the wish. The planners stay unexecuted.
 
 pub fn query_key(desk: Desk, ch: u32) -> Desk {
+    if desk.menu { return desk }
     if desk.ai.assistant_open { return Desk { ai: type_prompt(desk.ai, ch), ..desk } }
     if desk.centre { return Desk { suite: vapour_control.type_query(desk.suite, ch), ..desk } }
     if ch == 110 { return open_client(desk, .Terminal) }
@@ -17,6 +18,7 @@ pub fn pop_search(desk: Desk) -> Desk {
 }
 
 pub fn suite_back(desk: Desk) -> Desk {
+    if desk.menu { return close_menu(desk) }
     if desk.ai.assistant_open { return close_assistant(desk) }
     if !desk.centre { return desk }
     if !desk.suite.inside { return Desk { centre: false, ..desk } }
