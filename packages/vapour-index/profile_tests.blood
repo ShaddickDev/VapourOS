@@ -60,15 +60,15 @@ test "the preset and the iso profile share the image plan names" {
         let tangled_iso = std.sys.Fs.read_text(".tangled/workflows/release.yml")?
         let container = std.sys.Fs.read_text("packages/vapour-cli/media.blood")?
         let host = std.sys.Fs.read_text("packages/vapour-cli/media_host.blood")?
-        assert github_iso.contains("packages/vapour-render/logo.jpg") && github_iso.contains("usr/share/vapour/logo.jpg")
-        assert tangled_iso.contains("packages/vapour-render/logo.jpg") && tangled_iso.contains("usr/share/vapour/logo.jpg")
+        assert github_iso.contains("packages/vapour-render/logo-bar-512.png") && github_iso.contains("usr/share/vapour/logo-bar-512.png")
+        assert tangled_iso.contains("packages/vapour-render/logo-bar-512.png") && tangled_iso.contains("usr/share/vapour/logo-bar-512.png")
         assert github_iso.contains("vapouros-$${ISO_VER}-x86_64.iso") && github_iso.contains("vapouros-$${TREE_VER}-x86_64.iso")
         assert tangled_iso.contains("vapouros-$${ISO_VER}-x86_64.iso") && tangled_iso.contains("EXPECTED_ISO")
         assert github_iso.contains("SHA256SUMS.txt names") && github_iso.contains("gh release edit")
         assert !github_iso.contains("vapouros-0.1.0-x86_64.iso") && !tangled_iso.contains("vapouros-0.1.0-x86_64.iso")
         assert !github_iso.contains("ls -1 vapouros-*.iso") && !tangled_iso.contains("ls -1 vapouros-*.iso")
-        assert container.contains("packages/vapour-render/logo.jpg") && container.contains("usr/share/vapour/logo.jpg")
-        assert host.contains("packages/vapour-render/logo.jpg") && host.contains("usr/share/vapour/logo.jpg")
+        assert container.contains("packages/vapour-render/logo-bar-512.png") && container.contains("usr/share/vapour/logo-bar-512.png")
+        assert host.contains("packages/vapour-render/logo-bar-512.png") && host.contains("usr/share/vapour/logo-bar-512.png")
         assert vapour_install.live_medium_ready()
         let loader = std.sys.Fs.read_text("packaging/arch/iso/efiboot/loader/loader.conf")?
         assert loader.contains("default vapour.conf")
