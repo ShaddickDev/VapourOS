@@ -30,6 +30,26 @@ pub fn empty_input_listeners() -> InputListeners {
     InputListeners { device_ptr: 0, keyboard_ptr: 0, l_key: 0, l_mod: 0, l_destroy: 0 }
 }
 
+@derive(Copy, Eq)
+pub struct X11Slot {
+    pub xsurface: u64
+    pub override_redirect: bool
+    pub l_associate: u64
+    pub l_dissociate: u64
+    pub l_destroy: u64
+    pub l_activate: u64
+    pub l_configure: u64
+    pub l_fullscreen: u64
+}
+
+pub fn empty_x11_slot() -> X11Slot {
+    X11Slot {
+        xsurface: 0, override_redirect: false,
+        l_associate: 0, l_dissociate: 0, l_destroy: 0,
+        l_activate: 0, l_configure: 0, l_fullscreen: 0,
+    }
+}
+
 pub struct Server {
     pub display: u64
     pub event_loop: u64
@@ -70,4 +90,5 @@ pub struct Server {
     pub l_xw_ready: u64
     pub l_xw_surface: u64
     pub l_xw_destroy: u64
+    pub x11: [X11Slot; 32]
 }

@@ -18,7 +18,7 @@ priv fn surface_at_cursor(srv: Server, mut out_sx: f64, mut out_sy: f64) -> u64
     read_u64(ssurf + OFF_SCENE_SURFACE_SURFACE)
 }
 
-priv fn process_cursor_motion(srv: Server, time_msec: u32)
+pub fn refresh_pointer_focus(srv: Server, time_msec: u32)
     needs { std.Unsafe, Wlr }
 {
     let sx: f64 = 0.0
@@ -35,7 +35,7 @@ priv fn process_cursor_motion(srv: Server, time_msec: u32)
 
 @export("vapourwc_on_cursor_motion")
 pub fn on_cursor_motion(listener: u64, event_ptr: u64) {
-    provide { std.Unsafe, Wlr } {
+    provide { std.Unsafe, Wlr, Xwl } {
         if event_ptr == 0 { return }
         let box_id = listener_box(listener)
         let dev = read_u64(event_ptr + OFF_PTR_MOTION_DEV)
@@ -44,7 +44,7 @@ pub fn on_cursor_motion(listener: u64, event_ptr: u64) {
         let dy = read_f64(event_ptr + OFF_PTR_MOTION_DY)
         let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
             Wlr.cursor_move(srv.cursor, dev, dx, dy)
-            process_cursor_motion(srv, time_msec)
+            refresh_pointer_focus(srv, time_msec)
             true
         }
     }
@@ -52,7 +52,7 @@ pub fn on_cursor_motion(listener: u64, event_ptr: u64) {
 
 @export("vapourwc_on_cursor_motion_abs")
 pub fn on_cursor_motion_abs(listener: u64, event_ptr: u64) {
-    provide { std.Unsafe, Wlr } {
+    provide { std.Unsafe, Wlr, Xwl } {
         if event_ptr == 0 { return }
         let box_id = listener_box(listener)
         let dev = read_u64(event_ptr + OFF_PTR_MOTION_DEV)
@@ -61,7 +61,7 @@ pub fn on_cursor_motion_abs(listener: u64, event_ptr: u64) {
         let y = read_f64(event_ptr + OFF_PTR_MOTION_DY)
         let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
             Wlr.cursor_warp_absolute(srv.cursor, dev, x, y)
-            process_cursor_motion(srv, time_msec)
+            refresh_pointer_focus(srv, time_msec)
             true
         }
     }
@@ -69,7 +69,7 @@ pub fn on_cursor_motion_abs(listener: u64, event_ptr: u64) {
 
 @export("vapourwc_on_cursor_button")
 pub fn on_cursor_button(listener: u64, event_ptr: u64) {
-    provide { std.Unsafe, Wlr } {
+    provide { std.Unsafe, Wlr, Xwl } {
         if event_ptr == 0 { return }
         let box_id = listener_box(listener)
         let time_msec = read_u32(event_ptr + OFF_PTR_BUTTON_TIME)
@@ -81,8 +81,8 @@ pub fn on_cursor_button(listener: u64, event_ptr: u64) {
                 let sx: f64 = 0.0
                 let sy: f64 = 0.0
                 let surf = surface_at_cursor(srv, mut sx, mut sy)
-                let slot = slot_for_surface(srv.wm, surf)
-                if slot >= 0 {
+                let slot = slot_for_input(srv, surf)
+                if slot >= 0 && !srv.x11[slot.to_u64()].override_redirect {
                     srv.wm.focused_slot = slot
                     retile_and_focus(mut srv)
                 }
@@ -94,7 +94,7 @@ pub fn on_cursor_button(listener: u64, event_ptr: u64) {
 
 @export("vapourwc_on_cursor_axis")
 pub fn on_cursor_axis(listener: u64, event_ptr: u64) {
-    provide { std.Unsafe, Wlr } {
+    provide { std.Unsafe, Wlr, Xwl } {
         if event_ptr == 0 { return }
         let box_id = listener_box(listener)
         let time_msec = read_u32(event_ptr + OFF_PTR_AXIS_TIME)
@@ -112,7 +112,7 @@ pub fn on_cursor_axis(listener: u64, event_ptr: u64) {
 
 @export("vapourwc_on_cursor_frame")
 pub fn on_cursor_frame(listener: u64, _data: u64) {
-    provide { std.Unsafe, Wlr } {
+    provide { std.Unsafe, Wlr, Xwl } {
         let box_id = listener_box(listener)
         let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
             Wlr.seat_pointer_notify_frame(srv.seat)
@@ -123,7 +123,7 @@ pub fn on_cursor_frame(listener: u64, _data: u64) {
 
 @export("vapourwc_on_request_set_cursor")
 pub fn on_request_set_cursor(listener: u64, event_ptr: u64) {
-    provide { std.Unsafe, Wlr } {
+    provide { std.Unsafe, Wlr, Xwl } {
         if event_ptr == 0 { return }
         let box_id = listener_box(listener)
         let surf = read_u64(event_ptr + OFF_SET_CUR_SURFACE)
@@ -138,7 +138,7 @@ pub fn on_request_set_cursor(listener: u64, event_ptr: u64) {
 
 @export("vapourwc_on_request_set_selection")
 pub fn on_request_set_selection(listener: u64, event_ptr: u64) {
-    provide { std.Unsafe, Wlr } {
+    provide { std.Unsafe, Wlr, Xwl } {
         if event_ptr == 0 { return }
         let box_id = listener_box(listener)
         let source = read_u64(event_ptr + OFF_SET_SEL_SOURCE)
@@ -152,7 +152,7 @@ pub fn on_request_set_selection(listener: u64, event_ptr: u64) {
 
 @export("vapourwc_on_new_popup")
 pub fn on_new_popup(listener: u64, popup_ptr: u64) {
-    provide { std.Unsafe, Wlr } {
+    provide { std.Unsafe, Wlr, Xwl } {
         if popup_ptr == 0 { return }
         let box_id = listener_box(listener)
         let base = read_u64(popup_ptr + OFF_XDG_POPUP_BASE)
@@ -166,7 +166,7 @@ pub fn on_new_popup(listener: u64, popup_ptr: u64) {
 
 @export("vapourwc_on_request_maximize")
 pub fn on_request_maximize(listener: u64, _data: u64) {
-    provide { std.Unsafe, Wlr } {
+    provide { std.Unsafe, Wlr, Xwl } {
         let slot = listener_tag(listener).to_i32()
         let box_id = listener_box(listener)
         let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
@@ -184,7 +184,7 @@ pub fn on_request_maximize(listener: u64, _data: u64) {
 
 @export("vapourwc_on_request_fullscreen")
 pub fn on_request_fullscreen(listener: u64, _data: u64) {
-    provide { std.Unsafe, Wlr } {
+    provide { std.Unsafe, Wlr, Xwl } {
         let slot = listener_tag(listener).to_i32()
         let box_id = listener_box(listener)
         let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>

@@ -1,0 +1,127 @@
+namespace vapour_wc
+
+// Keyboard and pointer focus for Wayland and X11. Focusing one surface drops the other.
+
+pub fn window_kind(srv: Server, slot: u64) -> u8 {
+    if slot >= MAX_WINDOWS { return KIND_WAYLAND }
+    if srv.x11[slot].xsurface != 0 { return KIND_X11 }
+    KIND_WAYLAND
+}
+
+pub fn keyboard_surface(wm: WmState) -> u64 {
+    if wm.focused_slot < 0 || wm.focused_slot.to_u64() >= MAX_WINDOWS { return 0 }
+    let w = wm.windows[wm.focused_slot.to_u64()]
+    if w.active && w.mapped { return w.surface_ptr }
+    0
+}
+
+pub fn slot_for_input(srv: Server, surface_ptr: u64) -> i32
+    needs { Xwl }
+{
+    let direct = slot_for_surface(srv.wm, surface_ptr)
+    if direct >= 0 { return direct }
+    if surface_ptr == 0 { return -1 }
+    let xsurface = Xwl.surface_try_from_wlr_surface(surface_ptr)
+    if xsurface == 0 { return -1 }
+    for i in 0..MAX_WINDOWS {
+        if srv.x11[i].xsurface == xsurface { return i.to_i32() }
+    }
+    -1
+}
+
+pub fn seat_keyboard_surface(srv: Server) -> u64
+    needs { std.Unsafe }
+{
+    if srv.seat == 0 { return 0 }
+    read_u64(srv.seat + OFF_SEAT_KEYBOARD_FOCUSED)
+}
+
+pub fn seat_pointer_surface(srv: Server) -> u64
+    needs { std.Unsafe }
+{
+    if srv.seat == 0 { return 0 }
+    read_u64(srv.seat + OFF_SEAT_POINTER_FOCUSED)
+}
+
+pub fn apply_window_activation(srv: Server, slot: u64, focused: bool)
+    needs { Wlr, Xwl }
+{
+    if slot >= MAX_WINDOWS { return }
+    let w = srv.wm.windows[slot]
+    if !w.active { return }
+    if window_kind(srv, slot) == KIND_X11 {
+        let xs = srv.x11[slot].xsurface
+        if xs != 0 { Xwl.surface_activate(xs, focused) }
+        return
+    }
+    if w.toplevel_ptr != 0 {
+        let _activated = Wlr.xdg_toplevel_set_activated(w.toplevel_ptr, focused)
+    }
+}
+
+pub fn route_keyboard_focus(mut srv: Server)
+    needs { std.Unsafe, Wlr }
+{
+    let target = keyboard_surface(srv.wm)
+    if target == 0 || srv.active_keyboard == 0 || srv.seat == 0 {
+        if srv.seat != 0 { Wlr.seat_keyboard_clear_focus(srv.seat) }
+        return
+    }
+    Wlr.seat_keyboard_notify_enter(srv.seat, target, 0, 0, srv.active_keyboard + OFF_KEYBOARD_MODIFIERS)
+    if seat_keyboard_surface(srv) != target {
+        Wlr.seat_keyboard_clear_focus(srv.seat)
+    }
+}
+
+pub fn route_pointer_focus(srv: Server)
+    needs { std.Unsafe, Wlr, Xwl }
+{
+    let sx: f64 = 0.0
+    let sy: f64 = 0.0
+    let hit = surface_under_cursor(srv, mut sx, mut sy)
+    let focus_slot = srv.wm.focused_slot
+    if focus_slot >= 0 && window_kind(srv, focus_slot.to_u64()) == KIND_X11 {
+        if hit != 0 && slot_for_input(srv, hit) == focus_slot {
+            Wlr.seat_pointer_notify_enter(srv.seat, hit, sx, sy)
+            Wlr.seat_pointer_notify_motion(srv.seat, 0, sx, sy)
+            return
+        }
+        let held = seat_pointer_surface(srv)
+        if held != 0 && slot_for_input(srv, held) != focus_slot {
+            Wlr.seat_pointer_notify_clear_focus(srv.seat)
+        }
+        return
+    }
+    refresh_pointer_focus(srv, 0)
+}
+
+pub fn surface_under_cursor(srv: Server, mut out_sx: f64, mut out_sy: f64) -> u64
+    needs { std.Unsafe, Wlr }
+{
+    let cx = read_f64(srv.cursor + OFF_CURSOR_X)
+    let cy = read_f64(srv.cursor + OFF_CURSOR_Y)
+    let node = Wlr.scene_node_at(srv.window_tree, cx, cy, mut out_sx, mut out_sy)
+    if node == 0 { return 0 }
+    if read_u32(node + OFF_SCENE_NODE_TYPE) != WLR_SCENE_NODE_BUFFER { return 0 }
+    let buf = Wlr.scene_buffer_from_node(node)
+    if buf == 0 { return 0 }
+    let ssurf = Wlr.scene_surface_try_from_buffer(buf)
+    if ssurf == 0 { return 0 }
+    read_u64(ssurf + OFF_SCENE_SURFACE_SURFACE)
+}
+
+pub fn close_focused_window(srv: Server)
+    needs { Wlr, Xwl }
+{
+    if srv.locked { return }
+    if srv.wm.focused_slot < 0 || srv.wm.focused_slot.to_u64() >= MAX_WINDOWS { return }
+    let slot = srv.wm.focused_slot.to_u64()
+    if is_shell(srv.wm, slot) { return }
+    let w = srv.wm.windows[slot]
+    if !w.active { return }
+    if window_kind(srv, slot) == KIND_X11 {
+        if srv.x11[slot].xsurface != 0 { Xwl.surface_close(srv.x11[slot].xsurface) }
+        return
+    }
+    if w.toplevel_ptr != 0 { Wlr.xdg_toplevel_send_close(w.toplevel_ptr) }
+}

@@ -1,0 +1,21 @@
+namespace vapour_wc
+
+test "focusing an X11 window takes keyboard away from the Wayland client" {
+    let wm = fresh_wm(1920, 1080)
+    let wayland = register_window(mut wm, 100, 200, 300)
+    let x11 = register_surface(mut wm, 0, 400, 500)
+    assert wayland == 0 && x11 == 1
+    map_window(mut wm, wayland)
+    map_window(mut wm, x11)
+    assert wm.focused_slot == x11
+    assert keyboard_surface(wm) == 400
+    assert keyboard_surface(wm) != 200
+    cycle_focus(mut wm, -1)
+    assert wm.focused_slot == wayland
+    assert keyboard_surface(wm) == 200
+    assert keyboard_surface(wm) != 400
+    map_unfocused(mut wm, x11)
+    assert wm.focused_slot == wayland && keyboard_surface(wm) == 200
+    unmap_window(mut wm, wayland)
+    assert keyboard_surface(wm) == 0
+}

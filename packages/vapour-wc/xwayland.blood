@@ -1,7 +1,7 @@
 namespace vapour_wc
 
 // Lazy XWayland startup for vpr-wc. The Xwayland process starts when an X11
-// client connects. Surface mapping and focus routing land separately.
+// client connects. New surfaces are registered by the X11 surface path.
 
 pub fn read_x11_display(xwayland: u64) -> str
     needs { std.Unsafe }
@@ -70,11 +70,6 @@ pub fn on_xwayland_ready(listener: u64, _data: u64) {
             true
         }
     }
-}
-
-@export("vapourwc_on_xwayland_surface")
-pub fn on_xwayland_surface(_listener: u64, _surface: u64) {
-    // X11 window integration is owned by the surface worker.
 }
 
 @export("vapourwc_on_xwayland_destroy")

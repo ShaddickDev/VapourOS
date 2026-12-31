@@ -116,6 +116,11 @@ pub fn find_free_slot(wm: WmState) -> i32 {
 /// Registers a newly created `wlr_xdg_toplevel` in the first free slot.
 pub fn register_window(mut wm: WmState, toplevel_ptr: u64, surface_ptr: u64, scene_tree_ptr: u64) -> i32 {
     if toplevel_ptr == 0 { return -1 }
+    register_surface(mut wm, toplevel_ptr, surface_ptr, scene_tree_ptr)
+}
+
+/// Registers a surface that may be X11, where the toplevel pointer stays 0.
+pub fn register_surface(mut wm: WmState, toplevel_ptr: u64, surface_ptr: u64, scene_tree_ptr: u64) -> i32 {
     let slot = find_free_slot(wm)
     if slot < 0 { return -1 }
     let idx = slot.to_u64()
@@ -144,6 +149,13 @@ pub fn map_window(mut wm: WmState, slot: i32) {
     wm.windows[idx].mapped = true
     if wm.shell_slot < 0 { wm.shell_slot = slot }
     wm.focused_slot = slot
+}
+
+pub fn map_unfocused(mut wm: WmState, slot: i32) {
+    if slot < 0 || slot.to_u64() >= MAX_WINDOWS { return }
+    let idx = slot.to_u64()
+    if !wm.windows[idx].active { return }
+    wm.windows[idx].mapped = true
 }
 
 pub fn unmap_window(mut wm: WmState, slot: i32) {
