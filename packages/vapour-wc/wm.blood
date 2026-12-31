@@ -58,6 +58,7 @@ pub enum WmAction {
     FocusPrev
     FocusNext
     SwitchWorkspace(u8)
+    MoveToWorkspace(u8)
     ExitCompositor
 }
 
@@ -213,6 +214,17 @@ pub fn switch_workspace(mut wm: WmState, ws: u8) {
     wm.focused_slot = first_visible_slot(wm)
 }
 
+pub fn move_focused_to_workspace(mut wm: WmState, ws: u8) {
+    if ws < 1 || ws > MAX_WORKSPACES { return }
+    if wm.focused_slot < 0 || wm.focused_slot.to_u64() >= MAX_WINDOWS { return }
+    let idx = wm.focused_slot.to_u64()
+    if !wm.windows[idx].active { return }
+    wm.windows[idx].workspace = ws
+    if ws != wm.workspace {
+        wm.focused_slot = first_visible_slot(wm)
+    }
+}
+
 pub fn compute_placements(wm: WmState) -> Vec<WindowPlacement> {
     let out: Vec<WindowPlacement> = []
     let vis_total = visible_count(wm)
@@ -255,7 +267,9 @@ pub fn resolve_keybind(mods: u32, sym: u32) -> WmAction {
     if sym == XKB_KEY_LEFT && super_held { return .FocusPrev }
     if sym == XKB_KEY_RIGHT && super_held { return .FocusNext }
     if super_held && sym >= XKB_KEY_1 && sym <= XKB_KEY_9 {
-        return .SwitchWorkspace((sym - XKB_KEY_1 + 1).to_u8())
+        let ws = (sym - XKB_KEY_1 + 1).to_u8()
+        if shift_held { return .MoveToWorkspace(ws) }
+        return .SwitchWorkspace(ws)
     }
     .Forward
 }

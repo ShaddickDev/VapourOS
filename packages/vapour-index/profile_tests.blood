@@ -15,12 +15,17 @@ test "the preset and the iso profile share the image plan names" {
         assert fallback.contains(vapour_usb.FALLBACK_UKI)
         assert own.contains("linux /%INSTALL_DIR%/boot/x86_64/vmlinuz-linux\n")
         assert own.contains("initrd /%INSTALL_DIR%/boot/x86_64/initramfs-linux.img\n")
+        assert own.contains("lockdown=integrity") && own.contains("lsm=landlock,lockdown,yama,integrity,bpf")
         assert own.contains("archisobasedir=%INSTALL_DIR%")
         assert own.contains("archisosearchuuid=%ARCHISO_UUID%")
         assert !own.contains("\nefi ") && !own.starts_with("efi ")
-        assert fallback.contains("linux /%INSTALL_DIR%/boot/x86_64/vmlinuz-linux-lts\n")
-        assert fallback.contains("initrd /%INSTALL_DIR%/boot/x86_64/initramfs-linux-lts.img\n")
+        assert fallback.contains("linux /%INSTALL_DIR%/boot/x86_64/vmlinuz-linux\n")
+        assert fallback.contains("nomodeset")
         assert !fallback.contains("\nefi ") && !fallback.starts_with("efi ")
+        let sysctl = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/sysctl.d/90-vapour-gaming.conf")?
+        assert sysctl.contains("vm.max_map_count = 2147483642")
+        let svc = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/systemd/system/vapourised.service")?
+        assert svc.contains("/usr/bin/vapourised --on-connect --profile gaming")
         let hooks = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/mkinitcpio.conf.d/archiso.conf")?
         assert hooks.contains("archiso") && hooks.contains("archiso_loop_mnt") && hooks.contains("block")
         assert !hooks.contains("memdisk") && !hooks.contains("archiso_pxe") && !hooks.contains("kms")
@@ -41,8 +46,9 @@ test "the preset and the iso profile share the image plan names" {
         assert profile.starts_with("#!/usr/bin/env bash\n")
         assert profile.contains("vapouros") && profile.contains("squashfs") && profile.contains("x86_64")
         assert profile.contains("bios.syslinux") && profile.contains("uefi.systemd-boot")
+        assert profile.contains("/usr/bin/vapourised")
         let syslinux = std.sys.Fs.read_text("packaging/arch/iso/syslinux/syslinux.cfg")?
-        assert syslinux.contains("vmlinuz-linux") && syslinux.contains("vmlinuz-linux-lts")
+        assert syslinux.contains("vmlinuz-linux") && syslinux.contains("lockdown=integrity") && syslinux.contains("nomodeset")
         let blood_toml = std.sys.Fs.read_text("Blood.toml")?
         let ver = parse_toml_field(blood_toml, "toolchain")
         let sha = parse_toml_field(blood_toml, "sha256_linux_x86_64")

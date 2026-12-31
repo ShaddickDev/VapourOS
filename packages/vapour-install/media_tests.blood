@@ -1,23 +1,23 @@
 namespace vapour_install
 
-test "the live medium names the archiso packages and builds nothing" {
+test "the live medium names the slim archiso packages and builds nothing" {
     assert !RUNS_MKARCHISO && !BUILDS_ISO && !BUILDS_INITRAMFS
     assert live_medium_ready()
-    assert IMAGE_PACKAGE_COUNT == 62
+    assert IMAGE_PACKAGE_COUNT == 56
+    assert image_package(0) == "linux"
     assert image_package(4) == "wireplumber"
-    assert image_package(9) == "dbus-broker-units"
-    assert image_package(15) == "curl"
-    assert image_package(44) == "mkinitcpio"
-    assert image_package(45) == "mkinitcpio-archiso"
-    assert image_package(46) == "arch-install-scripts"
-    assert image_package(47) == "parted"
-    assert image_package(48) == "amd-ucode"
-    assert image_package(49) == "intel-ucode"
-    assert image_package(50) == "syslinux"
-    assert image_package(51) == "wlroots0.20"
-    assert image_package(56) == "vulkan-radeon"
-    assert image_package(59) == "vulkan-icd-loader"
-    assert image_package(61) == "harfbuzz"
-    assert image_package(62) == ""
-    assert !image_has("hyprland") && !image_has("sway")
+    assert image_package(8) == "dbus-broker-units"
+    assert image_package(14) == "curl"
+    assert image_package(24) == "linux-firmware-whence"
+    assert image_package(33) == "scx-scheds"
+    assert image_package(42) == "mkinitcpio"
+    assert image_package(43) == "mkinitcpio-archiso"
+    assert image_package(46) == "amd-ucode"
+    assert image_package(47) == "intel-ucode"
+    assert image_package(48) == "syslinux"
+    assert image_package(49) == "wlroots0.20"
+    assert image_package(53) == "vulkan-icd-loader"
+    assert image_package(55) == "harfbuzz"
+    assert image_package(56) == ""
+    assert !image_has("hyprland") && !image_has("sway") && !image_has("noto-fonts-cjk")
 }

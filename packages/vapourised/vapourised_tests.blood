@@ -1,0 +1,35 @@
+namespace vapourised
+
+test "vapourised plans GPU-matched gaming packages and enables multilib cleanly" {
+    assert is_display_class("0x030000") && is_display_class("0x030200") && !is_display_class("0x020000")
+    assert parse_gpu_vendor("0x1002") is .Amd
+    assert parse_gpu_vendor("0x8086") is .Intel
+    assert parse_gpu_vendor("0x10de") is .Nvidia
+    assert parse_gpu_vendor("0x1af4") is .Virtio
+    assert parse_gpu_vendor("0xffff") is .Unknown
+
+    let amd_pkgs = plan_packages(.Gaming, [.Amd])
+    assert amd_pkgs.len() >= 25
+    let has_steam = false
+    let has_radeon32 = false
+    let has_amdgpu_fw = false
+    let has_scx = false
+    for p in amd_pkgs {
+        if p == "steam" { has_steam = true }
+        if p == "lib32-vulkan-radeon" { has_radeon32 = true }
+        if p == "linux-firmware-amdgpu" { has_amdgpu_fw = true }
+        if p == "scx-scheds" { has_scx = true }
+    }
+    assert has_steam && has_radeon32 && has_amdgpu_fw && has_scx
+
+    let min_pkgs = plan_packages(.Minimal, [.Intel])
+    assert min_pkgs.len() < amd_pkgs.len()
+
+    let raw_conf = "[core]\nInclude = /etc/pacman.d/mirrorlist\n#[multilib]\n#Include = /etc/pacman.d/mirrorlist\n"
+    let enabled = enable_multilib_conf(raw_conf)
+    assert enabled.contains("\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n")
+    assert enable_multilib_conf(enabled) == enabled
+
+    let plan_txt = format_plan(.Gaming, [.Amd, .Intel], amd_pkgs)
+    assert plan_txt.contains("AMD, Intel") && plan_txt.contains("lockdown=integrity")
+}

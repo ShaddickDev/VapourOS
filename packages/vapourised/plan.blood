@@ -1,0 +1,200 @@
+namespace vapourised
+
+// Pure provisioning planner for `/usr/bin/vapourised`.
+// Auto-matches detected PCI GPU vendors to Arch Vulkan/firmware packages, enables
+// `[multilib]` for 32-bit Steam/Proton/EAC runtimes, and plans online system updates
+// so the live ISO stays under 1 GB while full gaming & desktop setup completes on connect.
+
+pub const STATE_DIR: str = "/var/lib/vapour"
+pub const STATE_FILE: str = "/var/lib/vapour/provisioned.state"
+pub const PACMAN_CONF: str = "/etc/pacman.conf"
+pub const FLATHUB_URL: str = "https://dl.flathub.org/repo/flathub.flatpakrepo"
+
+@derive(Copy, Eq, Show)
+pub enum ProvisionProfile {
+    Minimal,
+    Desktop,
+    Gaming,
+    Full,
+}
+
+@derive(Copy, Eq, Show)
+pub enum GpuVendor {
+    Unknown,
+    Intel,
+    Amd,
+    Nvidia,
+    Virtio,
+}
+
+pub fn parse_profile(name: str) -> Option<ProvisionProfile> {
+    if name == "minimal" { return .Some(.Minimal) }
+    if name == "desktop" { return .Some(.Desktop) }
+    if name == "gaming" { return .Some(.Gaming) }
+    if name == "full" { return .Some(.Full) }
+    .None
+}
+
+pub fn profile_name(p: ProvisionProfile) -> str {
+    match p {
+        .Minimal => "minimal",
+        .Desktop => "desktop",
+        .Gaming => "gaming",
+        .Full => "full",
+    }
+}
+
+pub fn gpu_vendor_name(v: GpuVendor) -> str {
+    match v {
+        .Intel => "Intel",
+        .Amd => "AMD",
+        .Nvidia => "NVIDIA",
+        .Virtio => "VirtIO",
+        .Unknown => "Generic",
+    }
+}
+
+/// Returns true if a PCI sysfs `class` value represents a Display Controller (`0x03xxxx`).
+pub fn is_display_class(class_hex: str) -> bool {
+    let s = class_hex.trim()
+    s.starts_with("0x03") || s.starts_with("0X03")
+}
+
+/// Maps a PCI sysfs `vendor` hex ID to a typed `GpuVendor`.
+pub fn parse_gpu_vendor(vendor_hex: str) -> GpuVendor {
+    let s = vendor_hex.trim()
+    if s == "0x8086" || s == "0X8086" { return .Intel }
+    if s == "0x1002" || s == "0X1002" { return .Amd }
+    if s == "0x10de" || s == "0x10DE" || s == "0X10DE" { return .Nvidia }
+    if s == "0x1af4" || s == "0x1AF4" || s == "0X1AF4" { return .Virtio }
+    .Unknown
+}
+
+priv fn push_unique(mut list: Vec<str>, item: str) {
+    for existing in list {
+        if existing == item { return }
+    }
+    list.push(item.clone())
+}
+
+/// Computes the exact Arch package set to install online for `profile` and detected `gpus`.
+pub fn plan_packages(profile: ProvisionProfile, gpus: [GpuVendor]) -> Vec<str> {
+    let pkgs: Vec<str> = []
+    // Core online completion (deferred from <1 GB slim ISO)
+    push_unique(mut pkgs, "linux-lts")
+    push_unique(mut pkgs, "sbctl")
+    push_unique(mut pkgs, "git")
+
+    let wants_desktop = (profile is .Desktop) || (profile is .Gaming) || (profile is .Full)
+    let wants_gaming = (profile is .Gaming) || (profile is .Full)
+
+    if wants_desktop {
+        push_unique(mut pkgs, "flatpak")
+        push_unique(mut pkgs, "noto-fonts")
+        push_unique(mut pkgs, "noto-fonts-emoji")
+        push_unique(mut pkgs, "noto-fonts-cjk")
+        push_unique(mut pkgs, "glibc-locales")
+        push_unique(mut pkgs, "pipewire-alsa")
+    }
+
+    for g in gpus {
+        match g {
+            .Amd => {
+                push_unique(mut pkgs, "vulkan-radeon")
+                push_unique(mut pkgs, "linux-firmware-amdgpu")
+                if wants_gaming { push_unique(mut pkgs, "lib32-vulkan-radeon") }
+            },
+            .Intel => {
+                push_unique(mut pkgs, "vulkan-intel")
+                if wants_gaming { push_unique(mut pkgs, "lib32-vulkan-intel") }
+            },
+            .Nvidia => {
+                push_unique(mut pkgs, "vulkan-nouveau")
+                push_unique(mut pkgs, "linux-firmware-nvidia")
+                if wants_gaming { push_unique(mut pkgs, "lib32-vulkan-nouveau") }
+            },
+            .Virtio => {
+                push_unique(mut pkgs, "vulkan-virtio")
+            },
+            .Unknown => {},
+        }
+    }
+
+    if wants_gaming {
+        // Fortnite / Easy Anti-Cheat / Steam / Proton / low-latency gaming stack
+        push_unique(mut pkgs, "steam")
+        push_unique(mut pkgs, "gamemode")
+        push_unique(mut pkgs, "lib32-gamemode")
+        push_unique(mut pkgs, "mangohud")
+        push_unique(mut pkgs, "lib32-mangohud")
+        push_unique(mut pkgs, "gamescope")
+        push_unique(mut pkgs, "wine-staging")
+        push_unique(mut pkgs, "winetricks")
+        push_unique(mut pkgs, "lib32-mesa")
+        push_unique(mut pkgs, "lib32-vulkan-icd-loader")
+        push_unique(mut pkgs, "lib32-libpulse")
+        push_unique(mut pkgs, "giflib")
+        push_unique(mut pkgs, "lib32-giflib")
+        push_unique(mut pkgs, "gnutls")
+        push_unique(mut pkgs, "lib32-gnutls")
+        push_unique(mut pkgs, "scx-scheds")
+    }
+
+    if profile is .Full {
+        push_unique(mut pkgs, "cage")
+        push_unique(mut pkgs, "linux-firmware")
+    }
+    pkgs
+}
+
+/// Idempotently enables `[multilib]` in Arch `/etc/pacman.conf` so 32-bit Steam/EAC/Wine packages resolve.
+pub fn enable_multilib_conf(conf: str) -> str {
+    let lines = conf.lines()
+    let has_active_multilib = false
+    for raw in lines {
+        if raw.trim() == "[multilib]" { has_active_multilib = true }
+    }
+    if has_active_multilib { return conf.clone() }
+
+    let out = ""
+    let uncommented = false
+    let expect_include = false
+    for raw in lines {
+        let trimmed = raw.trim()
+        if !uncommented && trimmed == "#[multilib]" {
+            out.push("[multilib]\n")
+            uncommented = true
+            expect_include = true
+        } else if expect_include && trimmed.starts_with("#Include = /etc/pacman.d/mirrorlist") {
+            out.push("Include = /etc/pacman.d/mirrorlist\n")
+            expect_include = false
+        } else {
+            out.push(raw)
+            out.push("\n")
+            if expect_include && trimmed.len() > 0 && !trimmed.starts_with("#") {
+                expect_include = false
+            }
+        }
+    }
+    if !uncommented {
+        out.push("\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n")
+    }
+    out
+}
+
+pub fn format_plan(profile: ProvisionProfile, gpus: [GpuVendor], pkgs: [str]) -> str {
+    let gpu_str = ""
+    for g in gpus {
+        if gpu_str.len() > 0 { gpu_str.push(", ") }
+        gpu_str.push(gpu_vendor_name(g))
+    }
+    if gpu_str.len() == 0 { gpu_str = "None detected (using software/virtio fallback)" }
+    let pkg_list = ""
+    for p in pkgs {
+        if pkg_list.len() > 0 { pkg_list.push(" ") }
+        pkg_list.push(p)
+    }
+    let eac_spec = vapour_kernel.own_spec()
+    let eac_note = if vapour_kernel.keeps_lockdown(eac_spec) { "lockdown=integrity + IOMMU + BPF LSM + ntsync" } else { "unverified" }
+    "vapourised online provisioning plan (profile: ${profile_name(profile)})\n  detected GPUs: ${gpu_str}\n  kernel gaming: ${eac_note}\n  multilib:      enable [multilib] in ${PACMAN_CONF}\n  packages (${pkgs.len()}): ${pkg_list}\n  post-steps:    sysctl --system | modprobe ntsync | scx_loader | flathub remote\n"
+}

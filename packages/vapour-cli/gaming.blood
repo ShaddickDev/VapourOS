@@ -1,0 +1,139 @@
+namespace vapour_cli
+
+// Live Fortnite / Easy Anti-Cheat kernel readiness probe, online system updater
+// bridge (`vapour update`), and live USB block-device enumeration (`vapour usb list`).
+
+pub struct GamingProbe {
+    pub kernel_release: str
+    pub cmdline_eac_ok: bool
+    pub lockdown_integrity: bool
+    pub bpf_lsm_active: bool
+    pub iommu_groups: u64
+    pub max_map_count_ok: bool
+    pub ntsync_present: bool
+    pub uefi_booted: bool
+    pub tpm2_present: bool
+    pub scx_installed: bool
+    pub steam_installed: bool
+    pub gamemode_installed: bool
+    pub provisioned: bool
+}
+
+priv fn read_file_trimmed(path: str) -> str
+    needs { std.sys.Fs }
+{
+    let text: Option<str> = try std.sys.Fs.read_text(path)
+    let .Some(s) = text else { return "" }
+    s.trim()
+}
+
+priv fn parse_u64_prefix(s: str) -> u64 {
+    let acc: u64 = 0
+    let i: u64 = 0
+    while i < s.len() {
+        let b = s.byte(i)
+        if b < 48 || b > 57 { break }
+        acc = acc * 10 + (b - 48).to_u64()
+        i = i + 1
+    }
+    acc
+}
+
+pub fn probe_gaming() -> GamingProbe
+    needs { std.sys.Fs }
+{
+    let kernel = read_file_trimmed("/proc/sys/kernel/osrelease")
+    let cmdline = read_file_trimmed("/proc/cmdline")
+    let lock_txt = read_file_trimmed("/sys/kernel/security/lockdown")
+    let lsm_txt = read_file_trimmed("/sys/kernel/security/lsm")
+    let map_val = parse_u64_prefix(read_file_trimmed("/proc/sys/vm/max_map_count"))
+    let iommu_opt: Option<Vec<std.sys.DirEntry>> = try std.sys.Fs.list("/sys/kernel/iommu_groups")
+    let iommu_n: u64 = match iommu_opt { .Some(v) => v.len(), .None => 0 }
+
+    GamingProbe {
+        kernel_release: if kernel.len() > 0 { kernel } else { "unknown" },
+        cmdline_eac_ok: vapour_kernel.cmdline_allows_eac(cmdline),
+        lockdown_integrity: lock_txt.contains("[integrity]") || lock_txt.contains("[confidentiality]"),
+        bpf_lsm_active: lsm_txt.contains("bpf"),
+        iommu_groups: iommu_n,
+        max_map_count_ok: map_val >= 1048576,
+        ntsync_present: std.sys.Fs.exists("/dev/ntsync") ?? false,
+        uefi_booted: std.sys.Fs.exists("/sys/firmware/efi") ?? false,
+        tpm2_present: std.sys.Fs.exists("/dev/tpmrm0") ?? false,
+        scx_installed: std.sys.Fs.exists("/usr/bin/scx_lavd") ?? false,
+        steam_installed: std.sys.Fs.exists("/usr/bin/steam") ?? false,
+        gamemode_installed: std.sys.Fs.exists("/usr/bin/gamemoderun") ?? false,
+        provisioned: std.sys.Fs.exists("/var/lib/vapour/provisioned.state") ?? false,
+    }
+}
+
+priv fn yn(v: bool) -> str {
+    if v { "ok" } else { "missing" }
+}
+
+pub fn format_gaming_probe(p: GamingProbe) -> str {
+    let kernel_ready = p.lockdown_integrity && p.bpf_lsm_active && p.max_map_count_ok
+    let verdict = if kernel_ready && p.uefi_booted && p.tpm2_present && p.iommu_groups > 0 {
+        "READY (kernel + firmware EAC prerequisites satisfied)"
+    } else if kernel_ready {
+        "KERNEL-READY (enable UEFI Secure Boot + TPM 2.0 + IOMMU in BIOS for full EAC)"
+    } else {
+        "NEEDS-TUNING (run `sudo vapour update` or boot default VapourOS Fortnite/EAC entry)"
+    }
+    "VapourOS Fortnite / Easy Anti-Cheat Readiness:\n  verdict:      ${verdict}\n  kernel:       ${p.kernel_release}\n  lockdown:     ${yn(p.lockdown_integrity)} (integrity)\n  bpf-lsm:      ${yn(p.bpf_lsm_active)}\n  eac-cmdline:  ${yn(p.cmdline_eac_ok)}\n  iommu-groups: ${p.iommu_groups}\n  uefi / tpm2:  ${yn(p.uefi_booted)} / ${yn(p.tpm2_present)}\n  max_map_cnt:  ${yn(p.max_map_count_ok)} (>= 2147483642 recommended)\n  ntsync:       ${yn(p.ntsync_present)} (/dev/ntsync)\n  scx_lavd:     ${yn(p.scx_installed)} | gamemode: ${yn(p.gamemode_installed)} | steam: ${yn(p.steam_installed)}\n  vapourised:   ${yn(p.provisioned)} (/var/lib/vapour/provisioned.state)\n"
+}
+
+pub fn handle_update(args: [str]) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let forward: Vec<str> = []
+    if args.len() <= 1 {
+        forward.push("--once")
+        forward.push("--profile")
+        forward.push("gaming")
+    } else {
+        for i in 1..args.len() {
+            forward.push(args[i].clone())
+        }
+    }
+    let bin = if std.sys.Fs.exists("/usr/bin/vapourised") ?? false { "/usr/bin/vapourised" } else { "vapourised" }
+    if run_step_live(bin, forward) {
+        return ""
+    }
+    "error: vapourised update failed (ensure `/usr/bin/vapourised` is installed and you have root + internet)\n"
+}
+
+pub fn handle_gaming(args: [str]) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if args.len() >= 2 && args[1] == "setup" {
+        return handle_update(["update", "--once", "--force", "--profile", "gaming"])
+    }
+    format_gaming_probe(probe_gaming())
+}
+
+pub fn handle_usb(args: [str]) -> str
+    needs { std.sys.Fs }
+{
+    if args.len() >= 2 && args[1] != "list" && args[1] != "devices" {
+        return "error: unknown usb subcommand `${args[1]}` (use `vapour usb list`)\n"
+    }
+    let entries_opt: Option<Vec<std.sys.DirEntry>> = try std.sys.Fs.list("/sys/block")
+    let .Some(entries) = entries_opt else {
+        return "error: could not list /sys/block\n"
+    }
+    let out = "Block devices (/sys/block):\n"
+    let shown: u64 = 0
+    for e in entries {
+        if e.name.starts_with("loop") || e.name.starts_with("ram") || e.name.starts_with("zram") { continue }
+        let rem = read_file_trimmed("/sys/block/${e.name}/removable")
+        let sectors = parse_u64_prefix(read_file_trimmed("/sys/block/${e.name}/size"))
+        let mib = (sectors * 512) / 1048576
+        let model = read_file_trimmed("/sys/block/${e.name}/device/model")
+        let tag = if rem == "1" { "removable" } else { "fixed" }
+        out.push("  /dev/${e.name}  [${tag}]  ${mib} MiB  ${model}\n")
+        shown = shown + 1
+    }
+    if shown == 0 { out.push("  (no physical block devices visible)\n") }
+    out
+}

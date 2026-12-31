@@ -26,13 +26,18 @@ test "wm manages 32 slots, tiling modes, workspaces, focus, fullscreen, and hotk
 
     cycle_focus(mut wm, -1)
     assert wm.focused_slot == 0
+    move_focused_to_workspace(mut wm, 3)
+    assert wm.windows[0].workspace == 3 && visible_count(wm) == 1 && wm.focused_slot == 1
+    switch_workspace(mut wm, 3)
+    assert wm.workspace == 3 && visible_count(wm) == 1 && wm.focused_slot == 0
     switch_workspace(mut wm, 2)
     assert wm.workspace == 2 && visible_count(wm) == 0 && wm.focused_slot == -1
     switch_workspace(mut wm, 1)
-    assert wm.workspace == 1 && wm.focused_slot == 0
+    assert wm.workspace == 1 && wm.focused_slot == 1
 
-    unmap_window(mut wm, s0)
-    assert visible_count(wm) == 1 && wm.focused_slot == 1
+    unmap_window(mut wm, s1)
+    assert visible_count(wm) == 0 && wm.focused_slot == -1
+    remove_window(mut wm, s0)
     remove_window(mut wm, s1)
     assert visible_count(wm) == 0 && wm.focused_slot == -1
 
@@ -42,6 +47,7 @@ test "wm manages 32 slots, tiling modes, workspaces, focus, fullscreen, and hotk
     assert resolve_keybind(WLR_MOD_LOGO, XKB_KEY_TAB) is .CycleLayout
     assert resolve_keybind(WLR_MOD_LOGO | WLR_MOD_SHIFT, XKB_KEY_E) is .ExitCompositor
     assert resolve_keybind(WLR_MOD_LOGO, XKB_KEY_1 + 2) is .SwitchWorkspace(3)
+    assert resolve_keybind(WLR_MOD_LOGO | WLR_MOD_SHIFT, XKB_KEY_1 + 3) is .MoveToWorkspace(4)
     assert resolve_keybind(0, XKB_KEY_Q) is .Forward
     assert next_layout_mode(.Float) is .Dwindle
 }

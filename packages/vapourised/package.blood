@@ -1,0 +1,12 @@
+Package {
+    name: "vapourised"
+    entry: "vapourised.main"
+    caps: [.Env, .Fs, .Process, .Stdio]
+    deps: [
+        Dep { name: "vapour_boot", source: .Path { path: "../vapour-boot" } },
+        Dep { name: "vapour_kernel", source: .Path { path: "../vapour-kernel" } },
+        Dep { name: "vapour_games", source: .Path { path: "../vapour-games" } },
+        Dep { name: "vapour_daemon", source: .Path { path: "../vapour-daemon" } },
+        Dep { name: "vapour_hwmatch", source: .Path { path: "../vapour-hwmatch" } },
+    ]
+}

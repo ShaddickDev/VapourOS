@@ -1,1 +1,1 @@
-rw quiet lockdown=integrity lsm=lockdown,landlock,yama,integrity,bpf iommu=force intel_iommu=on amd_iommu=on
+rw quiet lockdown=integrity module.sig_enforce=1 iommu.passthrough=0 intel_iommu=on amd_iommu=on lsm=landlock,lockdown,yama,integrity,bpf

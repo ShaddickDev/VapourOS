@@ -1,0 +1,16 @@
+[Unit]
+Description=VapourOS Online Provisioning & Gaming Setup Daemon (Pure Blood vapourised)
+Documentation=https://tangled.org/shaddickdev.tngl.sh/VapourOS
+After=network-online.target systemd-resolved.service systemd-timesyncd.service
+Wants=network-online.target
+ConditionPathExists=!/var/lib/vapour/provisioned.state
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/vapourised --on-connect --profile gaming
+RemainAfterExit=yes
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

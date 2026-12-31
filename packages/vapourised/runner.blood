@@ -1,0 +1,259 @@
+namespace vapourised
+
+// Native Pure Blood `/usr/bin/vapourised` online provisioning & system update daemon.
+// Waits for internet connectivity on first boot (via `vapourised.service`), enables
+// `[multilib]`, runs `pacman -Syu`, installs hardware-matched GPU + Steam/Proton/EAC
+// gaming stack + desktop extras, applies Fortnite/EAC sysctl & ntsync, and records state.
+
+pub const DAEMON_HELP: str = "vapourised — VapourOS Pure Blood Online Provisioning & System Update Daemon
+  vapourised --on-connect [--profile gaming]   wait for internet, update system & provision once
+  vapourised --once [--force] [--profile ...]  run online update & provisioning immediately
+  vapourised --dry-run [--profile ...]         print detected GPUs & exact package plan without changing disk
+  vapourised --status                          show provisioning state, detected GPUs, and internet reachability
+  vapourised --help                            show this help"
+
+priv fn read_trimmed(path: str) -> str
+    needs { std.sys.Fs }
+{
+    let text: Option<str> = try std.sys.Fs.read_text(path)
+    let .Some(s) = text else { return "" }
+    s.trim()
+}
+
+priv fn run_live(program: str, argv: [str]) -> bool
+    needs { std.sys.Process }
+{
+    let base = std.sys.command(program)
+    let args: Vec<str> = []
+    for a in argv { args.push(a.clone()) }
+    let cmd = std.sys.Command { args: args, ..base }
+    let opts = std.sys.SpawnOptions {
+        stdin: .Null, stdout: .Inherit, stderr: .Inherit,
+        own_group: false, reset_sigpipe: true, detached: false,
+    }
+    let child_opt: Option<std.sys.IoChild> = try std.sys.spawn_io(cmd, opts)
+    match move child_opt {
+        .Some(child) => {
+            let status_opt: Option<std.sys.Exit> = try std.sys.IoChild.wait(move child)
+            match status_opt {
+                .Some(st) => match st { .Code { code } => code == 0, _ => false },
+                .None => false,
+            }
+        },
+        .None => false,
+    }
+}
+
+priv fn run_quiet(program: str, argv: [str]) -> bool
+    needs { std.sys.Process }
+{
+    let base = std.sys.command(program)
+    let args: Vec<str> = []
+    for a in argv { args.push(a.clone()) }
+    let cmd = std.sys.Command { args: args, ..base }
+    let out_opt: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+    match out_opt {
+        .Some(out) => match out.status { .Code { code } => code == 0, _ => false },
+        .None => false,
+    }
+}
+
+/// Scans `/sys/bus/pci/devices` for display controllers (`0x03xxxx`) and returns unique vendors.
+pub fn detect_gpus() -> Vec<GpuVendor>
+    needs { std.sys.Fs }
+{
+    let found: Vec<GpuVendor> = []
+    let entries_opt: Option<Vec<std.sys.DirEntry>> = try std.sys.Fs.list("/sys/bus/pci/devices")
+    let .Some(entries) = entries_opt else { return found }
+    for e in entries {
+        let cls = read_trimmed("/sys/bus/pci/devices/${e.name}/class")
+        if is_display_class(cls) {
+            let vend = parse_gpu_vendor(read_trimmed("/sys/bus/pci/devices/${e.name}/vendor"))
+            let dup = false
+            for prev in found {
+                if prev == vend { dup = true }
+            }
+            if !dup { found.push(vend) }
+        }
+    }
+    found
+}
+
+/// Returns true if any non-loopback network interface reports carrier `up`.
+pub fn network_has_carrier() -> bool
+    needs { std.sys.Fs }
+{
+    let entries_opt: Option<Vec<std.sys.DirEntry>> = try std.sys.Fs.list("/sys/class/net")
+    let .Some(entries) = entries_opt else { return false }
+    for e in entries {
+        if e.name != "lo" {
+            let st = read_trimmed("/sys/class/net/${e.name}/operstate")
+            if st == "up" { return true }
+        }
+    }
+    false
+}
+
+/// Probes Arch mirror HTTPS reachability to confirm real internet connectivity.
+pub fn internet_reachable() -> bool
+    needs { std.sys.Process }
+{
+    if run_quiet("curl", ["-fsSIL", "--max-time", "5", "https://geo.mirror.pkgbuild.com/"]) {
+        return true
+    }
+    run_quiet("curl", ["-fsSIL", "--max-time", "5", "https://archlinux.org/"])
+}
+
+/// Waits up to `max_attempts` (3s intervals) for network carrier + HTTPS reachability.
+pub fn wait_for_internet(max_attempts: u32) -> bool
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let attempt: u32 = 0
+    while attempt < max_attempts {
+        if network_has_carrier() && internet_reachable() { return true }
+        let _s = run_quiet("sleep", ["3"])
+        attempt = attempt + 1
+    }
+    false
+}
+
+priv fn apply_multilib() -> bool
+    needs { std.sys.Fs }
+{
+    let conf_opt: Option<str> = try std.sys.Fs.read_text(PACMAN_CONF)
+    let .Some(conf) = conf_opt else { return false }
+    let updated = enable_multilib_conf(conf)
+    if updated == conf { return true }
+    let ok: Option<bool> = try { std.sys.write_text(PACMAN_CONF, updated)?; true }
+    ok ?? false
+}
+
+priv fn mark_provisioned(profile: ProvisionProfile, pkg_count: u64) -> bool
+    needs { std.sys.Fs }
+{
+    let mk: Option<bool> = try { std.sys.Fs.make_dir_all(STATE_DIR)?; true }
+    if !(mk ?? false) { return false }
+    let body = "profile=${profile_name(profile)}\npackages=${pkg_count}\nbus=${vapour_daemon.BUS_NAME}\n"
+    let wr: Option<bool> = try { std.sys.write_text(STATE_FILE, body)?; true }
+    wr ?? false
+}
+
+priv fn format_status() -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let done = std.sys.Fs.exists(STATE_FILE) ?? false
+    let state_txt = if done { "provisioned (${STATE_FILE})" } else { "pending (will run on internet connect)" }
+    let gpus = detect_gpus()
+    let gpu_s = ""
+    for g in gpus {
+        if gpu_s.len() > 0 { gpu_s.push(", ") }
+        gpu_s.push(gpu_vendor_name(g))
+    }
+    if gpu_s.len() == 0 { gpu_s = "none" }
+    let carrier = if network_has_carrier() { "up" } else { "down" }
+    let online = if internet_reachable() { "yes" } else { "no" }
+    "vapourised status:\n  state:    ${state_txt}\n  gpus:     ${gpu_s}\n  carrier:  ${carrier}\n  internet: ${online}\n"
+}
+
+@derive(Copy)
+pub struct ProvisionOpts {
+    pub profile: ProvisionProfile
+    pub dry_run: bool
+    pub force: bool
+    pub wait_net: bool
+}
+
+pub fn run_provision(opts: ProvisionOpts) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let gpus = detect_gpus()
+    let pkgs = plan_packages(opts.profile, gpus)
+    if opts.dry_run {
+        return format_plan(opts.profile, gpus, pkgs)
+    }
+    if !opts.force && (std.sys.Fs.exists(STATE_FILE) ?? false) {
+        return "ok: vapourised already provisioned (${STATE_FILE}); pass --force to re-run\n"
+    }
+    if opts.wait_net {
+        if !wait_for_internet(40) {
+            return "error: internet not reachable after waiting; re-run `vapour update` once online\n"
+        }
+    } else if !internet_reachable() {
+        return "error: internet not reachable; connect to Wi-Fi/Ethernet and run `vapour update`\n"
+    }
+
+    let _ml = apply_multilib()
+    let pacman_args: Vec<str> = ["-Syu", "--noconfirm", "--needed"]
+    for p in pkgs { pacman_args.push(p.clone()) }
+    if !run_live("pacman", pacman_args) {
+        return "error: pacman system update / gaming package installation failed\n"
+    }
+
+    // Apply Fortnite/EAC gaming sysctl, ntsync module, scx_lavd scheduler, and Flathub
+    let _sc = run_quiet("sysctl", ["--system"])
+    let _nt = run_quiet("modprobe", ["ntsync"])
+    if std.sys.Fs.exists("/usr/lib/systemd/system/scx_loader.service") ?? false {
+        let _sx = run_quiet("systemctl", ["enable", "--now", "scx_loader.service"])
+    }
+    if std.sys.Fs.exists("/usr/bin/flatpak") ?? false {
+        let _fp = run_quiet("flatpak", ["remote-add", "--if-not-exists", "flathub", FLATHUB_URL])
+    }
+    let _mk = mark_provisioned(opts.profile, pkgs.len())
+    "ok: vapourised completed system update & ${profile_name(opts.profile)} provisioning (${pkgs.len()} packages)\n"
+}
+
+pub fn main() -> u8
+    fails { std.sys.IoError }
+{
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let profile: ProvisionProfile = .Gaming
+        let dry_run = false
+        let force = false
+        let wait_net = false
+        let show_status = false
+        let show_help = args.len() == 0
+        let bad_arg = ""
+
+        let i: u64 = 0
+        while i < args.len() {
+            let a = args[i]
+            if a == "--help" || a == "-h" || a == "help" {
+                show_help = true
+            } else if a == "--status" || a == "status" {
+                show_status = true
+            } else if a == "--dry-run" {
+                dry_run = true
+            } else if a == "--force" {
+                force = true
+            } else if a == "--on-connect" || a == "--wait-net" {
+                wait_net = true
+            } else if a == "--once" {
+                wait_net = false
+            } else if a == "--profile" && i + 1 < args.len() {
+                i = i + 1
+                let .Some(p) = parse_profile(args[i]) else {
+                    bad_arg = "error: unknown profile `${args[i]}` (use minimal|desktop|gaming|full)\n"
+                    break
+                }
+                profile = p
+            } else {
+                bad_arg = "error: unknown option `${a}`\n${DAEMON_HELP}\n"
+                break
+            }
+            i = i + 1
+        }
+
+        let out = if bad_arg.len() > 0 {
+            bad_arg
+        } else if show_help {
+            "${DAEMON_HELP}\n"
+        } else if show_status {
+            format_status()
+        } else {
+            run_provision(ProvisionOpts { profile: profile, dry_run: dry_run, force: force, wait_net: wait_net })
+        }
+        std.sys.Stdio.write_out(std.bytes.of_str(out))?
+        if out.starts_with("error:") { 1 } else { 0 }
+    }
+}

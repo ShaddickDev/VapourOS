@@ -37,9 +37,10 @@ pub fn render_pkgbuild(blood_ver: str, blood_sha256: str) -> str {
       export CPATH="$${srcdir}/inc:/usr/include/freetype2:/usr/include/harfbuzz:/usr/include/dbus-1.0:/usr/lib/dbus-1.0/include"
       export LIBRARY_PATH="$${srcdir}/wgpu/lib"
       BLOOD_TOOLCHAIN=local "$${blood_bin}" pkg fetch
-      BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 "$${blood_bin}" build vapour_cli.main --release -o "$${srcdir}/vapour"
-      BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 "$${blood_bin}" build vapour_wc.main --release --export-rt -o "$${srcdir}/vapourwc"
-      BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 "$${blood_bin}" build vapour_desk.main --release -o "$${srcdir}/vapour-desk"
+      BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_CPU=generic "$${blood_bin}" build vapour_cli.main --release -o "$${srcdir}/vapour"
+      BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_CPU=generic "$${blood_bin}" build vapourised.main --release -o "$${srcdir}/vapourised"
+      BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_CPU=generic "$${blood_bin}" build vapour_wc.main --release --export-rt -o "$${srcdir}/vapourwc"
+      BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_CPU=generic "$${blood_bin}" build vapour_desk.main --release -o "$${srcdir}/vapour-desk"
     }
     
     check() {
@@ -53,6 +54,7 @@ pub fn render_pkgbuild(blood_ver: str, blood_sha256: str) -> str {
     
     package() {
       install -Dm755 "$${srcdir}/vapour" "$${pkgdir}/usr/bin/vapour"
+      install -Dm755 "$${srcdir}/vapourised" "$${pkgdir}/usr/bin/vapourised"
       install -Dm755 "$${srcdir}/vapourwc" "$${pkgdir}/usr/bin/vapourwc"
       install -Dm755 "$${srcdir}/vapour-desk" "$${pkgdir}/usr/bin/vapour-desk"
       cp -a "$${srcdir}/wgpu/lib/libwgpu_native.so"* "$${pkgdir}/usr/lib/" 2>/dev/null || {
@@ -61,6 +63,10 @@ pub fn render_pkgbuild(blood_ver: str, blood_sha256: str) -> str {
       }
       install -Dm644 "$${startdir}/vapour.preset" "$${pkgdir}/etc/mkinitcpio.d/vapour.preset"
       install -Dm644 "$${startdir}/eac-cmdline" "$${pkgdir}/etc/vapour/eac-cmdline"
+      install -Dm644 "$${startdir}/iso/airootfs/etc/sysctl.d/90-vapour-gaming.conf" "$${pkgdir}/etc/sysctl.d/90-vapour-gaming.conf"
+      install -Dm644 "$${startdir}/iso/airootfs/etc/security/limits.d/90-vapour-gaming.conf" "$${pkgdir}/etc/security/limits.d/90-vapour-gaming.conf"
+      install -Dm644 "$${startdir}/iso/airootfs/etc/modules-load.d/90-vapour-gaming.conf" "$${pkgdir}/etc/modules-load.d/90-vapour-gaming.conf"
+      install -Dm644 "$${startdir}/iso/airootfs/etc/systemd/system/vapourised.service" "$${pkgdir}/usr/lib/systemd/system/vapourised.service"
       install -Dm644 "$${startdir}/polkit/org.vapouros.usb.policy" "$${pkgdir}/usr/share/polkit-1/actions/org.vapouros.usb.policy"
       install -Dm644 /dev/stdin "$${pkgdir}/usr/share/wayland-sessions/vapouros.desktop" <<'SESSION'
     [Desktop Entry]
@@ -77,8 +83,7 @@ pub fn render_pkgbuild(blood_ver: str, blood_sha256: str) -> str {
 
 pub const ISO_PROFILE: str = """
     #!/usr/bin/env bash
-    # VapourOS live image. Arch builds it. This tree does not run mkarchiso.
-    # The loader boots linux and linux-lts. The installed UKIs stay in vapour.preset.
+    # VapourOS slim <1 GB live image. Arch builds it; vapourised provisions gaming/GPU/desktop online.
     iso_name="vapouros"
     iso_label="VAPOUROS"
     iso_publisher="VapourOS <https://tangled.org/shaddickdev.tngl.sh/VapourOS>"
@@ -90,9 +95,10 @@ pub const ISO_PROFILE: str = """
     arch="x86_64"
     pacman_conf="pacman.conf"
     airootfs_image_type="squashfs"
-    airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '6')
+    airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '19' '-b' '1M')
     file_permissions=(
       ["/usr/bin/vapour"]="0:0:755"
+      ["/usr/bin/vapourised"]="0:0:755"
       ["/usr/bin/vapourwc"]="0:0:755"
       ["/usr/bin/vapour-desk"]="0:0:755"
       ["/usr/lib/libwgpu_native.so"]="0:0:755"

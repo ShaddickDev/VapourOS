@@ -5,8 +5,6 @@ Package {
         Dep { name: "vapour_apps", source: .Path { path: "../vapour-apps" } },
         Dep { name: "vapour_boot", source: .Path { path: "../vapour-boot" } },
         Dep { name: "vapour_clip", source: .Path { path: "../vapour-clip" } },
-        Dep { name: "vapour_daemon", source: .Path { path: "../vapour-daemon" } },
-        Dep { name: "vapour_flatpak", source: .Path { path: "../vapour-flatpak" } },
         Dep { name: "vapour_fw", source: .Path { path: "../vapour-fw" } },
         Dep { name: "vapour_hwmatch", source: .Path { path: "../vapour-hwmatch" } },
         Dep { name: "vapour_install", source: .Path { path: "../vapour-install" } },

@@ -52,4 +52,21 @@ test "vapour CLI routes version, themes, boot commands and status formatting cle
     let rec_opt = route_pure(["recovery"])
     let .Some(rec_out) = rec_opt else { assert false; return }
     assert rec_out.contains("linux-lts+3-0.efi") && rec_out.contains("Btrfs rollback")
+
+    let gp = format_gaming_probe(GamingProbe {
+        kernel_release: "7.3.9-arch1-1",
+        cmdline_eac_ok: true,
+        lockdown_integrity: true,
+        bpf_lsm_active: true,
+        iommu_groups: 16,
+        max_map_count_ok: true,
+        ntsync_present: true,
+        uefi_booted: true,
+        tpm2_present: true,
+        scx_installed: true,
+        steam_installed: true,
+        gamemode_installed: true,
+        provisioned: true,
+    })
+    assert gp.contains("READY") && gp.contains("ntsync:       ok") && gp.contains("iommu-groups: 16")
 }

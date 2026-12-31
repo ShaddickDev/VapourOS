@@ -38,6 +38,7 @@ Workspace {
         "packages/vapour-lock",
         "packages/vapour-shutdown",
         "packages/vapour-daemon",
+        "packages/vapourised",
         "packages/applets-wasm"
     ]
     toolchain: "0.0.28"

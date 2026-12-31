@@ -6,12 +6,9 @@ if [ "$(tty)" = "/dev/tty1" ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then
   if [ -x /usr/bin/vapourwc ] && [ -x /usr/bin/vapour-desk ]; then
     echo "Launching VapourOS Pure Blood Wayland Compositor (vapourwc + vapour-desk)..."
     /usr/bin/vapourwc -- /usr/bin/vapour-desk || echo "vapourwc exited ($?). Re-run: /usr/bin/vapourwc -- /usr/bin/vapour-desk"
-  elif [ -x /usr/bin/cage ] && [ -x /usr/bin/vapour-desk ]; then
-    echo "Launching VapourOS Desktop (cage + vapour-desk)..."
-    cage -s -- /usr/bin/vapour-desk || echo "vapour-desk exited ($?)"
   fi
 fi
 if [ -x /usr/bin/vapour ]; then
   /usr/bin/vapour status
 fi
-echo "Commands: vapour themes | vapour recovery | vapourwc -- vapour-desk"
+echo "Commands: vapour gaming status | vapour update | vapour themes | vapour usb list | vapourwc -- vapour-desk"

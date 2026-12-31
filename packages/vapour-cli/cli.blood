@@ -9,6 +9,9 @@ pub const VERSION_LINE: str = "VapourOS 0.1.0 (anomalyco/blood v0.0.28 · Arch L
 pub const CLI_HELP: str = "vapour — VapourOS Pure Blood system CLI
   vapour version                          show release and toolchain version
   vapour status                           probe live Linux EFI, TPM 2.0, lockdown and block devices
+  vapour gaming [status|setup]            check Fortnite/EAC kernel readiness or run online gaming setup
+  vapour update [--dry-run|--force|...]   run Pure Blood vapourised online system update & provisioning
+  vapour usb [list]                       list physical and removable block devices from /sys/block
   vapour themes [export <name> [gtk|qt]]  list living themes or export GTK4/Qt6 color tokens
   vapour media [plan|download|build-local] download or build the Arch BIOS+UEFI ISO locally (host/container)
   vapour toolchain [status|check|update]  check or update to newest anomalyco/blood release
@@ -141,6 +144,12 @@ pub fn main() -> u8
             text
         } else if args[0] == "status" {
             format_status(probe_host())
+        } else if args[0] == "gaming" {
+            handle_gaming(args)
+        } else if args[0] == "update" {
+            handle_update(args)
+        } else if args[0] == "usb" {
+            handle_usb(args)
         } else if args[0] == "media" {
             handle_media(args)
         } else if args[0] == "toolchain" {

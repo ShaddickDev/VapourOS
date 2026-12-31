@@ -347,6 +347,7 @@ pub fn on_keyboard_key(listener: u64, event_ptr: u64) {
                             .FocusPrev => { cycle_focus(mut srv.wm, -1); retile_and_focus(srv) },
                             .FocusNext => { cycle_focus(mut srv.wm, 1); retile_and_focus(srv) },
                             .SwitchWorkspace(ws) => { switch_workspace(mut srv.wm, ws); retile_and_focus(srv) },
+                            .MoveToWorkspace(ws) => { move_focused_to_workspace(mut srv.wm, ws); retile_and_focus(srv) },
                             .ExitCompositor => { Wl.display_terminate(srv.display) },
                         }
                         true
