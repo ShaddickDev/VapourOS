@@ -9,6 +9,7 @@
 [![Language: Blood](https://img.shields.io/badge/language-Blood-cf1020?style=flat-square)](#languages)
 [![Platform: Arch Linux x86_64](https://img.shields.io/badge/platform-Arch%20Linux%20x86__64-1793d1?style=flat-square)](#build)
 [![Latest release](https://img.shields.io/github/v/release/ShaddickDev/VapourOS?label=release&style=flat-square)](https://github.com/ShaddickDev/VapourOS/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
 
 First-party code is `anomalyco/blood`. The live ISO boots stock Arch `linux` into a Wayland session (`vapourwc` + `vapour-desk`). First use sets the language and opens Grok. Other agents stay optional. Try it in a VM first. There is no disk installer and no shipped `linux-vapour`. Session lock uses a PIN. Fortnite has not been run from this tree.
 
@@ -60,6 +61,7 @@ Pinned toolchain: [blood-0.0.28-linux-x86_64.tar.gz](https://github.com/anomalyc
 - [Security](docs/security-plan.md)
 - [GitHub sign-in](docs/github-signin.md)
 - [Substrate ledger](docs/substrate-ledger.md)
+- [License](LICENSE)
 - Source: `git clone https://github.com/ShaddickDev/VapourOS.git` · [Tangled](https://tangled.org/shaddickdev.tngl.sh/VapourOS)
 
 ## Build
@@ -77,6 +79,10 @@ BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood lint
 BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test
 BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test --guard
 ```
+
+## License
+
+VapourOS is released under the [MIT License](LICENSE).
 
 <!-- VAPOUR:DYNAMIC:START -->
 > Workspace `v0.1.1` · `anomalyco/blood` `v0.0.28` · **52 packages** · **391 `.blood` files** · **27948 lines** · **0 lines of Rust/C/Python/JS**
