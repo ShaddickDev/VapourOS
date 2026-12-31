@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="packages/vapour-render/logo.jpg" alt="VapourOS mark: a white V in a gold ring" width="96" height="96">
+  <img src="packages/vapour-render/logo-512.png" alt="VapourOS mark: three vapour columns rising from an amber well" width="96" height="96">
 </p>
 
 # VapourOS
@@ -85,6 +85,6 @@ BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test --guard
 VapourOS is released under the [MIT License](LICENSE).
 
 <!-- VAPOUR:DYNAMIC:START -->
-> Workspace `v0.1.1` · `anomalyco/blood` `v0.0.29` · **52 packages** · **391 `.blood` files** · **27948 lines** · **0 lines of Rust/C/Python/JS**
+> Workspace `v0.1.1` · `anomalyco/blood` `v0.0.29` · **52 packages** · **409 `.blood` files** · **29148 lines** · **0 lines of Rust/C/Python/JS**
 
 <!-- VAPOUR:DYNAMIC:END -->
