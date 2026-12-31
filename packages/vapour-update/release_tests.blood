@@ -12,4 +12,5 @@ test "release versions compare and stay unfetched in the planner" {
     assert check_sentence("0.1.1", "").starts_with("error:")
     assert stage_dir_for("/home/vapour") == "/home/vapour/.cache/vapour/update"
     assert !FETCHES && !COMPUTES_SIGNATURE && ISO_ASSET == "vapouros-0.1.1-x86_64.iso"
+    assert ISO_ASSET == "vapouros-${TREE_VERSION}-x86_64.iso"
 }
