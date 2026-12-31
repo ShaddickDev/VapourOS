@@ -1,21 +1,22 @@
 namespace vapour_sign
 
-// Firmware Secure Boot facts and honest live/install boundaries. Blood does not write EFI.
+// Firmware Secure Boot facts. Blood does not write EFI or compute signatures.
 
 pub const LIVE_VMLINUZ: str = "/boot/x86_64/vmlinuz-linux"
 pub const LIVE_LOADER: str = "systemd-boot -> stock Arch vmlinuz-linux (archiso)"
 pub const FIRMWARE_SB_VAR: str = "/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c"
 
 pub fn live_boot_unsigned_claim() -> str {
-    "The live UEFI entry loads an unsigned stock Arch vmlinuz from the ISO. Firmware with Secure Boot enforcement enabled typically refuses that path unless the kernel or a UKI is signed with a key already in db."
+    "A freshly built live ISO still carries an unsigned vmlinuz-linux and an unsigned systemd-boot. UEFI boots the ARCHISO_EFI image, which holds BOOTx64.EFI and arch/boot/x86_64/vmlinuz-linux. `vapour sign boot ROOT --confirm` signs those files when ROOT is that extracted image. A mounted ISO9660 tree is refused. Firmware Secure Boot accepts the signature only after the owner key is enrolled."
 }
 
 pub fn install_boot_blocker_claim() -> str {
-    "This tree has no disk installer and does not build linux-vapour UKIs. An installed system still needs a signed boot chain (Microsoft-signed shim plus owner or well-known UKI, or linux-cachyos-eac on the recognised path) before Secure Boot-on boot succeeds."
+    "This tree has no disk installer. On an installed system, `vapour sign boot --confirm` signs the signed kernel at /boot/vmlinuz-linux and the systemd-boot loader, and writes a Type 1 entry when the loader directory exists. linux-vapour is still not built. linux-cachyos-eac stays unmodified."
 }
 
 pub fn secure_boot_plan() -> str {
     let live = live_boot_unsigned_claim()
     let install = install_boot_blocker_claim()
-    "VapourOS Secure Boot plan (Fortnite has not been run):\n  live session:\n    ${live}\n    Cmdline already carries lockdown=integrity and module.sig_enforce=1 when the kernel boots.\n    vapour gaming status reports mokutil Secure Boot state on the running host.\n    vapour sign shim --confirm needs /efi mounted and Arch shim (live ISO lists shim and sbsigntools).\n  install path:\n    ${install}\n    After provisioning: vapour sign plan, owner MOK, signed linux-vapour UKI, or vapour gaming eac-plan for EAC.\n    vapourised gaming profile installs sbctl and signing packages; it does not enroll firmware keys.\n  evidence before claiming success:\n    A boot with firmware Secure Boot enforcement on that reaches the VapourOS session (hardware or QEMU/OVMF with SecureBoot enabled).\n"
+    let chain = boot_chain_plan()
+    "VapourOS Secure Boot plan (Fortnite has not been run):\n  live session:\n    ${live}\n    Cmdline already carries lockdown=integrity and module.sig_enforce=1 when the kernel boots.\n    vapour gaming status reports mokutil Secure Boot state on the running host.\n    vapour sign shim --confirm needs /efi mounted and Arch shim (live ISO lists shim and sbsigntools).\n  install path:\n    ${install}\n    ${chain}\n    After provisioning: vapour sign plan, owner MOK, signed systemd-boot and signed vmlinuz, or vapour gaming eac-plan for EAC.\n    vapourised gaming profile installs sbctl and signing packages; it does not enroll firmware keys.\n  evidence before claiming success:\n    A boot with firmware Secure Boot enforcement on that reaches the VapourOS session (hardware or QEMU/OVMF with SecureBoot enabled).\n"
 }

@@ -1,28 +1,29 @@
 # Secure Boot on the live ISO and installed system
 
-Fortnite has **not** been run from this tree.
+Fortnite has **not** been run from this tree. Firmware Secure Boot boot of the VapourOS desktop has **not** been run. Signing the files is not that evidence.
 
-## What this repository can do
+## Chain
 
-- **Live ISO:** The UEFI menu boots stock Arch `linux` with integrity-oriented cmdline flags. The image includes `shim`, `sbsigntools`, `mokutil`, `openssl`, and `zstd` so a live session can run `vapour sign shim` and the owner MOK flow when `/efi` is mounted.
-- **Probes:** `vapour gaming status` reports firmware Secure Boot state via `mokutil --sb-state` when available.
-- **Plans:** `vapour sign secure-boot` lists live and install boundaries without writing firmware.
+The live ISO lists `shim`, `sbsigntools`, `mokutil`, `openssl`, and `zstd`. `vapour gaming status` reports firmware Secure Boot state via `mokutil --sb-state` when available. `vapour sign secure-boot` lists live and install boundaries without writing firmware.
 
-## What still blocks firmware Secure Boot **on** while using the live desktop
+Omarchy's Secure Boot layout, which this tree follows for the files it actually boots:
 
-The archiso loader loads an **unsigned** `vmlinuz-linux` from the ISO. UEFI with **Secure Boot enforcement enabled** normally refuses that path unless the binary is signed with a key already in firmware `db` (or you enroll a custom key). This tree does not ship a Microsoft-signed UKI for the live kernel and does not run archiso signing in Blood CI.
+1. Optional Microsoft-signed shim. Arch `shim` itself is unsigned; `vapour sign shim --confirm` stages a shim only after `sbverify` accepts a Microsoft signature.
+2. Shim starts `EFI/VapourOS/grubx64.efi`, which is systemd-boot signed by the owner key. Upstream shim loads `grubx64.efi` by default. Omarchy's own shim, still in review, loads `systemd-bootx64.efi` instead.
+3. systemd-boot loads a signed `vmlinuz` and an unsigned initramfs. The initramfs is not a PE image. Omarchy leaves it unsigned for the same reason.
 
-**A successful live session with firmware Secure Boot enforcement has not been demonstrated here.**
+`vapour sign boot --confirm` signs the installed kernel at `/boot/vmlinuz-linux` and the systemd-boot binaries it finds. When `/efi` is mounted, it also places that signed kernel at `/efi/vmlinuz-linux` and copies the unsigned initramfs beside it.
 
-## Installed system
+Live UEFI firmware boots the `ARCHISO_EFI` FAT image. That image holds `EFI/BOOT/BOOTx64.EFI` and `arch/boot/x86_64/vmlinuz-linux`. Extract it and run `vapour sign boot ROOT --confirm` on the extracted root. A mounted ISO9660 tree is refused, because signing those copies does not change the image firmware loads. Rebuild the ISO after the signed EFI image is written back.
 
-There is still **no disk installer** in this tree. After a hypothetical install, Secure Boot-on boot needs either:
+The owner key is not enrolled by that command. Until it is enrolled, firmware with Secure Boot enforcement refuses the signed files.
 
-- The **recognised EAC path** (`linux-cachyos-eac`, well-known keys) — see [`docs/eac-recognised-path.md`](eac-recognised-path.md), or
-- The **owner path** (`vapour sign shim`, owner MOK, `linux-vapour` UKI) — see [`docs/own-key-signing.md`](own-key-signing.md). `linux-vapour` is not built here.
+## What is still not this path
 
-`vapourised --profile gaming` installs `sbctl` and the signing packages; it does not enable firmware Secure Boot or sign the live kernel.
+- `linux-vapour` is not compiled here. The UKI sign command still refuses a missing own kernel.
+- `linux-cachyos-eac` stays unmodified. An owner key is not an Easy Anti-Cheat key.
+- There is still no disk installer.
 
-## Verify in QEMU (operator)
+## Verify
 
-Use OVMF with Secure Boot enabled, TCG if no KVM, and an ISO built from this tree. If enforcement is on and the loader is still unsigned, the expected result is a firmware refusal—not a desktop. Document that outcome rather than claiming the live session works with Secure Boot on until a signed chain is actually built and booted.
+Use OVMF with Secure Boot enabled. A signed chain that firmware accepts is the evidence. Do not treat the presence of the sign command as that evidence.

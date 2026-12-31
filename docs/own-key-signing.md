@@ -15,7 +15,7 @@ vapour sign shim --confirm
 
 `vapour sign shim --confirm` copies a **Microsoft-signed** `shimx64.efi` from Arch `shim` or AUR `shim-signed` to `/efi/EFI/VapourOS/shimx64.efi` and checks it with `sbverify`. Blood does not sign shim. A self-signed shim does not boot on default Secure Boot firmware until you enroll your own key separately.
 
-Firmware that trusts Microsoft can then start shim, and shim can start a UKI signed by your enrolled MOK.
+Firmware that trusts Microsoft can then start shim. Shim must then start a loader signed by your enrolled key. `vapour sign boot --confirm` signs systemd-boot and the kernel that loader starts, and places the signed loader where shim looks for its next stage.
 
 This tree does not compile `linux-vapour`. Build or install that kernel separately, then point `packaging/arch/vapour.preset` `default_kver` at `/boot/vmlinuz-linux-vapour` before `mkinitcpio -p vapour`.
 
@@ -25,6 +25,7 @@ This tree does not compile `linux-vapour`. Build or install that kernel separate
 vapour sign plan
 vapour sign status
 vapour sign keys --confirm
+vapour sign boot --confirm
 vapour sign uki --confirm
 vapour sign modules /usr/lib/modules/<ver>-linux-vapour --confirm
 vapour sign enroll --confirm
@@ -34,9 +35,10 @@ vapour sign enroll --confirm
 2. `uki` signs `/efi/EFI/Linux/vapour-linux+3-0.efi` with `sbsign` and checks it with `sbverify`. It refuses when `/boot/vmlinuz-linux-vapour` is missing, or when `vapour.preset` still names stock Arch `linux`. The shipped preset wraps stock `linux` under that UKI name.
 3. `modules` signs every `.ko` / `.ko.zst` under a `linux-vapour` modules directory so `module.sig_enforce=1` still holds.
 4. `enroll` runs `mokutil --import`. Reboot, open MokManager, and confirm **VapourOS Owner MOK**.
-5. Boot firmware → shim → the signed own UKI.
+5. `boot` signs systemd-boot and `/boot/vmlinuz-linux`, the kernel this tree actually boots, places that signed kernel on `/efi` when the ESP is mounted there, and writes a Type 1 entry when the loader directory exists. Live UEFI boot uses the `ARCHISO_EFI` image. Extract that image and run `vapour sign boot ROOT --confirm` on the extracted root. A mounted ISO9660 tree is refused.
+6. Boot firmware → shim → signed systemd-boot → signed kernel. The UKI step stays refused until `linux-vapour` exists.
 
-Every write needs `--confirm`. The helper refuses `linux-cachyos-eac`, `vapour-linux-eac`, stock `/boot/vmlinuz-linux`, and paths that contain `..`.
+Every write needs `--confirm`. The helper refuses `linux-cachyos-eac`, `vapour-linux-eac`, shim binaries, and paths that contain `..`.
 
 ## EAC and other boot options
 

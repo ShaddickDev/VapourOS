@@ -1,0 +1,197 @@
+namespace vapour_sign_helper
+
+// Sign the systemd-boot loader and the kernel it loads. Shim is not signed here.
+// Live UEFI firmware boots the ARCHISO_EFI FAT image, not the ISO9660 tree.
+
+priv fn microsoft_shim_file(path: str) -> bool
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if !(std.sys.Fs.exists(path) ?? false) { return false }
+    if std.sys.Fs.exists(vapour_sign.SHIM_MS_CERT) ?? false {
+        if run_ok("sbverify", ["--cert", vapour_sign.SHIM_MS_CERT, path.clone()]) { return true }
+    }
+    false
+}
+
+priv fn same_bytes(left: str, right: str) -> bool
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if !(std.sys.Fs.exists(left) ?? false) || !(std.sys.Fs.exists(right) ?? false) { return false }
+    run_ok("cmp", ["-s", left.clone(), right.clone()])
+}
+
+priv fn shim_fallback(path: str) -> bool
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if !vapour_sign.fallback_loader_path(path) { return false }
+    if microsoft_shim_file(path) { return true }
+    if same_bytes(path, vapour_sign.SHIM_SOURCE_ARCH) || same_bytes(path, vapour_sign.SHIM_SOURCE_AUR) { return true }
+    same_bytes(path, vapour_sign.SHIM_EFI)
+}
+
+priv fn live_iso9660(root: str) -> bool
+    needs { std.sys.Fs }
+{
+    if root == "/" { return false }
+    std.sys.Fs.exists("${root}/arch/x86_64/airootfs.sfs") ?? false
+}
+
+priv fn sign_if_present(path: str) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if !(std.sys.Fs.exists(path) ?? false) { return "" }
+    if shim_fallback(path) { return "" }
+    if !vapour_sign.boot_chain_sign_ok(path) {
+        return "error: refused boot-chain target `${path}`\n"
+    }
+    let signed = sbsign_path(path)
+    if signed.starts_with("error:") { return signed }
+    ""
+}
+
+priv fn signed_here(path: str) -> bool
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if !(std.sys.Fs.exists(path) ?? false) { return false }
+    if shim_fallback(path) { return false }
+    run_ok("sbverify", ["--cert", vapour_sign.MOK_CRT, path.clone()])
+}
+
+priv fn loader_source(root: str) -> str
+    needs { std.sys.Fs }
+{
+    let systemd = if root == "/" { "/efi/EFI/systemd/systemd-bootx64.efi" } else { "${root}/EFI/systemd/systemd-bootx64.efi" }
+    if std.sys.Fs.exists(systemd) ?? false { return systemd }
+    let boot_systemd = if root == "/" { "/boot/EFI/systemd/systemd-bootx64.efi" } else { "${root}/EFI/BOOT/systemd-bootx64.efi" }
+    if std.sys.Fs.exists(boot_systemd) ?? false { return boot_systemd }
+    let live = if root == "/" { "/efi/EFI/BOOT/BOOTx64.EFI" } else { "${root}/EFI/BOOT/BOOTx64.EFI" }
+    if std.sys.Fs.exists(live) ?? false { return live }
+    if root == "/" { "/efi/EFI/BOOT/BOOTX64.EFI" } else { "${root}/EFI/BOOT/BOOTX64.EFI" }
+}
+
+priv fn place_shim_next(root: str) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let shim = if root == "/" { vapour_sign.SHIM_EFI } else { "${root}/EFI/VapourOS/shimx64.efi" }
+    if !(std.sys.Fs.exists(shim) ?? false) { return "" }
+    let loader = loader_source(root)
+    if !(std.sys.Fs.exists(loader) ?? false) {
+        return "error: shim is present at `${shim}` but no systemd-boot loader was found\n"
+    }
+    let next = if root == "/" { vapour_sign.SHIM_NEXT } else { "${root}${vapour_sign.SHIM_NEXT_SUFFIX}" }
+    let dir = if root == "/" { vapour_sign.SHIM_BOOT_DIR } else { "${root}/EFI/VapourOS" }
+    let made: Option<bool> = try {
+        std.sys.Fs.make_dir_all(dir)?
+        true
+    }
+    if !(made ?? false) { return "error: could not create `${dir}`\n" }
+    if !run_ok("cp", ["-f", loader, next.clone()]) {
+        return "error: could not place signed systemd-boot at `${next}`\n"
+    }
+    if !run_ok("sbverify", ["--cert", vapour_sign.MOK_CRT, next.clone()]) {
+        return "error: `${next}` is not signed by the owner key\n"
+    }
+    ""
+}
+
+priv fn live_kernel_root(root: str) -> bool
+    needs { std.sys.Fs }
+{
+    let live = if root == "/" { "/arch/boot/x86_64/vmlinuz-linux" } else { "${root}/arch/boot/x86_64/vmlinuz-linux" }
+    std.sys.Fs.exists(live) ?? false
+}
+
+priv fn place_esp_kernel(root: str) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if root != "/" { return "" }
+    if !(std.sys.Fs.exists("/efi") ?? false) { return "" }
+    if !(std.sys.Fs.exists(vapour_sign.BOOT_KERNEL) ?? false) { return "" }
+    if !run_ok("cp", ["-f", vapour_sign.BOOT_KERNEL, "/efi/vmlinuz-linux"]) {
+        return "error: could not place the signed kernel at /efi/vmlinuz-linux\n"
+    }
+    if !run_ok("sbverify", ["--cert", vapour_sign.MOK_CRT, "/efi/vmlinuz-linux"]) {
+        return "error: /efi/vmlinuz-linux is not signed by the owner key\n"
+    }
+    if std.sys.Fs.exists("/boot/initramfs-linux.img") ?? false {
+        if !run_ok("cp", ["-f", "/boot/initramfs-linux.img", "/efi/initramfs-linux.img"]) {
+            return "error: could not place the unsigned initramfs at /efi/initramfs-linux.img\n"
+        }
+    }
+    ""
+}
+
+priv fn write_install_entry(root: str) -> str
+    needs { std.sys.Fs }
+{
+    if live_kernel_root(root) { return "" }
+    let efi_dir = if root == "/" { "/efi/loader/entries" } else { "${root}/loader/entries" }
+    let boot_dir = "/boot/loader/entries"
+    let dir = if std.sys.Fs.exists(efi_dir) ?? false { efi_dir } else if root == "/" && (std.sys.Fs.exists(boot_dir) ?? false) { boot_dir } else { return "" }
+    let path = "${dir}/vapour-signed.conf"
+    let wrote: Option<bool> = try {
+        std.sys.write_text(path, vapour_sign.signed_install_entry())?
+        true
+    }
+    if !(wrote ?? false) { return "error: could not write `${path}`\n" }
+    ""
+}
+
+priv fn sign_named(path: str) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    sign_if_present(path)
+}
+
+pub fn sign_boot_chain(root: str) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if !vapour_sign.boot_root_ok(root) {
+        return "error: boot root `${root}` is not an absolute path\n"
+    }
+    if live_iso9660(root) {
+        return "error: `${root}` is a live ISO9660 tree. UEFI boots the ARCHISO_EFI image. Extract that image and pass its root to `vapour sign boot ROOT --confirm`\n"
+    }
+    if !keys_exist() {
+        return "error: owner MOK is missing; run `vapour sign keys --confirm` first\n"
+    }
+    let kernel = if root == "/" { vapour_sign.BOOT_KERNEL } else { "${root}/arch/boot/x86_64/vmlinuz-linux" }
+    let install_kernel = if root == "/" { "/boot/EFI/vmlinuz-linux" } else { "${root}/boot/vmlinuz-linux" }
+    let esp_kernel = if root == "/" { "/efi/vmlinuz-linux" } else { "${root}/vmlinuz-linux" }
+    let loader = if root == "/" { "/efi/EFI/systemd/systemd-bootx64.efi" } else { "${root}/EFI/systemd/systemd-bootx64.efi" }
+    let fallback = if root == "/" { "/efi/EFI/BOOT/BOOTX64.EFI" } else { "${root}/EFI/BOOT/BOOTX64.EFI" }
+    let live_fallback = if root == "/" { "/efi/EFI/BOOT/BOOTx64.EFI" } else { "${root}/EFI/BOOT/BOOTx64.EFI" }
+    let boot_loader = if root == "/" { "/boot/EFI/systemd/systemd-bootx64.efi" } else { "${root}/EFI/BOOT/systemd-bootx64.efi" }
+    let boot_fallback = if root == "/" { "/boot/EFI/BOOT/BOOTx64.EFI" } else { "${root}/EFI/systemd/systemd-bootx64.efi" }
+    let err1 = sign_named(kernel)
+    if err1.len() > 0 { return err1 }
+    let err2 = sign_named(install_kernel)
+    if err2.len() > 0 { return err2 }
+    let err3 = sign_named(esp_kernel)
+    if err3.len() > 0 { return err3 }
+    let err4 = sign_named(loader)
+    if err4.len() > 0 { return err4 }
+    let err5 = sign_named(fallback)
+    if err5.len() > 0 { return err5 }
+    let err6 = sign_named(live_fallback)
+    if err6.len() > 0 { return err6 }
+    let err7 = sign_named(boot_loader)
+    if err7.len() > 0 { return err7 }
+    let err8 = sign_named(boot_fallback)
+    if err8.len() > 0 { return err8 }
+    let placed = place_esp_kernel(root)
+    if placed.len() > 0 { return placed }
+    let next_err = place_shim_next(root)
+    if next_err.len() > 0 { return next_err }
+    let entry_err = write_install_entry(root)
+    if entry_err.len() > 0 { return entry_err }
+    let signed_kernel = signed_here(kernel) || signed_here(install_kernel) || signed_here(esp_kernel) || (root == "/" && signed_here("/efi/vmlinuz-linux"))
+    let signed_loader = signed_here(loader) || signed_here(fallback) || signed_here(live_fallback) || signed_here(boot_loader) || signed_here(boot_fallback)
+    if !signed_kernel {
+        return "error: no boot kernel found under `${root}` to sign\n"
+    }
+    if !signed_loader {
+        return "error: no systemd-boot loader found under `${root}` to sign\n"
+    }
+    "ok: signed systemd-boot and the kernel it loads under `${root}`\n  live UEFI signing must use the extracted ARCHISO_EFI root\n  shim, when present, starts the signed loader at EFI/VapourOS/grubx64.efi\n  enroll the owner key before firmware Secure Boot will accept this chain\n  this path is not Fortnite/EAC ready\n"
+}

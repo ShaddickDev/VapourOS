@@ -53,5 +53,5 @@ pub fn stage_shim() -> str
     if !ms_shim_verified(vapour_sign.SHIM_EFI) {
         return "error: staged shim at ${vapour_sign.SHIM_EFI} failed Microsoft signature verification\n"
     }
-    "ok: staged Microsoft-signed shim from `${src}` to ${vapour_sign.SHIM_EFI}\n  enroll your owner MOK separately; this file is not signed by the owner key\n  add a systemd-boot entry that boots shim, then your signed vapour UKI\n"
+    "ok: staged Microsoft-signed shim from `${src}` to ${vapour_sign.SHIM_EFI}\n  this file is not signed by the owner key\n  next: vapour sign boot --confirm so shim starts signed systemd-boot, which starts a signed kernel\n"
 }

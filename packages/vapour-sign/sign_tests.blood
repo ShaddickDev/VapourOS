@@ -18,8 +18,10 @@ test "owner signing plan refuses EAC artifacts and foreign paths" {
     assert !uki_needs_own_kernel(OWN_KERNEL)
     assert !preset_names_vapour_kernel("default_kver=\"/boot/vmlinuz-linux\"\n# default_kver=\"/boot/vmlinuz-linux-vapour\"\n")
     assert preset_names_vapour_kernel("ALL_config=\"/etc/mkinitcpio.conf\"\ndefault_kver=\"/boot/vmlinuz-linux-vapour\"\n")
-    assert sign_file_verdict("/boot/vmlinuz-linux") == .ForeignPath
-    assert sign_file_verdict("/efi/EFI/systemd/systemd-bootx64.efi") == .ForeignPath
+    assert sign_file_verdict("/boot/vmlinuz-linux") == .Ok
+    assert sign_file_verdict("/efi/EFI/systemd/systemd-bootx64.efi") == .Ok
+    assert sign_file_verdict("/efi/EFI/VapourOS/shimx64.efi") == .ForeignPath
+    assert sign_file_verdict("/boot/vmlinuz-linux-lts") == .ForeignPath
     assert sign_file_verdict("/usr/lib/modules/7.3.0-linux-vapour/kernel/foo.ko") == .Ok
     assert sign_file_verdict("/usr/lib/modules/7.3.0-arch1-1/kernel/foo.ko") == .ForeignPath
     assert sign_modules_verdict("/usr/lib/modules/7.3.0-linux-vapour") == .Ok
@@ -28,6 +30,7 @@ test "owner signing plan refuses EAC artifacts and foreign paths" {
     let plan = plan_text()
     assert plan.contains("not Fortnite/EAC ready") && plan.contains("MokManager") && plan.contains("sbsign")
     assert plan.contains("sign shim") && plan.contains("Microsoft-signed")
+    assert plan.contains("sign boot") && plan.contains("signed systemd-boot")
     assert plan.contains("This tree does not compile it")
     assert SIGN_HELP.contains("--confirm") && SIGN_HELP.contains("linux-cachyos-eac") && SIGN_HELP.contains("does not compile linux-vapour")
 }

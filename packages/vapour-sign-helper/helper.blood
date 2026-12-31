@@ -5,6 +5,7 @@ namespace vapour_sign_helper
 
 pub const HELPER_HELP: str = "vapour-sign-helper — Polkit owner MOK helper
   vapour-sign-helper shim --confirm
+  vapour-sign-helper boot [ROOT] --confirm
   vapour-sign-helper keys --confirm
   vapour-sign-helper sign PATH --confirm
   vapour-sign-helper modules DIR --confirm
@@ -30,6 +31,11 @@ pub fn enroll_usage_ok(args: [str]) -> bool {
 
 pub fn shim_usage_ok(args: [str]) -> bool {
     args.len() >= 2 && args[0] == "shim" && args[1] == "--confirm"
+}
+
+pub fn boot_usage_ok(args: [str]) -> bool {
+    if args.len() == 2 && args[0] == "boot" && args[1] == "--confirm" { return true }
+    args.len() == 3 && args[0] == "boot" && vapour_sign.boot_root_ok(args[1]) && args[2] == "--confirm"
 }
 
 pub fn verify_usage_ok(args: [str]) -> bool {
@@ -84,6 +90,14 @@ pub fn run_shim() -> str
     stage_shim()
 }
 
+pub fn run_boot(root: str) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let denied = require_root()
+    if denied.len() > 0 { return denied }
+    sign_boot_chain(root)
+}
+
 pub fn main() -> u8
     fails { std.sys.IoError }
 {
@@ -93,6 +107,8 @@ pub fn main() -> u8
             "${HELPER_HELP}\n"
         } else if shim_usage_ok(args) {
             run_shim()
+        } else if boot_usage_ok(args) {
+            run_boot(if args.len() == 3 { args[1] } else { "/" })
         } else if keys_usage_ok(args) {
             run_keys()
         } else if sign_usage_ok(args) {

@@ -168,8 +168,8 @@ pub fn main()
             scan_package("vapour-daemon", "Named parts, vapour verbs, and host unit names; runs no command and starts no unit", "caps: []")?,
             scan_package("vapourised", "Compiled native `/usr/bin/vapourised` online provisioning & system update daemon: waits for internet, enables `[multilib]`, auto-detects GPUs, installs Steam/Proton/Wine gaming packages and desktop extras. Does not install linux-vapour or linux-cachyos-eac. Fortnite has not been run", "caps: [Env, Fs, Process, Stdio]")?,
             scan_package("vapour-usb-helper", "Polkit USB flash helper (`/usr/bin/vapour-usb-helper`): validates a removable target, then asks Arch `dd` to write the ISO", "caps: [Env, Fs, Process, Stdio]")?,
-            scan_package("vapour-sign", "Owner shim/MOK plan for a linux-vapour UKI the operator must build: key paths, EAC refusals, and the signing steps; generates no key and computes no signature. This tree does not compile linux-vapour", "caps: []")?,
-            scan_package("vapour-sign-helper", "Polkit owner-key helper (`/usr/bin/vapour-sign-helper`): generates the MOK with OpenSSL, signs with sbsign/sign-file, and queues enrollment with mokutil", "caps: [Env, Fs, Process, Stdio]")?,
+            scan_package("vapour-sign", "Owner shim/MOK plan: key paths, EAC refusals, and the signed systemd-boot plus signed vmlinuz chain. Generates no key and computes no signature. This tree does not compile linux-vapour", "caps: []")?,
+            scan_package("vapour-sign-helper", "Polkit owner-key helper (`/usr/bin/vapour-sign-helper`): generates the MOK with OpenSSL, signs systemd-boot and vmlinuz with sbsign, signs linux-vapour modules with sign-file, and queues enrollment with mokutil", "caps: [Env, Fs, Process, Stdio]")?,
             scan_package("vapour-github", "GitHub sign-in and upload plan: host gh/git commands, account confirmation, and refusals; stores no token and implements no TLS", "caps: []")?,
             scan_package("applets-wasm", "Sandboxed reference ultrawide layout & battery widget (`allow_ffi: false`)", "allow_ffi: false")?,
         ]

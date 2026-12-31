@@ -1,0 +1,22 @@
+namespace vapour_sign
+
+test "boot chain signs the loader and the kernel systemd-boot loads" {
+    assert boot_chain_sign_ok("/boot/vmlinuz-linux")
+    assert boot_chain_sign_ok("/run/archiso/bootmnt/arch/boot/x86_64/vmlinuz-linux")
+    assert boot_chain_sign_ok("/efi/EFI/systemd/systemd-bootx64.efi")
+    assert boot_chain_sign_ok("/efi/EFI/BOOT/BOOTX64.EFI")
+    assert boot_chain_sign_ok("/mnt/efi/EFI/BOOT/BOOTx64.EFI")
+    assert boot_chain_sign_ok("/mnt/efi/arch/boot/x86_64/vmlinuz-linux")
+    assert boot_chain_sign_ok(SHIM_NEXT)
+    assert !boot_chain_sign_ok("/efi/EFI/VapourOS/shimx64.efi")
+    assert !boot_chain_sign_ok("/boot/vmlinuz-linux-cachyos-eac")
+    assert !boot_chain_sign_ok("/boot/vmlinuz-linux-lts")
+    assert !boot_chain_sign_ok("/boot/vmlinuz-linux-vapour")
+    assert boot_root_ok("/") && boot_root_ok("/mnt/iso")
+    assert !boot_root_ok("mnt/iso") && !boot_root_ok("/mnt/../iso")
+    let plan = boot_chain_plan()
+    assert plan.contains("systemd-boot") && plan.contains("signed vmlinuz")
+    assert plan.contains("Fortnite has not been run")
+    assert signed_install_entry().contains("linux /vmlinuz-linux")
+    assert signed_install_entry().contains("lockdown=integrity")
+}

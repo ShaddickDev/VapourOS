@@ -49,6 +49,18 @@ pub fn handle_sign(args: [str]) -> str
         }
         return "error: owner MOK verify failed\n"
     }
+    if args[1] == "boot" {
+        let rooted = args.len() >= 4 && args[3] == "--confirm"
+        let plain = args.len() >= 3 && args[2] == "--confirm"
+        if !rooted && !plain { return "error: vapour sign boot [ROOT] --confirm\n" }
+        let root = if rooted { args[2].clone() } else { "/" }
+        if !vapour_sign.boot_root_ok(root) { return "error: boot root `${root}` is not an absolute path\n" }
+        let argv: Vec<str> = if rooted { ["boot", root.clone(), "--confirm"] } else { ["boot", "--confirm"] }
+        if run_sign_helper(argv) {
+            return "ok: signed systemd-boot and the kernel it loads under ${root}\n"
+        }
+        return "error: boot-chain signing refused or failed\n"
+    }
     if args[1] == "shim" {
         if args.len() < 3 || args[2] != "--confirm" { return "error: vapour sign shim --confirm\n" }
         if run_sign_helper(["shim", "--confirm"]) { return "ok: Microsoft-signed shim staged at ${vapour_sign.SHIM_EFI}\n" }

@@ -9,7 +9,11 @@ test "sign helper requires confirm and refuses EAC or foreign targets" {
     assert sign_usage_ok(["sign", vapour_sign.OWN_KERNEL, "--confirm"])
     assert !sign_usage_ok(["sign", vapour_sign.OWN_UKI])
     assert !sign_usage_ok(["sign", "/efi/EFI/Linux/vapour-linux-eac+3-0.efi", "--confirm"])
-    assert !sign_usage_ok(["sign", "/boot/vmlinuz-linux", "--confirm"])
+    assert sign_usage_ok(["sign", "/boot/vmlinuz-linux", "--confirm"])
+    assert boot_usage_ok(["boot", "--confirm"])
+    assert boot_usage_ok(["boot", "/mnt/iso", "--confirm"])
+    assert !boot_usage_ok(["boot"])
+    assert !boot_usage_ok(["boot", "../iso", "--confirm"])
     assert modules_usage_ok(["modules", "/usr/lib/modules/7.3.0-linux-vapour", "--confirm"])
     assert !modules_usage_ok(["modules", "/usr/lib/modules/7.3.0-linux-vapour"])
     assert !modules_usage_ok(["modules", "/usr/lib/modules/7.3.0-arch1-1", "--confirm"])
@@ -17,7 +21,8 @@ test "sign helper requires confirm and refuses EAC or foreign targets" {
     assert !enroll_usage_ok(["enroll"])
     assert verify_usage_ok(["verify", vapour_sign.OWN_UKI])
     assert !verify_usage_ok(["verify", "/efi/EFI/Linux/vapour-linux-eac+3-0.efi"])
-    assert vapour_sign.sign_file_verdict("/boot/vmlinuz-linux") == .ForeignPath
+    assert vapour_sign.sign_file_verdict("/boot/vmlinuz-linux") == .Ok
+    assert vapour_sign.sign_file_verdict("/efi/EFI/VapourOS/shimx64.efi") == .ForeignPath
     assert vapour_sign.uki_needs_own_kernel(vapour_sign.OWN_UKI)
     assert HELPER_HELP.contains("--confirm")
 }

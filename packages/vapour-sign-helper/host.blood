@@ -100,7 +100,7 @@ pub fn generate_keys() -> str
     "ok: owner MOK written under ${vapour_sign.KEY_DIR}\n  private key stays mode 600\n  enroll with `vapour sign enroll --confirm`\n"
 }
 
-priv fn sbsign_path(path: str) -> str
+pub fn sbsign_path(path: str) -> str
     needs { std.sys.Fs, std.sys.Process }
 {
     if !keys_exist() { return "error: owner MOK is missing; run `vapour sign keys --confirm` first\n" }

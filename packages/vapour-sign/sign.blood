@@ -23,6 +23,7 @@ pub const SIGN_HELP: str = "vapour sign — owner shim / MOK signing for linux-v
   vapour sign status                       report key, kernel, UKI, and shim files
   vapour sign secure-boot                  firmware Secure Boot plan and live/install blockers
   vapour sign shim --confirm               stage a Microsoft-signed shim (not owner-signed)
+  vapour sign boot [ROOT] --confirm        sign systemd-boot and the kernel it loads
   vapour sign keys --confirm               generate the owner MOK with Arch OpenSSL
   vapour sign uki --confirm                sign the own-signed vapour UKI with sbsign
   vapour sign kernel --confirm             sign /boot/vmlinuz-linux-vapour with sbsign
@@ -50,7 +51,7 @@ priv fn has_dotdot(path: str) -> bool {
 }
 
 priv fn kernel_image_name(path: str) -> bool {
-    path.ends_with("vmlinuz-linux-vapour") || path.ends_with("bzImage-linux-vapour")
+    boot_kernel_path(path) || path.ends_with("vmlinuz-linux-vapour") || path.ends_with("bzImage-linux-vapour")
 }
 
 /// Recognised EAC images and UKIs stay unmodified. Owner keys do not sign them.
@@ -89,10 +90,11 @@ pub fn preset_names_vapour_kernel(text: str) -> bool {
     text.starts_with("default_kver=\"/boot/vmlinuz-linux-vapour\"") || text.contains("\ndefault_kver=\"/boot/vmlinuz-linux-vapour\"")
 }
 
-/// One file the helper may sign: own UKI, own kernel, or a linux-vapour module.
+/// One file the helper may sign: boot-chain loader or kernel, own UKI, own kernel, or a linux-vapour module.
 pub fn sign_file_verdict(path: str) -> SignVerdict {
     let shape = path_shape_ok(path)
     if shape != .Ok { return shape }
+    if boot_chain_sign_ok(path) { return .Ok }
     if efi_or_kernel_ok(path) {
         if path.contains("linux-vapour") || path.contains("vapour-linux") { return .Ok }
         return .ForeignPath
@@ -127,7 +129,11 @@ pub fn plan_text() -> str {
      Arch scripts/sign-file signs each .ko with the same owner key
   7. vapour sign enroll --confirm
      mokutil queues ${MOK_CER}; reboot and confirm in MokManager
-  8. Boot firmware -> shim -> signed vapour UKI
+  8. vapour sign boot --confirm
+     Signs systemd-boot and the vmlinuz that loader starts. If shim is staged,
+     copies that signed loader to EFI/VapourOS/grubx64.efi so shim does not hand off to an unsigned kernel
+  9. Boot firmware -> shim -> signed systemd-boot -> signed kernel
+     Until linux-vapour exists, the signed kernel is the stock Arch vmlinuz this tree boots
   Owner keys are yours. This path is not Fortnite/EAC ready.
   EAC Linux v2 wants well-known keys and unmodified linux-cachyos-eac.
   Keep that recognised entry separate. Do not enroll this MOK if you need EAC on the same firmware key list.

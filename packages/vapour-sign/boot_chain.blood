@@ -1,0 +1,58 @@
+namespace vapour_sign
+
+// Signed boot chain, following Omarchy's Secure Boot layout.
+// Firmware or shim starts a signed systemd-boot. systemd-boot loads a signed
+// kernel PE and an unsigned initramfs through a Type 1 entry.
+// Blood names the paths. Arch sbsign writes the signatures.
+
+pub const BOOT_KERNEL: str = "/boot/vmlinuz-linux"
+pub const LIVE_KERNEL_SUFFIX: str = "/boot/x86_64/vmlinuz-linux"
+pub const SYSTEMD_BOOT_SUFFIX: str = "/EFI/systemd/systemd-bootx64.efi"
+pub const FALLBACK_BOOT_SUFFIX: str = "/EFI/BOOT/BOOTX64.EFI"
+pub const LIVE_FALLBACK_BOOT_SUFFIX: str = "/EFI/BOOT/BOOTx64.EFI"
+pub const SHIM_NEXT: str = "/efi/EFI/VapourOS/grubx64.efi"
+pub const SHIM_NEXT_SUFFIX: str = "/EFI/VapourOS/grubx64.efi"
+pub const SHIM_FALLBACK_BOOT: str = "/efi/EFI/BOOT/BOOTX64.EFI"
+
+/// Shim binaries stay Microsoft-signed or unsigned package files. Owner keys do not sign them.
+pub fn shim_binary_path(path: str) -> bool {
+    path.ends_with("/shimx64.efi") || path.ends_with("/mmx64.efi") || path.ends_with("/fbx64.efi")
+}
+
+/// The kernel systemd-boot loads. Stock Arch `linux` is the live and install kernel this tree ships.
+/// `linux-vapour` stays on its own path. EAC kernels stay unmodified.
+pub fn boot_kernel_path(path: str) -> bool {
+    if is_eac_artifact(path) { return false }
+    if path.contains("linux-vapour") || path.contains("linux-lts") || path.contains("cachyos") { return false }
+    path == BOOT_KERNEL || path.ends_with("/vmlinuz-linux")
+}
+
+pub fn boot_loader_path(path: str) -> bool {
+    if shim_binary_path(path) { return false }
+    path.ends_with(SYSTEMD_BOOT_SUFFIX) || path.ends_with(SHIM_NEXT_SUFFIX) || path.ends_with("/EFI/BOOT/grubx64.efi")
+}
+
+/// Removable-media fallback. Archiso names the live file `BOOTx64.EFI`.
+/// The helper signs this file only when it is systemd-boot, not shim.
+pub fn fallback_loader_path(path: str) -> bool {
+    path.ends_with(FALLBACK_BOOT_SUFFIX) || path.ends_with(LIVE_FALLBACK_BOOT_SUFFIX)
+}
+
+pub fn boot_chain_sign_ok(path: str) -> bool {
+    if path_shape_ok(path) != .Ok { return false }
+    boot_kernel_path(path) || boot_loader_path(path) || fallback_loader_path(path)
+}
+
+/// `/` is the installed system. Any other root is an absolute directory with no `..`.
+pub fn boot_root_ok(root: str) -> bool {
+    if root == "/" { return true }
+    path_shape_ok(root) == .Ok
+}
+
+pub fn signed_install_entry() -> str {
+    "title VapourOS signed boot\nlinux /vmlinuz-linux\ninitrd /initramfs-linux.img\noptions root=LABEL=vapour rw lockdown=integrity module.sig_enforce=1 iommu.passthrough=0 intel_iommu=on amd_iommu=on\n"
+}
+
+pub fn boot_chain_plan() -> str {
+    "Signed boot chain (Omarchy layout, VapourOS keys):\n  1. Microsoft-signed shim, when staged, starts ${SHIM_NEXT}\n  2. ${SHIM_NEXT} is systemd-boot signed by the owner key\n  3. systemd-boot loads a signed vmlinuz and an unsigned initramfs\n  Live UEFI image: ARCHISO_EFI holds BOOTx64.EFI and arch/boot/x86_64/vmlinuz-linux\n  A mounted ISO9660 tree is not that image. Sign the extracted ARCHISO_EFI root.\n  Install kernel: ${BOOT_KERNEL}\n  Sign with `vapour sign boot --confirm` or `vapour sign boot ROOT --confirm`\n  Enroll the owner key before firmware Secure Boot will accept that signature\n  Arch `shim` is unsigned; staging still requires a Microsoft-signed shim\n  This path is not Fortnite/EAC ready. Fortnite has not been run.\n"
+}
