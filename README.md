@@ -17,14 +17,6 @@ curl -fL -o SHA256SUMS.txt https://github.com/ShaddickDev/VapourOS/releases/late
 sha256sum -c SHA256SUMS.txt --ignore-missing
 ```
 
-Or fetch the ISO with the media tool on any Linux `x86_64` host. It does not install to disk.
-
-```sh
-curl -fL -o vapour-media-installer-x86_64 https://github.com/ShaddickDev/VapourOS/releases/latest/download/vapour-media-installer-x86_64
-chmod +x vapour-media-installer-x86_64
-./vapour-media-installer-x86_64 media download
-```
-
 Linux and Windows download the same ISO. This tree ships no Windows USB writer. After boot, flash a stick with `vapour usb flash ISO /dev/sdX --confirm`.
 
 Pinned toolchain: [blood-0.0.28-linux-x86_64.tar.gz](https://github.com/anomalyco/blood/releases/download/v0.0.28/blood-0.0.28-linux-x86_64.tar.gz) · SHA-256 `6722f48ec0407017595c0539682077132385607710f1657e3766884a6483365b`.
@@ -72,6 +64,6 @@ BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test --guard
 ```
 
 <!-- VAPOUR:DYNAMIC:START -->
-> Workspace `v0.1.0` · `anomalyco/blood` `v0.0.28` · **43 packages** · **259 `.blood` files** · **17611 lines** · **0 lines of Rust/C/Python/JS**
+> Workspace `v0.1.0` · `anomalyco/blood` `v0.0.28` · **43 packages** · **259 `.blood` files** · **17607 lines** · **0 lines of Rust/C/Python/JS**
 
 <!-- VAPOUR:DYNAMIC:END -->
