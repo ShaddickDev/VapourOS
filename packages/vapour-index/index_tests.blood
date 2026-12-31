@@ -11,6 +11,9 @@ test "fuzzy matcher and dynamic README release splice work deterministically" {
     ]
     let block = render_dynamic_block("0.1.0", "0.0.28", metrics)
     assert block.contains("**1 packages**") && block.contains("**5 `.blood` files**") && block.contains("**200 lines**")
+    let downloads = render_downloads_block("0.0.28", "abc")
+    assert downloads.contains("https://github.com/ShaddickDev/VapourOS/releases/latest/download/vapouros-0.1.0-x86_64.iso")
+    assert downloads.contains("[v0.1.1]") && !downloads.contains("pending") && !downloads.contains("| Artifact")
 
     let doc = "# Title\n${DYNAMIC_START}\nold\n${DYNAMIC_END}\nFooter\n"
     let spliced = splice_dynamic_section(doc, block)?
