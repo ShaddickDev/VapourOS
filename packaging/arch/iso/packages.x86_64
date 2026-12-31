@@ -59,7 +59,7 @@ harfbuzz
 bluez
 bluez-utils
 shim
-sbsigntool
+sbsigntools
 mokutil
 openssl
 zstd

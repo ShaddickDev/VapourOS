@@ -21,7 +21,7 @@ test "the live medium names the slim archiso packages and builds nothing" {
     assert image_package(57) == "harfbuzz"
     assert image_package(58) == "bluez"
     assert image_package(59) == "bluez-utils"
-    assert image_package(60) == "shim" && image_package(61) == "sbsigntool"
+    assert image_package(60) == "shim" && image_package(61) == "sbsigntools"
     assert image_package(62) == "mokutil" && image_package(63) == "openssl" && image_package(64) == "zstd"
     assert image_package(65) == ""
     assert image_has("github-cli") && image_has("git") && image_has("bluez") && image_has("bluez-utils")

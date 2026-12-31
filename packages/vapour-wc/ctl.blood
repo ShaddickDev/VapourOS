@@ -146,7 +146,7 @@ pub fn write_ctl_state(srv: Server)
 
 @export("vapourwc_on_ctl_timer")
 pub fn on_ctl_timer(box_id: u64) -> i32 {
-    provide { std.sys.Host, std.Unsafe, Wl, Wlr, Sys } {
+    provide { std.sys.Host, std.Unsafe, Wl, Wlr, Sys, std.os.Libc } {
         let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
             poll_ctl(mut srv)
             poll_sock(mut srv)

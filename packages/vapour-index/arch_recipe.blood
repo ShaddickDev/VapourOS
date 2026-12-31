@@ -15,7 +15,7 @@ pub fn render_pkgbuild(blood_ver: str, blood_sha256: str) -> str {
     url="https://tangled.org/shaddickdev.tngl.sh/VapourOS"
     license=('MIT')
     depends=('glibc' 'mesa' 'pipewire' 'wireplumber' 'systemd' 'dbus-broker' 'dbus-broker-units' 'polkit' 'wayland' 'wlroots0.20' 'foot' 'libxcb' 'libxkbcommon' 'fontconfig' 'freetype2' 'harfbuzz' 'vulkan-icd-loader')
-    optdepends=('cage: fallback Wayland kiosk compositor' 'vulkan-intel: Intel GPU Vulkan' 'vulkan-radeon: AMD GPU Vulkan' 'vulkan-nouveau: NVIDIA Vulkan' 'shim: Microsoft-signed shimx64.efi for `vapour sign shim`' 'openssl: owner MOK generation' 'sbsigntool: UKI signing and verification' 'mokutil: owner MOK enrollment' 'zstd: compressed kernel module signing' 'github-cli: GitHub sign-in and upload from the person account' 'git: push a chosen folder after GitHub sign-in')
+    optdepends=('cage: fallback Wayland kiosk compositor' 'vulkan-intel: Intel GPU Vulkan' 'vulkan-radeon: AMD GPU Vulkan' 'vulkan-nouveau: NVIDIA Vulkan' 'shim: Microsoft-signed shimx64.efi for `vapour sign shim`' 'openssl: owner MOK generation' 'sbsigntools: UKI signing and verification' 'mokutil: owner MOK enrollment' 'zstd: compressed kernel module signing' 'github-cli: GitHub sign-in and upload from the person account' 'git: push a chosen folder after GitHub sign-in')
     makedepends=('clang' 'lld' 'dbus' 'unzip')
     _bloodver=${blood_ver}
     _wgpuver=29.0.1.1
