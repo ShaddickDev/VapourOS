@@ -48,13 +48,12 @@ priv fn theme_id_from_name(name: str) -> Option<u32> {
     .None
 }
 
-/// Formats the 4 living picker themes with live OKLCH & WCAG 2.2 AA verification.
+/// Formats the picker themes with live OKLCH & WCAG 2.2 AA verification.
 pub fn format_themes() -> str {
     let ids: Vec<u32> = [
         vapour_render.THEME_STARDUST,
         vapour_render.THEME_MOSSLIGHT,
         vapour_render.THEME_LILYWATER,
-        vapour_render.THEME_STORMGLOW,
     ]
     let out = "VapourOS living themes (picker):\n"
     for id in ids {

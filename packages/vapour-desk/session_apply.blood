@@ -51,6 +51,16 @@ pub fn tell_layout(desk: Desk)
     let _ = invoke_session(["wc", "master", "${desk.master_permille}"])
 }
 
+pub fn tell_bar(desk: Desk)
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let chrome = chrome_of(desk)
+    let band = vapour_policy.bar_band(chrome)
+    let _ = invoke_session(["wc", "bar", "${band.height}"])
+    let edge = if chrome.edge is .Bottom { "bottom" } else { "top" }
+    let _ = invoke_session(["wc", "edge", edge])
+}
+
 pub fn request_lock()
     needs { std.sys.Fs, std.sys.Process }
 {
@@ -121,6 +131,7 @@ pub fn apply_host(desk: Desk, msg: Msg)
         .GapDown | .GapUp | .GapPick(_) | .MasterDown | .MasterUp => tell_layout(desk),
         .CloseFocus => request_close(),
         .KeepDisplay => apply_brightness_now(desk),
+        .BarPick(_) | .EdgePick(_) | .ToggleBar => tell_bar(desk),
         .PowerSaver | .PowerBalanced | .PowerPerformance | .ApplyGovernor => apply_power_now(desk),
         .KeepDns => apply_dns_now(desk),
         _ => {},

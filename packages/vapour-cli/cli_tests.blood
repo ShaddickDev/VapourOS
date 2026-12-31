@@ -4,8 +4,8 @@ test "vapour CLI routes version, themes, boot commands and status formatting cle
     assert route_pure(["version"]) == .Some("${VERSION_LINE}\n")
     let themes_opt = route_pure(["themes"])
     let .Some(themes) = themes_opt else { assert false; return }
-    assert themes.contains("stardust") && themes.contains("mosslight") && themes.contains("WCAG-AA")
-    assert !themes.contains("heartbeat")
+    assert themes.contains("stardust") && themes.contains("mosslight") && themes.contains("lilywater") && themes.contains("WCAG-AA")
+    assert !themes.contains("heartbeat") && !themes.contains("stormglow")
 
     let boot_opt = route_pure(["boot", "classify", "linux-cachyos-eac+3-0.efi"])
     let .Some(boot_out) = boot_opt else { assert false; return }

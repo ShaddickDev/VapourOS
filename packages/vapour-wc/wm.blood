@@ -7,7 +7,6 @@ pub const MAX_WORKSPACES: u8 = 9
 pub const DEFAULT_GAP_PX: u32 = 12
 pub const DEFAULT_MASTER_PERMILLE: u32 = 550
 
-// XKB keysym constants used by live compositor hotkeys.
 pub const XKB_KEY_RETURN: u32 = 0xff0d
 pub const XKB_KEY_TAB: u32 = 0xff09
 pub const XKB_KEY_LEFT: u32 = 0xff51
@@ -23,7 +22,6 @@ pub const XKB_KEY_Q_UPPER: u32 = 0x0051
 pub const XKB_KEY_L: u32 = 0x006c
 pub const XKB_KEY_L_UPPER: u32 = 0x004c
 
-// wlroots keyboard modifier masks (`enum wlr_keyboard_modifier`).
 pub const WLR_MOD_SHIFT: u32 = 1
 pub const WLR_MOD_CTRL: u32 = 4
 pub const WLR_MOD_ALT: u32 = 8
@@ -76,6 +74,8 @@ pub struct WmState {
     pub mode: vapour_policy.LayoutMode
     pub gap_px: u32
     pub master_permille: u32
+    pub bar_px: i32
+    pub bar_top: bool
     pub focused_slot: i32
     pub shell_slot: i32
     pub windows: [LiveWindow; 32]
@@ -94,13 +94,12 @@ pub fn fresh_wm(output_w: i32, output_h: i32) -> WmState {
     WmState {
         output_w: if output_w > 0 { output_w } else { 1280 },
         output_h: if output_h > 0 { output_h } else { 800 },
-        workspace: 1, mode: .Dwindle, gap_px: DEFAULT_GAP_PX,
+        workspace: 1, mode: .Dwindle, gap_px: DEFAULT_GAP_PX, bar_px: BAR_PX, bar_top: true,
         master_permille: DEFAULT_MASTER_PERMILLE, focused_slot: -1, shell_slot: -1,
         windows: [e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e],
     }
 }
 
-/// Returns the first free slot index (or -1 if all 32 slots are occupied).
 pub fn find_free_slot(wm: WmState) -> i32 {
     for i in 0..MAX_WINDOWS {
         if !wm.windows[i].active { return i.to_i32() }

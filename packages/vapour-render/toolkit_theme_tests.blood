@@ -9,6 +9,9 @@ test "GTK4 and Qt6 toolkit themes render cleanly for all 4 living picker themes"
         assert gtk.contains("@define-color accent_bg_color #")
         assert qt.contains("[Colors:Window]") && qt.contains("[Colors:Selection]")
     }
-    assert gtk_css(THEME_LILYWATER).contains("#f3f6f4")
+    assert gtk_css(THEME_MOSSLIGHT).contains("#08090c") && gtk_css(THEME_MOSSLIGHT).contains("#c49458")
+    assert gtk_css(THEME_LILYWATER).contains("#08090c") && gtk_css(THEME_LILYWATER).contains("#c49458")
+    assert gtk_css(THEME_STARDUST).contains("#08090c")
+    assert !gtk_css(THEME_MOSSLIGHT).contains("#101712") && !gtk_css(THEME_LILYWATER).contains("#f3f6f4")
     assert qt_palette(THEME_STORMGLOW).contains("#e8a849")
 }
