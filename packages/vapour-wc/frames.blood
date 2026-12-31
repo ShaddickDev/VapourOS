@@ -28,7 +28,7 @@ pub fn sync_frames(mut srv: Server)
     if srv.locked || srv.frame_tree == 0 { return }
     let placements = compute_placements(srv.wm)
     for pl in placements {
-        if is_shell(srv.wm, pl.slot) { continue }
+        if is_shell(srv.wm, pl.slot) || is_unmanaged(srv.wm, pl.slot) { continue }
         if !pl.visible || pl.rect.w <= FRAME_PX * 2 || pl.rect.h <= FRAME_PX * 2 { continue }
         let focused = srv.wm.focused_slot == pl.slot.to_i32()
         let color = frame_color(focused)

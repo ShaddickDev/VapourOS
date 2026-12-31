@@ -1,5 +1,4 @@
 namespace vapour_wc
-
 // Tiling window manager state for `vapourwc`.
 
 pub const MAX_WINDOWS: u64 = 32
@@ -36,6 +35,13 @@ pub struct LiveWindow {
     pub scene_tree_ptr: u64
     pub workspace: u8
     pub fullscreen: bool
+    pub minimized: bool
+    pub kind: u8
+    pub xsurface_ptr: u64
+    pub geom_x: i32
+    pub geom_y: i32
+    pub geom_w: i32
+    pub geom_h: i32
     pub l_commit: u64
     pub l_map: u64
     pub l_unmap: u64
@@ -89,7 +95,8 @@ pub struct WmState {
 pub fn empty_window() -> LiveWindow {
     LiveWindow {
         active: false, mapped: false, toplevel_ptr: 0, surface_ptr: 0, scene_tree_ptr: 0,
-        workspace: 1, fullscreen: false,
+        workspace: 1, fullscreen: false, minimized: false, kind: 0, xsurface_ptr: 0,
+        geom_x: 0, geom_y: 0, geom_w: 0, geom_h: 0,
         l_commit: 0, l_map: 0, l_unmap: 0, l_destroy: 0, l_maximize: 0, l_fullscreen: 0,
     }
 }
@@ -113,26 +120,24 @@ pub fn find_free_slot(wm: WmState) -> i32 {
     -1
 }
 
-/// Registers a newly created `wlr_xdg_toplevel` in the first free slot.
 pub fn register_window(mut wm: WmState, toplevel_ptr: u64, surface_ptr: u64, scene_tree_ptr: u64) -> i32 {
     if toplevel_ptr == 0 { return -1 }
     register_surface(mut wm, toplevel_ptr, surface_ptr, scene_tree_ptr)
 }
 
-/// Registers a surface that may be X11, where the toplevel pointer stays 0.
 pub fn register_surface(mut wm: WmState, toplevel_ptr: u64, surface_ptr: u64, scene_tree_ptr: u64) -> i32 {
     let slot = find_free_slot(wm)
     if slot < 0 { return -1 }
     let idx = slot.to_u64()
     wm.windows[idx] = LiveWindow {
         active: true, mapped: false, toplevel_ptr: toplevel_ptr, surface_ptr: surface_ptr,
-        scene_tree_ptr: scene_tree_ptr, workspace: wm.workspace, fullscreen: false,
+        scene_tree_ptr: scene_tree_ptr, workspace: wm.workspace, fullscreen: false, minimized: false,
+        kind: 0, xsurface_ptr: 0, geom_x: 0, geom_y: 0, geom_w: 0, geom_h: 0,
         l_commit: 0, l_map: 0, l_unmap: 0, l_destroy: 0, l_maximize: 0, l_fullscreen: 0,
     }
     slot
 }
 
-/// Finds the active window slot owning `surface_ptr` (or -1).
 pub fn slot_for_surface(wm: WmState, surface_ptr: u64) -> i32 {
     if surface_ptr == 0 { return -1 }
     for i in 0..MAX_WINDOWS {
@@ -180,7 +185,7 @@ pub fn set_fullscreen(mut wm: WmState, slot: i32, fs: bool) {
 pub fn first_visible_slot(wm: WmState) -> i32 {
     for i in 0..MAX_WINDOWS {
         let w = wm.windows[i]
-        if w.active && w.mapped && w.workspace == wm.workspace { return i.to_i32() }
+        if w.active && w.mapped && !w.minimized && w.workspace == wm.workspace { return i.to_i32() }
     }
     -1
 }
@@ -189,7 +194,7 @@ priv fn visible_count(wm: WmState) -> u32 {
     let n: u32 = 0
     for i in 0..MAX_WINDOWS {
         let w = wm.windows[i]
-        if w.active && w.mapped && w.workspace == wm.workspace { n = n + 1 }
+        if w.active && w.mapped && !w.minimized && w.workspace == wm.workspace { n = n + 1 }
     }
     n
 }
@@ -208,7 +213,7 @@ pub fn cycle_focus(mut wm: WmState, delta: i32) {
     let slots: Vec<i32> = []
     for i in 0..MAX_WINDOWS {
         let w = wm.windows[i]
-        if w.active && w.mapped && w.workspace == wm.workspace { slots.push(i.to_i32()) }
+        if w.active && w.mapped && !w.minimized && w.workspace == wm.workspace { slots.push(i.to_i32()) }
     }
     if slots.len() == 0 {
         wm.focused_slot = -1
@@ -241,5 +246,4 @@ pub fn move_focused_to_workspace(mut wm: WmState, ws: u8) {
         wm.focused_slot = first_visible_slot(wm)
     }
 }
-
 pub fn compute_placements(wm: WmState) -> Vec<WindowPlacement> { place_windows(wm) }

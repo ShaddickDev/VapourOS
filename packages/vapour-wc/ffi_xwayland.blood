@@ -10,14 +10,30 @@ pub const OFF_XWAYLAND_READY: u64 = 80
 pub const OFF_XWAYLAND_NEW_SURFACE: u64 = 96
 
 pub const OFF_XWAYLAND_SURFACE: u64 = 80
+pub const OFF_XWAYLAND_X: u64 = 120
+pub const OFF_XWAYLAND_Y: u64 = 122
+pub const OFF_XWAYLAND_WIDTH: u64 = 124
+pub const OFF_XWAYLAND_HEIGHT: u64 = 126
 pub const OFF_XWAYLAND_OVERRIDE: u64 = 128
 pub const OFF_XWAYLAND_FULLSCREEN: u64 = 305
 pub const OFF_XWAYLAND_SURFACE_DESTROY: u64 = 320
 pub const OFF_XWAYLAND_REQUEST_CONFIGURE: u64 = 336
+pub const OFF_XWAYLAND_REQUEST_MOVE: u64 = 352
+pub const OFF_XWAYLAND_REQUEST_RESIZE: u64 = 368
+pub const OFF_XWAYLAND_REQUEST_MINIMIZE: u64 = 384
 pub const OFF_XWAYLAND_REQUEST_FULLSCREEN: u64 = 416
 pub const OFF_XWAYLAND_REQUEST_ACTIVATE: u64 = 432
 pub const OFF_XWAYLAND_ASSOCIATE: u64 = 576
 pub const OFF_XWAYLAND_DISSOCIATE: u64 = 592
+pub const OFF_XWAYLAND_SET_OVERRIDE: u64 = 768
+pub const OFF_XWAYLAND_SET_GEOMETRY: u64 = 784
+pub const OFF_XWAYLAND_CFG_X: u64 = 8
+pub const OFF_XWAYLAND_CFG_Y: u64 = 10
+pub const OFF_XWAYLAND_CFG_WIDTH: u64 = 12
+pub const OFF_XWAYLAND_CFG_HEIGHT: u64 = 14
+pub const OFF_XWAYLAND_MINIMIZE: u64 = 8
+pub const OFF_SURFACE_MAPPED: u64 = 688
+pub const CLIENT_X11_OR: u8 = 2
 
 pub const OFF_SEAT_POINTER_FOCUSED: u64 = 152
 pub const OFF_SEAT_KEYBOARD_FOCUSED: u64 = 544
@@ -33,5 +49,6 @@ extern service Xwl {
     fn surface_configure(surface: u64, x: i32, y: i32, width: i32, height: i32) = "wlr_xwayland_surface_configure"
     fn surface_close(surface: u64) = "wlr_xwayland_surface_close"
     fn surface_set_fullscreen(surface: u64, fullscreen: bool) = "wlr_xwayland_surface_set_fullscreen"
+    fn surface_set_minimized(surface: u64, minimized: bool) = "wlr_xwayland_surface_set_minimized"
     fn surface_try_from_wlr_surface(surface: u64) -> u64 = "wlr_xwayland_surface_try_from_wlr_surface"
 }

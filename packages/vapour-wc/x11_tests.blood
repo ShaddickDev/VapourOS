@@ -17,5 +17,33 @@ test "focusing an X11 window takes keyboard away from the Wayland client" {
     map_unfocused(mut wm, x11)
     assert wm.focused_slot == wayland && keyboard_surface(wm) == 200
     unmap_window(mut wm, wayland)
-    assert keyboard_surface(wm) == 0
+    assert wm.focused_slot == x11 && keyboard_surface(wm) == 400
+}
+
+test "unmanaged X11 windows keep geometry and hide with their workspace" {
+    let wm = fresh_wm(1920, 1080)
+    let desk = register_window(mut wm, 100, 200, 300)
+    map_window(mut wm, desk)
+    let managed = register_surface(mut wm, 0, 400, 500)
+    wm.windows[managed.to_u64()].kind = KIND_X11
+    map_window(mut wm, managed)
+    let menu = register_surface(mut wm, 0, 600, 700)
+    wm.windows[menu.to_u64()].kind = CLIENT_X11_OR
+    store_x11_geom(mut wm, menu, vapour_layout.Rect { x: 120, y: 80, w: 200, h: 90 })
+    map_unfocused(mut wm, menu)
+    assert wm.focused_slot == managed
+    assert app_visible_count(wm) == 1
+    let pl = compute_placements(wm)
+    assert pl[menu.to_u64()].visible
+    assert pl[menu.to_u64()].rect.x == 120 && pl[menu.to_u64()].rect.y == 80
+    assert pl[menu.to_u64()].rect.w == 200 && pl[menu.to_u64()].rect.h == 90
+    switch_workspace(mut wm, 2)
+    let away = compute_placements(wm)
+    assert !away[menu.to_u64()].visible && !away[managed.to_u64()].visible
+    switch_workspace(mut wm, 1)
+    let back = compute_placements(wm)
+    assert back[menu.to_u64()].visible && back[menu.to_u64()].rect.x == 120
+    set_minimized(mut wm, managed, true)
+    let hidden = compute_placements(wm)
+    assert !hidden[managed.to_u64()].visible
 }

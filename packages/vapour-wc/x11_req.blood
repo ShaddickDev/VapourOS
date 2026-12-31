@@ -1,0 +1,70 @@
+namespace vapour_wc
+
+// Managed X11 move, resize, and minimize requests. Fullscreen stays on the
+// existing handler. Focus routing is unchanged.
+
+priv fn managed_slot(srv: Server, slot: u64) -> bool {
+    slot < MAX_WINDOWS && srv.wm.windows[slot].active && srv.x11[slot].xsurface != 0 && !srv.x11[slot].override_redirect
+}
+
+@export("vapourwc_on_x11_move")
+pub fn on_x11_move(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wlr, Xwl } {
+        let slot = listener_tag(listener)
+        let _res = std.hot.try_with_box_mut(listener_box(listener)) { (mut srv: Server) -> bool =>
+            if !managed_slot(srv, slot) { return false }
+            retile_and_focus(mut srv)
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_x11_resize")
+pub fn on_x11_resize(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wlr, Xwl } {
+        let slot = listener_tag(listener)
+        let _res = std.hot.try_with_box_mut(listener_box(listener)) { (mut srv: Server) -> bool =>
+            if !managed_slot(srv, slot) { return false }
+            retile_and_focus(mut srv)
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_x11_minimize")
+pub fn on_x11_minimize(listener: u64, event_ptr: u64) {
+    provide { std.Unsafe, Wlr, Xwl } {
+        let slot = listener_tag(listener)
+        let _res = std.hot.try_with_box_mut(listener_box(listener)) { (mut srv: Server) -> bool =>
+            if !managed_slot(srv, slot) { return false }
+            let minimized = event_ptr != 0 && read_u8(event_ptr + OFF_XWAYLAND_MINIMIZE) != 0
+            set_minimized(mut srv.wm, slot.to_i32(), minimized)
+            Xwl.surface_set_minimized(srv.x11[slot].xsurface, minimized)
+            retile_and_focus(mut srv)
+            true
+        }
+    }
+}
+
+pub fn sweep_x11_slots(mut srv: Server) needs { std.Unsafe, Wl, Wlr, Xwl, Sys } {
+    for i in 0..MAX_WINDOWS {
+        if srv.x11[i].xsurface != 0 {
+            let x = srv.x11[i]
+            detach_listener(x.l_associate)
+            detach_listener(x.l_dissociate)
+            detach_listener(x.l_destroy)
+            detach_listener(x.l_activate)
+            detach_listener(x.l_configure)
+            detach_listener(x.l_fullscreen)
+            detach_listener(x.l_move)
+            detach_listener(x.l_resize)
+            detach_listener(x.l_minimize)
+            detach_listener(x.l_geometry)
+            detach_listener(x.l_override)
+            drop_x11_surface(mut srv, i)
+            srv.x11[i] = empty_x11_slot()
+            remove_window(mut srv.wm, i.to_i32())
+        }
+    }
+    retile_and_focus(mut srv)
+}

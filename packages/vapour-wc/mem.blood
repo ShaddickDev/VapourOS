@@ -18,6 +18,14 @@ pub fn read_u8(addr: u64) -> u8 needs { std.Unsafe } {
     std.ffi.Ptr.read(std.ffi.Ptr.from_raw(addr))
 }
 
+pub fn read_u16(addr: u64) -> u16 needs { std.Unsafe } {
+    std.ffi.Ptr.read(std.ffi.Ptr.from_raw(addr))
+}
+
+pub fn read_i16(addr: u64) -> i16 needs { std.Unsafe } {
+    std.ffi.Ptr.read(std.ffi.Ptr.from_raw(addr))
+}
+
 pub fn read_f64(addr: u64) -> f64 needs { std.Unsafe } {
     std.ffi.Ptr.read(std.ffi.Ptr.from_raw(addr))
 }
