@@ -6,22 +6,24 @@ The compositor is **vpr-wc**. The tree still names the binary `vapourwc` and the
 
 The desktop is the NASA wallpaper. The bar is the only always-on chrome. There are no desktop widgets, no dock, and no clocks on the plate.
 
-The default bar is Slim, 26 px tall, with 12 pt marks. Glass is 28 px. Solid is 32 px. Hidden reserves nothing. vpr-wc tiles later windows beside the current bar band, so Slim, Glass, Solid, and Hidden each keep the reserved height. Omarchy is the proportion reference: a 26 px strip, 12 px marks, about 6 px between items, and about 14 px at the ends. VapourOS keeps its own mark, workspace numbers, ASCII status, and the word Control. The clock is `HH:MM` in plain digits. It repaints when the minute changes.
+The default bar is Slim, 26 px tall, with 12 pt marks. Glass is 28 px. Solid is 32 px. Hidden reserves nothing. vpr-wc tiles later windows beside the current bar band, so Slim, Glass, Solid, and Hidden each keep the reserved height. The strip stays near-black, with the amber accent on the active workspace and an open module. Items use 6 px gaps and 14 px end padding. The clock is `HH:MM` in plain digits. It repaints when the minute changes.
 
 The bar has four faces. Super+B cycles them. Super+G chooses Glyphs, Super+K chooses Clock, Super+W chooses Spaces, and Super+D chooses Status. Clock is the fresh face. Every face stays on the thin bar. Workspace numbers on the bar are 1 through 5. The bar shows no other counted indicator.
 
 Bar items are plain 12 pt marks on the strip. The active workspace is amber. The bar does not draw chip capsules, so the 26 px strip keeps the reference density.
 
-- Glyphs: the mark, workspace numbers 1–5, the theme name, radio glyphs, and Control as `+`. No layout word and no clock, so the strip stays sparse.
-- Clock: three lanes. Start has the mark, workspaces 1–5, and the layout name. Center has `HH:MM`. End has the theme name, ASCII status glyphs, and Control.
-- Spaces: workspaces 1–5 sit in the center at the same 12 pt marks. The mark stays at the start. The clock, theme name, radio glyphs, and Control stay at the end.
-- Status: the Clock face plus the power name and the words Wi-Fi, Eth, and BT. The theme name stays at the end. It stays on the 26 px strip and does not add a counted indicator.
+Every face uses the same right side, in this order: Wi-Fi, Bluetooth, display, control center, volume, and the AI tracker. Those modules are glyphs. The language prefix stays on the left so the session language is visible.
 
-The old bar mark was the body-text word “VapourOS”, about 48×12 px of ink on the previous bar. The shipped mark is `packages/vapour-render/logo.jpg`, 256×256 and 19015 bytes, drawn at 16×16 on the bar. Live and package payloads copy it to `/usr/share/vapour/logo.jpg`.
+- Glyphs: the logo, workspaces 1–5, the language prefix, and the right-side modules. No clock, so the strip stays sparse.
+- Clock: the logo, workspaces 1–5, and language on the left. Center has the calendar, weather, `HH:MM`, and weather again. The right side holds the modules.
+- Spaces: the logo and language stay at the start. Workspaces 1–5 sit in the center with the calendar, weather, and clock. The modules stay at the end.
+- Status: the Clock face plus a power glyph. It stays on the 26 px strip and does not add a counted indicator.
 
-Wi-Fi, Ethernet, and Bluetooth read as short ASCII glyphs (`~`, `=`, `*`, with `.`, `+`, or `-` for the off or on state). Status uses the words Wi-Fi, Eth, and BT. Workspace numbers stay numbers, and the bar shows 1 through 5. Control stays the word Control, except Glyphs, which marks it `+`. It does not flip to Close.
+The shipped mark is `packages/vapour-render/logo.jpg`, 512×512, drawn at 16×16 on the bar. A missing image leaves the mark empty. The bar does not fall back to the letter V. Live and package payloads copy the logo to `/usr/share/vapour/logo.jpg`.
 
-The six theme names are Tadpole, Cliffs, Ultra deep, Mosslight, Stardust, and Lily Water. Tadpole, Cliffs, and Ultra deep keep the NASA plates on the slugs `mosslight`, `stardust`, and `lilywater`. Mosslight uses `moss`, Stardust uses `starlight`, and Lily Water uses `lily`. Those three sit beside the NASA skies. They do not take the NASA slugs, and they do not replace the NASA plates. Super+T or the bar theme name opens a thin flyout for the six listed themes.
+Wi-Fi is `~`, with `.` when no network is listed. Bluetooth is `*`, with `+` when powered and `-` when no adapter is present. Display is `[]`, or `[~]` while a display change is waiting. Control center is `+`. Volume is `)`, `)-` when muted, and `).` when no volume tool is present. The AI tracker is `@`, `@+` while the assistant is open, and `@.` when first-use setup is unfinished or the assistant is off. Weather is `wx.`, or `wx` when a reading exists. This desk has no weather reading, so the center shows `wx.`. Workspace numbers stay 1 through 5. Clicking volume, or Super+M, toggles mute when `wpctl`, `pactl`, or `amixer` is present. Super+T still opens the theme flyout.
+
+The six theme names are Tadpole, Cliffs, Ultra deep, Mosslight, Stardust, and Lily Water. Tadpole, Cliffs, and Ultra deep keep the NASA plates on the slugs `mosslight`, `stardust`, and `lilywater`. Mosslight uses `moss`, Stardust uses `starlight`, and Lily Water uses `lily`. Those three sit beside the NASA skies. They do not take the NASA slugs, and they do not replace the NASA plates. Super+T opens a thin flyout for the six listed themes.
 
 ## Keyboard
 
@@ -31,7 +33,8 @@ The shell has no designated Menu, Close, or Close menu buttons.
 - Escape closes the menu, steps Control back one level, then closes Control.
 - Super+Q closes the focused application after that window has focus. vpr-wc does not close the shell.
 - The Control chord opens and closes Control. The bar Control item does the same.
-- Super+T, or the bar theme name, opens the theme flyout.
+- Super+T opens the theme flyout.
+- Super+M toggles mute when a volume tool is present.
 - Super+B cycles the bar face. Super+G, Super+K, Super+W, and Super+D choose Glyphs, Clock, Spaces, and Status.
 
 ## Control

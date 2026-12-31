@@ -17,18 +17,18 @@ pub fn paint_radios(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.Style
         }
         i = i + 1
     }
-    v.text("wifi-h", wifi_line(desk.radios), ink)
+    v.text("wifi-h", "${radio_bar_wifi(desk.radios)} · ${radio_status_wifi(desk.radios)} · ${wifi_line(desk.radios)}", ink)
     v.row("wifi-act", ui.Box { gap: 4.0 }) { mut v =>
         v.button_styled("wifi-r", "Detect", hot, .RadioRefresh)
         v.button_styled("wifi-s", "Scan", chip, .WifiScan)
         v.button_styled("wifi-x", "Disconnect", chip, .WifiDisconnect)
     }
-    v.text("eth-h", ethernet_line(desk.radios), ink)
+    v.text("eth-h", "${radio_bar_eth(desk.radios)} · ${radio_status_eth(desk.radios)} · ${ethernet_line(desk.radios)}", ink)
     v.row("eth-act", ui.Box { gap: 4.0 }) { mut v =>
         v.button_styled("eth-u", "Connect", hot, .EthUp)
         v.button_styled("eth-d", "Disconnect", chip, .EthDown)
     }
-    v.text("bt-h", bluetooth_line(desk.radios), ink)
+    v.text("bt-h", "${radio_bar_bt(desk.radios)} · ${radio_status_bt(desk.radios)} · ${bluetooth_line(desk.radios)}", ink)
     v.row("bt-act", ui.Box { gap: 4.0 }) { mut v =>
         v.button_styled("bt-s", "Scan", chip, .BtScan)
         v.button_styled("bt-p", if desk.radios.bt_powered { "Power off" } else { "Power on" }, hot, .BtPower)

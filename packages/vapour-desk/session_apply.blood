@@ -134,6 +134,7 @@ pub fn apply_host(desk: Desk, msg: Msg)
         .BarPick(_) | .EdgePick(_) | .ToggleBar => tell_bar(desk),
         .PowerSaver | .PowerBalanced | .PowerPerformance | .ApplyGovernor => apply_power_now(desk),
         .KeepDns => apply_dns_now(desk),
+        .ToggleMute => apply_volume_now(desk),
         _ => {},
     }
 }

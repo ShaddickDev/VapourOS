@@ -33,10 +33,7 @@ pub fn paint_bar(desk: Desk, mut v: ui.View<Msg>) {
 }
 
 pub fn paint_bar_mark(desk: Desk, ink: ui.StyleId, mut v: ui.View<Msg>) {
-    if desk.look.mark.is_none() {
-        v.text("mark", "V", ink)
-        return
-    }
+    if desk.look.mark.is_none() { return }
     v.image("mark", ui.Size { w: 16.0, h: 16.0 }, desk.look.mark)
 }
 

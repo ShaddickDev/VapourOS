@@ -1,0 +1,82 @@
+namespace vapour_desk
+
+// Bar glyphs. Marks stay short so the 26 px strip keeps one spacing.
+
+pub fn weather_bar(desk: Desk) -> str {
+    if desk.weather_ready { return "wx" }
+    "wx."
+}
+
+pub fn display_bar(desk: Desk) -> str {
+    if desk.display_pending { return "[~]" }
+    "[]"
+}
+
+pub fn volume_bar(desk: Desk) -> str {
+    if !desk.volume_ready { return ")." }
+    if desk.volume_muted { return ")-" }
+    ")"
+}
+
+pub fn ai_bar(desk: Desk) -> str {
+    if !desk.ai.setup.setup_done || !desk.ai.setup.assistant_on { return "@." }
+    if desk.ai.assistant_open { return "@+" }
+    "@"
+}
+
+pub fn power_bar(desk: Desk) -> str {
+    if desk.power is .Saver { return "p." }
+    if desk.power is .Performance { return "p+" }
+    "p"
+}
+
+pub fn language_bar(desk: Desk) -> str {
+    vapour_locale.locale_prefix(desk.ai.locale)
+}
+
+pub fn probe_volume(desk: Desk) -> Desk
+    needs { std.sys.Fs }
+{
+    if desk.volume_probed { return desk }
+    let ready = tool_present("/usr/bin/wpctl") || tool_present("/usr/bin/pactl") || tool_present("/usr/bin/amixer")
+    Desk { volume_probed: true, volume_ready: ready, ..desk }
+}
+
+pub fn toggle_mute(desk: Desk) -> Desk {
+    if !desk.volume_ready { return desk }
+    Desk { volume_muted: !desk.volume_muted, ..desk }
+}
+
+pub fn apply_volume_now(desk: Desk)
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if !desk.volume_ready { return }
+    let flag = if desk.volume_muted { "1" } else { "0" }
+    if tool_present("/usr/bin/wpctl") {
+        run_volume("/usr/bin/wpctl", ["set-mute", "@DEFAULT_AUDIO_SINK@", flag])
+        return
+    }
+    if tool_present("/usr/bin/pactl") {
+        run_volume("/usr/bin/pactl", ["set-sink-mute", "@DEFAULT_SINK@", flag])
+        return
+    }
+    if tool_present("/usr/bin/amixer") {
+        let word = if desk.volume_muted { "mute" } else { "unmute" }
+        run_volume("/usr/bin/amixer", ["set", "Master", word])
+    }
+}
+
+priv fn run_volume(program: str, argv: Vec<str>)
+    needs { std.sys.Process }
+{
+    let base = std.sys.command(program)
+    let cmd = std.sys.Command { args: argv.clone(), ..base }
+    let ran: Option<std.sys.Output> = try std.sys.Process.run_status(cmd)
+    let _ = ran
+}
+
+priv fn tool_present(path: str) -> bool
+    needs { std.sys.Fs }
+{
+    std.sys.Fs.exists(path) ?? false
+}
