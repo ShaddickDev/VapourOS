@@ -1,6 +1,6 @@
 # Owner shim / MOK signing for `linux-vapour`
 
-This is the daily own-signed boot path. It lets a machine you control boot the gaming-optimised `linux-vapour` unified kernel image with Secure Boot left on.
+This is the planned owner-MOK process for a `linux-vapour` UKI the operator must build. This tree does not compile `linux-vapour`, join that UKI, or boot it. A full shim boot has not been run from this branch.
 
 It is **not** the Fortnite / Easy Anti-Cheat path. EAC Linux v2 accepts well-known keys and an unmodified `linux-cachyos-eac` boot chain. An owner MOK is an unknown key. Fortnite has not been run from this tree.
 
@@ -28,7 +28,7 @@ vapour sign enroll --confirm
 ```
 
 1. `keys` writes `/var/lib/vapour/secureboot/MOK.key` (mode 600), `MOK.crt`, and `MOK.cer`. It refuses to replace an existing key.
-2. `uki` signs `/efi/EFI/Linux/vapour-linux+3-0.efi` with `sbsign` and checks it with `sbverify`.
+2. `uki` signs `/efi/EFI/Linux/vapour-linux+3-0.efi` with `sbsign` and checks it with `sbverify`. It refuses when `/boot/vmlinuz-linux-vapour` is missing, or when `vapour.preset` still names stock Arch `linux`. The shipped preset wraps stock `linux` under that UKI name.
 3. `modules` signs every `.ko` / `.ko.zst` under a `linux-vapour` modules directory so `module.sig_enforce=1` still holds.
 4. `enroll` runs `mokutil --import`. Reboot, open MokManager, and confirm **VapourOS Owner MOK**.
 5. Boot firmware → shim → the signed own UKI.

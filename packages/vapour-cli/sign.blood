@@ -53,6 +53,9 @@ pub fn handle_sign(args: [str]) -> str
     }
     if args[1] == "uki" {
         if args.len() < 3 || args[2] != "--confirm" { return "error: vapour sign uki --confirm\n" }
+        if !(std.sys.Fs.exists(vapour_sign.OWN_KERNEL) ?? false) {
+            return "error: ${vapour_sign.OWN_KERNEL} is absent. This tree does not compile linux-vapour, and the vapour UKI name can wrap stock Arch linux\n"
+        }
         if run_sign_helper(["sign", vapour_sign.OWN_UKI, "--confirm"]) { return "ok: signed ${vapour_sign.OWN_UKI}\n" }
         return "error: UKI signing refused or failed\n"
     }

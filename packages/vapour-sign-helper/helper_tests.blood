@@ -15,5 +15,7 @@ test "sign helper requires confirm and refuses EAC or foreign targets" {
     assert !enroll_usage_ok(["enroll"])
     assert verify_usage_ok(["verify", vapour_sign.OWN_UKI])
     assert !verify_usage_ok(["verify", "/efi/EFI/Linux/vapour-linux-eac+3-0.efi"])
+    assert vapour_sign.sign_file_verdict("/boot/vmlinuz-linux") == .ForeignPath
+    assert vapour_sign.uki_needs_own_kernel(vapour_sign.OWN_UKI)
     assert HELPER_HELP.contains("--confirm")
 }

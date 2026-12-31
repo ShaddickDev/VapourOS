@@ -114,6 +114,28 @@ priv fn sbsign_path(path: str) -> str
     "ok: signed ${path} with the owner MOK\n"
 }
 
+priv fn read_preset() -> str
+    needs { std.sys.Fs }
+{
+    let installed: Option<str> = try std.sys.Fs.read_text("/etc/mkinitcpio.d/vapour.preset")
+    if installed is .Some(text) { return text }
+    let tree: Option<str> = try std.sys.Fs.read_text("packaging/arch/vapour.preset")
+    tree ?? ""
+}
+
+priv fn uki_source_ok(path: str) -> str
+    needs { std.sys.Fs }
+{
+    if !vapour_sign.uki_needs_own_kernel(path) { return "" }
+    if !(std.sys.Fs.exists(vapour_sign.OWN_KERNEL) ?? false) {
+        return "error: `${path}` is the vapour UKI name, but ${vapour_sign.OWN_KERNEL} is absent. This tree does not wrap stock Arch linux as linux-vapour\n"
+    }
+    if !vapour_sign.preset_names_vapour_kernel(read_preset()) {
+        return "error: vapour.preset still names stock Arch linux. Point default_kver at ${vapour_sign.OWN_KERNEL} before signing ${path}\n"
+    }
+    ""
+}
+
 pub fn sign_efi_or_kernel(path: str) -> str
     needs { std.sys.Fs, std.sys.Process }
 {
@@ -123,13 +145,15 @@ pub fn sign_efi_or_kernel(path: str) -> str
     if !vapour_sign.efi_or_kernel_ok(path) {
         return "error: `${path}` is not an EFI image or the linux-vapour kernel\n"
     }
+    let blocked = uki_source_ok(path)
+    if blocked.len() > 0 { return blocked }
     sbsign_path(path)
 }
 
 pub fn verify_file(path: str) -> str
     needs { std.sys.Fs, std.sys.Process }
 {
-    if vapour_sign.path_shape_ok(path) != .Ok {
+    if vapour_sign.sign_file_verdict(path) != .Ok {
         return "error: refused verify target `${path}`\n"
     }
     if !(std.sys.Fs.exists(path) ?? false) { return "error: missing `${path}`\n" }

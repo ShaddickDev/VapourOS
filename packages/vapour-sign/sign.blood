@@ -28,6 +28,8 @@ pub const SIGN_HELP: str = "vapour sign — owner shim / MOK signing for linux-v
   vapour sign modules DIR --confirm        sign linux-vapour modules under /usr/lib/modules
   vapour sign enroll --confirm             queue the owner cert with mokutil
   vapour sign verify PATH                  check a signature with sbverify
+  This tree does not compile linux-vapour. The UKI sign refuses a missing kernel
+  or a preset that still names stock Arch linux.
   This path is not Fortnite/EAC ready. EAC wants well-known keys and linux-cachyos-eac."
 
 @derive(Copy, Eq, Show)
@@ -74,6 +76,17 @@ pub fn module_dir_ok(path: str) -> bool {
     path.starts_with("${MODULE_ROOT}/") && path.contains("linux-vapour") && !path.ends_with(".ko") && !path.ends_with(".ko.zst")
 }
 
+/// The vapour UKI name is also used when the preset wraps stock Arch linux.
+/// Signing that UKI is allowed only after `/boot/vmlinuz-linux-vapour` exists
+/// and the preset names that kernel.
+pub fn uki_needs_own_kernel(path: str) -> bool {
+    path == OWN_UKI || (path.ends_with(".efi") && path.contains("vapour-linux") && !path.contains("linux-vapour") && !is_eac_artifact(path))
+}
+
+pub fn preset_names_vapour_kernel(text: str) -> bool {
+    text.starts_with("default_kver=\"/boot/vmlinuz-linux-vapour\"") || text.contains("\ndefault_kver=\"/boot/vmlinuz-linux-vapour\"")
+}
+
 /// One file the helper may sign: own UKI, own kernel, or a linux-vapour module.
 pub fn sign_file_verdict(path: str) -> SignVerdict {
     let shape = path_shape_ok(path)
@@ -102,8 +115,10 @@ pub fn plan_text() -> str {
   2. Install a Microsoft-signed shim (AUR shim-signed) at ${SHIM_EFI}
   3. vapour sign keys --confirm
      Arch OpenSSL writes ${MOK_KEY} (mode 600), ${MOK_CRT}, and ${MOK_CER}
-  4. Build the gaming UKI from linux-vapour to ${OWN_UKI}
+  4. Build linux-vapour separately. This tree does not compile it.
+     Point default_kver at ${OWN_KERNEL}, then build the UKI to ${OWN_UKI}
   5. vapour sign uki --confirm
+     Refuses if ${OWN_KERNEL} is absent or the preset still names stock linux.
      Arch sbsign signs the UKI; sbverify checks it
   6. vapour sign modules /usr/lib/modules/<ver>-linux-vapour --confirm
      Arch scripts/sign-file signs each .ko with the same owner key
