@@ -1,6 +1,6 @@
 namespace vapour_sign_helper
 
-// Arch OpenSSL, sbsigntool, mokutil, and kernel sign-file do the cryptography.
+// Arch OpenSSL, sbsigntools, mokutil, and kernel sign-file do the cryptography.
 // This file only starts those programs.
 
 pub fn uid_is_root() -> bool

@@ -4,12 +4,12 @@ This is the planned owner-MOK process for a `linux-vapour` UKI the operator must
 
 It is **not** the Fortnite / Easy Anti-Cheat path. EAC Linux v2 accepts well-known keys and an unmodified `linux-cachyos-eac` boot chain. An owner MOK is an unknown key. Fortnite has not been run from this tree.
 
-Blood does not generate keys or compute signatures. Arch OpenSSL, `sbsigntool`, `mokutil`, and the kernel `sign-file` script do that work. `vapour-sign` only names the paths and refuses EAC artifacts. `vapour-sign-helper` runs as root through Polkit.
+Blood does not generate keys or compute signatures. Arch OpenSSL, `sbsigntools`, `mokutil`, and the kernel `sign-file` script do that work. `vapour-sign` only names the paths and refuses EAC artifacts. `vapour-sign-helper` runs as root through Polkit.
 
 ## What you need
 
 ```sh
-sudo pacman -S --needed openssl sbsigntool mokutil zstd shim
+sudo pacman -S --needed openssl sbsigntools mokutil zstd shim
 vapour sign shim --confirm
 ```
 

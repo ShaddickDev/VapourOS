@@ -4,7 +4,7 @@ Fortnite has **not** been run from this tree.
 
 ## What this repository can do
 
-- **Live ISO:** The UEFI menu boots stock Arch `linux` with integrity-oriented cmdline flags. The image includes `shim`, `sbsigntool`, `mokutil`, `openssl`, and `zstd` so a live session can run `vapour sign shim` and the owner MOK flow when `/efi` is mounted.
+- **Live ISO:** The UEFI menu boots stock Arch `linux` with integrity-oriented cmdline flags. The image includes `shim`, `sbsigntools`, `mokutil`, `openssl`, and `zstd` so a live session can run `vapour sign shim` and the owner MOK flow when `/efi` is mounted.
 - **Probes:** `vapour gaming status` reports firmware Secure Boot state via `mokutil --sb-state` when available.
 - **Plans:** `vapour sign secure-boot` lists live and install boundaries without writing firmware.
 

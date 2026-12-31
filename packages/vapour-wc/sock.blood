@@ -9,7 +9,7 @@ pub fn sock_path() -> str
 }
 
 pub fn arm_sock(mut srv: Server)
-    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Unix, std.sys.Net }
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Unix, std.sys.Net, std.os.Libc }
 {
     if srv.sock_raw >= 0 { return }
     let dir = ctl_dir()
@@ -41,7 +41,7 @@ priv fn reply_line(srv: Server) -> str {
 }
 
 pub fn poll_sock(mut srv: Server)
-    needs { Wlr, Sys, std.sys.Fs, std.sys.Process, std.sys.Unix, std.sys.Net, std.sys.Env }
+    needs { Wlr, Sys, std.sys.Fs, std.sys.Process, std.sys.Unix, std.sys.Net, std.sys.Env, std.os.Libc }
 {
     arm_sock(mut srv)
     if srv.sock_raw < 0 { return }

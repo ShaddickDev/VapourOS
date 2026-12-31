@@ -113,7 +113,7 @@ pub fn sign_modules_verdict(path: str) -> SignVerdict {
 
 pub fn plan_text() -> str {
     "VapourOS owner shim / MOK process for linux-vapour:
-  1. pacman -S --needed openssl sbsigntool mokutil zstd shim
+  1. pacman -S --needed openssl sbsigntools mokutil zstd shim
   2. vapour sign shim --confirm
      Copies a Microsoft-signed shimx64.efi to ${SHIM_EFI} and verifies it with sbverify
   3. vapour sign keys --confirm

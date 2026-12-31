@@ -70,7 +70,7 @@ pub fn image_package(index: u32) -> str {
     if index == 58 { return "bluez" }
     if index == 59 { return "bluez-utils" }
     if index == 60 { return "shim" }
-    if index == 61 { return "sbsigntool" }
+    if index == 61 { return "sbsigntools" }
     if index == 62 { return "mokutil" }
     if index == 63 { return "openssl" }
     if index == 64 { return "zstd" }
@@ -94,6 +94,6 @@ pub fn live_medium_ready() -> bool {
     if !image_has("syslinux") || !image_has("wlroots0.20") || !image_has("vulkan-icd-loader") { return false }
     if !image_has("wireplumber") || !image_has("curl") || !image_has("sudo") || !image_has("scx-scheds") { return false }
     if !image_has("git") || !image_has("github-cli") { return false }
-    if !image_has("shim") || !image_has("sbsigntool") || !image_has("mokutil") { return false }
+    if !image_has("shim") || !image_has("sbsigntools") || !image_has("mokutil") { return false }
     image_has("amd-ucode") && image_has("intel-ucode")
 }

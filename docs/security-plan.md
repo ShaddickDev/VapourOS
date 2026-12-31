@@ -16,7 +16,7 @@ VapourOS divides execution into three strict trust domains:
 - **Forbidden in production auth, TLS, signing, and disk verification:** `std.crypto`, `pkg/tls`, `pkg/jwt`, `pkg/bls`, `pkg/kzg`, `pkg/merkle`, `pkg/secp256k1`.
 - **Mandated Arch Linux substrates:**
   - Disk encryption & integrity: `cryptsetup` (LUKS2 / Argon2id / AES-XTS) and `dm-verity`.
-  - Boot & kernel signing: `sbsigntool`, OpenSSL, `mokutil`, UEFI Secure Boot, `mkinitcpio` UKI (`systemd-boot`). Owner MOK signing for `linux-vapour` is `vapour sign` plus `/usr/bin/vapour-sign-helper`; see [`docs/own-key-signing.md`](own-key-signing.md). That path is not EAC ready.
+  - Boot & kernel signing: `sbsigntools`, OpenSSL, `mokutil`, UEFI Secure Boot, `mkinitcpio` UKI (`systemd-boot`). Owner MOK signing for `linux-vapour` is `vapour sign` plus `/usr/bin/vapour-sign-helper`; see [`docs/own-key-signing.md`](own-key-signing.md). That path is not EAC ready.
   - Network TLS: Arch OpenSSL / GnuTLS / kernel `kTLS`. GitHub sign-in and upload use Arch `gh`, `git`, and `curl`. Blood does not implement TLS.
   - GitHub credentials: host `gh` store (`~/.config/gh/hosts.yml`, mode 600) or the git credential helper. VapourOS ships no shared token. Upload refuses a world-readable credential file.
 

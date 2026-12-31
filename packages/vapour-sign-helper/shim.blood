@@ -38,7 +38,7 @@ pub fn stage_shim() -> str
     }
     let src = find_ms_shim()
     if src.len() == 0 {
-        return "error: no Microsoft-signed shim found. Install Arch `shim` (`pacman -S --needed shim sbsigntool`) or AUR `shim-signed`\n"
+        return "error: no Microsoft-signed shim found. Install Arch `shim` (`pacman -S --needed shim sbsigntools`) or AUR `shim-signed`\n"
     }
     let made: Option<bool> = try {
         std.sys.Fs.make_dir_all(vapour_sign.SHIM_BOOT_DIR)?
