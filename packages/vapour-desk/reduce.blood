@@ -61,6 +61,8 @@ pub enum Msg {
     IdleReset
     ToggleScratch
     ToggleBar
+    CycleBarFace
+    BarFace { id: u8 }
     Query { ch: u32 }
     QueryPop
     SuiteBack
@@ -184,6 +186,8 @@ pub fn reduce(desk: Desk, msg: Msg) -> Desk {
         .IdleReset => Desk { idle_seconds: 0, ..desk },
         .ToggleScratch => Desk { scratch_open: !desk.scratch_open, ..desk },
         .ToggleBar => toggle_bar(desk),
+        .CycleBarFace => cycle_bar_face(desk),
+        .BarFace(id) => pick_bar_face(desk, id),
         .Query(ch) => query_key(desk, ch),
         .QueryPop => pop_search(desk),
         .SuiteBack => suite_back(desk),

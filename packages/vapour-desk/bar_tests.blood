@@ -23,3 +23,20 @@ test "Look toggles bar items, style, and edge on the same desk" {
     let quiet = reduce(reduce(desk, .BarItem(0)), .BarItem(3))
     assert !bar_item_on(quiet.bar_items, BAR_ITEM_MARK) && !bar_item_on(quiet.bar_items, BAR_ITEM_CLOCK)
 }
+
+test "Bar faces cycle and keep workspace numbers at 1 through 5" {
+    let desk = fresh()
+    assert desk.bar_face == BAR_FACE_CLOCK && bar_face_name(desk.bar_face) == "Clock"
+    assert BAR_SPACE_LAST == 5
+    let glyphs = reduce(desk, .BarFace(0))
+    assert glyphs.bar_face == BAR_FACE_GLYPHS && bar_face_name(glyphs.bar_face) == "Glyphs"
+    let spaces = reduce(glyphs, .CycleBarFace)
+    assert spaces.bar_face == BAR_FACE_CLOCK
+    let focused = reduce(desk, .BarFace(2))
+    assert focused.bar_face == BAR_FACE_SPACES && bar_face_name(focused.bar_face) == "Spaces"
+    let status = reduce(desk, .BarFace(3))
+    assert status.bar_face == BAR_FACE_STATUS && bar_face_name(status.bar_face) == "Status"
+    let wrapped = reduce(status, .CycleBarFace)
+    assert wrapped.bar_face == BAR_FACE_GLYPHS
+    assert reduce(desk, .BarFace(9)).bar_face == BAR_FACE_CLOCK
+}

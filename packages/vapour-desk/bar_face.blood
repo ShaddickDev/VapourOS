@@ -1,0 +1,133 @@
+namespace vapour_desk
+
+// Bar faces. Every face stays on the thin bar and shows workspace numbers 1 through 5.
+
+pub const BAR_FACE_GLYPHS: u8 = 0
+pub const BAR_FACE_CLOCK: u8 = 1
+pub const BAR_FACE_SPACES: u8 = 2
+pub const BAR_FACE_STATUS: u8 = 3
+pub const BAR_SPACE_LAST: u8 = 5
+
+pub fn bar_face_name(face: u8) -> str {
+    if face == BAR_FACE_GLYPHS { return "Glyphs" }
+    if face == BAR_FACE_SPACES { return "Spaces" }
+    if face == BAR_FACE_STATUS { return "Status" }
+    "Clock"
+}
+
+pub fn pick_bar_face(desk: Desk, id: u8) -> Desk {
+    let face = if id > BAR_FACE_STATUS { BAR_FACE_CLOCK } else { id }
+    Desk { bar_face: face, ..desk }
+}
+
+pub fn cycle_bar_face(desk: Desk) -> Desk {
+    let next = if desk.bar_face >= BAR_FACE_STATUS { BAR_FACE_GLYPHS } else { desk.bar_face + 1 }
+    pick_bar_face(desk, next)
+}
+
+pub fn paint_bar_spaces(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, mut v: ui.View<Msg>) {
+    if !bar_item_on(desk.bar_items, BAR_ITEM_SPACES) { return }
+    for n in 1..6 {
+        let ws = n.to_u8()
+        let style = if ws == desk.workspace { hot } else { chip }
+        v.button_styled("ws-${n}", "${n}", style, .Workspace(ws))
+    }
+}
+
+pub fn paint_bar_glyphs(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+    if bar_item_on(desk.bar_items, BAR_ITEM_MARK) {
+        paint_bar_mark(desk, ink, mut v)
+    }
+    paint_bar_spaces(desk, chip, hot, mut v)
+    v.spacer("glyph-gap", .Fill, .Hug)
+    paint_bar_sky(desk, chip, hot, mut v)
+    v.button_styled("wifi", radio_bar_wifi(desk.radios), chip, .Panel(8))
+    v.button_styled("eth", radio_bar_eth(desk.radios), chip, .Panel(8))
+    v.button_styled("bt", radio_bar_bt(desk.radios), chip, .Panel(8))
+    if bar_item_on(desk.bar_items, BAR_ITEM_CONTROL) {
+        let style = if desk.centre { hot } else { chip }
+        v.button_styled("centre", "+", style, .ToggleCentre)
+    }
+}
+
+pub fn paint_bar_clock(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+    v.row("bar-start", ui.Box { w: .Fill, gap: 6.0, align: .Center }) { mut v =>
+        if bar_item_on(desk.bar_items, BAR_ITEM_MARK) {
+            paint_bar_mark(desk, ink, mut v)
+        }
+        paint_bar_spaces(desk, chip, hot, mut v)
+        if bar_item_on(desk.bar_items, BAR_ITEM_LAYOUT) {
+            v.button_styled("layout", mode_name(desk.mode), chip, .CycleLayout)
+        }
+    }
+    paint_bar_clock_text(desk, ink, mut v)
+    paint_bar_end(desk, chip, hot, false, mut v)
+}
+
+pub fn paint_bar_focused(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+    v.row("bar-start", ui.Box { w: .Hug, gap: 6.0, align: .Center }) { mut v =>
+        if bar_item_on(desk.bar_items, BAR_ITEM_MARK) {
+            paint_bar_mark(desk, ink, mut v)
+        }
+    }
+    v.row("bar-mid", ui.Box { w: .Fill, gap: 6.0, align: .Center, justify: .Center }) { mut v =>
+        paint_bar_spaces(desk, chip, hot, mut v)
+    }
+    v.row("bar-end", ui.Box { w: .Hug, gap: 6.0, align: .Center }) { mut v =>
+        paint_bar_clock_text(desk, ink, mut v)
+        paint_bar_sky(desk, chip, hot, mut v)
+        paint_bar_radios(desk, chip, false, mut v)
+        paint_bar_control(desk, chip, hot, mut v)
+    }
+}
+
+pub fn paint_bar_status(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+    v.row("bar-start", ui.Box { w: .Fill, gap: 6.0, align: .Center }) { mut v =>
+        if bar_item_on(desk.bar_items, BAR_ITEM_MARK) {
+            paint_bar_mark(desk, ink, mut v)
+        }
+        paint_bar_spaces(desk, chip, hot, mut v)
+        if bar_item_on(desk.bar_items, BAR_ITEM_LAYOUT) {
+            v.button_styled("layout", mode_name(desk.mode), chip, .CycleLayout)
+        }
+        v.text("power", power_name(desk.power), ink)
+    }
+    paint_bar_clock_text(desk, ink, mut v)
+    paint_bar_end(desk, chip, hot, true, mut v)
+}
+
+priv fn paint_bar_clock_text(desk: Desk, ink: ui.StyleId, mut v: ui.View<Msg>) {
+    if !bar_item_on(desk.bar_items, BAR_ITEM_CLOCK) { return }
+    let clock_line = format_clock(desk.clock_hour, desk.clock_min)
+    if clock_line.len() > 0 {
+        v.text("clock", clock_line, ink)
+    }
+}
+
+priv fn paint_bar_radios(desk: Desk, chip: ui.StyleId, words: bool, mut v: ui.View<Msg>) {
+    let wifi = if words { radio_status_wifi(desk.radios) } else { radio_bar_wifi(desk.radios) }
+    let eth = if words { radio_status_eth(desk.radios) } else { radio_bar_eth(desk.radios) }
+    let bt = if words { radio_status_bt(desk.radios) } else { radio_bar_bt(desk.radios) }
+    v.button_styled("wifi", wifi, chip, .Panel(8))
+    v.button_styled("eth", eth, chip, .Panel(8))
+    v.button_styled("bt", bt, chip, .Panel(8))
+}
+
+priv fn paint_bar_control(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, mut v: ui.View<Msg>) {
+    if !bar_item_on(desk.bar_items, BAR_ITEM_CONTROL) { return }
+    let style = if desk.centre { hot } else { chip }
+    v.button_styled("centre", s(desk, "control"), style, .ToggleCentre)
+}
+
+priv fn paint_bar_sky(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, mut v: ui.View<Msg>) {
+    let style = if desk.flyout { hot } else { chip }
+    v.button_styled("sky", flyout_title(desk.theme), style, .ToggleFlyout)
+}
+
+priv fn paint_bar_end(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, words: bool, mut v: ui.View<Msg>) {
+    v.row("bar-end", ui.Box { w: .Fill, gap: 6.0, align: .Center, justify: .End }) { mut v =>
+        paint_bar_sky(desk, chip, hot, mut v)
+        paint_bar_radios(desk, chip, words, mut v)
+        paint_bar_control(desk, chip, hot, mut v)
+    }
+}

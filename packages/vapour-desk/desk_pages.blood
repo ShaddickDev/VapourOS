@@ -47,7 +47,7 @@ priv fn paint_look(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleI
     }
     let chrome = chrome_of(desk)
     let place = if desk.bar { vapour_policy.edge_name(desk.bar_edge) } else { "off" }
-    v.text("chrome", "Bar ${vapour_policy.bar_name(desk.bar_style)} · ${place} · border ${chrome.border_px} · radius ${chrome.radius_px}", ink)
+    v.text("chrome", "Bar ${vapour_policy.bar_name(desk.bar_style)} · ${bar_face_name(desk.bar_face)} · ${place} · border ${chrome.border_px} · radius ${chrome.radius_px}", ink)
     v.row("bars", ui.Box { gap: 4.0 }) { mut v =>
         v.button_styled("bar-s", "Solid", if desk.bar_style is .Solid { hot } else { chip }, .BarPick(0))
         v.button_styled("bar-g", "Glass", if desk.bar_style is .Glass { hot } else { chip }, .BarPick(1))

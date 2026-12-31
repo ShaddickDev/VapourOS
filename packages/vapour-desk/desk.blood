@@ -33,6 +33,7 @@ pub struct Desk {
     pub bar_style: vapour_policy.BarStyle
     pub bar_edge: vapour_policy.BarEdge
     pub bar_items: u8
+    pub bar_face: u8
     pub border_px: u32
     pub radius_px: u32
     pub gaming: bool
