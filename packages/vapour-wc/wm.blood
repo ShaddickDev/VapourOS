@@ -1,8 +1,6 @@
 namespace vapour_wc
 
-// Pure Blood tiling window manager state machine for `vapourwc`.
-// Tracks live Wayland `xdg_toplevel` surfaces across 9 workspaces and computes
-// exact tile rectangles via `vapour_layout.solve_tile` and `vapour_policy`.
+// Tiling window manager state for `vapourwc`.
 
 pub const MAX_WINDOWS: u64 = 32
 pub const MAX_WORKSPACES: u8 = 9
@@ -31,7 +29,6 @@ pub const WLR_MOD_CTRL: u32 = 4
 pub const WLR_MOD_ALT: u32 = 8
 pub const WLR_MOD_LOGO: u32 = 64
 
-/// Live Wayland toplevel slot managed by `vapourwc` (owns all 6 listener handles).
 @derive(Copy, Eq)
 pub struct LiveWindow {
     pub active: bool
@@ -49,7 +46,6 @@ pub struct LiveWindow {
     pub l_fullscreen: u64
 }
 
-/// Pure WM action resolved from a live XKB key event.
 @derive(Copy, Eq)
 pub enum WmAction {
     Forward
@@ -65,7 +61,6 @@ pub enum WmAction {
     ExitCompositor
 }
 
-/// Computed placement for one live window slot.
 @derive(Copy, Eq)
 pub struct WindowPlacement {
     pub slot: u64
@@ -74,7 +69,6 @@ pub struct WindowPlacement {
     pub tiled_edges: u32
 }
 
-/// Pure Blood WM state shared across compositor events.
 pub struct WmState {
     pub output_w: i32
     pub output_h: i32
@@ -83,6 +77,7 @@ pub struct WmState {
     pub gap_px: u32
     pub master_permille: u32
     pub focused_slot: i32
+    pub shell_slot: i32
     pub windows: [LiveWindow; 32]
 }
 
@@ -100,7 +95,7 @@ pub fn fresh_wm(output_w: i32, output_h: i32) -> WmState {
         output_w: if output_w > 0 { output_w } else { 1280 },
         output_h: if output_h > 0 { output_h } else { 800 },
         workspace: 1, mode: .Dwindle, gap_px: DEFAULT_GAP_PX,
-        master_permille: DEFAULT_MASTER_PERMILLE, focused_slot: -1,
+        master_permille: DEFAULT_MASTER_PERMILLE, focused_slot: -1, shell_slot: -1,
         windows: [e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e],
     }
 }
@@ -142,6 +137,7 @@ pub fn map_window(mut wm: WmState, slot: i32) {
     let idx = slot.to_u64()
     if !wm.windows[idx].active { return }
     wm.windows[idx].mapped = true
+    if wm.shell_slot < 0 { wm.shell_slot = slot }
     wm.focused_slot = slot
 }
 
@@ -154,6 +150,7 @@ pub fn unmap_window(mut wm: WmState, slot: i32) {
 pub fn remove_window(mut wm: WmState, slot: i32) {
     if slot < 0 || slot.to_u64() >= MAX_WINDOWS { return }
     wm.windows[slot.to_u64()] = empty_window()
+    if wm.shell_slot == slot { wm.shell_slot = -1 }
     if wm.focused_slot == slot { wm.focused_slot = first_visible_slot(wm) }
 }
 
@@ -171,7 +168,7 @@ pub fn first_visible_slot(wm: WmState) -> i32 {
     -1
 }
 
-pub fn visible_count(wm: WmState) -> u32 {
+priv fn visible_count(wm: WmState) -> u32 {
     let n: u32 = 0
     for i in 0..MAX_WINDOWS {
         let w = wm.windows[i]
@@ -228,34 +225,7 @@ pub fn move_focused_to_workspace(mut wm: WmState, ws: u8) {
     }
 }
 
-pub fn compute_placements(wm: WmState) -> Vec<WindowPlacement> {
-    let out: Vec<WindowPlacement> = []
-    let vis_total = visible_count(wm)
-    let policy = vapour_policy.normalise_tiling(vapour_policy.TilingPolicy {
-        mode: wm.mode, gap_px: wm.gap_px, master_permille: wm.master_permille,
-    })
-    let area = vapour_layout.Rect {
-        x: 0, y: 0,
-        w: if wm.output_w > 0 { wm.output_w } else { 1280 },
-        h: if wm.output_h > 0 { wm.output_h } else { 800 },
-    }
-    let edges = vapour_layout.tiled_edges_for_mode(policy.mode)
-    let vis_idx: u32 = 0
-    for i in 0..MAX_WINDOWS {
-        let w = wm.windows[i]
-        if w.active {
-            if w.mapped && w.workspace == wm.workspace && vis_total > 0 {
-                let rect = if w.fullscreen { area } else { vapour_layout.solve_tile(area, vis_total, vis_idx, policy) }
-                let eff_edges = if w.fullscreen { 0 } else { edges }
-                out.push(WindowPlacement { slot: i, visible: true, rect: rect, tiled_edges: eff_edges })
-                vis_idx = vis_idx + 1
-            } else {
-                out.push(WindowPlacement { slot: i, visible: false, rect: vapour_layout.Rect { x: 0, y: 0, w: 0, h: 0 }, tiled_edges: 0 })
-            }
-        }
-    }
-    out
-}
+pub fn compute_placements(wm: WmState) -> Vec<WindowPlacement> { place_windows(wm) }
 
 pub fn resolve_keybind(mods: u32, sym: u32) -> WmAction {
     let super_held = (mods & WLR_MOD_LOGO) != 0

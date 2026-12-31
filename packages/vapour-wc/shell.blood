@@ -1,0 +1,63 @@
+namespace vapour_wc
+
+// The first mapped client is the desk. It stays the wallpaper and bar.
+// Later windows tile below the bar and leave the desk fullscreen behind them.
+
+pub const BAR_PX: i32 = 52
+
+pub fn is_shell(wm: WmState, slot: u64) -> bool {
+    wm.shell_slot >= 0 && wm.shell_slot.to_u64() == slot
+}
+
+pub fn shell_area(wm: WmState) -> vapour_layout.Rect {
+    vapour_layout.Rect {
+        x: 0, y: 0,
+        w: if wm.output_w > 0 { wm.output_w } else { 1280 },
+        h: if wm.output_h > 0 { wm.output_h } else { 800 },
+    }
+}
+
+pub fn tile_area(wm: WmState) -> vapour_layout.Rect {
+    let full = shell_area(wm)
+    let top = if full.h > BAR_PX + 80 { BAR_PX } else { 0 }
+    vapour_layout.Rect { x: 0, y: top, w: full.w, h: full.h - top }
+}
+
+pub fn app_visible_count(wm: WmState) -> u32 {
+    let n: u32 = 0
+    for i in 0..MAX_WINDOWS {
+        let w = wm.windows[i]
+        if w.active && w.mapped && w.workspace == wm.workspace && !is_shell(wm, i) {
+            n = n + 1
+        }
+    }
+    n
+}
+
+pub fn place_windows(wm: WmState) -> Vec<WindowPlacement> {
+    let out: Vec<WindowPlacement> = []
+    let apps = app_visible_count(wm)
+    let policy = vapour_policy.normalise_tiling(vapour_policy.TilingPolicy {
+        mode: wm.mode, gap_px: wm.gap_px, master_permille: wm.master_permille,
+    })
+    let full = shell_area(wm)
+    let area = tile_area(wm)
+    let edges = vapour_layout.tiled_edges_for_mode(policy.mode)
+    let vis_idx: u32 = 0
+    for i in 0..MAX_WINDOWS {
+        let w = wm.windows[i]
+        if w.active {
+            if is_shell(wm, i) && w.mapped {
+                out.push(WindowPlacement { slot: i, visible: true, rect: full, tiled_edges: 0 })
+            } else if w.mapped && w.workspace == wm.workspace && apps > 0 {
+                let rect = if w.fullscreen { full } else { vapour_layout.solve_tile(area, apps, vis_idx, policy) }
+                let eff_edges = if w.fullscreen { 0 } else { edges }
+                out.push(WindowPlacement { slot: i, visible: true, rect: rect, tiled_edges: eff_edges })
+                vis_idx = vis_idx + 1
+            } else {
+                out.push(WindowPlacement { slot: i, visible: false, rect: vapour_layout.Rect { x: 0, y: 0, w: 0, h: 0 }, tiled_edges: 0 })
+            }
+        }
+    }
+    out
+}

@@ -1,0 +1,47 @@
+namespace vapour_wc
+
+// Window frames. A border rect sits behind each tiled client.
+
+pub const FRAME_PX: i32 = 2
+
+pub fn frame_color(focused: bool) -> RgbaF32 {
+    if focused { return RgbaF32 { r: 0.769, g: 0.580, b: 0.345, a: 1.0 } }
+    RgbaF32 { r: 0.220, g: 0.227, b: 0.243, a: 1.0 }
+}
+
+pub fn empty_borders() -> [u64; 32] {
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+}
+
+pub fn hide_frames(mut srv: Server)
+    needs { Wlr }
+{
+    for i in 0..MAX_WINDOWS {
+        if srv.borders[i] != 0 { Wlr.scene_node_set_enabled(srv.borders[i], false) }
+    }
+}
+
+pub fn sync_frames(mut srv: Server)
+    needs { Wlr }
+{
+    hide_frames(mut srv)
+    if srv.locked || srv.frame_tree == 0 { return }
+    let placements = compute_placements(srv.wm)
+    for pl in placements {
+        if is_shell(srv.wm, pl.slot) { continue }
+        if !pl.visible || pl.rect.w <= FRAME_PX * 2 || pl.rect.h <= FRAME_PX * 2 { continue }
+        let focused = srv.wm.focused_slot == pl.slot.to_i32()
+        let color = frame_color(focused)
+        let border = srv.borders[pl.slot]
+        if border == 0 {
+            srv.borders[pl.slot] = Wlr.scene_rect_create(srv.frame_tree, pl.rect.w, pl.rect.h, color)
+        } else {
+            Wlr.scene_rect_set_size(border, pl.rect.w, pl.rect.h)
+            Wlr.scene_rect_set_color(border, color)
+            Wlr.scene_node_set_enabled(border, true)
+        }
+        if srv.borders[pl.slot] != 0 {
+            Wlr.scene_node_set_position(srv.borders[pl.slot], pl.rect.x, pl.rect.y)
+        }
+    }
+}

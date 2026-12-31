@@ -4,21 +4,10 @@ namespace vapour_desk
 // Glass frost tints use these slots; not an OKLCH conversion.
 
 pub fn paint_rgb(theme: u32, slot: u8) -> (u8, u8, u8) {
-    let storm = theme == vapour_render.THEME_STORMGLOW
-    let legacy = storm
-    if slot == 1 {
-        if legacy { return (255, 236, 214) }
-        return (228, 230, 235)
-    }
-    if slot == 2 {
-        if legacy { return (232, 154, 64) }
-        return (196, 148, 88)
-    }
-    if slot == 3 {
-        if legacy { return (42, 32, 64) }
-        return (16, 17, 22)
-    }
-    if legacy { return (24, 20, 46) }
+    let _ = theme
+    if slot == 1 { return (228, 230, 235) }
+    if slot == 2 { return (196, 148, 88) }
+    if slot == 3 { return (16, 17, 22) }
     (8, 9, 12)
 }
 
@@ -47,11 +36,13 @@ pub fn ink_canvas(mut v: ui.View<Msg>, theme: u32) -> ui.StyleId {
 }
 
 pub fn chip_style(mut v: ui.View<Msg>, theme: u32, slot: u8) -> ui.StyleId {
+    let fill = if slot == 2 { paint_color(theme, 3) } else { paint_color(theme, slot) }
+    let ink = if slot == 2 { paint_color(theme, 2) } else { paint_color(theme, 1) }
     v.style(ui.Style {
-        bg: .Some(paint_color(theme, slot)),
-        color: .Some(if slot == 2 { paint_color(theme, 0) } else { paint_color(theme, 1) }),
-        hover_bg: .Some(paint_color(theme, 2)),
-        pressed_bg: .Some(paint_color(theme, 2)),
+        bg: .Some(fill),
+        color: .Some(ink),
+        hover_bg: .Some(paint_color(theme, 3)),
+        pressed_bg: .Some(paint_color(theme, 3)),
         radius: 8.0,
         frost: 10.0,
         glass: .Surface,

@@ -40,8 +40,10 @@ pub struct Server {
     pub allocator: u64
     pub scene: u64
     pub bg_tree: u64
+    pub frame_tree: u64
     pub window_tree: u64
     pub popup_tree: u64
+    pub borders: [u64; 32]
     pub output_layout: u64
     pub scene_layout: u64
     pub xdg_shell: u64
@@ -111,6 +113,7 @@ pub fn listener_box(listener_addr: u64) -> u64 needs { std.Unsafe } {
 pub fn retile_and_focus(mut srv: Server) needs { Wlr } {
     if srv.locked {
         hide_session_windows(srv)
+        hide_frames(mut srv)
         if srv.lock_rect != 0 { Wlr.scene_node_raise_to_top(srv.lock_rect) }
         if srv.lock_slot >= 0 { note_lock_window(mut srv, srv.lock_slot) }
         return
@@ -118,28 +121,35 @@ pub fn retile_and_focus(mut srv: Server) needs { Wlr } {
     let placements = compute_placements(srv.wm)
     for pl in placements {
         let w = srv.wm.windows[pl.slot]
+        let shell = is_shell(srv.wm, pl.slot)
+        let inset = if w.fullscreen || shell { 0 } else { FRAME_PX }
+        let inner_w = if pl.rect.w > inset * 2 { pl.rect.w - inset * 2 } else { pl.rect.w }
+        let inner_h = if pl.rect.h > inset * 2 { pl.rect.h - inset * 2 } else { pl.rect.h }
         if w.scene_tree_ptr != 0 {
             Wlr.scene_node_set_enabled(w.scene_tree_ptr, pl.visible)
-            if pl.visible { Wlr.scene_node_set_position(w.scene_tree_ptr, pl.rect.x, pl.rect.y) }
+            if pl.visible { Wlr.scene_node_set_position(w.scene_tree_ptr, pl.rect.x + inset, pl.rect.y + inset) }
         }
         if w.toplevel_ptr != 0 {
             let is_focused = pl.visible && (srv.wm.focused_slot == pl.slot.to_i32())
-            if pl.visible && pl.rect.w > 0 && pl.rect.h > 0 {
+            if pl.visible && inner_w > 0 && inner_h > 0 {
                 let _s1 = Wlr.xdg_toplevel_set_tiled(w.toplevel_ptr, pl.tiled_edges)
-                let _s2 = Wlr.xdg_toplevel_set_size(w.toplevel_ptr, pl.rect.w, pl.rect.h)
+                let _s2 = Wlr.xdg_toplevel_set_size(w.toplevel_ptr, inner_w, inner_h)
             }
             let _s3 = Wlr.xdg_toplevel_set_activated(w.toplevel_ptr, is_focused)
-            if is_focused && w.scene_tree_ptr != 0 { Wlr.scene_node_raise_to_top(w.scene_tree_ptr) }
+            if shell && w.scene_tree_ptr != 0 { Wlr.scene_node_lower_to_bottom(w.scene_tree_ptr) }
+            if is_focused && !shell && w.scene_tree_ptr != 0 { Wlr.scene_node_raise_to_top(w.scene_tree_ptr) }
         }
     }
     if srv.wm.focused_slot >= 0 && srv.wm.focused_slot.to_u64() < MAX_WINDOWS {
         let fw = srv.wm.windows[srv.wm.focused_slot.to_u64()]
         if fw.active && fw.mapped && fw.surface_ptr != 0 && srv.active_keyboard != 0 {
             Wlr.seat_keyboard_notify_enter(srv.seat, fw.surface_ptr, 0, 0, srv.active_keyboard + OFF_KEYBOARD_MODIFIERS)
+            sync_frames(mut srv)
             return
         }
     }
     Wlr.seat_keyboard_clear_focus(srv.seat)
+    sync_frames(mut srv)
 }
 
 @export("vapourwc_on_output_frame")
@@ -203,7 +213,7 @@ pub fn on_new_output(listener: u64, output_ptr: u64) {
             let w = read_i32(output_ptr + OFF_OUTPUT_WIDTH)
             let h = read_i32(output_ptr + OFF_OUTPUT_HEIGHT)
             if w > 0 && h > 0 { srv.wm.output_w = w; srv.wm.output_h = h }
-            let bg = RgbaF32 { r: 0.055, g: 0.063, b: 0.094, a: 1.0 }
+            let bg = RgbaF32 { r: 0.031, g: 0.035, b: 0.047, a: 1.0 }
             let rect = Wlr.scene_rect_create(srv.bg_tree, srv.wm.output_w, srv.wm.output_h, bg)
             if rect != 0 { Wlr.scene_node_lower_to_bottom(rect) }
             retile_and_focus(mut srv)
@@ -351,7 +361,9 @@ pub fn on_keyboard_key(listener: u64, event_ptr: u64) {
                                 if srv.locked { return true }
                                 if srv.wm.focused_slot >= 0 && srv.wm.focused_slot.to_u64() < MAX_WINDOWS {
                                     let fw = srv.wm.windows[srv.wm.focused_slot.to_u64()]
-                                    if fw.active && fw.toplevel_ptr != 0 { Wlr.xdg_toplevel_send_close(fw.toplevel_ptr) }
+                                    if fw.active && fw.toplevel_ptr != 0 && !is_shell(srv.wm, srv.wm.focused_slot.to_u64()) {
+                                        Wlr.xdg_toplevel_send_close(fw.toplevel_ptr)
+                                    }
                                 }
                             },
                             .ToggleFullscreen => {
@@ -490,6 +502,7 @@ pub fn main() -> u8
         let output_layout = Wlr.output_layout_create(display)
         let scene = Wlr.scene_create()
         let bg_tree = Wlr.scene_tree_create(scene)
+        let frame_tree = Wlr.scene_tree_create(scene)
         let window_tree = Wlr.scene_tree_create(scene)
         let popup_tree = Wlr.scene_tree_create(scene)
         let scene_layout = Wlr.scene_attach_output_layout(scene, output_layout)
@@ -504,7 +517,8 @@ pub fn main() -> u8
         let ei = empty_input_listeners()
         let srv = Server {
             display: display, event_loop: event_loop, backend: backend, renderer: renderer,
-            allocator: allocator, scene: scene, bg_tree: bg_tree, window_tree: window_tree,
+            allocator: allocator, scene: scene, bg_tree: bg_tree, frame_tree: frame_tree,
+            window_tree: window_tree, borders: empty_borders(),
             popup_tree: popup_tree, output_layout: output_layout, scene_layout: scene_layout,
             xdg_shell: xdg_shell, seat: seat, cursor: cursor, cursor_mgr: cursor_mgr,
             active_keyboard: 0, has_keyboard: false, has_pointer: false,

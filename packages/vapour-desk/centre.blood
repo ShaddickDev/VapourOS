@@ -1,6 +1,6 @@
 namespace vapour_desk
 
-// Control. Nine rooms in one glass sheet. This desk keeps the session sections.
+// Control opens from the bar as a compact menu. The wallpaper stays the desktop.
 
 pub fn paint_centre(desk: Desk, mut v: ui.View<Msg>) {
     let panel = centre_panel_style(mut v, desk.theme)
@@ -9,7 +9,7 @@ pub fn paint_centre(desk: Desk, mut v: ui.View<Msg>) {
     let ink = ink_style(mut v, desk.theme)
     let typed = vapour_control.query_text(desk.suite)
     let query = if typed.len() == 0 { s(desk, "search") } else { typed }
-    v.scroll("centre", ui.Box { w: .Fixed(640.0), h: .Fill, gap: 8.0, style: panel }) { mut v =>
+    v.scroll("centre", ui.Box { w: .Fixed(340.0), h: .Fixed(520.0), gap: 6.0, style: panel }) { mut v =>
         v.text("centre-title", s(desk, "control"), ink)
         v.text("centre-query", query, ink)
         paint_radio_home(desk, ink, mut v)
@@ -31,14 +31,9 @@ pub fn paint_centre(desk: Desk, mut v: ui.View<Msg>) {
 priv fn paint_quick_sheet(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
     v.text("sky-quick-h", s(desk, "look"), ink)
     paint_plates(desk, chip, hot, ink, mut v)
-    v.text("disp-quick-h", s(desk, "display"), ink)
-    paint_display(desk, chip, hot, ink, mut v)
-    v.text("pow-quick-h", s(desk, "power"), ink)
-    paint_power(desk, chip, hot, ink, mut v)
+    v.button_styled("keys-open", s(desk, "keys"), chip, .Panel(panel_id(.Keys)))
     v.text("net-quick-h", s(desk, "network"), ink)
     paint_network(desk, chip, hot, ink, mut v)
-    v.text("sess-quick-h", s(desk, "session"), ink)
-    paint_session(desk, chip, hot, ink, mut v)
     v.text("more-h", s(desk, "settings"), ink)
     paint_room_list(desk, chip, ink, mut v)
 }
