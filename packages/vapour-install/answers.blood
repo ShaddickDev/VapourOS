@@ -95,14 +95,21 @@ priv fn secret_ok(len: u64, control: bool) -> bool {
     len > 0 && len <= 512 && !control
 }
 
+priv fn language_ok(lang: str) -> bool {
+    if lang == "C" || lang == "C.UTF-8" { return true }
+    made_of(lang, 32, "_@.+-") && starts_small(lang) && !lang.contains("..")
+}
+
 pub fn identity_ok(answers: InstallAnswers) -> AnswerVerdict {
-    if !made_of(answers.language, 24, "_@") || !starts_small(answers.language) { return .Language }
+    if !language_ok(answers.language) { return .Language }
     if !made_of(answers.keyboard, 48, "_-()") || !starts_small(answers.keyboard) { return .Keyboard }
     if !made_of(answers.time_zone, 64, "/_+-")
         || answers.time_zone.starts_with("/")
         || answers.time_zone.ends_with("/")
         || answers.time_zone.starts_with("-")
+        || answers.time_zone.ends_with("-")
         || answers.time_zone.contains("//")
+        || answers.time_zone.contains("..")
     {
         return .TimeZone
     }

@@ -3,7 +3,7 @@ namespace vapour_install
 // Packages of the live image and the installed root. Arch installs them.
 // This package does not run mkarchiso or write a disk.
 
-pub const IMAGE_PACKAGE_COUNT: u32 = 50
+pub const IMAGE_PACKAGE_COUNT: u32 = 62
 pub const RUNS_MKARCHISO: bool = false
 pub const BUILDS_ISO: bool = false
 
@@ -12,52 +12,64 @@ pub fn image_package(index: u32) -> str {
     if index == 1 { return "glibc" }
     if index == 2 { return "mesa" }
     if index == 3 { return "pipewire" }
-    if index == 4 { return "systemd" }
-    if index == 5 { return "dbus-broker" }
-    if index == 6 { return "polkit" }
-    if index == 7 { return "wayland" }
-    if index == 8 { return "base" }
-    if index == 9 { return "btrfs-progs" }
-    if index == 10 { return "cryptsetup" }
-    if index == 11 { return "dosfstools" }
-    if index == 12 { return "efibootmgr" }
-    if index == 13 { return "fontconfig" }
-    if index == 14 { return "foot" }
-    if index == 15 { return "glibc-locales" }
-    if index == 16 { return "iwd" }
-    if index == 17 { return "libdrm" }
-    if index == 18 { return "libglvnd" }
-    if index == 19 { return "libinput" }
-    if index == 20 { return "libxkbcommon" }
-    if index == 21 { return "linux-firmware" }
-    if index == 22 { return "linux-lts" }
-    if index == 23 { return "nftables" }
-    if index == 24 { return "noto-fonts" }
-    if index == 25 { return "noto-fonts-cjk" }
-    if index == 26 { return "pixman" }
-    if index == 27 { return "scx-scheds" }
-    if index == 28 { return "seatd" }
-    if index == 29 { return "tpm2-tss" }
-    if index == 30 { return "ttf-dejavu" }
-    if index == 31 { return "ttf-jetbrains-mono" }
-    if index == 32 { return "wireless-regdb" }
-    if index == 33 { return "xkeyboard-config" }
-    if index == 34 { return "zram-generator" }
-    if index == 35 { return "mkinitcpio" }
-    if index == 36 { return "mkinitcpio-archiso" }
-    if index == 37 { return "arch-install-scripts" }
-    if index == 38 { return "parted" }
-    if index == 39 { return "amd-ucode" }
-    if index == 40 { return "intel-ucode" }
-    if index == 41 { return "syslinux" }
-    if index == 42 { return "wlroots0.20" }
-    if index == 43 { return "cage" }
-    if index == 44 { return "libxcb" }
-    if index == 45 { return "vulkan-swrast" }
-    if index == 46 { return "vulkan-virtio" }
-    if index == 47 { return "vulkan-icd-loader" }
-    if index == 48 { return "freetype2" }
-    if index == 49 { return "harfbuzz" }
+    if index == 4 { return "wireplumber" }
+    if index == 5 { return "pipewire-pulse" }
+    if index == 6 { return "pipewire-alsa" }
+    if index == 7 { return "systemd" }
+    if index == 8 { return "dbus-broker" }
+    if index == 9 { return "dbus-broker-units" }
+    if index == 10 { return "polkit" }
+    if index == 11 { return "wayland" }
+    if index == 12 { return "base" }
+    if index == 13 { return "btrfs-progs" }
+    if index == 14 { return "cryptsetup" }
+    if index == 15 { return "curl" }
+    if index == 16 { return "dosfstools" }
+    if index == 17 { return "efibootmgr" }
+    if index == 18 { return "fontconfig" }
+    if index == 19 { return "foot" }
+    if index == 20 { return "git" }
+    if index == 21 { return "glibc-locales" }
+    if index == 22 { return "iwd" }
+    if index == 23 { return "libdrm" }
+    if index == 24 { return "libglvnd" }
+    if index == 25 { return "libinput" }
+    if index == 26 { return "libxkbcommon" }
+    if index == 27 { return "linux-firmware" }
+    if index == 28 { return "linux-lts" }
+    if index == 29 { return "nano" }
+    if index == 30 { return "nftables" }
+    if index == 31 { return "noto-fonts" }
+    if index == 32 { return "noto-fonts-cjk" }
+    if index == 33 { return "noto-fonts-emoji" }
+    if index == 34 { return "pixman" }
+    if index == 35 { return "scx-scheds" }
+    if index == 36 { return "seatd" }
+    if index == 37 { return "sudo" }
+    if index == 38 { return "tpm2-tss" }
+    if index == 39 { return "ttf-dejavu" }
+    if index == 40 { return "ttf-jetbrains-mono" }
+    if index == 41 { return "wireless-regdb" }
+    if index == 42 { return "xkeyboard-config" }
+    if index == 43 { return "zram-generator" }
+    if index == 44 { return "mkinitcpio" }
+    if index == 45 { return "mkinitcpio-archiso" }
+    if index == 46 { return "arch-install-scripts" }
+    if index == 47 { return "parted" }
+    if index == 48 { return "amd-ucode" }
+    if index == 49 { return "intel-ucode" }
+    if index == 50 { return "syslinux" }
+    if index == 51 { return "wlroots0.20" }
+    if index == 52 { return "cage" }
+    if index == 53 { return "libxcb" }
+    if index == 54 { return "vulkan-intel" }
+    if index == 55 { return "vulkan-nouveau" }
+    if index == 56 { return "vulkan-radeon" }
+    if index == 57 { return "vulkan-swrast" }
+    if index == 58 { return "vulkan-virtio" }
+    if index == 59 { return "vulkan-icd-loader" }
+    if index == 60 { return "freetype2" }
+    if index == 61 { return "harfbuzz" }
     ""
 }
 
@@ -76,5 +88,6 @@ pub fn live_medium_ready() -> bool {
     if !image_has("mkinitcpio") || !image_has("mkinitcpio-archiso") { return false }
     if !image_has("arch-install-scripts") || !image_has("parted") { return false }
     if !image_has("syslinux") || !image_has("wlroots0.20") || !image_has("vulkan-icd-loader") { return false }
+    if !image_has("wireplumber") || !image_has("curl") || !image_has("sudo") { return false }
     image_has("amd-ucode") && image_has("intel-ucode")
 }

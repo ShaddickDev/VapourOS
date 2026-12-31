@@ -1,0 +1,1 @@
+rw quiet lockdown=integrity lsm=lockdown,landlock,yama,integrity,bpf iommu=force intel_iommu=on amd_iommu=on

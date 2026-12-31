@@ -28,7 +28,7 @@ steps:
       sleep infinity
   - name: tools
     command: >-
-      docker exec vapour-verify bash -c 'for try in 1 2 3; do pacman --config /source/.tangled/ci/pacman.conf -Syyuu --noconfirm --needed --quiet --noprogressbar git clang lld curl tar && exit 0; sleep 15; done; exit 1'
+      docker exec vapour-verify bash -c 'for try in 1 2 3; do pacman --config /source/.tangled/ci/pacman.conf -Syyuu --noconfirm --needed --quiet --noprogressbar git clang lld curl tar wayland wlroots0.20 libxkbcommon && exit 0; sleep 15; done; exit 1'
   - name: trust
     command: docker exec vapour-verify git config --global --add safe.directory "*"
   - name: clone

@@ -82,8 +82,10 @@ pub fn route_pure(args: [str]) -> Option<str> {
             let .Some(id) = theme_id_from_name(args[2]) else {
                 return .Some("error: unknown theme `${args[2]}` (use stardust|mosslight|lilywater|stormglow)\n")
             }
-            if args.len() >= 4 && args[3] == "qt" {
-                return .Some(vapour_render.qt_palette(id))
+            if args.len() >= 4 {
+                if args[3] == "qt" { return .Some(vapour_render.qt_palette(id)) }
+                if args[3] == "gtk" { return .Some(vapour_render.gtk_css(id)) }
+                return .Some("error: unknown theme format `${args[3]}` (use gtk|qt)\n")
             }
             return .Some(vapour_render.gtk_css(id))
         }
@@ -130,7 +132,7 @@ priv fn probe_host() -> HostFacts
 }
 
 /// Native `/usr/bin/vapour` entrypoint.
-pub fn main()
+pub fn main() -> u8
     fails { std.sys.IoError }
 {
     provide { std.sys.Host } {
@@ -147,5 +149,6 @@ pub fn main()
             "error: unknown command `${args[0]}`\n${CLI_HELP}\n"
         }
         std.sys.Stdio.write_out(std.bytes.of_str(out))?
+        if out.starts_with("error:") { 1 } else { 0 }
     }
 }

@@ -1,7 +1,7 @@
 Package {
     name: "vapour_wc"
     entry: "vapour_wc.main"
-    caps: [Env, Fs, Process, Stdio]
+    caps: [Env, Process, Stdio]
     ffi: Ffi {
         symbols: [
             "wl_*",
@@ -14,6 +14,8 @@ Package {
             "dlsym",
             "fork",
             "execlp",
+            "_exit",
+            "signal",
             "vapourwc_*",
         ]
         linux: Link {
@@ -23,8 +25,5 @@ Package {
     deps: [
         Dep { name: "vapour_layout", source: .Path { path: "../vapour-layout" } },
         Dep { name: "vapour_policy", source: .Path { path: "../vapour-policy" } },
-        Dep { name: "vapour_comp", source: .Path { path: "../vapour-comp" } },
-        Dep { name: "vapour_input", source: .Path { path: "../vapour-input" } },
-        Dep { name: "vapour_render", source: .Path { path: "../vapour-render" } },
     ]
 }

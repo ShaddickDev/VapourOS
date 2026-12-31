@@ -23,9 +23,10 @@ pub fn scratchpad_rect(area: Rect) -> Rect
     Rect { x: area.x + (area.w - w) / 2, y: area.y + (area.h - h) / 2, w: w, h: h }
 }
 
-/// Returns true if the focused window is a Direct Scanout candidate (Monocle or single tile, no scratchpad).
+/// Returns true if the focused window is a Direct Scanout candidate (Monocle or single non-floating tile, no scratchpad).
 pub fn direct_scanout_eligible(ws: Workspace) -> bool {
     !ws.scratchpad_open
+        && !(ws.policy.mode is .Float)
         && ws.window_count > 0
         && (ws.window_count == 1 || ws.policy.mode is .Monocle)
 }

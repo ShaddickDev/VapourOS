@@ -1,10 +1,9 @@
 namespace vapour_wc
 
-// Exact C ABI bindings for Arch Linux x86_64 `wlroots-0.20` (0.20.3),
+// Exact C ABI bindings for Arch Linux x86_64 `wlroots-0.20` (0.20.3-2),
 // `libwayland-server` (1.26.0), `libxkbcommon` (1.13.3), and `libc`.
-// All struct sizes and field offsets are verified against pinned Arch headers.
+// All offsets verified by probing pinned Arch headers.
 
-// Probed `wlroots-0.20` (0.20.3-2) byte offsets on Linux x86_64:
 pub const OFF_BACKEND_NEW_INPUT: u64 = 32
 pub const OFF_BACKEND_NEW_OUTPUT: u64 = 48
 
@@ -18,8 +17,17 @@ pub const OFF_REQ_STATE_OUTPUT: u64 = 0
 pub const OFF_REQ_STATE_STATE: u64 = 8
 
 pub const OFF_XDG_SHELL_NEW_TOPLEVEL: u64 = 72
+pub const OFF_XDG_SHELL_NEW_POPUP: u64 = 88
+pub const OFF_XDG_POPUP_BASE: u64 = 0
+pub const OFF_XDG_POPUP_PARENT: u64 = 32
+
 pub const OFF_XDG_TOPLEVEL_BASE: u64 = 8
+pub const OFF_XDG_TOPLEVEL_REQ_MAX: u64 = 144
+pub const OFF_XDG_TOPLEVEL_REQ_FS: u64 = 146
 pub const OFF_XDG_TOPLEVEL_DESTROY: u64 = 200
+pub const OFF_XDG_TOPLEVEL_REQUEST_MAXIMIZE: u64 = 216
+pub const OFF_XDG_TOPLEVEL_REQUEST_FULLSCREEN: u64 = 232
+
 pub const OFF_XDG_SURFACE_SURFACE: u64 = 16
 pub const OFF_XDG_SURFACE_INITIAL_COMMIT: u64 = 169
 pub const OFF_SURFACE_COMMIT: u64 = 728
@@ -27,53 +35,82 @@ pub const OFF_SURFACE_MAP: u64 = 744
 pub const OFF_SURFACE_UNMAP: u64 = 760
 
 pub const OFF_INPUT_TYPE: u64 = 0
+pub const OFF_INPUT_DESTROY: u64 = 16
 pub const OFF_KEYBOARD_XKB_STATE: u64 = 88
 pub const OFF_KEYBOARD_MODIFIERS: u64 = 288
 pub const OFF_KEYBOARD_KEY: u64 = 312
 pub const OFF_KEYBOARD_MODIFIERS_SIG: u64 = 328
-
 pub const OFF_KEY_EVENT_TIME: u64 = 0
 pub const OFF_KEY_EVENT_KEYCODE: u64 = 4
 pub const OFF_KEY_EVENT_STATE: u64 = 12
 
+pub const OFF_CURSOR_X: u64 = 8
+pub const OFF_CURSOR_Y: u64 = 16
+pub const OFF_CURSOR_MOTION: u64 = 24
+pub const OFF_CURSOR_MOTION_ABS: u64 = 40
+pub const OFF_CURSOR_BUTTON: u64 = 56
+pub const OFF_CURSOR_AXIS: u64 = 72
+pub const OFF_CURSOR_FRAME: u64 = 88
+
+pub const OFF_PTR_MOTION_DEV: u64 = 0
+pub const OFF_PTR_MOTION_TIME: u64 = 8
+pub const OFF_PTR_MOTION_DX: u64 = 16
+pub const OFF_PTR_MOTION_DY: u64 = 24
+pub const OFF_PTR_BUTTON_TIME: u64 = 8
+pub const OFF_PTR_BUTTON_BTN: u64 = 12
+pub const OFF_PTR_BUTTON_STATE: u64 = 16
+pub const OFF_PTR_AXIS_TIME: u64 = 8
+pub const OFF_PTR_AXIS_SRC: u64 = 12
+pub const OFF_PTR_AXIS_ORIENT: u64 = 16
+pub const OFF_PTR_AXIS_REL_DIR: u64 = 20
+pub const OFF_PTR_AXIS_DELTA: u64 = 24
+pub const OFF_PTR_AXIS_DISCRETE: u64 = 32
+
+pub const OFF_SEAT_REQUEST_SET_CURSOR: u64 = 824
+pub const OFF_SEAT_REQUEST_SET_SELECTION: u64 = 840
+pub const OFF_SET_SEL_SOURCE: u64 = 0
+pub const OFF_SET_SEL_SERIAL: u64 = 8
+pub const OFF_SET_CUR_SURFACE: u64 = 8
+pub const OFF_SET_CUR_SERIAL: u64 = 16
+pub const OFF_SET_CUR_HOT_X: u64 = 20
+pub const OFF_SET_CUR_HOT_Y: u64 = 24
+
+pub const OFF_SCENE_NODE_TYPE: u64 = 0
+pub const OFF_SCENE_SURFACE_SURFACE: u64 = 8
+pub const WLR_SCENE_NODE_BUFFER: u32 = 2
+
 pub const WLR_INPUT_DEVICE_KEYBOARD: u32 = 0
 pub const WLR_INPUT_DEVICE_POINTER: u32 = 1
 pub const WL_KEYBOARD_KEY_STATE_PRESSED: u32 = 1
+pub const WL_POINTER_BUTTON_STATE_PRESSED: u32 = 1
 pub const WL_SEAT_CAPABILITY_POINTER: u32 = 1
 pub const WL_SEAT_CAPABILITY_KEYBOARD: u32 = 2
 pub const CLOCK_MONOTONIC: i32 = 1
 pub const WLR_LOG_INFO: u32 = 2
+pub const SIGCHLD: i32 = 17
+pub const SIG_IGN: u64 = 1
 
-/// `struct wl_list` (16 bytes).
-@repr(C) @derive(Copy)
-pub struct WlList {
-    pub prev: u64
-    pub next: u64
-}
-
-/// `struct wl_listener` (24 bytes) + 8-byte Blood slot/context tag (32 bytes total).
+/// `struct wl_listener` (24B) + `tag` (8B) + `box_id` (8B) = 40 bytes.
 @repr(C) @derive(Copy)
 pub struct TaggedListener {
     pub prev: u64
     pub next: u64
     pub notify: u64
     pub tag: u64
+    pub box_id: u64
 }
 
-/// `struct timespec` (16 bytes).
 @repr(C) @derive(Copy)
 pub struct Timespec {
     pub tv_sec: i64
     pub tv_nsec: i64
 }
 
-/// Opaque 208-byte `struct wlr_output_state` buffer (`sizeof(wlr_output_state) == 208`).
 @repr(C) @derive(Copy)
 pub struct WlrOutputStateBuf {
     pub words: [u64; 26]
 }
 
-/// Stardust backdrop RGBA colour (`#0e1018`, opaque).
 @repr(C) @derive(Copy)
 pub struct RgbaF32 {
     pub r: f32
@@ -84,10 +121,7 @@ pub struct RgbaF32 {
 
 pub fn zero_output_state() -> WlrOutputStateBuf {
     WlrOutputStateBuf {
-        words: [
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        ],
+        words: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
     }
 }
 
@@ -132,6 +166,7 @@ extern service Wlr {
     fn output_state_finish(mut state: WlrOutputStateBuf) = "wlr_output_state_finish"
 
     fn scene_create() -> u64 = "wlr_scene_create"
+    fn scene_tree_create(parent: u64) -> u64 = "wlr_scene_tree_create"
     fn scene_attach_output_layout(scene: u64, output_layout: u64) -> u64 = "wlr_scene_attach_output_layout"
     fn scene_output_create(scene: u64, output: u64) -> u64 = "wlr_scene_output_create"
     fn scene_output_layout_add_output(scene_layout: u64, layout_output: u64, scene_output: u64) = "wlr_scene_output_layout_add_output"
@@ -142,25 +177,43 @@ extern service Wlr {
     fn scene_node_set_position(node: u64, x: i32, y: i32) = "wlr_scene_node_set_position"
     fn scene_node_set_enabled(node: u64, enabled: bool) = "wlr_scene_node_set_enabled"
     fn scene_node_raise_to_top(node: u64) = "wlr_scene_node_raise_to_top"
+    fn scene_node_lower_to_bottom(node: u64) = "wlr_scene_node_lower_to_bottom"
+    fn scene_node_at(node: u64, lx: f64, ly: f64, mut sx: f64, mut sy: f64) -> u64 = "wlr_scene_node_at"
+    fn scene_buffer_from_node(node: u64) -> u64 = "wlr_scene_buffer_from_node"
+    fn scene_surface_try_from_buffer(buffer: u64) -> u64 = "wlr_scene_surface_try_from_buffer"
 
     fn xdg_shell_create(display: u64, version: u32) -> u64 = "wlr_xdg_shell_create"
     fn xdg_toplevel_set_size(toplevel: u64, width: i32, height: i32) -> u32 = "wlr_xdg_toplevel_set_size"
     fn xdg_toplevel_set_tiled(toplevel: u64, tiled_edges: u32) -> u32 = "wlr_xdg_toplevel_set_tiled"
     fn xdg_toplevel_set_activated(toplevel: u64, activated: bool) -> u32 = "wlr_xdg_toplevel_set_activated"
+    fn xdg_toplevel_set_maximized(toplevel: u64, maximized: bool) -> u32 = "wlr_xdg_toplevel_set_maximized"
+    fn xdg_toplevel_set_fullscreen(toplevel: u64, fullscreen: bool) -> u32 = "wlr_xdg_toplevel_set_fullscreen"
     fn xdg_toplevel_send_close(toplevel: u64) = "wlr_xdg_toplevel_send_close"
 
     fn seat_create(display: u64, name: std.ffi.CStr) -> u64 = "wlr_seat_create"
     fn seat_set_capabilities(seat: u64, caps: u32) = "wlr_seat_set_capabilities"
     fn seat_set_keyboard(seat: u64, keyboard: u64) = "wlr_seat_set_keyboard"
+    fn seat_set_selection(seat: u64, source: u64, serial: u32) = "wlr_seat_set_selection"
     fn seat_keyboard_notify_enter(seat: u64, surface: u64, keycodes: u64, num_keycodes: u64, modifiers: u64) = "wlr_seat_keyboard_notify_enter"
     fn seat_keyboard_notify_key(seat: u64, time_msec: u32, key: u32, state: u32) = "wlr_seat_keyboard_notify_key"
     fn seat_keyboard_notify_modifiers(seat: u64, modifiers: u64) = "wlr_seat_keyboard_notify_modifiers"
     fn seat_keyboard_clear_focus(seat: u64) = "wlr_seat_keyboard_clear_focus"
+    fn seat_pointer_notify_enter(seat: u64, surface: u64, sx: f64, sy: f64) = "wlr_seat_pointer_notify_enter"
+    fn seat_pointer_notify_clear_focus(seat: u64) = "wlr_seat_pointer_notify_clear_focus"
+    fn seat_pointer_notify_motion(seat: u64, time_msec: u32, sx: f64, sy: f64) = "wlr_seat_pointer_notify_motion"
+    fn seat_pointer_notify_button(seat: u64, time_msec: u32, button: u32, state: u32) -> u32 = "wlr_seat_pointer_notify_button"
+    fn seat_pointer_notify_axis(seat: u64, time_msec: u32, orient: u32, value: f64, discrete: i32, source: u32, rel_dir: u32) = "wlr_seat_pointer_notify_axis"
+    fn seat_pointer_notify_frame(seat: u64) = "wlr_seat_pointer_notify_frame"
 
     fn cursor_create() -> u64 = "wlr_cursor_create"
     fn cursor_attach_output_layout(cursor: u64, output_layout: u64) = "wlr_cursor_attach_output_layout"
     fn cursor_attach_input_device(cursor: u64, device: u64) = "wlr_cursor_attach_input_device"
+    fn cursor_move(cursor: u64, dev: u64, dx: f64, dy: f64) = "wlr_cursor_move"
+    fn cursor_warp_absolute(cursor: u64, dev: u64, x: f64, y: f64) = "wlr_cursor_warp_absolute"
+    fn cursor_set_xcursor(cursor: u64, mgr: u64, name: std.ffi.CStr) = "wlr_cursor_set_xcursor"
+    fn cursor_set_surface(cursor: u64, surface: u64, hotspot_x: i32, hotspot_y: i32) = "wlr_cursor_set_surface"
     fn xcursor_manager_create(name: Option<std.ffi.CStr>, size: u32) -> u64 = "wlr_xcursor_manager_create"
+    fn xcursor_manager_load(mgr: u64, scale: f32) -> bool = "wlr_xcursor_manager_load"
 
     fn keyboard_from_input_device(device: u64) -> u64 = "wlr_keyboard_from_input_device"
     fn keyboard_set_keymap(keyboard: u64, keymap: u64) -> bool = "wlr_keyboard_set_keymap"
@@ -184,4 +237,6 @@ extern service Sys {
     fn dlsym(handle: u64, symbol: std.ffi.CStr) -> u64 = "dlsym"
     fn fork() -> i32 = "fork"
     fn execlp(file: std.ffi.CStr, arg0: std.ffi.CStr, term: u64) -> i32 = "execlp"
+    fn exit_now(status: i32) = "_exit"
+    fn signal(sig: i32, handler: u64) -> u64 = "signal"
 }

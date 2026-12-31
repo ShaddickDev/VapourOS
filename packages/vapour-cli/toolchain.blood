@@ -137,7 +137,7 @@ pub fn rewrite_workspace_blood(ws: str, ver: str) -> str {
 priv fn fetch_text(url: str) -> Option<str>
     needs { std.sys.Process }
 {
-    run_step("curl", ["-fsSL", "-A", "VapourOS-CLI", "-H", "Accept: application/vnd.github+json", url.clone()])
+    run_step("curl", ["-fsSL", "-A", "VapourOS-CLI", url.clone()])
 }
 
 priv fn toolchain_status() -> str
@@ -145,7 +145,10 @@ priv fn toolchain_status() -> str
 {
     let toml_opt: Option<str> = try std.sys.Fs.read_text("Blood.toml")
     let pinned = match toml_opt {
-        .Some(t) => toml_field(t, "toolchain"),
+        .Some(t) => {
+            let v = toml_field(t, "toolchain")
+            if v.len() > 0 { "v${v}" } else { "unknown" }
+        },
         .None => "unknown",
     }
     let active_opt = run_step("blood", ["--version"])
@@ -153,7 +156,7 @@ priv fn toolchain_status() -> str
         .Some(s) => s.trim(),
         .None => "not on PATH",
     }
-    "VapourOS Blood toolchain:\n  pinned (Blood.toml): v${pinned}\n  active (`blood`):    ${active}\n  upstream:            ${UPSTREAM_LATEST}\n"
+    "VapourOS Blood toolchain:\n  pinned (Blood.toml): ${pinned}\n  active (`blood`):    ${active}\n  upstream:            ${UPSTREAM_LATEST}\n"
 }
 
 pub fn verify_sha256_file(path: str, expected_hex: str) -> bool
@@ -201,7 +204,10 @@ priv fn toolchain_sync(apply: bool) -> str
         return "error: could not find valid SHA-256 for ${asset} in SHA256SUMS.txt\n"
     }
 
-    let home = std.sys.Env.var("HOME") ?? "/tmp"
+    let home_opt: Option<str> = std.sys.Env.var("HOME")
+    let .Some(home) = home_opt else {
+        return "error: HOME environment variable is not set\n"
+    }
     let install_dir = "${home}/.cache/vapour-blood/${latest}"
     if !ensure_dir(install_dir) {
         return "error: could not create ${install_dir}\n"
@@ -223,18 +229,24 @@ priv fn toolchain_sync(apply: bool) -> str
     let w1: Option<bool> = try { std.sys.write_text("Blood.toml", rewrite_blood_toml(blood_toml, latest, sha))?; true }
     let w2: Option<bool> = try { std.sys.write_text("workspace.blood", rewrite_workspace_blood(ws, latest))?; true }
     if !(w1 ?? false) || !(w2 ?? false) {
-        return "error: failed updating Blood.toml or workspace.blood\n"
+        let _r1: Option<bool> = try { std.sys.write_text("Blood.toml", blood_toml)?; true }
+        let _r2: Option<bool> = try { std.sys.write_text("workspace.blood", ws)?; true }
+        return "error: failed updating Blood.toml or workspace.blood (rolled back)\n"
     }
 
     let new_blood = "${install_dir}/blood"
     if run_step(new_blood, ["pkg", "update"]) is .None {
-        return "warn: updated pin to v${latest}, but `blood pkg update` failed — inspect workspace\n"
+        let _r1: Option<bool> = try { std.sys.write_text("Blood.toml", blood_toml)?; true }
+        let _r2: Option<bool> = try { std.sys.write_text("workspace.blood", ws)?; true }
+        return "error: `blood pkg update` failed for v${latest} (rolled back manifests)\n"
     }
     if run_step(new_blood, ["check"]) is .None {
-        return "warn: updated pin to v${latest}, but `blood check` reported breaking changes\n"
+        let _r1: Option<bool> = try { std.sys.write_text("Blood.toml", blood_toml)?; true }
+        let _r2: Option<bool> = try { std.sys.write_text("workspace.blood", ws)?; true }
+        return "error: `blood check` failed for v${latest} (rolled back manifests)\n"
     }
     if run_step(new_blood, ["run", "vapour_index.main"]) is .None {
-        return "warn: updated pin to v${latest}, but `blood run vapour_index.main` failed\n"
+        return "error: updated pin to v${latest}, but `blood run vapour_index.main` failed\n"
     }
     "ok: updated VapourOS Blood toolchain v${current} -> v${latest} (sha256: ${sha})\n"
 }

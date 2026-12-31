@@ -14,16 +14,28 @@ pub fn render_pkgbuild(blood_ver: str, blood_sha256: str) -> str {
     arch=('x86_64')
     url="https://tangled.org/shaddickdev.tngl.sh/VapourOS"
     license=('MIT')
-    depends=('glibc' 'mesa' 'pipewire' 'systemd' 'dbus-broker' 'polkit' 'wayland' 'wlroots0.20' 'cage' 'libxcb' 'libxkbcommon' 'fontconfig' 'freetype2' 'harfbuzz' 'vulkan-icd-loader')
-    makedepends=('clang' 'lld')
+    depends=('glibc' 'mesa' 'pipewire' 'wireplumber' 'systemd' 'dbus-broker' 'dbus-broker-units' 'polkit' 'wayland' 'wlroots0.20' 'foot' 'libxcb' 'libxkbcommon' 'fontconfig' 'freetype2' 'harfbuzz' 'vulkan-icd-loader')
+    optdepends=('cage: fallback Wayland kiosk compositor' 'vulkan-intel: Intel GPU Vulkan' 'vulkan-radeon: AMD GPU Vulkan' 'vulkan-nouveau: NVIDIA Vulkan')
+    makedepends=('clang' 'lld' 'dbus' 'unzip')
     _bloodver=${blood_ver}
-    source=("blood-$${_bloodver}-linux-x86_64.tar.gz::https://github.com/anomalyco/blood/releases/download/v$${_bloodver}/blood-$${_bloodver}-linux-x86_64.tar.gz")
-    sha256sums=('${blood_sha256}')
+    _wgpuver=29.0.1.1
+    source=(
+      "blood-$${_bloodver}-linux-x86_64.tar.gz::https://github.com/anomalyco/blood/releases/download/v$${_bloodver}/blood-$${_bloodver}-linux-x86_64.tar.gz"
+      "wgpu-linux-x86_64-$${_wgpuver}.zip::https://github.com/gfx-rs/wgpu-native/releases/download/v$${_wgpuver}/wgpu-linux-x86_64-release.zip"
+    )
+    sha256sums=(
+      '${blood_sha256}'
+      '95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a'
+    )
     
     build() {
       local blood_bin="$${srcdir}/blood"
+      mkdir -p "$${srcdir}/wgpu" "$${srcdir}/inc/webgpu"
+      unzip -oq "$${srcdir}/wgpu-linux-x86_64-$${_wgpuver}.zip" -d "$${srcdir}/wgpu"
+      cp -a "$${srcdir}/wgpu/include/webgpu/"* "$${srcdir}/inc/webgpu/"
       cd "$${startdir}/../.."
-      export CPATH="/usr/include/freetype2:/usr/include/harfbuzz:/usr/include/dbus-1.0:/usr/lib/dbus-1.0/include"
+      export CPATH="$${srcdir}/inc:/usr/include/freetype2:/usr/include/harfbuzz:/usr/include/dbus-1.0:/usr/lib/dbus-1.0/include"
+      export LIBRARY_PATH="$${srcdir}/wgpu/lib"
       BLOOD_TOOLCHAIN=local "$${blood_bin}" pkg fetch
       BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 "$${blood_bin}" build vapour_cli.main --release -o "$${srcdir}/vapour"
       BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 "$${blood_bin}" build vapour_wc.main --release --export-rt -o "$${srcdir}/vapourwc"
@@ -33,8 +45,6 @@ pub fn render_pkgbuild(blood_ver: str, blood_sha256: str) -> str {
     check() {
       local blood_bin="$${srcdir}/blood"
       cd "$${startdir}/../.."
-      # Receipts are not committed. Fetch them once, then the checks stay offline.
-      BLOOD_TOOLCHAIN=local "$${blood_bin}" pkg fetch
       BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 "$${blood_bin}" check
       BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 "$${blood_bin}" lint
       BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 "$${blood_bin}" test
@@ -42,16 +52,16 @@ pub fn render_pkgbuild(blood_ver: str, blood_sha256: str) -> str {
     }
     
     package() {
-      install -Dm755 "$${srcdir}/vapour" \\
-        "$${pkgdir}/usr/bin/vapour"
-      install -Dm755 "$${srcdir}/vapourwc" \\
-        "$${pkgdir}/usr/bin/vapourwc"
-      install -Dm755 "$${srcdir}/vapour-desk" \\
-        "$${pkgdir}/usr/bin/vapour-desk"
-      install -Dm644 "$${startdir}/vapour.preset" \\
-        "$${pkgdir}/etc/mkinitcpio.d/vapour.preset"
-      install -Dm644 "$${startdir}/polkit/org.vapouros.usb.policy" \\
-        "$${pkgdir}/usr/share/polkit-1/actions/org.vapouros.usb.policy"
+      install -Dm755 "$${srcdir}/vapour" "$${pkgdir}/usr/bin/vapour"
+      install -Dm755 "$${srcdir}/vapourwc" "$${pkgdir}/usr/bin/vapourwc"
+      install -Dm755 "$${srcdir}/vapour-desk" "$${pkgdir}/usr/bin/vapour-desk"
+      cp -a "$${srcdir}/wgpu/lib/libwgpu_native.so"* "$${pkgdir}/usr/lib/" 2>/dev/null || {
+        install -d "$${pkgdir}/usr/lib"
+        cp -a "$${srcdir}/wgpu/lib/libwgpu_native.so"* "$${pkgdir}/usr/lib/"
+      }
+      install -Dm644 "$${startdir}/vapour.preset" "$${pkgdir}/etc/mkinitcpio.d/vapour.preset"
+      install -Dm644 "$${startdir}/eac-cmdline" "$${pkgdir}/etc/vapour/eac-cmdline"
+      install -Dm644 "$${startdir}/polkit/org.vapouros.usb.policy" "$${pkgdir}/usr/share/polkit-1/actions/org.vapouros.usb.policy"
       install -Dm644 /dev/stdin "$${pkgdir}/usr/share/wayland-sessions/vapouros.desktop" <<'SESSION'
     [Desktop Entry]
     Name=VapourOS
@@ -86,6 +96,7 @@ pub const ISO_PROFILE: str = """
       ["/usr/bin/vapourwc"]="0:0:755"
       ["/usr/bin/vapour-desk"]="0:0:755"
       ["/usr/lib/libwgpu_native.so"]="0:0:755"
+      ["/etc/vapour/eac-cmdline"]="0:0:644"
       ["/root/.bash_profile"]="0:0:644"
     )
 

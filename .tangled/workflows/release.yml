@@ -51,12 +51,32 @@ steps:
       export CPATH="/usr/include/freetype2:/usr/include/harfbuzz:/usr/include/dbus-1.0:/usr/lib/dbus-1.0/include"
       blood pkg fetch
       export BLOOD_OFFLINE=1
+      blood check
+      blood lint
+      blood test
+      blood test --guard
       blood run vapour_index.main
-      mkdir -p packaging/arch/iso/airootfs/usr/bin packaging/arch/iso/airootfs/usr/lib
+      mkdir -p \
+        packaging/arch/iso/airootfs/usr/bin \
+        packaging/arch/iso/airootfs/usr/lib \
+        packaging/arch/iso/airootfs/etc/vapour \
+        packaging/arch/iso/airootfs/usr/share/polkit-1/actions \
+        packaging/arch/iso/airootfs/usr/share/wayland-sessions
       blood build vapour_cli.main --release -o packaging/arch/iso/airootfs/usr/bin/vapour
       blood build vapour_wc.main --release --export-rt -o packaging/arch/iso/airootfs/usr/bin/vapourwc
       blood build vapour_desk.main --release -o packaging/arch/iso/airootfs/usr/bin/vapour-desk
       cp -a /tmp/wgpu/lib/libwgpu_native.so* packaging/arch/iso/airootfs/usr/lib/
+      cp packaging/arch/vapour.preset packaging/arch/iso/airootfs/etc/vapour/vapour.preset
+      cp packaging/arch/eac-cmdline packaging/arch/iso/airootfs/etc/vapour/eac-cmdline
+      cp packaging/arch/polkit/org.vapouros.usb.policy packaging/arch/iso/airootfs/usr/share/polkit-1/actions/org.vapouros.usb.policy
+      cat > packaging/arch/iso/airootfs/usr/share/wayland-sessions/vapouros.desktop <<'SESSION'
+      [Desktop Entry]
+      Name=VapourOS
+      Comment=VapourOS Pure Blood Wayland Compositor & Session
+      Exec=/usr/bin/vapourwc -- /usr/bin/vapour-desk
+      Type=Application
+      DesktopNames=VapourOS
+      SESSION
       cp packaging/arch/iso/airootfs/usr/bin/vapour /out/vapour
       cp packaging/arch/iso/airootfs/usr/bin/vapour /out/vapour-media-installer-x86_64
       cp packaging/arch/iso/airootfs/usr/bin/vapourwc /out/vapourwc

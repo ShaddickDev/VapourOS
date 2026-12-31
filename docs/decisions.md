@@ -1,8 +1,8 @@
 # Architectural Decision Records
 
-## ADR-001: 100% First-Party `anomalyco/blood` `v0.0.25`
-- **Decision:** Replace all legacy Rust/C/script first-party code with a single clean `anomalyco/blood` `v0.0.25` workspace (`workspace.blood` + `Blood.toml` index, pinned `blood-0.0.25-linux-x86_64.tar.gz` SHA-256 `0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84`).
-- **Note on manifests:** `blood v0.0.25` natively reads `workspace.blood` and per-package `package.blood`; `Blood.toml` stays in sync at the root as the canonical machine-readable index.
+## ADR-001: 100% First-Party `anomalyco/blood` `v0.0.28`
+- **Decision:** Replace all legacy Rust/C/script first-party code with a single clean `anomalyco/blood` `v0.0.28` workspace (`workspace.blood` + `Blood.toml` index, pinned `blood-0.0.28-linux-x86_64.tar.gz` SHA-256 `6722f48ec0407017595c0539682077132385607710f1657e3766884a6483365b`).
+- **Note on manifests:** `blood v0.0.28` natively reads `workspace.blood` and per-package `package.blood`; `Blood.toml` stays in sync at the root as the canonical machine-readable index.
 - **Rejected:** Mixing Rust and Blood crates across the same domain, or using `jkindrix/blood` algebraic-effect syntax.
 
 ## ADR-002: Arch Linux (`x86_64`) Only
@@ -50,7 +50,7 @@
 - **Rejected:** A Hyprland or Lua config as the source of truth, loading a BPF scheduler from Blood, and an agent installer that copies credentials.
 
 ## ADR-013: The Live Image Boots linux, and the UKIs Stay Installed
-- **Decision:** `packaging/arch/iso` is a UEFI systemd-boot profile an Arch host can build with `mkarchiso`. The live menu boots `linux` and `linux-lts` with `archisobasedir` and `archisosearchuuid`. The initramfs hooks include `archiso` and `archiso_loop_mnt`. They omit `memdisk` and the PXE hooks, because those commands are not in the image and a missing command aborts boot. They also omit the display-driver hook: the image build has no GPU, so that hook packs every display driver into both initramfs images and the ISO exceeds the GitHub asset limit of 2 GiB. `simpledrm` is the early console. Vendor drivers stay in the root filesystem, and the initramfs is zstd level 19. The image list names `mkinitcpio`, `mkinitcpio-archiso`, `arch-install-scripts`, `parted`, and both microcode packages. The three installed UKI paths stay in `packaging/arch/vapour.preset`. The live menu does not offer the EAC UKI, because this tree does not join one. `RUNS_MKARCHISO`, `BUILDS_ISO`, `JOINS_IMAGE`, `WRITES_DISK`, and `CALLS_DD` stay false. The live shell does not start `vapourwc`. `systemd-firstboot` is a no-op on this medium, so the console is not asked for a timezone before the root shell.
+- **Decision:** `packaging/arch/iso` is a BIOS + UEFI (`bios.syslinux` + `uefi.systemd-boot`) profile an Arch host can build with `mkarchiso`. The live menu boots `linux` and `linux-lts` with `archisobasedir` and `archisosearchuuid`. The initramfs hooks include `archiso` and `archiso_loop_mnt`. They omit `memdisk` and the PXE hooks, because those commands are not in the image and a missing command aborts boot. They also omit the display-driver hook: the image build has no GPU, so that hook packs every display driver into both initramfs images and the ISO exceeds the GitHub asset limit of 2 GiB. `simpledrm` is the early console. Vendor drivers stay in the root filesystem, and the initramfs is zstd level 19. The image list names `mkinitcpio`, `mkinitcpio-archiso`, `arch-install-scripts`, `parted`, `syslinux`, `wlroots0.20`, `wireplumber`, `curl`, `git`, `sudo`, bare-metal Vulkan ICDs, and both microcode packages. The three installed UKI paths stay in `packaging/arch/vapour.preset` with `fallback_kver=/boot/vmlinuz-linux-lts`. On `tty1` the live shell auto-launches `/usr/bin/vapourwc -- /usr/bin/vapour-desk`. `systemd-firstboot` is a no-op on this medium, so the console is not asked for a timezone before the root shell.
 - **Rejected:** A loader entry that points at a UKI the image does not contain, an `mkarchiso` job in CI, and a foreign compositor on the live seat.
 
 ## ADR-014: The Media Creator Names the Download and Does Not Write

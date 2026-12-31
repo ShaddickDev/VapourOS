@@ -32,9 +32,9 @@ pub fn encode_brightness_vcp(percent: u32) -> Vec<u8> {
     std.bytes.Bytes.into_vec(move pkt)
 }
 
-/// Verifies a 7-byte DDC/CI packet's length and XOR checksum.
+/// Verifies a 7-byte DDC/CI packet's length, length byte, and XOR checksum.
 pub fn verify_ddcci_packet(pkt: [u8]) -> bool {
-    if pkt.len() < 3 { return false }
+    if pkt.len() != 7 || pkt[0] != DDCCI_SRC_HOST || pkt[1] != 132 { return false }
     let expected = ddcci_checksum(pkt[0..pkt.len() - 1])
     pkt[pkt.len() - 1] == expected
 }

@@ -1,0 +1,256 @@
+namespace vapour_wc
+
+// Pointer, cursor, clipboard, popup, and output/input lifecycle callbacks for `vapourwc`.
+
+/// Updates pointer focus under `(cursor.x, cursor.y)` using `wlr_scene_node_at`.
+priv fn surface_at_cursor(srv: Server, mut out_sx: f64, mut out_sy: f64) -> u64
+    needs { std.Unsafe, Wlr }
+{
+    let cx = read_f64(srv.cursor + OFF_CURSOR_X)
+    let cy = read_f64(srv.cursor + OFF_CURSOR_Y)
+    let node = Wlr.scene_node_at(srv.window_tree, cx, cy, mut out_sx, mut out_sy)
+    if node == 0 { return 0 }
+    if read_u32(node + OFF_SCENE_NODE_TYPE) != WLR_SCENE_NODE_BUFFER { return 0 }
+    let buf = Wlr.scene_buffer_from_node(node)
+    if buf == 0 { return 0 }
+    let ssurf = Wlr.scene_surface_try_from_buffer(buf)
+    if ssurf == 0 { return 0 }
+    read_u64(ssurf + OFF_SCENE_SURFACE_SURFACE)
+}
+
+priv fn process_cursor_motion(srv: Server, time_msec: u32)
+    needs { std.Unsafe, Wlr }
+{
+    let sx: f64 = 0.0
+    let sy: f64 = 0.0
+    let surf = surface_at_cursor(srv, mut sx, mut sy)
+    if surf == 0 {
+        Wlr.cursor_set_xcursor(srv.cursor, srv.cursor_mgr, c"default")
+        Wlr.seat_pointer_notify_clear_focus(srv.seat)
+        return
+    }
+    Wlr.seat_pointer_notify_enter(srv.seat, surf, sx, sy)
+    Wlr.seat_pointer_notify_motion(srv.seat, time_msec, sx, sy)
+}
+
+@export("vapourwc_on_cursor_motion")
+pub fn on_cursor_motion(listener: u64, event_ptr: u64) {
+    provide { std.Unsafe, Wlr } {
+        if event_ptr == 0 { return }
+        let box_id = listener_box(listener)
+        let dev = read_u64(event_ptr + OFF_PTR_MOTION_DEV)
+        let time_msec = read_u32(event_ptr + OFF_PTR_MOTION_TIME)
+        let dx = read_f64(event_ptr + OFF_PTR_MOTION_DX)
+        let dy = read_f64(event_ptr + OFF_PTR_MOTION_DY)
+        let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
+            Wlr.cursor_move(srv.cursor, dev, dx, dy)
+            process_cursor_motion(srv, time_msec)
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_cursor_motion_abs")
+pub fn on_cursor_motion_abs(listener: u64, event_ptr: u64) {
+    provide { std.Unsafe, Wlr } {
+        if event_ptr == 0 { return }
+        let box_id = listener_box(listener)
+        let dev = read_u64(event_ptr + OFF_PTR_MOTION_DEV)
+        let time_msec = read_u32(event_ptr + OFF_PTR_MOTION_TIME)
+        let x = read_f64(event_ptr + OFF_PTR_MOTION_DX)
+        let y = read_f64(event_ptr + OFF_PTR_MOTION_DY)
+        let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
+            Wlr.cursor_warp_absolute(srv.cursor, dev, x, y)
+            process_cursor_motion(srv, time_msec)
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_cursor_button")
+pub fn on_cursor_button(listener: u64, event_ptr: u64) {
+    provide { std.Unsafe, Wlr } {
+        if event_ptr == 0 { return }
+        let box_id = listener_box(listener)
+        let time_msec = read_u32(event_ptr + OFF_PTR_BUTTON_TIME)
+        let button = read_u32(event_ptr + OFF_PTR_BUTTON_BTN)
+        let state = read_u32(event_ptr + OFF_PTR_BUTTON_STATE)
+        let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
+            let _serial = Wlr.seat_pointer_notify_button(srv.seat, time_msec, button, state)
+            if state == WL_POINTER_BUTTON_STATE_PRESSED {
+                let sx: f64 = 0.0
+                let sy: f64 = 0.0
+                let surf = surface_at_cursor(srv, mut sx, mut sy)
+                let slot = slot_for_surface(srv.wm, surf)
+                if slot >= 0 {
+                    srv.wm.focused_slot = slot
+                    retile_and_focus(srv)
+                }
+            }
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_cursor_axis")
+pub fn on_cursor_axis(listener: u64, event_ptr: u64) {
+    provide { std.Unsafe, Wlr } {
+        if event_ptr == 0 { return }
+        let box_id = listener_box(listener)
+        let time_msec = read_u32(event_ptr + OFF_PTR_AXIS_TIME)
+        let src = read_u32(event_ptr + OFF_PTR_AXIS_SRC)
+        let orient = read_u32(event_ptr + OFF_PTR_AXIS_ORIENT)
+        let rel_dir = read_u32(event_ptr + OFF_PTR_AXIS_REL_DIR)
+        let delta = read_f64(event_ptr + OFF_PTR_AXIS_DELTA)
+        let discrete = read_i32(event_ptr + OFF_PTR_AXIS_DISCRETE)
+        let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
+            Wlr.seat_pointer_notify_axis(srv.seat, time_msec, orient, delta, discrete, src, rel_dir)
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_cursor_frame")
+pub fn on_cursor_frame(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wlr } {
+        let box_id = listener_box(listener)
+        let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
+            Wlr.seat_pointer_notify_frame(srv.seat)
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_request_set_cursor")
+pub fn on_request_set_cursor(listener: u64, event_ptr: u64) {
+    provide { std.Unsafe, Wlr } {
+        if event_ptr == 0 { return }
+        let box_id = listener_box(listener)
+        let surf = read_u64(event_ptr + OFF_SET_CUR_SURFACE)
+        let hx = read_i32(event_ptr + OFF_SET_CUR_HOT_X)
+        let hy = read_i32(event_ptr + OFF_SET_CUR_HOT_Y)
+        let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
+            Wlr.cursor_set_surface(srv.cursor, surf, hx, hy)
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_request_set_selection")
+pub fn on_request_set_selection(listener: u64, event_ptr: u64) {
+    provide { std.Unsafe, Wlr } {
+        if event_ptr == 0 { return }
+        let box_id = listener_box(listener)
+        let source = read_u64(event_ptr + OFF_SET_SEL_SOURCE)
+        let serial = read_u32(event_ptr + OFF_SET_SEL_SERIAL)
+        let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
+            Wlr.seat_set_selection(srv.seat, source, serial)
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_new_popup")
+pub fn on_new_popup(listener: u64, popup_ptr: u64) {
+    provide { std.Unsafe, Wlr } {
+        if popup_ptr == 0 { return }
+        let box_id = listener_box(listener)
+        let base = read_u64(popup_ptr + OFF_XDG_POPUP_BASE)
+        if base == 0 { return }
+        let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
+            let _tree = Wlr.scene_xdg_surface_create(srv.popup_tree, base)
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_request_maximize")
+pub fn on_request_maximize(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wlr } {
+        let slot = listener_tag(listener).to_i32()
+        let box_id = listener_box(listener)
+        let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
+            if slot < 0 || slot.to_u64() >= MAX_WINDOWS { return false }
+            let w = srv.wm.windows[slot.to_u64()]
+            if w.active && w.toplevel_ptr != 0 {
+                let req = read_u8(w.toplevel_ptr + OFF_XDG_TOPLEVEL_REQ_MAX) != 0
+                let _r = Wlr.xdg_toplevel_set_maximized(w.toplevel_ptr, req)
+                retile_and_focus(srv)
+            }
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_request_fullscreen")
+pub fn on_request_fullscreen(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wlr } {
+        let slot = listener_tag(listener).to_i32()
+        let box_id = listener_box(listener)
+        let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
+            if slot < 0 || slot.to_u64() >= MAX_WINDOWS { return false }
+            let w = srv.wm.windows[slot.to_u64()]
+            if w.active && w.toplevel_ptr != 0 {
+                let req = read_u8(w.toplevel_ptr + OFF_XDG_TOPLEVEL_REQ_FS) != 0
+                set_fullscreen(mut srv.wm, slot, req)
+                let _r = Wlr.xdg_toplevel_set_fullscreen(w.toplevel_ptr, req)
+                retile_and_focus(srv)
+            }
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_output_destroy")
+pub fn on_output_destroy(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wl, Wlr, Sys } {
+        let out_ptr = listener_tag(listener)
+        let box_id = listener_box(listener)
+        let found = false
+        let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
+            for i in 0..MAX_OUTPUTS {
+                if srv.outputs[i].output_ptr == out_ptr && out_ptr != 0 {
+                    detach_listener(srv.outputs[i].l_frame)
+                    detach_listener(srv.outputs[i].l_req_state)
+                    detach_listener(srv.outputs[i].l_destroy)
+                    srv.outputs[i] = empty_output_listeners()
+                    found = true
+                }
+            }
+            if out_ptr != 0 {
+                Wlr.output_layout_remove(srv.output_layout, out_ptr)
+            }
+            true
+        }
+        if !found {
+            detach_listener(listener)
+        }
+    }
+}
+
+@export("vapourwc_on_input_destroy")
+pub fn on_input_destroy(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wl, Sys } {
+        let dev_ptr = listener_tag(listener)
+        let box_id = listener_box(listener)
+        let found = false
+        let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
+            for i in 0..MAX_INPUTS {
+                if srv.inputs[i].device_ptr == dev_ptr && dev_ptr != 0 {
+                    if srv.active_keyboard == srv.inputs[i].keyboard_ptr {
+                        srv.active_keyboard = 0
+                    }
+                    detach_listener(srv.inputs[i].l_key)
+                    detach_listener(srv.inputs[i].l_mod)
+                    detach_listener(srv.inputs[i].l_destroy)
+                    srv.inputs[i] = empty_input_listeners()
+                    found = true
+                }
+            }
+            true
+        }
+        if !found {
+            detach_listener(listener)
+        }
+    }
+}

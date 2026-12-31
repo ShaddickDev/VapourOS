@@ -70,12 +70,12 @@ pub fn parse_counter(text: str) -> Option<u32> {
 
 /// Classifies a UEFI entry filename.
 pub fn classify_entry(name: str) -> EntryKind {
-    if name.contains("-eac") { return .EacKernel }
     if contains_ascii_ignore(name, "bootmgfw") || contains_ascii_ignore(name, "windows") {
         return .Windows
     }
     if name.starts_with("linux-lts") { return .Fallback }
     if name.starts_with("snapshot-") { return .Snapshot }
+    if name.contains("-eac") { return .EacKernel }
     .Kernel
 }
 

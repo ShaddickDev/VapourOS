@@ -34,6 +34,9 @@ pub fn validate_theme_bundle(toml_text: str) -> ThemeSpec
     fails { std.Malformed }
 {
     let id = find_toml_u32(toml_text, "id", THEME_STARDUST)?
+    if id > THEME_HEARTBEAT {
+        fail std.Malformed { at: 0 }
+    }
     let archetype = find_toml_u32(toml_text, "archetype", ARCHETYPE_GALAXY)?
     if archetype > ARCHETYPE_TURNER {
         fail std.Malformed { at: 0 }

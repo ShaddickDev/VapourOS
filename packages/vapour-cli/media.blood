@@ -22,7 +22,7 @@ pub fn format_media_plan(dry_run: bool) -> str {
     let prof = vapour_usb.ISO_PROFILE_DIR
     let work = vapour_usb.ISO_WORK_DIR
     let out = vapour_usb.ISO_OUT_DIR
-    "VapourOS media installer (${mode}):\n  option 1 (download):    ${RELEASE_BASE_URL}/${iso}  (`vapour media download`)\n  option 2 (build-local): automatic Arch Linux x86_64 BIOS+UEFI ISO build\n    1. blood run vapour_index.main\n    2. blood build vapour_cli.main + vapour_desk.main --release -> ${prof}/airootfs/usr/bin/\n    3. mkarchiso -v -w ${work} -o ${out} ${prof}  (or automatic Docker/Podman fallback)\n  option 3 (container):   ${ARCH_CONTAINER}\n"
+    "VapourOS media installer (${mode}):\n  option 1 (download):    ${RELEASE_BASE_URL}/${iso}  (`vapour media download`)\n  option 2 (build-local): automatic Arch Linux x86_64 BIOS+UEFI ISO build\n    1. blood run vapour_index.main\n    2. blood build vapour_cli.main + vapour_wc.main + vapour_desk.main --release -> ${prof}/airootfs/usr/bin/\n    3. mkarchiso -v -w ${work} -o ${out} ${prof}  (or automatic Docker/Podman fallback)\n  option 3 (container):   ${ARCH_CONTAINER}\n"
 }
 
 pub fn run_step(program: str, argv: Vec<str>) -> Option<str>
@@ -33,6 +33,28 @@ pub fn run_step(program: str, argv: Vec<str>) -> Option<str>
     let res: Option<std.sys.Output> = try std.sys.Process.run(cmd)
     let .Some(output) = res else { return .None }
     .Some(output.stdout)
+}
+
+pub fn run_step_live(program: str, argv: Vec<str>) -> bool
+    needs { std.sys.Process }
+{
+    let base = std.sys.command(program)
+    let cmd = std.sys.Command { args: argv.clone(), ..base }
+    let opts = std.sys.SpawnOptions {
+        stdin: .Null, stdout: .Inherit, stderr: .Inherit,
+        own_group: false, reset_sigpipe: true, detached: false,
+    }
+    let child_opt: Option<std.sys.IoChild> = try std.sys.spawn_io(cmd, opts)
+    match move child_opt {
+        .Some(child) => {
+            let status_opt: Option<std.sys.Exit> = try std.sys.IoChild.wait(move child)
+            match status_opt {
+                .Some(st) => match st { .Code { code } => code == 0, _ => false },
+                .None => false,
+            }
+        },
+        .None => false,
+    }
 }
 
 pub fn ensure_dir(path: str) -> bool
@@ -53,15 +75,16 @@ priv fn detect_container_runtime() -> Option<str>
     .None
 }
 
-/// Downloads the official VapourOS BIOS+UEFI ISO and verifies its SHA-256 against SHA256SUMS.txt.
+/// Downloads the official VapourOS BIOS+UEFI ISO with live progress and verifies its SHA-256.
 pub fn run_media_download(dest_dir: str) -> str
     needs { std.sys.Fs, std.sys.Process }
 {
     if dest_dir.len() == 0 || dest_dir.contains("..") {
         return "error: invalid destination directory `${dest_dir}`\n"
     }
-    if !ensure_dir(dest_dir) {
-        return "error: could not create ${dest_dir}\n"
+    let clean_dir = if dest_dir.len() > 1 && dest_dir.ends_with("/") { dest_dir[0..dest_dir.len() - 1].clone() } else { dest_dir.clone() }
+    if !ensure_dir(clean_dir) {
+        return "error: could not create ${clean_dir}\n"
     }
     let iso_name = vapour_usb.LINUX_DOWNLOAD
     let sums_url = "${RELEASE_BASE_URL}/SHA256SUMS.txt"
@@ -74,9 +97,12 @@ pub fn run_media_download(dest_dir: str) -> str
     if !is_hex64(expected) {
         return "error: could not find SHA-256 for ${iso_name} in SHA256SUMS.txt\n"
     }
-    let iso_path = "${dest_dir}/${iso_name}"
-    if run_step("curl", ["-fsSL", "-A", "VapourOS-Media-Installer", "-o", iso_path.clone(), iso_url]) is .None {
+    let iso_path = "${clean_dir}/${iso_name}"
+    if !run_step_live("curl", ["-fL", "--progress-bar", "-A", "VapourOS-Media-Installer", "-o", iso_path.clone(), iso_url]) {
         return "error: failed downloading ${iso_name}\n"
+    }
+    if !(std.sys.Fs.exists(iso_path) ?? false) {
+        return "error: downloaded file missing at ${iso_path}\n"
     }
     if !verify_sha256_file(iso_path, expected) {
         return "error: SHA-256 verification failed for ${iso_path}\n"
@@ -91,19 +117,29 @@ priv fn run_container_iso_build() -> str
     let .Some(rt) = rt_opt else {
         return "error: neither `mkarchiso`, `podman`, nor `docker` found. Install `archiso` on Arch, or `docker`/`podman` on any Linux host.\n"
     }
+    let pwd_opt: Option<str> = std.sys.Env.var("PWD")
+    let .Some(pwd) = pwd_opt else {
+        return "error: PWD is not set; run `vapour media build-local` from the repository root\n"
+    }
+    if !pwd.starts_with("/") {
+        return "error: PWD must be an absolute path (got `${pwd}`)\n"
+    }
     let out_dir = vapour_usb.ISO_OUT_DIR
     if !ensure_dir(out_dir) {
         return "error: could not create ${out_dir}\n"
     }
-    let pwd = std.sys.Env.var("PWD") ?? "."
-    let script = "set -euo pipefail; pacman --config /src/.tangled/ci/pacman.conf -Syyuu --noconfirm --needed --quiet --noprogressbar git clang lld curl tar unzip archiso wayland wlroots0.20 libxcb libxkbcommon dbus fontconfig freetype2 harfbuzz; BLOOD_VER=$(sed -n 's/^toolchain = \"\\(.*\\)\"/\\1/p' /src/Blood.toml); BLOOD_SHA=$(sed -n 's/^sha256_linux_x86_64 = \"\\(.*\\)\"/\\1/p' /src/Blood.toml); curl -fsSL -o /tmp/blood.tar.gz \"https://github.com/anomalyco/blood/releases/download/v$${BLOOD_VER}/blood-$${BLOOD_VER}-linux-x86_64.tar.gz\"; echo \"$${BLOOD_SHA}  /tmp/blood.tar.gz\" | sha256sum -c -; mkdir -p /tmp/blood && tar -xzf /tmp/blood.tar.gz -C /tmp/blood; curl -fsSL -o /tmp/wgpu.zip https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/wgpu-linux-x86_64-release.zip; echo '95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a  /tmp/wgpu.zip' | sha256sum -c -; unzip -oq /tmp/wgpu.zip -d /tmp/wgpu; mkdir -p /usr/include/webgpu; cp -a /tmp/wgpu/include/webgpu/* /usr/include/webgpu/; cp -a /tmp/wgpu/lib/libwgpu_native.so* /usr/lib/; ldconfig; cp -a /src /build && cd /build; export PATH=/tmp/blood:$$PATH BLOOD_TOOLCHAIN=local CPATH=/usr/include/freetype2:/usr/include/harfbuzz:/usr/include/dbus-1.0:/usr/lib/dbus-1.0/include; blood pkg fetch; export BLOOD_OFFLINE=1; blood run vapour_index.main; mkdir -p packaging/arch/iso/airootfs/usr/bin packaging/arch/iso/airootfs/usr/lib; blood build vapour_cli.main --release -o packaging/arch/iso/airootfs/usr/bin/vapour; blood build vapour_wc.main --release --export-rt -o packaging/arch/iso/airootfs/usr/bin/vapourwc; blood build vapour_desk.main --release -o packaging/arch/iso/airootfs/usr/bin/vapour-desk; cp -a /tmp/wgpu/lib/libwgpu_native.so* packaging/arch/iso/airootfs/usr/lib/; cp /src/.tangled/ci/pacman.conf packaging/arch/iso/pacman.conf; mkarchiso -v -w /tmp/archiso-work -o /out packaging/arch/iso"
+    let script = "set -euo pipefail; pacman --config /src/.tangled/ci/pacman.conf -Syyuu --noconfirm --needed --quiet --noprogressbar git clang lld curl tar unzip archiso wayland wlroots0.20 libxcb libxkbcommon dbus fontconfig freetype2 harfbuzz; BLOOD_VER=$(sed -n 's/^toolchain = \"\\(.*\\)\"/\\1/p' /src/Blood.toml); BLOOD_SHA=$(sed -n 's/^sha256_linux_x86_64 = \"\\(.*\\)\"/\\1/p' /src/Blood.toml); curl -fsSL -o /tmp/blood.tar.gz \"https://github.com/anomalyco/blood/releases/download/v$${BLOOD_VER}/blood-$${BLOOD_VER}-linux-x86_64.tar.gz\"; echo \"$${BLOOD_SHA}  /tmp/blood.tar.gz\" | sha256sum -c -; mkdir -p /tmp/blood && tar -xzf /tmp/blood.tar.gz -C /tmp/blood; curl -fsSL -o /tmp/wgpu.zip https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/wgpu-linux-x86_64-release.zip; echo '95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a  /tmp/wgpu.zip' | sha256sum -c -; unzip -oq /tmp/wgpu.zip -d /tmp/wgpu; mkdir -p /usr/include/webgpu; cp -a /tmp/wgpu/include/webgpu/* /usr/include/webgpu/; cp -a /tmp/wgpu/lib/libwgpu_native.so* /usr/lib/; ldconfig; cp -a /src /build && cd /build; export PATH=/tmp/blood:$$PATH BLOOD_TOOLCHAIN=local CPATH=/usr/include/freetype2:/usr/include/harfbuzz:/usr/include/dbus-1.0:/usr/lib/dbus-1.0/include; blood pkg fetch; export BLOOD_OFFLINE=1; blood run vapour_index.main; mkdir -p packaging/arch/iso/airootfs/usr/bin packaging/arch/iso/airootfs/usr/lib packaging/arch/iso/airootfs/etc/vapour packaging/arch/iso/airootfs/usr/share/polkit-1/actions; blood build vapour_cli.main --release -o packaging/arch/iso/airootfs/usr/bin/vapour; blood build vapour_wc.main --release --export-rt -o packaging/arch/iso/airootfs/usr/bin/vapourwc; blood build vapour_desk.main --release -o packaging/arch/iso/airootfs/usr/bin/vapour-desk; cp -a /tmp/wgpu/lib/libwgpu_native.so* packaging/arch/iso/airootfs/usr/lib/; cp packaging/arch/vapour.preset packaging/arch/iso/airootfs/etc/vapour/vapour.preset; cp packaging/arch/eac-cmdline packaging/arch/iso/airootfs/etc/vapour/eac-cmdline; cp packaging/arch/polkit/org.vapouros.usb.policy packaging/arch/iso/airootfs/usr/share/polkit-1/actions/org.vapouros.usb.policy; cp /src/.tangled/ci/pacman.conf packaging/arch/iso/pacman.conf; mkarchiso -v -w /tmp/archiso-work -o /out packaging/arch/iso"
     let mount_src = "${pwd}:/src:ro"
     let mount_out = "${pwd}/${out_dir}:/out"
     let argv: Vec<str> = ["run", "--rm", "--privileged", "-v", mount_src, "-v", mount_out, ARCH_CONTAINER, "bash", "-c", script]
-    if run_step(rt, argv) is .None {
+    if !run_step_live(rt, argv) {
         return "error: containerized ISO build via `${rt}` failed. Ensure `${rt}` daemon is running.\n"
     }
-    "ok: local ISO built via ${rt} in ${out_dir}/${vapour_usb.LINUX_DOWNLOAD}\n"
+    let iso_out = "${out_dir}/${vapour_usb.LINUX_DOWNLOAD}"
+    if !(std.sys.Fs.exists(iso_out) ?? false) {
+        return "error: ISO build exited 0 but `${iso_out}` was not created\n"
+    }
+    "ok: local ISO built via ${rt} in ${iso_out}\n"
 }
 
 /// Automatically executes the local Arch BIOS+UEFI ISO build on the host (or via Docker/Podman).
@@ -117,33 +153,29 @@ pub fn run_media_build_local(force_container: bool) -> str
     if !has_profile {
         return "error: run `vapour media build-local` from the VapourOS repository root (missing ${prof}/packages.x86_64)\n"
     }
-
-    if force_container {
+    if force_container { return run_container_iso_build() }
+    if run_step("blood", ["run", "vapour_index.main"]) is .None {
         return run_container_iso_build()
     }
-
-    let step1 = run_step("blood", ["run", "vapour_index.main"])
-    if step1 is .None {
-        return run_container_iso_build()
-    }
-
     let bin_dir = "${prof}/airootfs/usr/bin"
-    if !ensure_dir(bin_dir) {
-        return "error: could not create ${bin_dir}\n"
-    }
-
-    let step2 = run_step("blood", ["build", "vapour_cli.main", "--release", "-o", "${bin_dir}/vapour"])
-    if step2 is .None {
+    if !ensure_dir(bin_dir) { return "error: could not create ${bin_dir}\n" }
+    if !run_step_live("blood", ["build", "vapour_cli.main", "--release", "-o", "${bin_dir}/vapour"]) {
         return "error: step 2 failed (`blood build vapour_cli.main --release`).\n"
     }
-    let _desk = run_step("blood", ["build", "vapour_desk.main", "--release", "-o", "${bin_dir}/vapour-desk"])
-
-    let step3 = run_step("mkarchiso", ["-v", "-w", work.clone(), "-o", out.clone(), prof.clone()])
-    if step3 is .None {
+    if !run_step_live("blood", ["build", "vapour_wc.main", "--release", "--export-rt", "-o", "${bin_dir}/vapourwc"]) {
+        return "error: step 2 failed (`blood build vapour_wc.main --release --export-rt`).\n"
+    }
+    if !run_step_live("blood", ["build", "vapour_desk.main", "--release", "-o", "${bin_dir}/vapour-desk"]) {
+        return "error: step 2 failed (`blood build vapour_desk.main --release`).\n"
+    }
+    if !run_step_live("mkarchiso", ["-v", "-w", work.clone(), "-o", out.clone(), prof.clone()]) {
         return run_container_iso_build()
     }
-
-    "ok: local ISO built in ${out}/${vapour_usb.LINUX_DOWNLOAD}\n"
+    let iso_out = "${out}/${vapour_usb.LINUX_DOWNLOAD}"
+    if !(std.sys.Fs.exists(iso_out) ?? false) {
+        return "error: mkarchiso exited 0 but `${iso_out}` was not created\n"
+    }
+    "ok: local ISO built in ${iso_out}\n"
 }
 
 /// Dispatches `vapour media ...` subcommands.

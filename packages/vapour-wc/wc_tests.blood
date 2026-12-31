@@ -1,0 +1,47 @@
+namespace vapour_wc
+
+test "wm manages 32 slots, tiling modes, workspaces, focus, fullscreen, and hotkeys" {
+    let wm = fresh_wm(1920, 1080)
+    assert find_free_slot(wm) == 0
+    assert visible_count(wm) == 0
+
+    let s0 = register_window(mut wm, 100, 200, 300)
+    let s1 = register_window(mut wm, 101, 201, 301)
+    assert s0 == 0 && s1 == 1
+    assert slot_for_surface(wm, 201) == 1
+    assert slot_for_surface(wm, 999) == -1
+
+    map_window(mut wm, s0)
+    map_window(mut wm, s1)
+    assert visible_count(wm) == 2
+    assert wm.focused_slot == 1
+
+    let pl = compute_placements(wm)
+    assert pl.len() == 2 && pl[0].visible && pl[1].visible
+    assert pl[0].rect.w > 0 && pl[1].rect.w > 0
+
+    set_fullscreen(mut wm, s1, true)
+    let pl_fs = compute_placements(wm)
+    assert pl_fs[1].rect.w == 1920 && pl_fs[1].rect.h == 1080 && pl_fs[1].tiled_edges == 0
+
+    cycle_focus(mut wm, -1)
+    assert wm.focused_slot == 0
+    switch_workspace(mut wm, 2)
+    assert wm.workspace == 2 && visible_count(wm) == 0 && wm.focused_slot == -1
+    switch_workspace(mut wm, 1)
+    assert wm.workspace == 1 && wm.focused_slot == 0
+
+    unmap_window(mut wm, s0)
+    assert visible_count(wm) == 1 && wm.focused_slot == 1
+    remove_window(mut wm, s1)
+    assert visible_count(wm) == 0 && wm.focused_slot == -1
+
+    assert resolve_keybind(WLR_MOD_LOGO, XKB_KEY_RETURN) is .SpawnTerminal
+    assert resolve_keybind(WLR_MOD_LOGO, XKB_KEY_F) is .ToggleFullscreen
+    assert resolve_keybind(WLR_MOD_LOGO, XKB_KEY_Q) is .CloseFocused
+    assert resolve_keybind(WLR_MOD_LOGO, XKB_KEY_TAB) is .CycleLayout
+    assert resolve_keybind(WLR_MOD_LOGO | WLR_MOD_SHIFT, XKB_KEY_E) is .ExitCompositor
+    assert resolve_keybind(WLR_MOD_LOGO, XKB_KEY_1 + 2) is .SwitchWorkspace(3)
+    assert resolve_keybind(0, XKB_KEY_Q) is .Forward
+    assert next_layout_mode(.Float) is .Dwindle
+}

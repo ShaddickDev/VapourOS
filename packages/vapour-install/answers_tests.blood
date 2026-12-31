@@ -11,9 +11,13 @@ priv fn ready_answers() -> InstallAnswers {
 test "installer answers name a person, a theme and a confirmed disk" {
     assert check_answers(ready_answers()) is .Ok
     assert check_answers(InstallAnswers { beside: true, ..ready_answers() }) is .Ok
+    assert check_answers(InstallAnswers { language: "en_US.UTF-8", ..ready_answers() }) is .Ok
+    assert check_answers(InstallAnswers { language: "C.UTF-8", ..ready_answers() }) is .Ok
     assert check_answers(InstallAnswers { language: "EN", ..ready_answers() }) is .Language
+    assert check_answers(InstallAnswers { full_name: "", ..ready_answers() }) is .Ok
     assert check_answers(InstallAnswers { keyboard: "9de", ..ready_answers() }) is .Keyboard
     assert check_answers(InstallAnswers { time_zone: "/London", ..ready_answers() }) is .TimeZone
+    assert check_answers(InstallAnswers { time_zone: "America/../UTC", ..ready_answers() }) is .TimeZone
     assert check_answers(InstallAnswers { user: "root", ..ready_answers() }) is .Taken
     assert check_answers(InstallAnswers { user: "systemd-timesync", ..ready_answers() }) is .Taken
     assert check_answers(InstallAnswers { theme: "heartbeat", ..ready_answers() }) is .Theme

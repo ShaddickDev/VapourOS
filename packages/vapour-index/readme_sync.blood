@@ -124,7 +124,7 @@ pub fn main()
             scan_package("vapour-wall", "Caliper bezel math, mullion zones, multi-CRTC fan-out, diagonal calibration line, FFV1 plates", "caps: []")?,
             scan_package("vapour-input", "Linux 24-byte `evdev` decoder, XKB modifiers, and a 16-row session bind table", "caps: []")?,
             scan_package("vapour-comp", "Wayland `1.26.0` wire codec, atomic KMS, explicit sync, tiled border inset, and `wp_color_manager_v1` version 3. Names `vapourwc`", "caps: []")?,
-            scan_package("vapour-wc", "Native Pure Blood Wayland compositor & tiling WM (`/usr/bin/vapourwc`): `wlroots-0.20`, `wayland-server`, `xkbcommon`, `vapour-layout` tiling", "caps: [Env, Fs, Process, Stdio] + FFI")?,
+            scan_package("vapour-wc", "Native Pure Blood Wayland compositor & tiling WM (`/usr/bin/vapourwc`): `wlroots-0.20`, pointer/cursor, popups, clipboard, `vapour-layout` tiling", "caps: [Env, Process, Stdio] + FFI")?,
             scan_package("vapour-lang", "Session card for `vapourwc` and `vapourwm`: Look chrome, one niceness, one `%command%`, Proton plan; starts nothing", "caps: []")?,
             scan_package("vapour-hdr-io", "Native FITS 4.0 (JWST `*i2d.fits`) `NAXIS` parser, OpenEXR header, `.cube` 3D LUT validator", "caps: []")?,
             scan_package("vapour-render", "Four plates and themes, a flare, canopy, ripple, or squall for the voice, cover fit, optional HDR grade, contrast gate", "caps: []")?,
