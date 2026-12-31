@@ -4,7 +4,24 @@ namespace vapour_desk
 // Glass frost tints use these slots; not an OKLCH conversion.
 
 pub fn paint_rgb(theme: u32, slot: u8) -> (u8, u8, u8) {
-    let _ = theme
+    if theme == vapour_render.THEME_MOSS {
+        if slot == 1 { return (230, 239, 232) }
+        if slot == 2 { return (127, 212, 155) }
+        if slot == 3 { return (24, 34, 27) }
+        return (16, 23, 18)
+    }
+    if theme == vapour_render.THEME_STARLIGHT {
+        if slot == 1 { return (236, 232, 248) }
+        if slot == 2 { return (176, 146, 255) }
+        if slot == 3 { return (36, 30, 62) }
+        return (22, 18, 40)
+    }
+    if theme == vapour_render.THEME_LILY {
+        if slot == 1 { return (29, 42, 36) }
+        if slot == 2 { return (61, 122, 104) }
+        if slot == 3 { return (230, 237, 233) }
+        return (243, 246, 244)
+    }
     if slot == 1 { return (228, 230, 235) }
     if slot == 2 { return (196, 148, 88) }
     if slot == 3 { return (16, 17, 22) }
@@ -97,11 +114,44 @@ pub fn centre_panel_style(mut v: ui.View<Msg>, theme: u32) -> ui.StyleId {
 }
 
 pub fn bar_scrim_style(mut v: ui.View<Msg>, theme: u32) -> ui.StyleId {
-    let scrim = ui.Color.srgb(4, 5, 8, 0.52)
+    let scrim = if theme == vapour_render.THEME_LILY {
+        ui.Color.srgb(243, 246, 244, 0.72)
+    } else {
+        ui.Color.srgb(4, 5, 8, 0.52)
+    }
     v.style(ui.Style {
         bg: .Some(scrim),
         color: .Some(paint_color(theme, 1)),
         frost: 18.0,
         glass: .Surface,
+    })
+}
+
+pub fn flyout_style(mut v: ui.View<Msg>, theme: u32) -> ui.StyleId {
+    let fill = if theme == vapour_render.THEME_LILY {
+        ui.Color.srgb(243, 246, 244, 0.88)
+    } else {
+        ui.Color.srgb(4, 5, 8, 0.78)
+    }
+    v.style(ui.Style {
+        bg: .Some(fill),
+        color: .Some(paint_color(theme, 1)),
+        frost: 12.0,
+        glass: .Surface,
+        pad: ui.Insets { left: 10.0, top: 3.0, right: 10.0, bottom: 3.0 },
+    })
+}
+
+pub fn focus_chip_style(mut v: ui.View<Msg>, theme: u32) -> ui.StyleId {
+    v.style(ui.Style {
+        bg: .Some(paint_color(theme, 3)),
+        color: .Some(paint_color(theme, 2)),
+        hover_bg: .Some(paint_color(theme, 3)),
+        pressed_bg: .Some(paint_color(theme, 3)),
+        radius: 6.0,
+        frost: 8.0,
+        glass: .Surface,
+        pad: ui.Insets { left: 8.0, top: 3.0, right: 8.0, bottom: 3.0 },
+        border: .Some(paint_color(theme, 2)),
     })
 }

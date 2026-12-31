@@ -1,7 +1,7 @@
 namespace vapour_render
 
-test "GTK4 and Qt6 toolkit themes render cleanly for all 4 living picker themes" {
-    let ids: Vec<u32> = [THEME_STARDUST, THEME_MOSSLIGHT, THEME_LILYWATER, THEME_STORMGLOW]
+test "GTK4 and Qt6 toolkit themes render cleanly for the six listed picker themes" {
+    let ids: Vec<u32> = [THEME_MOSSLIGHT, THEME_STARDUST, THEME_LILYWATER, THEME_MOSS, THEME_STARLIGHT, THEME_LILY]
     for id in ids {
         let gtk = gtk_css(id)
         let qt = qt_palette(id)
@@ -13,5 +13,8 @@ test "GTK4 and Qt6 toolkit themes render cleanly for all 4 living picker themes"
     assert gtk_css(THEME_LILYWATER).contains("#08090c") && gtk_css(THEME_LILYWATER).contains("#c49458")
     assert gtk_css(THEME_STARDUST).contains("#08090c")
     assert !gtk_css(THEME_MOSSLIGHT).contains("#101712") && !gtk_css(THEME_LILYWATER).contains("#f3f6f4")
+    assert gtk_css(THEME_LILY).contains("#f3f6f4") && gtk_css(THEME_LILY).contains("VapourOS GTK4 theme: lily")
+    assert gtk_css(THEME_MOSS).contains("#101712") && gtk_css(THEME_MOSS).contains("VapourOS GTK4 theme: moss")
+    assert gtk_css(THEME_STARLIGHT).contains("#161228") && gtk_css(THEME_STARLIGHT).contains("VapourOS GTK4 theme: starlight")
     assert qt_palette(THEME_STORMGLOW).contains("#e8a849")
 }

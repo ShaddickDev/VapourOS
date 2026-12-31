@@ -18,6 +18,7 @@ pub fn pop_search(desk: Desk) -> Desk {
 }
 
 pub fn suite_back(desk: Desk) -> Desk {
+    if desk.flyout { return close_flyout(desk) }
     if desk.menu { return close_menu(desk) }
     if desk.ai.assistant_open { return close_assistant(desk) }
     if !desk.centre { return desk }

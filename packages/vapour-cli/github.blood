@@ -182,10 +182,12 @@ pub fn handle_github_export(dir: str) -> str
     let w0: Option<bool> = try { std.sys.write_text("${dir}/vapour-session.txt", note)?; true }
     if !(w0 ?? false) { return "error: could not write ${dir}/vapour-session.txt\n" }
     let ids: Vec<u32> = [
-        vapour_render.THEME_STARDUST,
         vapour_render.THEME_MOSSLIGHT,
+        vapour_render.THEME_STARDUST,
         vapour_render.THEME_LILYWATER,
-        vapour_render.THEME_STORMGLOW,
+        vapour_render.THEME_MOSS,
+        vapour_render.THEME_STARLIGHT,
+        vapour_render.THEME_LILY,
     ]
     for id in ids {
         let name = vapour_render.theme_name(id)

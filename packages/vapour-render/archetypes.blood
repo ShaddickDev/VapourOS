@@ -2,9 +2,9 @@ namespace vapour_render
 
 // Four living visual archetype kernels in pure zero-allocation Blood:
 // 1. Organic (Mosslight) — domain warp with voice reactivity
-// 2. Galaxy (Stardust/Heartbeat) — AgX Base / Golden / Punchy view transforms
+// 2. Galaxy (Cliffs, Tadpole, Ultra deep, Stardust, Heartbeat) — AgX Base / Golden / Punchy view transforms
 // 3. Turner (Stormglow) — sharp horizon-band atmospheric scattering
-// 4. Monet (Lilywater) — 4-quadrant Kuwahara minimum-variance brushstroke picker
+// 4. Monet (Lily Water) — 4-quadrant Kuwahara minimum-variance brushstroke picker
 
 pub const VIEW_AGX_BASE: u32 = 0
 pub const VIEW_AGX_GOLDEN: u32 = 1
@@ -78,7 +78,7 @@ pub fn storm_solar(phase: VoicePhase, level_permille: u32) -> u32 {
     level
 }
 
-/// Lilywater lifts a brush mean by a pale amount. Silence leaves the mean alone.
+/// Lily Water lifts a brush mean by a pale amount. Silence leaves the mean alone.
 pub fn monet_lift(mean: u32, voice_milli: u32) -> u32 {
     let v = if voice_milli > 1000 { 1000 } else { voice_milli }
     let room = if mean >= 1000 { 0 } else { 1000 - mean }

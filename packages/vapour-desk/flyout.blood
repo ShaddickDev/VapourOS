@@ -1,0 +1,54 @@
+namespace vapour_desk
+
+// Keyboard theme flyout. Thin bar strip, no close or menu buttons.
+
+pub fn toggle_flyout(desk: Desk) -> Desk {
+    if desk.cine != CINE_NONE || desk.cover { return desk }
+    if desk.flyout { return Desk { flyout: false, ..desk } }
+    Desk {
+        flyout: true,
+        flyout_at: vapour_render.picker_index(desk.theme).to_u8(),
+        centre: false,
+        menu: false,
+        ..desk
+    }
+}
+
+pub fn close_flyout(desk: Desk) -> Desk {
+    Desk { flyout: false, ..desk }
+}
+
+pub fn flyout_delta(desk: Desk, delta: i32) -> Desk {
+    if !desk.flyout { return desk }
+    let count = vapour_render.PICKER_COUNT.to_i32()
+    let next = (desk.flyout_at.to_i32() + delta + count) % count
+    Desk { flyout_at: next.to_u8(), ..desk }
+}
+
+pub fn flyout_pick(desk: Desk) -> Desk {
+    if !desk.flyout { return desk }
+    set_theme(desk, vapour_render.picker_theme(desk.flyout_at.to_u32()))
+}
+
+pub fn flyout_slot(desk: Desk, n: u8) -> Desk {
+    if n == 0 || n > 6 { return desk }
+    let chosen = set_theme(desk, vapour_render.picker_theme((n - 1).to_u32()))
+    Desk { flyout: true, flyout_at: n - 1, centre: false, menu: false, ..chosen }
+}
+
+pub fn paint_flyout(desk: Desk, mut v: ui.View<Msg>) {
+    if !desk.flyout { return }
+    let look = flyout_style(mut v, desk.theme)
+    let chip = bar_chip_style(mut v, desk.theme, 3)
+    let hot = bar_chip_style(mut v, desk.theme, 2)
+    let focus = focus_chip_style(mut v, desk.theme)
+    v.row("flyout", ui.Box { w: .Fill, gap: 6.0, style: look }) { mut v =>
+        let i: u32 = 0
+        while i < vapour_render.PICKER_COUNT {
+            let theme = vapour_render.picker_theme(i)
+            let style = if desk.flyout_at.to_u32() == i { focus } else if desk.theme == theme { hot } else { chip }
+            v.button_styled("fly-${i}", flyout_title(theme), style, .Theme(theme))
+            i = i + 1
+        }
+    }
+}

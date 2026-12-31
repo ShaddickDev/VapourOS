@@ -18,7 +18,7 @@ The old bar mark was the body-text word “VapourOS”, about 48×12 px of ink o
 
 Wi-Fi, Ethernet, and Bluetooth read as short ASCII glyphs (`~`, `=`, `*`, with `.`, `+`, or `-` for the off or on state). Workspace numbers stay numbers. Control stays the word Control. It does not flip to Close.
 
-The six theme names are Tadpole, Cliffs, Ultra deep, Mosslight, Stardust, and Lily Water. Tadpole, Cliffs, and Ultra deep keep the NASA plates on the slugs `mosslight`, `stardust`, and `lilywater`. Mosslight, Stardust, and Lily Water sit beside those skies. They do not take those slugs, and they do not replace the NASA plates. This branch still lists the three NASA skies. The organic three and their keyboard flyout are a separate change.
+The six theme names are Tadpole, Cliffs, Ultra deep, Mosslight, Stardust, and Lily Water. Tadpole, Cliffs, and Ultra deep keep the NASA plates on the slugs `mosslight`, `stardust`, and `lilywater`. Mosslight uses `moss`, Stardust uses `starlight`, and Lily Water uses `lily`. Those three sit beside the NASA skies. They do not take the NASA slugs, and they do not replace the NASA plates. Super+T or the bar theme name opens a thin flyout for the six listed themes.
 
 ## Keyboard
 

@@ -1,0 +1,31 @@
+namespace vapour_desk
+
+test "the theme flyout switches all six listed themes from the keyboard" {
+    let desk = end_cine(fresh())
+    assert !desk.flyout && desk.theme == vapour_render.THEME_MOSSLIGHT
+    let open = reduce(desk, .ToggleFlyout)
+    assert open.flyout && open.flyout_at == 0 && !open.centre && !open.menu
+    let cliffs = reduce(open, .FlyoutNext)
+    assert cliffs.flyout && cliffs.flyout_at == 1
+    let picked = reduce(cliffs, .FlyoutPick)
+    assert picked.theme == vapour_render.THEME_STARDUST && picked.flyout
+    let moss = reduce(picked, .FlyoutSlot(4))
+    assert moss.theme == vapour_render.THEME_MOSS && vapour_render.theme_name(moss.theme) == "moss"
+    let star = reduce(moss, .FlyoutSlot(5))
+    assert star.theme == vapour_render.THEME_STARLIGHT && flyout_title(star.theme) == "Stardust"
+    let lily = reduce(star, .FlyoutSlot(6))
+    assert lily.theme == vapour_render.THEME_LILY && flyout_title(lily.theme) == "Lily Water"
+    assert vapour_render.theme_name(lily.theme) == "lily"
+    let tadpole = reduce(lily, .FlyoutSlot(1))
+    assert tadpole.theme == vapour_render.THEME_MOSSLIGHT && flyout_title(tadpole.theme) == "Tadpole"
+    let ultra = reduce(tadpole, .FlyoutSlot(3))
+    assert ultra.theme == vapour_render.THEME_LILYWATER && flyout_title(ultra.theme) == "Ultra deep"
+    let shut = reduce(ultra, .SuiteBack)
+    assert !shut.flyout && shut.theme == vapour_render.THEME_LILYWATER
+    assert set_theme(desk, vapour_render.THEME_HEARTBEAT).theme == vapour_render.THEME_MOSSLIGHT
+    let cycled = cycle_theme(cycle_theme(cycle_theme(desk)))
+    assert cycled.theme == vapour_render.THEME_MOSS
+    let (lily_r, _, _) = paint_rgb(vapour_render.THEME_LILY, 0)
+    let (lily_ink, _, _) = paint_rgb(vapour_render.THEME_LILY, 1)
+    assert lily_r > lily_ink
+}

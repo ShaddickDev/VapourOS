@@ -4,7 +4,7 @@ One deep-space desk from boot to session, defined in [`packages/vapour-render/th
 
 ## 1. Canonical Theme Naming
 
-The shipped fresh desk uses **Tadpole galaxy** (`mosslight`): Hubble ACS plate UGC 10214 (Arp 188), release `heic0206a`. Cosmic cliffs and ultra deep field stay in the picker as alternates.
+The shipped fresh desk uses **Tadpole galaxy** (`mosslight`): Hubble ACS plate UGC 10214 (Arp 188), release `heic0206a`. Cosmic cliffs and ultra deep field stay in the picker as alternates. Mosslight, Stardust, and Lily Water sit beside those skies. Super+T or the bar theme name opens a thin flyout. Left, Right, Enter, and 1–6 switch the six listed themes. Escape dismisses the flyout. The flyout has no close or menu button.
 
 ### Three NASA sky plates (shown in picker)
 | Theme | ID | Visual Archetype | Sky plate | Session motion |
@@ -13,11 +13,18 @@ The shipped fresh desk uses **Tadpole galaxy** (`mosslight`): Hubble ACS plate U
 | **Cosmic cliffs** | `stardust` | Galaxy (`ARCHETYPE_GALAXY`) | Webb NIRCam Cosmic Cliffs (representative IR colour) | Same plate motion |
 | **Deep field** | `lilywater` | Galaxy (`ARCHETYPE_GALAXY`) | Hubble Ultra Deep Field (natural-colour composite) | Same plate motion |
 
+### Restored themes beside the NASA skies
+| Theme | ID | Visual Archetype | Plate | Session motion |
+| --- | --- | --- | --- | --- |
+| **Mosslight** | `moss` | Organic (`ARCHETYPE_ORGANIC`) | Dark moss forest. Slate `L=0.120`, aurora accent `H=152°` | Canopy drift |
+| **Stardust** | `starlight` | Galaxy (`ARCHETYPE_GALAXY`) | Same Webb Cosmic Cliffs plate as Cliffs, with the older violet chrome `H=275°` | Same plate motion |
+| **Lily Water** | `lily` | Monet (`ARCHETYPE_MONET`) | Water Lilies, 1906. Daylight canvas `L=0.955` | Pale ripple |
+
 `stormglow` stays in the tree as an unlisted legacy slot (old storm art). It is not offered in the live sky picker.
 
-The six theme names are Tadpole, Cliffs, Ultra deep, Mosslight, Stardust, and Lily Water. The three NASA plates stay on `mosslight`, `stardust`, and `lilywater`. Mosslight, Stardust, and Lily Water are added beside those skies. They do not reuse the NASA slugs and they do not replace the NASA plates. This branch still ships the three NASA picker skies. The organic three arrive beside them.
+The six theme names are Tadpole, Cliffs, Ultra deep, Mosslight, Stardust, and Lily Water. The three NASA plates stay on `mosslight`, `stardust`, and `lilywater`. Mosslight, Stardust, and Lily Water sit beside those skies. They do not reuse the NASA slugs and they do not replace the NASA plates.
 
-Chrome uses near-black ink and one restrained accent from the NASA palette (`H≈42°` dust amber), with a ≥50% bar scrim over busy nebula plates. The default bar is the 26 px Slim strip. The bar mark is the 256×256 JPEG at `packages/vapour-render/logo.jpg`.
+NASA chrome uses near-black ink and one restrained accent from the NASA palette (`H≈42°` dust amber), with a ≥50% bar scrim over busy nebula plates. Mosslight uses forest green, Stardust uses violet chrome, and Lily Water is the light desk. The default bar is the 26 px Slim strip. The bar mark is the 256×256 JPEG at `packages/vapour-render/logo.jpg`.
 
 ### Credit Theme (`listed_in_picker = false`)
 Heartbeat stays out of the picker. Oxide was the Rust credit theme, and Rust is not a language of this tree.
@@ -30,7 +37,7 @@ Heartbeat stays out of the picker. Oxide was the Rust credit theme, and Rust is 
 ## 2. Legibility & OKLCH / AgX Guardrails
 Enforced by `vapour_render.meets_oklch_legibility`:
 - **Dark themes:** canvas $L \le 0.15$, body text $L \ge 0.85$.
-- **Light themes:** none ship in the default NASA sky set (all picker skies are dark).
+- **Light themes:** Lily Water (`lily`) is the light picker theme. The NASA skies stay dark.
 - **Accent discipline:** avoid the mid-lightness trap ($L \in [0.55, 0.65]$) on dynamic interactive chips.
 - **Clear-glass chrome:** confined to shell surfaces (bar, dock, popovers) with a $\ge 35\%$ dark scrim over bright plates so worst-pixel WCAG 2.2 AA contrast ($\ge 4.5:1$ text, $\ge 3:1$ UI) always holds.
 - **Tone mapping:** AgX view transforms (`Base`, `Golden`, `Punchy`) ahead of Wayland `color-management-v1`.

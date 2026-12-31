@@ -12,10 +12,10 @@ pub const CINE_HOLD_NS: u64 = 500000000
 @derive(Copy)
 pub struct LookBank {
     pub ready: bool
-    pub plates: [ui.ImageId; 4]
-    pub boot: [ui.ImageId; 16]
-    pub shut: [ui.ImageId; 12]
-    pub rest: [ui.ImageId; 12]
+    pub plates: [ui.ImageId; 7]
+    pub boot: [ui.ImageId; 28]
+    pub shut: [ui.ImageId; 21]
+    pub rest: [ui.ImageId; 21]
     pub mark: ui.ImageId
 }
 
@@ -23,17 +23,17 @@ pub fn blank_look() -> LookBank {
     let z = ui.ImageId.none()
     LookBank {
         ready: false,
-        plates: [z, z, z, z],
-        boot: [z, z, z, z, z, z, z, z, z, z, z, z, z, z, z, z],
-        shut: [z, z, z, z, z, z, z, z, z, z, z, z],
-        rest: [z, z, z, z, z, z, z, z, z, z, z, z],
+        plates: [z; 7],
+        boot: [z; 28],
+        shut: [z; 21],
+        rest: [z; 21],
         mark: z,
     }
 }
 
 pub fn look_complete(look: LookBank) -> bool {
     let i: u64 = 0
-    while i < 4 {
+    while i < 7 {
         if look.plates[i].is_none() { return false }
         i = i + 1
     }
@@ -67,7 +67,7 @@ pub fn cine_count(cine: u8) -> u8 {
 }
 
 pub fn start_cine(desk: Desk, cine: u8) -> Desk {
-    Desk { cine: cine, cine_frame: 0, cine_at: 0, centre: false, cover: false, ..desk }
+    Desk { cine: cine, cine_frame: 0, cine_at: 0, centre: false, cover: false, flyout: false, ..desk }
 }
 
 pub fn end_cine(desk: Desk) -> Desk {
@@ -89,7 +89,7 @@ pub fn tick_cine(desk: Desk, now_ns: u64) -> Desk {
 
 pub fn toggle_cover(desk: Desk) -> Desk {
     if desk.cine != CINE_NONE { return desk }
-    Desk { cover: !desk.cover, centre: false, ..desk }
+    Desk { cover: !desk.cover, centre: false, flyout: false, ..desk }
 }
 
 pub fn plate_covers(desk: Desk) -> bool {

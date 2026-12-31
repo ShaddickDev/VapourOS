@@ -1,9 +1,9 @@
 namespace vapour_render
 
 test "each picker theme names boot, shutdown, and restart frames" {
-    let ids = [THEME_STARDUST, THEME_MOSSLIGHT, THEME_LILYWATER, THEME_STORMGLOW]
+    let ids = [THEME_STARDUST, THEME_MOSSLIGHT, THEME_LILYWATER, THEME_STORMGLOW, THEME_MOSS, THEME_STARLIGHT, THEME_LILY]
     let i: u64 = 0
-    while i < 4 {
+    while i < 7 {
         let id = ids[i]
         assert theme_slot(id) == i
         assert cine_file(CINE_BOOT, id, 0).contains(theme_slug(id))

@@ -17,6 +17,20 @@ test "picker skies have NASA plates; storm is not listed" {
     assert plate_width(THEME_LILYWATER) == 1920 && plate_height(THEME_LILYWATER) == 1920
     assert plate_credit(THEME_MOSSLIGHT).contains("UGC 10214") && plate_credit(THEME_MOSSLIGHT).contains("heic0206a")
     assert theme_on(THEME_HEARTBEAT, .Installer) == THEME_MOSSLIGHT
-    assert PLATE_COUNT == 4
+    assert PLATE_COUNT == 7
     assert logo_file() == "logo.jpg" && LOGO_PX == 256
+}
+
+test "Mosslight, Stardust, and Lily Water keep their own slugs beside the NASA skies" {
+    assert theme_name(THEME_MOSS) == "moss" && theme_name(THEME_STARLIGHT) == "starlight" && theme_name(THEME_LILY) == "lily"
+    assert theme_name(THEME_MOSSLIGHT) == "mosslight" && theme_name(THEME_STARDUST) == "stardust" && theme_name(THEME_LILYWATER) == "lilywater"
+    assert theme_spec(THEME_MOSS).listed_in_picker && theme_spec(THEME_STARLIGHT).listed_in_picker && theme_spec(THEME_LILY).listed_in_picker
+    assert theme_spec(THEME_MOSS).archetype == ARCHETYPE_ORGANIC
+    assert theme_spec(THEME_STARLIGHT).archetype == ARCHETYPE_GALAXY
+    assert theme_spec(THEME_LILY).archetype == ARCHETYPE_MONET && !theme_spec(THEME_LILY).is_dark
+    assert plate_file(THEME_MOSS) == "plates/moss.jpg" && plate_width(THEME_MOSS) == 1280 && plate_height(THEME_MOSS) == 960
+    assert plate_file(THEME_LILY) == "plates/lily.jpg" && plate_height(THEME_LILY) == 1845
+    assert plate_credit(THEME_MOSS).contains("mossy forest") && plate_credit(THEME_LILY).contains("Water Lilies")
+    assert picker_theme(0) == THEME_MOSSLIGHT && picker_theme(3) == THEME_MOSS && picker_theme(5) == THEME_LILY
+    assert PICKER_COUNT == 6 && theme_slot(THEME_LILY) == 6
 }

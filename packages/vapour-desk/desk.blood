@@ -61,6 +61,8 @@ pub struct Desk {
     pub menu_note_len: u8
     pub pending_stop: u8
     pub radios: RadioDesk
+    pub flyout: bool
+    pub flyout_at: u8
 }
 
 @derive(Copy)
@@ -125,17 +127,14 @@ pub fn set_theme(desk: Desk, id: u32) -> Desk {
     if !spec.listed_in_picker { return desk }
     let boot = vapour_stage.BootScene { theme_id: spec.id, ..desk.wish.boot }
     let wish = SessionWish { boot: boot, ..desk.wish }
-    Desk { theme: spec.id, wish: wish, ..desk }
+    let at = vapour_render.picker_index(spec.id).to_u8()
+    Desk { theme: spec.id, wish: wish, flyout_at: at, ..desk }
 }
 
 pub fn cycle_theme(desk: Desk) -> Desk {
-    let next = desk.theme
-    let start = next
-    loop {
-        next = if next >= vapour_render.THEME_STORMGLOW { vapour_render.THEME_STARDUST } else { next + 1 }
-        if vapour_render.theme_spec(next).listed_in_picker { return set_theme(desk, next) }
-        if next == start { return desk }
-    }
+    let at = vapour_render.picker_index(desk.theme)
+    let next = if at + 1 >= vapour_render.PICKER_COUNT { 0 } else { at + 1 }
+    set_theme(desk, vapour_render.picker_theme(next))
 }
 
 pub fn apply_preset(desk: Desk, which: u8) -> Desk {

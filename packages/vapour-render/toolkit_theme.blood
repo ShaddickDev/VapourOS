@@ -25,6 +25,33 @@ fn nasa_toolkit() -> ToolkitColors {
 
 /// Returns the deterministic sRGB hex palette for a VapourOS living theme.
 pub fn toolkit_colors(theme_id: u32) -> ToolkitColors {
+    if theme_id == THEME_MOSS {
+        return ToolkitColors {
+            bg: "#101712",
+            surface: "#18221b",
+            fg: "#e6efe8",
+            accent: "#7fd49b",
+            accent_fg: "#0c140e",
+        }
+    }
+    if theme_id == THEME_LILY {
+        return ToolkitColors {
+            bg: "#f3f6f4",
+            surface: "#e6ede9",
+            fg: "#1d2a24",
+            accent: "#3d7a68",
+            accent_fg: "#f7faf8",
+        }
+    }
+    if theme_id == THEME_STARLIGHT {
+        return ToolkitColors {
+            bg: "#161228",
+            surface: "#241e3e",
+            fg: "#ece8f8",
+            accent: "#b092ff",
+            accent_fg: "#120e1c",
+        }
+    }
     if theme_id == THEME_STORMGLOW {
         return ToolkitColors {
             bg: "#121318",

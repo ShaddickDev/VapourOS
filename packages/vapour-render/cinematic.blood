@@ -13,6 +13,9 @@ pub fn theme_slug(id: u32) -> str {
     if id == THEME_MOSSLIGHT { return "mosslight" }
     if id == THEME_LILYWATER { return "lilywater" }
     if id == THEME_STORMGLOW { return "stormglow" }
+    if id == THEME_MOSS { return "moss" }
+    if id == THEME_STARLIGHT { return "starlight" }
+    if id == THEME_LILY { return "lily" }
     "stardust"
 }
 
@@ -20,6 +23,9 @@ pub fn theme_slot(id: u32) -> u64 {
     if id == THEME_MOSSLIGHT { return 1 }
     if id == THEME_LILYWATER { return 2 }
     if id == THEME_STORMGLOW { return 3 }
+    if id == THEME_MOSS { return 4 }
+    if id == THEME_STARLIGHT { return 5 }
+    if id == THEME_LILY { return 6 }
     0
 }
 

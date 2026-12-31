@@ -30,5 +30,6 @@ test "each theme answers a voice in its own way" {
     assert voice_answer(THEME_HEARTBEAT, .Silent, 800) == 0
     assert voice_answer(THEME_HEARTBEAT, .Speaking, 800) == 600
     assert voice_answer(THEME_HEARTBEAT, .Speaking, 800) != voice_answer(THEME_STARDUST, .Speaking, 800)
+    assert voice_way(THEME_MOSS) == "canopy" && voice_way(THEME_LILY) == "ripple" && voice_way(THEME_STARLIGHT) == "flare"
     assert !HEARS_MICROPHONE
 }

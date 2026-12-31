@@ -48,13 +48,15 @@ priv fn paint_sky_layer(desk: Desk, w: f32, h: f32, sky: SkyMotion, frame: u8, o
 }
 
 pub fn paint_plates(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
-    v.text("sky-h", "Sky · NASA / ESA plates", ink)
+    v.text("sky-h", "Sky", ink)
     v.text("sky-colour", vapour_render.plate_colour_note(desk.theme), ink)
     v.text("sky-credit", vapour_render.plate_credit(desk.theme), ink)
     v.row("plates", ui.Box { gap: 6.0 }) { mut v =>
-        paint_plate_pick(desk, vapour_render.THEME_STARDUST, chip, hot, mut v)
-        paint_plate_pick(desk, vapour_render.THEME_MOSSLIGHT, chip, hot, mut v)
-        paint_plate_pick(desk, vapour_render.THEME_LILYWATER, chip, hot, mut v)
+        let i: u32 = 0
+        while i < vapour_render.PICKER_COUNT {
+            paint_plate_pick(desk, vapour_render.picker_theme(i), chip, hot, mut v)
+            i = i + 1
+        }
     }
 }
 

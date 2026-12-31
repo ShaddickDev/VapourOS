@@ -23,7 +23,7 @@ pub fn with_menu_note(desk: Desk, text: str) -> Desk {
 }
 
 pub fn toggle_menu(desk: Desk) -> Desk {
-    Desk { menu: !desk.menu, centre: false, pending_act: 0, ..desk }
+    Desk { menu: !desk.menu, centre: false, flyout: false, pending_act: 0, ..desk }
 }
 
 pub fn close_menu(desk: Desk) -> Desk {
