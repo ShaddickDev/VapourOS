@@ -1,0 +1,81 @@
+namespace vapour_session_host
+
+// Stop uses the shutdown planner, then Arch systemctl.
+// Live systemd is not pid 1 of this helper, so may_start stays false and
+// systemctl is the path that actually powers the machine.
+
+pub fn verb_of(name: str) -> Option<vapour_shutdown.Verb> {
+    if name == "poweroff" { return .Some(vapour_shutdown.Verb.Poweroff) }
+    if name == "halt" { return .Some(vapour_shutdown.Verb.Halt) }
+    if name == "reboot" { return .Some(vapour_shutdown.Verb.Reboot) }
+    .None
+}
+
+pub fn systemctl_verb(verb: vapour_shutdown.Verb) -> str {
+    match verb {
+        .Poweroff => "poweroff",
+        .Halt => "halt",
+        .Reboot => "reboot",
+    }
+}
+
+pub fn planner_facts() -> vapour_shutdown.StartFacts
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let pid = std.sys.Process.pid()
+    vapour_shutdown.StartFacts {
+        is_pid_1: pid == 1,
+        old_root_exists: std.sys.Fs.exists(vapour_shutdown.OLD_ROOT) ?? false,
+    }
+}
+
+pub fn planned_unmounts() -> Vec<str>
+    needs { std.sys.Fs }
+{
+    let names: Vec<str> = []
+    let listed: Option<Vec<std.sys.DirEntry>> = try std.sys.Fs.list(vapour_shutdown.OLD_ROOT)
+    let .Some(entries) = listed else { return [] }
+    for e in entries {
+        names.push(e.name.clone())
+    }
+    vapour_shutdown.unmount_order(names)
+}
+
+priv fn try_systemctl(verb: str) -> bool
+    needs { std.sys.Process }
+{
+    if run_ok("systemctl", [verb.clone()]) { return true }
+    run_ok("sudo", ["-n", "systemctl", verb.clone()])
+}
+
+pub fn run_stop(name: str, force_dry: bool) -> str
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process }
+{
+    let .Some(verb) = verb_of(name) else { return "error: stop verb is poweroff, halt, or reboot\n" }
+    if vapour_shutdown.asks_kexec(verb) { return "error: kexec is refused\n" }
+    let facts = planner_facts()
+    let order = if vapour_shutdown.may_start(facts) { planned_unmounts() } else { [] }
+    let action = systemctl_verb(verb)
+    if dry_run() || force_dry {
+        let planned = order.len()
+        return "ok: dry-run ${action} after ${planned} unmounts; planner may_start ${vapour_shutdown.may_start(facts)}\n"
+    }
+    if vapour_shutdown.may_start(facts) {
+        for mount in order {
+            if vapour_shutdown.holds_the_disk(mount) {
+                let _ = run_ok("umount", ["${vapour_shutdown.OLD_ROOT}/${mount}"])
+            }
+        }
+        let _ = run_ok("sync", [])
+        if vapour_shutdown.writes_handoff(verb) {
+            let dir = ensure_runtime()
+            if dir.len() > 0 {
+                let wrote: Option<bool> = try { std.sys.write_text("${dir}/reboot-handoff", "reboot\n")?; true }
+                let _ = wrote
+            }
+        }
+        let _ = run_ok("sync", [])
+    }
+    if try_systemctl(action) { return "ok: systemctl ${action}\n" }
+    "error: systemctl ${action} failed\n"
+}

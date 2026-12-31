@@ -1,0 +1,16 @@
+Package {
+    name: "vapour_session_host"
+    entry: "vapour_session_host.main"
+    caps: [.Env, .Fs, .Process, .Stdio]
+    ffi: Ffi {
+        symbols: ["crypt"]
+        linux: Link {
+            libs: ["crypt"]
+        }
+    }
+    deps: [
+        Dep { name: "vapour_lock", source: .Path { path: "../vapour-lock" } },
+        Dep { name: "vapour_shutdown", source: .Path { path: "../vapour-shutdown" } },
+        Dep { name: "vapour_net", source: .Path { path: "../vapour-net" } },
+    ]
+}

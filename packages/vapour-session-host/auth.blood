@@ -1,0 +1,137 @@
+namespace vapour_session_host
+
+// Unlock uses the host authenticator: unix_chkpwd for the account, libcrypt
+// for a session PIN. Wrong tries follow vapour-lock waits. No Blood crypto.
+
+pub fn read_tries() -> (u32, u64)
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process }
+{
+    let text: Option<str> = try std.sys.Fs.read_text(tries_path())
+    let .Some(s) = text else { return (0, 0) }
+    let line = s.trim()
+    let wrong: u32 = 0
+    let last: u64 = 0
+    let seen_space = false
+    let i: u64 = 0
+    while i < line.len() {
+        let b = line.byte(i)
+        if b == 32 { seen_space = true }
+        else if b >= 48 && b <= 57 {
+            if seen_space { last = last * 10 + (b - 48).to_u64() }
+            else { wrong = wrong * 10 + (b - 48).to_u32() }
+        }
+        i = i + 1
+    }
+    (wrong, last)
+}
+
+pub fn write_tries(wrong: u32, last: u64) -> bool
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process }
+{
+    let path = tries_path()
+    let wrote: Option<bool> = try { std.sys.write_text(path, "${wrong} ${last}\n")?; true }
+    wrote ?? false
+}
+
+pub fn now_seconds() -> u64
+    needs { std.sys.Process }
+{
+    let base = std.sys.command("date")
+    let cmd = std.sys.Command { args: ["+%s"], ..base }
+    let out_opt: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+    let .Some(out) = out_opt else { return 0 }
+    let text = out.stdout.trim()
+    let n: u64 = 0
+    for i in 0..text.len() {
+        let b = text.byte(i)
+        if b < 48 || b > 57 { return n }
+        n = n * 10 + (b - 48).to_u64()
+    }
+    n
+}
+
+pub fn wait_remaining() -> u64
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process }
+{
+    let (wrong, last) = read_tries()
+    vapour_lock.wait_left(wrong, last, now_seconds())
+}
+
+pub fn chkpwd_bin() -> str
+    needs { std.sys.Fs }
+{
+    if std.sys.Fs.exists("/usr/sbin/unix_chkpwd") ?? false { return "/usr/sbin/unix_chkpwd" }
+    if std.sys.Fs.exists("/usr/bin/unix_chkpwd") ?? false { return "/usr/bin/unix_chkpwd" }
+    ""
+}
+
+pub fn account_accepts(secret: str) -> bool
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process }
+{
+    let bin = chkpwd_bin()
+    if bin.len() == 0 { return false }
+    let user = user_name()
+    let base = std.sys.command(bin)
+    let cmd = std.sys.Command { args: [user, "nullok"], ..base }
+    let opts = std.sys.SpawnOptions {
+        stdin: .Pipe, stdout: .Null, stderr: .Null,
+        own_group: false, reset_sigpipe: true, detached: false,
+    }
+    let child_opt: Option<std.sys.IoChild> = try std.sys.spawn_io(cmd, opts)
+    let .Some(child) = child_opt else { return false }
+    let payload = std.bytes.of_str("${secret}\n")
+    let wrote: Option<bool> = try { std.sys.IoChild.write_all(mut child, payload)?; true }
+    std.sys.IoChild.close_stdin(mut child)
+    if !(wrote ?? false) {
+        std.sys.IoChild.abort(move child)
+        return false
+    }
+    let status_opt: Option<std.sys.Exit> = try std.sys.IoChild.wait(move child)
+    match status_opt {
+        .Some(st) => match st { .Code { code } => code == 0, _ => false },
+        .None => false,
+    }
+}
+
+pub fn pin_ok(secret: str) -> bool {
+    vapour_lock.check_chosen_pin(std.bytes.of_str(secret), true) is .Valid
+}
+
+pub fn set_session_pin(secret: str) -> str
+    needs { Crypt, std.sys.Env, std.sys.Fs, std.sys.Process }
+{
+    if HASHES_IN_BLOOD { return "error: Blood hash refused\n" }
+    if !pin_ok(secret) { return "error: PIN refused by vapour-lock\n" }
+    let hash = host_crypt(secret, random_salt())
+    if hash.len() < 8 { return "error: host crypt failed\n" }
+    if save_hash(hash) { return "ok: session PIN stored with host crypt\n" }
+    "error: could not write the session lock file\n"
+}
+
+pub fn check_secret(secret: str) -> str
+    needs { Crypt, std.sys.Env, std.sys.Fs, std.sys.Process }
+{
+    let left = wait_remaining()
+    if left > 0 { return "error: wait ${left}s\n" }
+    let stored = stored_hash()
+    let ok = if stored.len() > 0 { hash_matches(secret, stored) } else { account_accepts(secret) }
+    let also = if ok { true } else { account_accepts(secret) }
+    if also {
+        let _ = write_tries(0, now_seconds())
+        return "ok: unlocked\n"
+    }
+    let (wrong, _) = read_tries()
+    let next = wrong + 1
+    let _ = write_tries(next, now_seconds())
+    let wait = vapour_lock.wait_seconds(next)
+    "error: refused; wait ${wait}s\n"
+}
+
+pub fn lock_status() -> str
+    needs { Crypt, std.sys.Env, std.sys.Fs, std.sys.Process }
+{
+    let stored = stored_hash()
+    let pin = if stored.len() > 0 { "session-pin" } else { "account" }
+    let left = wait_remaining()
+    "lock ${pin} wait ${left}s hashes_in_blood ${HASHES_IN_BLOOD} hashes_secret ${vapour_lock.HASHES_SECRET}\n"
+}

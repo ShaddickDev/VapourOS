@@ -1,0 +1,107 @@
+namespace vapour_session_host
+
+// Host process helpers. Blood starts Arch programs. It does not hash with std.crypto.
+
+pub fn dry_run() -> bool
+    needs { std.sys.Env }
+{
+    let flag = std.sys.Env.var("VAPOUR_SESSION_DRY")
+    flag is .Some(v) && (v == "1" || v == "yes")
+}
+
+pub fn uid_text() -> str
+    needs { std.sys.Process }
+{
+    let base = std.sys.command("id")
+    let cmd = std.sys.Command { args: ["-u"], ..base }
+    let out_opt: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+    let .Some(out) = out_opt else { return "0" }
+    out.stdout.trim()
+}
+
+pub fn user_name() -> str
+    needs { std.sys.Env, std.sys.Process }
+{
+    let named = std.sys.Env.var("USER")
+    if named is .Some(u) && u.len() > 0 { return u }
+    let base = std.sys.command("id")
+    let cmd = std.sys.Command { args: ["-un"], ..base }
+    let out_opt: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+    let .Some(out) = out_opt else { return "vapour" }
+    out.stdout.trim()
+}
+
+pub fn runtime_dir() -> str
+    needs { std.sys.Env, std.sys.Process }
+{
+    let xdg = std.sys.Env.var("XDG_RUNTIME_DIR")
+    if xdg is .Some(dir) && dir.len() > 0 { return "${dir}/vapour" }
+    "/tmp/vapour-${uid_text()}"
+}
+
+pub fn ensure_runtime() -> str
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process }
+{
+    let dir = runtime_dir()
+    let made: Option<bool> = try { std.sys.Fs.make_dir_all(dir)?; true }
+    if made ?? false { dir } else { "" }
+}
+
+pub fn run_ok(program: str, argv: Vec<str>) -> bool
+    needs { std.sys.Process }
+{
+    let base = std.sys.command(program)
+    let cmd = std.sys.Command { args: argv.clone(), ..base }
+    let out_opt: Option<std.sys.Output> = try std.sys.Process.run_status(cmd)
+    let .Some(out) = out_opt else { return false }
+    match out.status {
+        .Code { code } => code == 0,
+        _ => false,
+    }
+}
+
+pub fn spawn_detached(program: str, argv: Vec<str>) -> bool
+    needs { std.sys.Process }
+{
+    let base = std.sys.command(program)
+    let cmd = std.sys.Command { args: argv.clone(), ..base }
+    let opts = std.sys.SpawnOptions {
+        stdin: .Null, stdout: .Inherit, stderr: .Inherit,
+        own_group: true, reset_sigpipe: true, detached: true,
+    }
+    let child_opt: Option<std.sys.IoChild> = try std.sys.spawn_io(cmd, opts)
+    match move child_opt {
+        .Some(child) => {
+            let dr = std.sys.IoChild.detach(move child)
+            match move dr {
+                .Ok(_) => true,
+                .Err(e) => {
+                    let std.sys.IoDetachError { child: ch, error: _ } = move e
+                    std.sys.IoChild.abort(move ch)
+                    false
+                },
+            }
+        },
+        .None => false,
+    }
+}
+
+pub fn which_bin(installed: str, fallback: str) -> str
+    needs { std.sys.Fs }
+{
+    if std.sys.Fs.exists(installed) ?? false { installed.clone() } else { fallback }
+}
+
+pub fn read_stdin() -> str
+    needs { std.sys.Stdio }
+{
+    let buf = std.bytes.Bytes.new()
+    let n: Option<u64> = try std.sys.Stdio.read_in(mut buf)
+    if n is .None { return "" }
+    while true {
+        let more: Option<u64> = try std.sys.Stdio.read_in(mut buf)
+        let .Some(got) = more else { break }
+        if got == 0 { break }
+    }
+    (buf.to_str() ?? "").trim()
+}

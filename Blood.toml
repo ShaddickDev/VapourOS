@@ -48,6 +48,7 @@ members = [
   "packages/vapour-update",
   "packages/vapour-lock",
   "packages/vapour-shutdown",
+  "packages/vapour-session-host",
   "packages/vapour-daemon",
   "packages/vapourised",
   "packages/vapour-usb-helper",

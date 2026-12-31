@@ -1,0 +1,156 @@
+namespace vapour_desk
+
+// Full-session lock window. PIN checks go to vapour-session and host crypt.
+
+pub struct LockUi {
+    pub pin: str
+    pub confirm: str
+    pub setting: bool
+    pub need_confirm: bool
+    pub note: str
+}
+
+pub fn fresh_lock() -> LockUi
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let status = lock_status_text()
+    let setting = status.contains("account")
+    LockUi {
+        pin: "",
+        confirm: "",
+        setting: setting,
+        need_confirm: false,
+        note: if setting { "Set a session PIN of 4 to 64 characters." } else { "Session locked. Enter the PIN or account password." },
+    }
+}
+
+priv fn lock_status_text() -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let base = std.sys.command(session_bin())
+    let cmd = std.sys.Command { args: ["lock-status"], ..base }
+    let out_opt: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+    let .Some(out) = out_opt else { return "lock account wait 0s" }
+    out.stdout
+}
+
+priv fn pipe_session(verb: str, secret: str) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let base = std.sys.command(session_bin())
+    let cmd = std.sys.Command { args: [verb.clone()], ..base }
+    let opts = std.sys.SpawnOptions {
+        stdin: .Pipe, stdout: .Capture, stderr: .Null,
+        own_group: false, reset_sigpipe: true, detached: false,
+    }
+    let child_opt: Option<std.sys.IoChild> = try std.sys.spawn_io(cmd, opts)
+    let .Some(child) = child_opt else { return "error: helper missing\n" }
+    let payload = std.bytes.of_str("${secret}\n")
+    let wrote: Option<bool> = try { std.sys.IoChild.write_all(mut child, payload)?; true }
+    if !(wrote ?? false) {
+        std.sys.IoChild.abort(move child)
+        return "error: pin write failed\n"
+    }
+    std.sys.IoChild.close_stdin(mut child)
+    let closed: Option<std.sys.Output> = try std.sys.IoChild.close(move child)
+    let .Some(out) = closed else { return "error: helper failed\n" }
+    out.stdout
+}
+
+@derive(Copy, Eq)
+pub enum LockMsg {
+    Digit { ch: u32 }
+    Pop
+    Submit
+}
+
+pub fn lock_reduce(move lock: LockUi, msg: LockMsg) -> LockUi
+    needs { std.sys.Fs, std.sys.Process }
+{
+    match msg {
+        .Digit(ch) => {
+            if ch < 32 || ch > 126 { return lock }
+            let .Some(letter) = std.text.Char.check(ch) else { return lock }
+            if lock.need_confirm {
+                if lock.confirm.len() >= 64 { return lock }
+                let next = lock.confirm
+                next.push_char(letter)
+                return LockUi { confirm: next, ..lock }
+            }
+            if lock.pin.len() >= 64 { return lock }
+            let next = lock.pin
+            next.push_char(letter)
+            LockUi { pin: next, ..lock }
+        },
+        .Pop => {
+            if lock.need_confirm {
+                if lock.confirm.len() == 0 { return lock }
+                return LockUi { confirm: lock.confirm[0..lock.confirm.len() - 1].clone(), ..lock }
+            }
+            if lock.pin.len() == 0 { return lock }
+            LockUi { pin: lock.pin[0..lock.pin.len() - 1].clone(), ..lock }
+        },
+        .Submit => submit_lock(move lock),
+    }
+}
+
+priv fn submit_lock(move lock: LockUi) -> LockUi
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if lock.setting && !lock.need_confirm {
+        return LockUi { need_confirm: true, note: "Confirm the session PIN.", ..lock }
+    }
+    if lock.setting && lock.need_confirm {
+        if lock.pin != lock.confirm { return LockUi { confirm: "", need_confirm: false, note: "PIN did not match.", pin: "", ..lock } }
+        let out = pipe_session("set-pin", lock.pin)
+        if out.starts_with("ok:") {
+            let checked = pipe_session("check-pin", lock.pin)
+            if checked.starts_with("ok:") {
+                request_unlock()
+                return LockUi { note: "Unlocked.", pin: "", confirm: "", setting: false, need_confirm: false }
+            }
+        }
+        return LockUi { note: out.trim().clone(), pin: "", confirm: "", need_confirm: false, setting: lock.setting }
+    }
+    let out = pipe_session("check-pin", lock.pin)
+    if out.starts_with("ok:") {
+        request_unlock()
+        return LockUi { note: "Unlocked.", pin: "", confirm: "", setting: false, need_confirm: false }
+    }
+    LockUi { pin: "", note: out.trim().clone(), ..lock }
+}
+
+pub fn lock_draw(lock: LockUi, mut v: ui.View<LockMsg>) {
+    let alphabet = "0123456789abcdefghijklmnopqrstuvwxyz"
+    let i: u64 = 0
+    while i < alphabet.len() {
+        let ch = alphabet.byte(i).to_u32()
+        v.key(.Char(ch), ui.Mods {}, .Digit(ch))
+        i = i + 1
+    }
+    v.key(.Backspace, ui.Mods {}, .Pop)
+    v.key(.Enter, ui.Mods {}, .Submit)
+    let shown = if lock.need_confirm { lock.confirm.len() } else { lock.pin.len() }
+    v.col("lock", ui.Box { h: .Fill, w: .Fill, gap: 12.0, pad: ui.Insets { left: 24.0, top: 48.0, right: 24.0, bottom: 24.0 } }) { mut v =>
+        let ink = v.style(ui.Style { color: .Some(ui.Color.srgb(236, 232, 248, 1.0)) })
+        v.text("lock-h", "VapourOS session lock", ink)
+        v.text("lock-n", lock.note, ink)
+        v.text("lock-p", "PIN length ${shown}", ink)
+        v.button_styled("lock-go", "Unlock", ink, .Submit)
+    }
+}
+
+pub fn lock_on(mut lock: LockUi, move msg: LockMsg, mut cmds: ui.Cmds<LockMsg>)
+    needs { std.sys.Fs, std.sys.Process }
+{
+    lock = lock_reduce(move lock, msg)
+    if lock.note == "Unlocked." { cmds.quit() }
+}
+
+pub fn run_lock() -> u8
+    needs { ui.WindowHost, std.sys.Fs, std.sys.Process }
+{
+    ui.app.run("VapourOS lock", 1280.0, 800.0, fresh_lock(), lock_draw, { mut lock, move msg, mut cmds =>
+        lock_on(mut lock, move msg, mut cmds)
+    })
+}

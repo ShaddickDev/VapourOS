@@ -72,7 +72,7 @@ pub fn paint_network(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.Styl
         v.button_styled("net-k", s(desk, "keep"), hot, .KeepDns)
         v.button_styled("net-r", s(desk, "revert"), chip, .RevertDns)
     }
-    v.text("net-n", "The wish is staged here. systemd-resolved is not called.", ink)
+    v.text("net-n", "Keep applies DNS through resolvectl.", ink)
 }
 
 priv fn paint_stop(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
@@ -84,7 +84,7 @@ priv fn paint_stop(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleI
         v.button_styled("stop-h", "Halt", if chosen && verb is .Halt { hot } else { chip }, .StopPick(1))
         v.button_styled("stop-r", "Reboot", if !chosen || verb is .Reboot { hot } else { chip }, .StopPick(2))
     }
-    v.text("stop-n", "Power off and halt play the shutdown cinematic. Reboot plays the restart cinematic.", ink)
+    v.text("stop-n", "Power off and halt play the shutdown cinematic, then call systemctl. Reboot plays the restart cinematic, then reboots.", ink)
 }
 
 pub fn paint_other_room(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {

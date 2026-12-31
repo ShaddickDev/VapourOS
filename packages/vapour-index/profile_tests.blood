@@ -74,15 +74,16 @@ test "the preset and the iso profile share the image plan names" {
         let sha = parse_toml_field(blood_toml, "sha256_linux_x86_64")
         assert ver.len() > 0 && sha.len() == 64
         assert blood_toml.contains("packages/vapourised") && blood_toml.contains("packages/vapour-usb-helper") && blood_toml.contains("packages/vapour-sign-helper")
-        assert blood_toml.contains("packages/vapour-net-host") && blood_toml.contains("packages/vapour-display-host")
+        assert blood_toml.contains("packages/vapour-net-host") && blood_toml.contains("packages/vapour-display-host") && blood_toml.contains("packages/vapour-session-host")
         let sign_policy = std.sys.Fs.read_text("packaging/arch/polkit/org.vapouros.sign.policy")?
         assert sign_policy.contains("/usr/bin/vapour-sign-helper")
         let preset_sign = preset
         assert preset_sign.contains("vapour sign uki --confirm") && preset_sign.contains("not Fortnite/EAC ready")
         let motd = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/motd")?
         assert motd.contains("Fortnite has not been run") && !motd.contains("Fortnite/EAC kernel ready")
-        assert motd.contains("vapourised` is present and not enabled") && motd.contains("Session lock and the disk installer are unfinished")
+        assert motd.contains("vapourised` is present and not enabled") && motd.contains("The disk installer is unfinished")
         assert motd.contains("vapour github login") && motd.contains("ships no GitHub token")
+        assert motd.contains("Session lock uses Super+L and a PIN")
         let pkgbuild = render_pkgbuild(ver, sha)
         assert pkgbuild.contains("pkgname=vapouros-blood")
         assert pkgbuild.contains("_bloodver=${ver}")

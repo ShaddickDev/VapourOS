@@ -91,7 +91,7 @@ priv fn paint_display(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.Sty
         v.button_styled("revert", "Revert", chip, .RevertDisplay)
         v.button_styled("tick", "Tick 15s", chip, .Tick(15))
     }
-    v.text("disp-note", "Session output model. Keep stores it in this desk. The host mode is unchanged.", ink)
+    v.text("disp-note", "Keep writes backlight when the host exposes it. Mode restore stays with vapour-display.", ink)
     paint_hdr(desk, chip, hot, ink, mut v)
 }
 
@@ -115,7 +115,7 @@ priv fn paint_power(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.Style
         v.button_styled("idle", "Idle +30", chip, .IdleUp)
         v.button_styled("idle0", "Idle 0", chip, .IdleReset)
     }
-    v.text("pow-note", "The profile is session state. Apply governor reads vapour_policy. It does not write sysctl.", ink)
+    v.text("pow-note", "The profile is applied with powerprofilesctl or platform_profile when the host has them.", ink)
     let held = desk.gaming || desk.media
     let where = vapour_stage.saver_hold(desk.theme, desk.idle_seconds, held)
     v.text("pow-saver", vapour_stage.saver_line(where), ink)
@@ -138,6 +138,7 @@ priv fn paint_session(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.Sty
     v.row("apps", ui.Box { gap: 4.0 }) { mut v =>
         v.button_styled("a-ai", s(desk, "assistant"), hot, .ToggleAssistant)
         v.button_styled("a-t", s(desk, "terminal"), chip, .OpenTerminal)
+        v.button_styled("a-l", "Lock", chip, .RunBind(1))
         v.button_styled("a-f", s(desk, "files"), chip, .OpenFiles)
         v.button_styled("a-s", s(desk, "settings"), chip, .OpenSettings)
         v.button_styled("a-o", s(desk, "store"), chip, .OpenStore)
@@ -191,10 +192,10 @@ priv fn paint_session(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.Sty
 }
 
 priv fn paint_about(ink: ui.StyleId, mut v: ui.View<Msg>) {
-    v.text("a1", "This window is the VapourOS session on the host Wayland display.", ink)
-    v.text("a2", "Each frame plans an atomic commit and xdg_toplevel configure bytes.", ink)
-    v.text("a3", "It does not take the DRM seat or replace the host compositor.", ink)
-    v.text("a4", "The sheet plans the machine. Arch performs the effect.", ink)
+    v.text("a1", "This window is the VapourOS session on vapourwc.", ink)
+    v.text("a2", "Terminal launches foot. Layout and workspaces go to the compositor.", ink)
+    v.text("a3", "Lock covers the session. A PIN uses host crypt or the account authenticator.", ink)
+    v.text("a4", "Stop calls systemctl after the shutdown cinematic.", ink)
     v.text("a5", "The desktop, wallpaper, and Look page draw the shipped theme plate.", ink)
     v.text("a5b", "The bar is Solid, Glass, Slim, or Hidden, on the top or the bottom. Look also chooses which items stay on it. A tiled window is inset by the border.", ink)
     v.text("a6", "NASA / ESA sky plates only in the picker. Heartbeat stays a credit theme.", ink)

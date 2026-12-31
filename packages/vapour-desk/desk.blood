@@ -1,6 +1,6 @@
 namespace vapour_desk
 
-// Session desk. Display, power, and layout live here. Nothing writes sysctl, DRM, or EFI.
+// Session desk. vapourwc owns windows. Host helpers apply lock, power, and wishes.
 
 @derive(Copy, Eq)
 pub enum Panel {
@@ -58,6 +58,7 @@ pub struct Desk {
     pub pending_act: u8
     pub menu_note: [u8; 192]
     pub menu_note_len: u8
+    pub pending_stop: u8
 }
 
 @derive(Copy)

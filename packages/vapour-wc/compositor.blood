@@ -54,6 +54,10 @@ pub struct Server {
     pub outputs: [OutputListeners; 8]
     pub inputs: [InputListeners; 16]
     pub wm: WmState
+    pub locked: bool
+    pub lock_rect: u64
+    pub lock_slot: i32
+    pub ctl_timer: u64
 }
 
 pub fn read_u64(addr: u64) -> u64 needs { std.Unsafe } {
@@ -104,7 +108,13 @@ pub fn listener_box(listener_addr: u64) -> u64 needs { std.Unsafe } {
     read_u64(listener_addr + 32)
 }
 
-pub fn retile_and_focus(srv: Server) needs { Wlr } {
+pub fn retile_and_focus(mut srv: Server) needs { Wlr } {
+    if srv.locked {
+        hide_session_windows(srv)
+        if srv.lock_rect != 0 { Wlr.scene_node_raise_to_top(srv.lock_rect) }
+        if srv.lock_slot >= 0 { note_lock_window(mut srv, srv.lock_slot) }
+        return
+    }
     let placements = compute_placements(srv.wm)
     for pl in placements {
         let w = srv.wm.windows[pl.slot]
@@ -155,7 +165,7 @@ pub fn on_output_request_state(listener: u64, event_ptr: u64) {
         let w = read_i32(output + OFF_OUTPUT_WIDTH)
         let h = read_i32(output + OFF_OUTPUT_HEIGHT)
         let _res = std.hot.try_with_box_mut(listener_box(listener)) { (mut srv: Server) -> bool =>
-            if w > 0 && h > 0 { srv.wm.output_w = w; srv.wm.output_h = h; retile_and_focus(srv) }
+            if w > 0 && h > 0 { srv.wm.output_w = w; srv.wm.output_h = h; retile_and_focus(mut srv) }
             true
         }
     }
@@ -196,7 +206,7 @@ pub fn on_new_output(listener: u64, output_ptr: u64) {
             let bg = RgbaF32 { r: 0.055, g: 0.063, b: 0.094, a: 1.0 }
             let rect = Wlr.scene_rect_create(srv.bg_tree, srv.wm.output_w, srv.wm.output_h, bg)
             if rect != 0 { Wlr.scene_node_lower_to_bottom(rect) }
-            retile_and_focus(srv)
+            retile_and_focus(mut srv)
             true
         }
     }
@@ -224,7 +234,9 @@ pub fn on_surface_map(listener: u64, _data: u64) {
     provide { std.Unsafe, Wlr } {
         let slot = listener_tag(listener).to_i32()
         let _res = std.hot.try_with_box_mut(listener_box(listener)) { (mut srv: Server) -> bool =>
-            map_window(mut srv.wm, slot); retile_and_focus(srv); true
+            map_window(mut srv.wm, slot); retile_and_focus(mut srv)
+            if srv.locked { note_lock_window(mut srv, slot) }
+            true
         }
     }
 }
@@ -234,7 +246,7 @@ pub fn on_surface_unmap(listener: u64, _data: u64) {
     provide { std.Unsafe, Wlr } {
         let slot = listener_tag(listener).to_i32()
         let _res = std.hot.try_with_box_mut(listener_box(listener)) { (mut srv: Server) -> bool =>
-            unmap_window(mut srv.wm, slot); retile_and_focus(srv); true
+            unmap_window(mut srv.wm, slot); retile_and_focus(mut srv); true
         }
     }
 }
@@ -254,7 +266,7 @@ pub fn on_toplevel_destroy(listener: u64, _data: u64) {
                 detach_listener(w.l_fullscreen)
             }
             remove_window(mut srv.wm, slot)
-            retile_and_focus(srv)
+            retile_and_focus(mut srv)
             true
         }
     }
@@ -302,7 +314,7 @@ pub fn on_keyboard_modifiers(listener: u64, _data: u64) {
 
 @export("vapourwc_on_keyboard_key")
 pub fn on_keyboard_key(listener: u64, event_ptr: u64) {
-    provide { std.Unsafe, Wl, Wlr, Xkb, Sys } {
+    provide { std.sys.Host, std.Unsafe, Wl, Wlr, Xkb, Sys } {
         let kb = listener_tag(listener)
         if kb == 0 || event_ptr == 0 { return }
         let box_id = listener_box(listener)
@@ -315,18 +327,27 @@ pub fn on_keyboard_key(listener: u64, event_ptr: u64) {
             let mods = Wlr.keyboard_get_modifiers(kb)
             if xkb_state != 0 {
                 let action = resolve_keybind(mods, Xkb.state_key_get_one_sym(xkb_state, keycode + 8))
-                if !(action is .Forward) {
+                let locked_now = false
+                let _lk = std.hot.try_with_box_mut(box_id) { (mut peek: Server) -> bool =>
+                    locked_now = peek.locked
+                    true
+                }
+                if locked_now && !(action is .ExitCompositor) {
+                    handled = false
+                } else if !(action is .Forward) {
                     handled = true
                     let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
                         match action {
                             .Forward => {},
                             .SpawnTerminal => {
-                                if Sys.fork() == 0 {
+                                if !srv.locked && Sys.fork() == 0 {
                                     let _rc = Sys.execlp(c"foot", c"foot", 0)
                                     Sys.exit_now(127)
                                 }
                             },
+                            .LockSession => { begin_lock(mut srv) },
                             .CloseFocused => {
+                                if srv.locked { return true }
                                 if srv.wm.focused_slot >= 0 && srv.wm.focused_slot.to_u64() < MAX_WINDOWS {
                                     let fw = srv.wm.windows[srv.wm.focused_slot.to_u64()]
                                     if fw.active && fw.toplevel_ptr != 0 { Wlr.xdg_toplevel_send_close(fw.toplevel_ptr) }
@@ -339,15 +360,15 @@ pub fn on_keyboard_key(listener: u64, event_ptr: u64) {
                                         let next_fs = !fw.fullscreen
                                         set_fullscreen(mut srv.wm, srv.wm.focused_slot, next_fs)
                                         let _r = Wlr.xdg_toplevel_set_fullscreen(fw.toplevel_ptr, next_fs)
-                                        retile_and_focus(srv)
+                                        retile_and_focus(mut srv)
                                     }
                                 }
                             },
-                            .CycleLayout => { srv.wm.mode = next_layout_mode(srv.wm.mode); retile_and_focus(srv) },
-                            .FocusPrev => { cycle_focus(mut srv.wm, -1); retile_and_focus(srv) },
-                            .FocusNext => { cycle_focus(mut srv.wm, 1); retile_and_focus(srv) },
-                            .SwitchWorkspace(ws) => { switch_workspace(mut srv.wm, ws); retile_and_focus(srv) },
-                            .MoveToWorkspace(ws) => { move_focused_to_workspace(mut srv.wm, ws); retile_and_focus(srv) },
+                            .CycleLayout => { srv.wm.mode = next_layout_mode(srv.wm.mode); retile_and_focus(mut srv) },
+                            .FocusPrev => { cycle_focus(mut srv.wm, -1); retile_and_focus(mut srv) },
+                            .FocusNext => { cycle_focus(mut srv.wm, 1); retile_and_focus(mut srv) },
+                            .SwitchWorkspace(ws) => { switch_workspace(mut srv.wm, ws); retile_and_focus(mut srv) },
+                            .MoveToWorkspace(ws) => { move_focused_to_workspace(mut srv.wm, ws); retile_and_focus(mut srv) },
                             .ExitCompositor => { Wl.display_terminate(srv.display) },
                         }
                         true
@@ -488,9 +509,14 @@ pub fn main() -> u8
             outputs: [eo, eo, eo, eo, eo, eo, eo, eo],
             inputs: [ei, ei, ei, ei, ei, ei, ei, ei, ei, ei, ei, ei, ei, ei, ei, ei],
             wm: fresh_wm(1280, 800),
+            locked: false, lock_rect: 0, lock_slot: -1, ctl_timer: 0,
         }
         let .Ok(box_id) = std.hot.try_box_new(move srv) else {
             Wlr.allocator_destroy(allocator); Wlr.renderer_destroy(renderer); Wl.display_destroy(display); return 5
+        }
+        let _armed = std.hot.try_with_box_mut(box_id) { (mut boxed: Server) -> bool =>
+            arm_ctl_timer(mut boxed, box_id)
+            true
         }
 
         let lo = attach_listener(backend + OFF_BACKEND_NEW_OUTPUT, c"vapourwc_on_new_output", 0, box_id)

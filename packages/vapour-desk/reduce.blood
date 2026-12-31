@@ -115,7 +115,7 @@ pub fn reduce(desk: Desk, msg: Msg) -> Desk {
         .MenuPick(id) => pick_menu(desk, id),
         .CycleLayout => cycle_layout(desk),
         .CycleTheme => cycle_theme(desk),
-        .OpenTerminal => open_client(desk, .Terminal),
+        .OpenTerminal => desk,
         .OpenFiles => open_client(desk, .Files),
         .OpenSettings => open_client(desk, .Settings),
         .OpenStore => open_client(desk, .Store),

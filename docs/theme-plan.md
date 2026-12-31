@@ -1,6 +1,6 @@
 # VapourOS Theme Plan (Pure Blood · OKLCH / AgX)
 
-One deep-space desk from boot to session, defined in [`packages/vapour-render/themes.blood`](../packages/vapour-render/themes.blood). The session window draws NASA/ESA JPEG plates with slow drift and crossfade — not a procedural galaxy renderer — plus boot, shutdown, and restart cinematics. Super+L covers the session with the plate. A PIN is not checked.
+One deep-space desk from boot to session, defined in [`packages/vapour-render/themes.blood`](../packages/vapour-render/themes.blood). The session window draws NASA/ESA JPEG plates with slow drift and crossfade — not a procedural galaxy renderer — plus boot, shutdown, and restart cinematics. Super+L locks the session. The PIN is checked with host crypt or the account authenticator.
 
 ## 1. Canonical Theme Naming
 

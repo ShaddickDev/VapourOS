@@ -131,6 +131,10 @@ test "session desk tiles, configures Wayland frames, and stages control-centre p
     assert refused.menu && refused.pending_act == 0 && menu_note_text(refused).contains("disk installer")
     let staged = reduce(opened, .MenuPick(0))
     assert staged.pending_act == 1
+    let locked = reduce(opened, .MenuPick(10))
+    assert locked.pending_act == 11
+    let powered = reduce(opened, .MenuPick(11))
+    assert powered.pending_act == 12
     assert reduce(opened, .SuiteBack).menu == false
     assert vapour_control.menu_cli(2) == "update apply --confirm"
 }

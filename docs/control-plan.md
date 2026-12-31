@@ -2,7 +2,7 @@
 
 One Ctrl+Space sheet. Nine rooms. One search line. The sheet plans and explains. Arch performs the effect.
 
-Super+Space, or the bar Menu button, opens a system-wide menu. Check, stage, apply, install, and ISO download call `/usr/bin/vapour`. Control sheet and Terminal stay on the menu. Disk install, lock PIN, and power-off stay unfinished and do not run.
+Super+Space, or the bar Menu button, opens a system-wide menu. Check, stage, apply, install, and ISO download call `/usr/bin/vapour`. Control sheet and Terminal stay on the menu. Lock and Power off call `/usr/bin/vapour-session`. Disk install stays unfinished and does not run.
 
 The paints stay the four picker themes. Radius 12, frost 14, glass Surface. The sheet is 640px wide and the full height of the session canvas. Heartbeat stays out of the picker. Theme id 4 stays unused.
 

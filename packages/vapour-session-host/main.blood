@@ -1,0 +1,49 @@
+namespace vapour_session_host
+
+// `/usr/bin/vapour-session` — host effects for the live desk and lock screen.
+
+pub const SESSION_HELP: str = "vapour-session — VapourOS live session host
+  vapour-session foot                         launch foot
+  vapour-session wc workspace|layout|gap|master|lock|unlock|close [ARG]
+  vapour-session lock                         ask vapourwc to cover the session
+  vapour-session set-pin                      read a PIN from stdin and store it with host crypt
+  vapour-session check-pin                    read a PIN or password from stdin
+  vapour-session lock-status                  show lock authenticator state
+  vapour-session poweroff|halt|reboot [--dry-run]
+  vapour-session brightness N                 write sysfs backlight when present
+  vapour-session power-profile saver|balanced|performance
+  vapour-session dns 0|1|2                    Quad9, Cloudflare, or Mullvad through resolvectl
+  vapour-session help
+"
+
+pub fn dispatch(args: [str]) -> str
+    needs { Crypt, std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio }
+{
+    if args.len() == 0 || args[0] == "help" || args[0] == "--help" { return SESSION_HELP }
+    if args[0] == "foot" { return launch_foot() }
+    if args[0] == "wc" { return handle_wc(args) }
+    if args[0] == "lock" { return handle_wc(["wc", "lock"]) }
+    if args[0] == "unlock" { return handle_wc(["wc", "unlock"]) }
+    if args[0] == "set-pin" { return set_session_pin(read_stdin()) }
+    if args[0] == "check-pin" { return check_secret(read_stdin()) }
+    if args[0] == "lock-status" { return lock_status() }
+    if args[0] == "poweroff" || args[0] == "halt" || args[0] == "reboot" {
+        let dry = args.len() >= 2 && args[1] == "--dry-run"
+        return run_stop(args[0], dry)
+    }
+    if args[0] == "brightness" && args.len() >= 2 { return apply_brightness(args[1]) }
+    if args[0] == "power-profile" && args.len() >= 2 { return apply_power_profile(args[1]) }
+    if args[0] == "dns" && args.len() >= 2 { return apply_dns(parse_u32(args[1]).to_u8()) }
+    "error: unknown command\n${SESSION_HELP}"
+}
+
+pub fn main() -> u8
+    fails { std.sys.IoError }
+{
+    provide { std.sys.Host, Crypt } {
+        let args = std.os.args()
+        let out = dispatch(args)
+        std.sys.Stdio.write_out(std.bytes.of_str(out))?
+        if out.starts_with("error:") { 1 } else { 0 }
+    }
+}

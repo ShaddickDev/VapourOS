@@ -77,14 +77,14 @@ pub fn on_cursor_button(listener: u64, event_ptr: u64) {
         let state = read_u32(event_ptr + OFF_PTR_BUTTON_STATE)
         let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
             let _serial = Wlr.seat_pointer_notify_button(srv.seat, time_msec, button, state)
-            if state == WL_POINTER_BUTTON_STATE_PRESSED {
+            if state == WL_POINTER_BUTTON_STATE_PRESSED && !srv.locked {
                 let sx: f64 = 0.0
                 let sy: f64 = 0.0
                 let surf = surface_at_cursor(srv, mut sx, mut sy)
                 let slot = slot_for_surface(srv.wm, surf)
                 if slot >= 0 {
                     srv.wm.focused_slot = slot
-                    retile_and_focus(srv)
+                    retile_and_focus(mut srv)
                 }
             }
             true
@@ -175,7 +175,7 @@ pub fn on_request_maximize(listener: u64, _data: u64) {
             if w.active && w.toplevel_ptr != 0 {
                 let req = read_u8(w.toplevel_ptr + OFF_XDG_TOPLEVEL_REQ_MAX) != 0
                 let _r = Wlr.xdg_toplevel_set_maximized(w.toplevel_ptr, req)
-                retile_and_focus(srv)
+                retile_and_focus(mut srv)
             }
             true
         }
@@ -194,7 +194,7 @@ pub fn on_request_fullscreen(listener: u64, _data: u64) {
                 let req = read_u8(w.toplevel_ptr + OFF_XDG_TOPLEVEL_REQ_FS) != 0
                 set_fullscreen(mut srv.wm, slot, req)
                 let _r = Wlr.xdg_toplevel_set_fullscreen(w.toplevel_ptr, req)
-                retile_and_focus(srv)
+                retile_and_focus(mut srv)
             }
             true
         }

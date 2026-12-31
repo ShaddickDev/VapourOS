@@ -22,6 +22,8 @@ pub const XKB_KEY_F: u32 = 0x0066
 pub const XKB_KEY_F_UPPER: u32 = 0x0046
 pub const XKB_KEY_Q: u32 = 0x0071
 pub const XKB_KEY_Q_UPPER: u32 = 0x0051
+pub const XKB_KEY_L: u32 = 0x006c
+pub const XKB_KEY_L_UPPER: u32 = 0x004c
 
 // wlroots keyboard modifier masks (`enum wlr_keyboard_modifier`).
 pub const WLR_MOD_SHIFT: u32 = 1
@@ -52,6 +54,7 @@ pub struct LiveWindow {
 pub enum WmAction {
     Forward
     SpawnTerminal
+    LockSession
     CloseFocused
     ToggleFullscreen
     CycleLayout
@@ -260,6 +263,7 @@ pub fn resolve_keybind(mods: u32, sym: u32) -> WmAction {
     let shift_held = (mods & WLR_MOD_SHIFT) != 0
     if !super_held && !alt_held { return .Forward }
     if sym == XKB_KEY_RETURN && super_held { return .SpawnTerminal }
+    if (sym == XKB_KEY_L || sym == XKB_KEY_L_UPPER) && super_held { return .LockSession }
     if (sym == XKB_KEY_Q || sym == XKB_KEY_Q_UPPER) && (super_held || (alt_held && shift_held)) { return .CloseFocused }
     if (sym == XKB_KEY_F || sym == XKB_KEY_F_UPPER) && super_held { return .ToggleFullscreen }
     if (sym == XKB_KEY_E || sym == XKB_KEY_E_UPPER) && super_held && shift_held { return .ExitCompositor }

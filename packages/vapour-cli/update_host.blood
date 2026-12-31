@@ -137,7 +137,7 @@ pub fn update_apply(confirm: bool) -> str
     } else {
         out.push("note: pacman is not on this host; package apply did not run\n")
     }
-    out.push("note: the live ISO is not rewritten in place. Session lock PIN, disk install, and power-off still do not run.\n")
+    out.push("note: the live ISO is not rewritten in place. The disk installer still does not run.\n")
     if staged.starts_with("no staged") && !(run_step("pacman", ["--version"]) is .Some(_)) {
         return "error: nothing staged and pacman is missing. Run `vapour update stage` first.\n"
     }

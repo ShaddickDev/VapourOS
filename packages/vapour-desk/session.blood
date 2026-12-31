@@ -146,4 +146,5 @@ fn on(mut desk: Desk, move msg: Msg, mut cmds: ui.Cmds<Msg>)
     desk = reduce(desk, msg)
     if open_term { let _started = spawn_session_terminal() }
     desk = run_pending(desk)
+    apply_host(desk, msg)
 }
