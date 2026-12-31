@@ -1,0 +1,26 @@
+namespace vapour_net_host
+
+pub const NET_HELP: str = "vapour-net — boot wireless detection for VapourOS
+  vapour-net detect     list interfaces and saved iwd network names
+  vapour-net boot       detect radios, start iwd and systemd-networkd, bring saved Wi-Fi or leave the radio ready
+  vapour-net help       show this help
+Passwords stay in /var/lib/iwd and are never printed."
+
+pub fn main() -> u8
+    fails { std.sys.IoError }
+{
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let out = if args.len() == 0 || args[0] == "help" || args[0] == "--help" {
+            "${NET_HELP}\n"
+        } else if args[0] == "detect" {
+            format_detect(list_ifaces(), list_wireless(), list_saved_profiles())
+        } else if args[0] == "boot" {
+            boot_network()
+        } else {
+            "error: unknown command `${args[0]}`\n${NET_HELP}\n"
+        }
+        std.sys.Stdio.write_out(std.bytes.of_str(out))?
+        if out.starts_with("error:") { 1 } else { 0 }
+    }
+}

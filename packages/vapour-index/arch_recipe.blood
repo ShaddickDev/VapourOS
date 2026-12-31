@@ -43,6 +43,8 @@ pub fn render_pkgbuild(blood_ver: str, blood_sha256: str) -> str {
       BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_CPU=generic "$${blood_bin}" build vapour_desk.main --release -o "$${srcdir}/vapour-desk"
       BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_CPU=generic "$${blood_bin}" build vapour_usb_helper.main --release -o "$${srcdir}/vapour-usb-helper"
       BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_CPU=generic "$${blood_bin}" build vapour_sign_helper.main --release -o "$${srcdir}/vapour-sign-helper"
+      BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_CPU=generic "$${blood_bin}" build vapour_net_host.main --release -o "$${srcdir}/vapour-net"
+      BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_CPU=generic "$${blood_bin}" build vapour_display_host.main --release -o "$${srcdir}/vapour-display"
     }
     
     check() {
@@ -61,6 +63,8 @@ pub fn render_pkgbuild(blood_ver: str, blood_sha256: str) -> str {
       install -Dm755 "$${srcdir}/vapour-desk" "$${pkgdir}/usr/bin/vapour-desk"
       install -Dm755 "$${srcdir}/vapour-usb-helper" "$${pkgdir}/usr/bin/vapour-usb-helper"
       install -Dm755 "$${srcdir}/vapour-sign-helper" "$${pkgdir}/usr/bin/vapour-sign-helper"
+      install -Dm755 "$${srcdir}/vapour-net" "$${pkgdir}/usr/bin/vapour-net"
+      install -Dm755 "$${srcdir}/vapour-display" "$${pkgdir}/usr/bin/vapour-display"
       cp -a "$${srcdir}/wgpu/lib/libwgpu_native.so"* "$${pkgdir}/usr/lib/" 2>/dev/null || {
         install -d "$${pkgdir}/usr/lib"
         cp -a "$${srcdir}/wgpu/lib/libwgpu_native.so"* "$${pkgdir}/usr/lib/"
@@ -111,6 +115,8 @@ pub const ISO_PROFILE: str = """
       ["/usr/bin/vapour-desk"]="0:0:755"
       ["/usr/bin/vapour-usb-helper"]="0:0:755"
       ["/usr/bin/vapour-sign-helper"]="0:0:755"
+      ["/usr/bin/vapour-net"]="0:0:755"
+      ["/usr/bin/vapour-display"]="0:0:755"
       ["/usr/lib/libwgpu_native.so"]="0:0:755"
       ["/etc/vapour/eac-cmdline"]="0:0:644"
       ["/etc/sudoers.d/vapour-live"]="0:0:440"

@@ -117,6 +117,12 @@ pub fn build_live_binaries(bin_dir: str) -> str
     if !build_release("vapour_sign_helper.main", "${bin_dir}/vapour-sign-helper", false) {
         return "error: step 2 failed (`blood build vapour_sign_helper.main --release`).\n"
     }
+    if !build_release("vapour_net_host.main", "${bin_dir}/vapour-net", false) {
+        return "error: step 2 failed (`blood build vapour_net_host.main --release`).\n"
+    }
+    if !build_release("vapour_display_host.main", "${bin_dir}/vapour-display", false) {
+        return "error: step 2 failed (`blood build vapour_display_host.main --release`).\n"
+    }
     if !build_release("vapour_wc.main", "${bin_dir}/vapourwc", true) {
         return "error: step 2 failed (`blood build vapour_wc.main --release --export-rt`).\n"
     }

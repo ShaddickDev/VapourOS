@@ -1,0 +1,25 @@
+namespace vapour_display_host
+
+test "connector names, mode tokens, and default snapshot stay consistent" {
+    assert drm_entry_is_connector("card0-HDMI-A-1") && drm_entry_is_connector("card1-eDP-1")
+    assert !drm_entry_is_connector("card0") && !drm_entry_is_connector("renderD128")
+    assert !drm_entry_is_connector("card0-Writeback-1")
+    let mode_opt = parse_mode_token("1920x1080")
+    let .Some(mode) = mode_opt else { assert false; return }
+    assert mode.w == 1920 && mode.h == 1080
+    assert parse_mode_token("bad") is .None
+    let outputs = [
+        ConnectedOutput { name: "HDMI-A-1", w: 1920, h: 1080 },
+        ConnectedOutput { name: "DP-1", w: 1280, h: 720 },
+    ]
+    let seats = snapshot_default(outputs)
+    assert seats.len() == 2 && seats[1].x == 1920 && seats[0].primary
+    let text = format_probe(outputs)
+    assert text.contains("HDMI-A-1 1920x1080") && text.contains("connected: 2")
+    let empty = format_probe([])
+    assert empty.contains("drm: none")
+    provide { std.sys.Host } {
+        let live = format_probe(list_connected())
+        assert live.starts_with("vapour-display probe\n")
+    }
+}

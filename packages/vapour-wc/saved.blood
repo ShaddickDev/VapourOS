@@ -1,0 +1,49 @@
+namespace vapour_wc
+
+// Apply a staged seat layout when a wlroots output appears. DRM stays in wlroots.
+
+pub fn read_output_name(output_ptr: u64) -> str
+    needs { std.Unsafe }
+{
+    let ptr = read_u64(output_ptr + OFF_OUTPUT_NAME)
+    if ptr == 0 { return "" }
+    let buf = std.bytes.Bytes.new()
+    let i: u64 = 0
+    while i < 64 {
+        let b = read_u8(ptr + i)
+        if b == 0 { break }
+        buf.push_byte(b)
+        i = i + 1
+    }
+    let text: Option<str> = try buf.to_str()
+    text ?? ""
+}
+
+priv fn load_staged_layout() -> Vec<vapour_display.SavedSeat>
+    needs { std.sys.Fs }
+{
+    let boot: Option<str> = try std.sys.Fs.read_text(vapour_display.BOOT_LAYOUT_PATH)
+    let .Some(boot_body) = boot else {
+        let saved: Option<str> = try std.sys.Fs.read_text(vapour_display.SAVED_LAYOUT_PATH)
+        let .Some(body) = saved else { return [] }
+        return vapour_display.parse_saved_layout(body)
+    }
+    let parsed = vapour_display.parse_saved_layout(boot_body)
+    if parsed.len() > 0 { return parsed }
+    let saved: Option<str> = try std.sys.Fs.read_text(vapour_display.SAVED_LAYOUT_PATH)
+    let .Some(body) = saved else { return [] }
+    vapour_display.parse_saved_layout(body)
+}
+
+pub fn place_output(layout: u64, output_ptr: u64) -> u64
+    needs { std.Unsafe, Wlr, std.sys.Fs }
+{
+    let name = read_output_name(output_ptr)
+    let seats = load_staged_layout()
+    let .Some(seat) = vapour_display.lookup_saved(seats, name) else {
+        return Wlr.output_layout_add_auto(layout, output_ptr)
+    }
+    let placed = Wlr.output_layout_add(layout, output_ptr, seat.x, seat.y)
+    if placed != 0 { return placed }
+    Wlr.output_layout_add_auto(layout, output_ptr)
+}

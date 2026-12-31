@@ -1,0 +1,75 @@
+namespace vapour_display_host
+
+// Save a confirmed arrangement and stage it for the next compositor start.
+
+priv fn ensure_state_dir() -> bool
+    needs { std.sys.Fs }
+{
+    let made: Option<bool> = try { std.sys.Fs.make_dir_all("/var/lib/vapour")?; true }
+    made ?? false
+}
+
+priv fn ensure_run_dir() -> bool
+    needs { std.sys.Fs }
+{
+    let made: Option<bool> = try { std.sys.Fs.make_dir_all("/run/vapour")?; true }
+    made ?? false
+}
+
+pub fn read_saved_layout() -> Vec<vapour_display.SavedSeat>
+    needs { std.sys.Fs }
+{
+    let text: Option<str> = try std.sys.Fs.read_text(vapour_display.SAVED_LAYOUT_PATH)
+    let .Some(body) = text else { return [] }
+    vapour_display.parse_saved_layout(body)
+}
+
+priv fn write_layout(path: str, seats: [vapour_display.SavedSeat]) -> bool
+    needs { std.sys.Fs }
+{
+    let wrote: Option<bool> = try { std.sys.write_text(path, vapour_display.format_saved_layout(seats))?; true }
+    wrote ?? false
+}
+
+pub fn keep_layout(confirmed: bool) -> str
+    needs { std.sys.Fs }
+{
+    if !confirmed { return "error: vapour-display keep --confirm\n" }
+    let outputs = list_connected()
+    if outputs.len() == 0 { return "error: no connected DRM output to save\n" }
+    let seats = snapshot_default(outputs)
+    let as_plan = vapour_display.seats_from_saved(seats)
+    if !(vapour_display.arrangement(as_plan, seats.len().to_u32()) is .Ok) {
+        return "error: connected outputs did not form a usable arrangement\n"
+    }
+    if !ensure_state_dir() { return "error: could not create /var/lib/vapour\n" }
+    if !write_layout(vapour_display.SAVED_LAYOUT_PATH, seats) {
+        return "error: could not write ${vapour_display.SAVED_LAYOUT_PATH}\n"
+    }
+    "ok: saved ${seats.len()} outputs to ${vapour_display.SAVED_LAYOUT_PATH}\n"
+}
+
+pub fn boot_display() -> str
+    needs { std.sys.Fs }
+{
+    let outputs = list_connected()
+    let report = format_probe(outputs)
+    let saved = read_saved_layout()
+    let _run = ensure_run_dir()
+    if saved.len() > 0 {
+        let staged = write_layout(vapour_display.BOOT_LAYOUT_PATH, saved)
+        report.push("  saved-layout: ${saved.len()} seats staged=${staged}\n")
+        report.push("  apply: vapourwc reads ${vapour_display.BOOT_LAYOUT_PATH} and places matching outputs\n")
+    } else if outputs.len() > 0 {
+        let fresh = snapshot_default(outputs)
+        let staged = write_layout(vapour_display.BOOT_LAYOUT_PATH, fresh)
+        report.push("  saved-layout: none; default beside arrangement staged=${staged}\n")
+        report.push("  confirm: vapour-display keep --confirm writes ${vapour_display.SAVED_LAYOUT_PATH}\n")
+    } else {
+        report.push("  saved-layout: none; no DRM connector on this boot\n")
+    }
+    report.push("  drm-program: vapour-display does not modeset; vapourwc applies the staged layout through wlroots\n")
+    report.push("  desk: Control Keep still stores scale in the desk window and does not write this file\n")
+    let _wrote: Option<bool> = try { std.sys.write_text(DISPLAY_BOOT_REPORT, report)?; true }
+    report
+}

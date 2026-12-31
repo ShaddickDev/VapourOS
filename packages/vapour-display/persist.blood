@@ -1,0 +1,142 @@
+namespace vapour_display
+
+// Saved seat layout text. The host display manager writes it. This file
+// parses and formats the record. It does not program DRM.
+
+pub const LAYOUT_HEADER: str = "vapour-display-layout v1"
+pub const SAVED_LAYOUT_PATH: str = "/var/lib/vapour/display.layout"
+pub const BOOT_LAYOUT_PATH: str = "/run/vapour/display.layout"
+
+@derive(Eq)
+pub struct SavedSeat {
+    pub name: str
+    pub x: i32
+    pub y: i32
+    pub w: u32
+    pub h: u32
+    pub primary: bool
+}
+
+pub fn connector_name_ok(name: str) -> bool {
+    let n = name.len()
+    if n < 1 || n > 32 { return false }
+    let i: u64 = 0
+    while i < n {
+        let b = name.byte(i)
+        let digit = b >= 48 && b <= 57
+        let lower = b >= 97 && b <= 122
+        let upper = b >= 65 && b <= 90
+        let mark = b == 45 || b == 95
+        if !digit && !lower && !upper && !mark { return false }
+        i = i + 1
+    }
+    true
+}
+
+pub fn strip_card_prefix(entry: str) -> str {
+    if !entry.starts_with("card") { return entry.clone() }
+    let i: u64 = 4
+    while i < entry.len() {
+        let b = entry.byte(i)
+        if b < 48 || b > 57 { break }
+        i = i + 1
+    }
+    if i == 4 || i >= entry.len() || entry.byte(i) != 45 { return entry.clone() }
+    entry[(i + 1)..entry.len()].clone()
+}
+
+pub fn parse_i32_token(text: str) -> Option<i32> {
+    let parsed: Option<i64> = try std.num.parse_i64(text)
+    let .Some(v) = parsed else { return .None }
+    if v < -2147483648 || v > 2147483647 { return .None }
+    .Some(v.to_i32())
+}
+
+pub fn parse_u32_token(text: str) -> Option<u32> {
+    let parsed: Option<u64> = try std.num.parse_u64(text)
+    let .Some(v) = parsed else { return .None }
+    if v > 4294967295 { return .None }
+    .Some(v.to_u32())
+}
+
+pub fn parse_saved_line(line: str) -> Option<SavedSeat> {
+    let parts = line.trim().split(" ")
+    if parts.len() != 6 { return .None }
+    if !connector_name_ok(parts[0]) { return .None }
+    let .Some(x) = parse_i32_token(parts[1]) else { return .None }
+    let .Some(y) = parse_i32_token(parts[2]) else { return .None }
+    let .Some(w) = parse_u32_token(parts[3]) else { return .None }
+    let .Some(h) = parse_u32_token(parts[4]) else { return .None }
+    if w == 0 || h == 0 { return .None }
+    let primary = parts[5] == "1"
+    if parts[5] != "0" && parts[5] != "1" { return .None }
+    .Some(SavedSeat { name: parts[0].clone(), x: x, y: y, w: w, h: h, primary: primary })
+}
+
+pub fn parse_saved_layout(text: str) -> Vec<SavedSeat> {
+    let seats: Vec<SavedSeat> = []
+    let saw_header = false
+    for raw in text.lines() {
+        let line = raw.trim()
+        if line.len() == 0 { continue }
+        if !saw_header {
+            if line != LAYOUT_HEADER { return [] }
+            saw_header = true
+            continue
+        }
+        if seats.len() >= MAX_SEATS.to_u64() { return [] }
+        let .Some(seat) = parse_saved_line(line) else { return [] }
+        seats.push(seat)
+    }
+    seats
+}
+
+pub fn format_saved_layout(seats: [SavedSeat]) -> str {
+    let out = "${LAYOUT_HEADER}\n"
+    for seat in seats {
+        let flag = if seat.primary { "1" } else { "0" }
+        out.push("${seat.name} ${seat.x} ${seat.y} ${seat.w} ${seat.h} ${flag}\n")
+    }
+    out
+}
+
+pub fn lookup_saved(seats: [SavedSeat], name: str) -> Option<SavedSeat> {
+    for seat in seats {
+        if seat.name == name {
+            return .Some(SavedSeat { name: seat.name.clone(), x: seat.x, y: seat.y, w: seat.w, h: seat.h, primary: seat.primary })
+        }
+    }
+    .None
+}
+
+pub fn seats_from_saved(saved: [SavedSeat]) -> Vec<Seat> {
+    let seats: Vec<Seat> = []
+    for item in saved {
+        seats.push(Seat { x: item.x, y: item.y, w: item.w, h: item.h, refresh_mhz: 60000, primary: item.primary })
+    }
+    seats
+}
+
+pub fn default_beside(names: [str], widths: [u32], heights: [u32], count: u32) -> Vec<SavedSeat> {
+    let seats: Vec<SavedSeat> = []
+    if count == 0 || count > MAX_SEATS { return seats }
+    if names.len() < count.to_u64() || widths.len() < count.to_u64() || heights.len() < count.to_u64() { return seats }
+    let x: i32 = 0
+    let i: u32 = 0
+    while i < count {
+        let w = widths[i.to_u64()]
+        let h = heights[i.to_u64()]
+        if w == 0 || h == 0 || !connector_name_ok(names[i.to_u64()]) { return [] }
+        seats.push(SavedSeat {
+            name: names[i.to_u64()].clone(),
+            x: x,
+            y: 0,
+            w: w,
+            h: h,
+            primary: i == 0,
+        })
+        x = x + w.to_i32()
+        i = i + 1
+    }
+    seats
+}

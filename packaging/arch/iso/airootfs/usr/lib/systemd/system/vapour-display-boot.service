@@ -1,0 +1,14 @@
+[Unit]
+Description=Probe connected displays and stage the saved arrangement
+After=local-fs.target systemd-udevd.service
+Before=getty@tty1.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/vapour-display boot
+RemainAfterExit=yes
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

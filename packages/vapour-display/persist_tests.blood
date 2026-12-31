@@ -1,0 +1,23 @@
+namespace vapour_display
+
+test "saved layout text round-trips and default seats sit beside" {
+    let names = ["HDMI-A-1", "DP-1"]
+    let widths: [u32] = [1920, 2560]
+    let heights: [u32] = [1080, 1440]
+    let built = default_beside(names, widths, heights, 2)
+    assert built.len() == 2 && built[0].primary && !built[1].primary
+    assert built[1].x == 1920 && built[0].name == "HDMI-A-1"
+    let text = format_saved_layout(built)
+    let parsed = parse_saved_layout(text)
+    assert parsed.len() == 2 && parsed[1].w == 2560 && parsed[1].h == 1440
+    let seats = seats_from_saved(parsed)
+    assert arrangement(seats, 2) is .Ok
+    assert lookup_saved(parsed, "DP-1") is .Some(_)
+    assert lookup_saved(parsed, "eDP-1") is .None
+    assert parse_saved_layout("nope\nHDMI-A-1 0 0 1920 1080 1\n").len() == 0
+    assert parse_saved_line("HDMI-A-1 0 0 0 1080 1") is .None
+    assert strip_card_prefix("card0-HDMI-A-1") == "HDMI-A-1"
+    assert strip_card_prefix("Virtual-1") == "Virtual-1"
+    assert connector_name_ok("eDP-1") && !connector_name_ok("bad name")
+    assert SAVED_LAYOUT_PATH.contains("/var/lib/vapour/")
+}

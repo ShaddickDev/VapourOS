@@ -1,0 +1,8 @@
+Package {
+    name: "vapour_net_host"
+    entry: "vapour_net_host.main"
+    caps: [.Env, .Fs, .Process, .Stdio]
+    deps: [
+        Dep { name: "vapour_net", source: .Path { path: "../vapour-net" } },
+    ]
+}

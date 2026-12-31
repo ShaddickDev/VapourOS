@@ -163,7 +163,7 @@ pub fn on_output_request_state(listener: u64, event_ptr: u64) {
 
 @export("vapourwc_on_new_output")
 pub fn on_new_output(listener: u64, output_ptr: u64) {
-    provide { std.Unsafe, Wl, Wlr, Sys } {
+    provide { std.sys.Host, std.Unsafe, Wl, Wlr, Sys } {
         if output_ptr == 0 { return }
         let box_id = listener_box(listener)
         let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
@@ -176,7 +176,7 @@ pub fn on_new_output(listener: u64, output_ptr: u64) {
             let _committed = Wlr.output_commit_state_buf(output_ptr, state)
             Wlr.output_state_finish(mut state)
 
-            let l_out = Wlr.output_layout_add_auto(srv.output_layout, output_ptr)
+            let l_out = place_output(srv.output_layout, output_ptr)
             let s_out = Wlr.scene_output_create(srv.scene, output_ptr)
             Wlr.scene_output_layout_add_output(srv.scene_layout, l_out, s_out)
             let lf = attach_listener(output_ptr + OFF_OUTPUT_FRAME, c"vapourwc_on_output_frame", s_out, box_id)
