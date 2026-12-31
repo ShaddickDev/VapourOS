@@ -1,8 +1,8 @@
 # Architectural Decision Records
 
-## ADR-001: 100% First-Party `anomalyco/blood` `v0.0.28`
-- **Decision:** Replace all legacy Rust/C/script first-party code with a single clean `anomalyco/blood` `v0.0.28` workspace (`workspace.blood` + `Blood.toml` index, pinned `blood-0.0.28-linux-x86_64.tar.gz` SHA-256 `6722f48ec0407017595c0539682077132385607710f1657e3766884a6483365b`).
-- **Note on manifests:** `blood v0.0.28` natively reads `workspace.blood` and per-package `package.blood`; `Blood.toml` stays in sync at the root as the canonical machine-readable index.
+## ADR-001: 100% First-Party `anomalyco/blood` `v0.0.29`
+- **Decision:** Replace all legacy Rust/C/script first-party code with a single clean `anomalyco/blood` `v0.0.29` workspace (`workspace.blood` + `Blood.toml` index, pinned `blood-0.0.29-linux-x86_64.tar.gz` SHA-256 `9b79537d6096747979ea1d63d92a14aacd4a041ab8e1b4c6e8e74329ab421083`).
+- **Note on manifests:** `blood v0.0.29` natively reads `workspace.blood` and per-package `package.blood`; `Blood.toml` stays in sync at the root as the canonical machine-readable index.
 - **Rejected:** Mixing Rust and Blood crates across the same domain, or using `jkindrix/blood` algebraic-effect syntax.
 
 ## ADR-002: Arch Linux (`x86_64`) Only

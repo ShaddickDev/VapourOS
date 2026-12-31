@@ -6,13 +6,13 @@ VapourOS divides execution into three strict trust domains:
 
 | Domain | Scope | Enforcement Mechanism |
 | --- | --- | --- |
-| **Core Spine** | `packages/vapour-*` | `anomalyco/blood` `v0.0.28` ownership, checked arithmetic, exhaustive enums, `caps: []` on pure packages. Tangled runs `--guard`. `--asan` and `--ubsan` are local gates |
+| **Core Spine** | `packages/vapour-*` | `anomalyco/blood` `v0.0.29` ownership, checked arithmetic, exhaustive enums, `caps: []` on pure packages. Tangled runs `--guard`. `--asan` and `--ubsan` are local gates |
 | **Plugin Sandbox** | `packages/applets-wasm`, third-party applets | `wasm32-unknown-unknown`, `caps: []`, `allow_ffi: false`, binary Import-section scanner (`0` host imports), fuel budget, 3-crashes/min circuit breaker |
 | **Arch Linux Substrate** | Kernel, DRM/KMS, Polkit, LUKS2, TLS, UKI | OS-verified primitives documented in [`docs/substrate-ledger.md`](substrate-ledger.md); never re-implemented in unaudited Blood crypto |
 
 ## 2. Cryptographic Quarantine (Hard Ban)
 
-`anomalyco/blood` `v0.0.28` marks its built-in crypto packages as **unaudited**. VapourOS enforces a permanent quarantine:
+`anomalyco/blood` `v0.0.29` marks its built-in crypto packages as **unaudited**. VapourOS enforces a permanent quarantine:
 - **Forbidden in production auth, TLS, signing, and disk verification:** `std.crypto`, `pkg/tls`, `pkg/jwt`, `pkg/bls`, `pkg/kzg`, `pkg/merkle`, `pkg/secp256k1`.
 - **Mandated Arch Linux substrates:**
   - Disk encryption & integrity: `cryptsetup` (LUKS2 / Argon2id / AES-XTS) and `dm-verity`.
@@ -39,6 +39,6 @@ VapourOS divides execution into three strict trust domains:
 ## 5. Supply-Chain & Memory-Safety Gates (CI)
 
 Every push to `main` on Tangled (`verify.yml`) boots the `nixos` microVM, then runs these checks in the pinned Arch container:
-1. **Pinned Toolchain Digest:** `blood-0.0.28-linux-x86_64.tar.gz` verified against SHA-256 `6722f48ec0407017595c0539682077132385607710f1657e3766884a6483365b`.
+1. **Pinned Toolchain Digest:** `blood-0.0.29-linux-x86_64.tar.gz` verified against SHA-256 `9b79537d6096747979ea1d63d92a14aacd4a041ab8e1b4c6e8e74329ab421083`.
 2. **Strict Extension, Nix & Cache Bans:** Fails on any `.rs`, `Cargo.toml`, `.c`, `.cpp`, `.h`, `.py`, `.js`, `.ts`, `.qml`, `.glsl`, `.hlsl`, `flake.nix`, `flake.lock`, or committed `.blood/` directory.
 3. **Blood verification on Tangled:** `blood pkg fetch` writes the locked `ui` provenance receipts into the container cache, then `BLOOD_OFFLINE=1` runs `blood check`, `blood lint` (`0 lint findings`), `blood test`, `blood test --guard`, and `blood run vapour_index.main` with a clean `README.md`. `blood test --asan` and `blood test --ubsan` are local gates. The Tangled workflow does not run them. `@budget(max_heap_allocs: 0)` stays on the allocation-free hot paths.

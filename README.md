@@ -14,7 +14,7 @@ First-party code is `anomalyco/blood`. The live ISO boots stock Arch `linux` int
 
 ## Languages
 
-- **Blood** (`anomalyco/blood` `v0.0.28`): the language this project is written in. First-party source is Blood, including the `vapourised` daemon (`/usr/bin/vapourised`), the vpr-wc compositor (`vapour-wc`, `/usr/bin/vapourwc`), and the GUI clients (`vapour-desk`).
+- **Blood** (`anomalyco/blood` `v0.0.29`): the language this project is written in. First-party source is Blood, including the `vapourised` daemon (`/usr/bin/vapourised`), the vpr-wc compositor (`vapour-wc`, `/usr/bin/vapourwc`), and the GUI clients (`vapour-desk`).
 
 ## Download
 
@@ -33,7 +33,7 @@ sha256sum -c SHA256SUMS.txt --ignore-missing
 
 Linux and Windows download the same ISO. This tree ships no Windows USB writer. After boot, flash a stick with `vapour usb flash ISO /dev/sdX --confirm`.
 
-Pinned toolchain: [blood-0.0.28-linux-x86_64.tar.gz](https://github.com/anomalyco/blood/releases/download/v0.0.28/blood-0.0.28-linux-x86_64.tar.gz) · SHA-256 `6722f48ec0407017595c0539682077132385607710f1657e3766884a6483365b`.
+Pinned toolchain: [blood-0.0.29-linux-x86_64.tar.gz](https://github.com/anomalyco/blood/releases/download/v0.0.29/blood-0.0.29-linux-x86_64.tar.gz) · SHA-256 `9b79537d6096747979ea1d63d92a14aacd4a041ab8e1b4c6e8e74329ab421083`.
 
 <!-- VAPOUR:DOWNLOADS:END -->
 
@@ -79,6 +79,6 @@ BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test --guard
 ```
 
 <!-- VAPOUR:DYNAMIC:START -->
-> Workspace `v0.1.1` · `anomalyco/blood` `v0.0.28` · **52 packages** · **391 `.blood` files** · **27948 lines** · **0 lines of Rust/C/Python/JS**
+> Workspace `v0.1.1` · `anomalyco/blood` `v0.0.29` · **52 packages** · **391 `.blood` files** · **27948 lines** · **0 lines of Rust/C/Python/JS**
 
 <!-- VAPOUR:DYNAMIC:END -->
