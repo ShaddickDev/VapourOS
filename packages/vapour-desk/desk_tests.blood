@@ -60,10 +60,10 @@ test "session desk tiles, configures Wayland frames, and stages control-centre p
 
     assert set_theme(fresh_desk, vapour_render.THEME_HEARTBEAT).theme == vapour_render.THEME_STARDUST
     let lily = set_theme(fresh_desk, vapour_render.THEME_LILYWATER)
-    assert lily.theme == vapour_render.THEME_LILYWATER && !vapour_render.theme_spec(lily.theme).is_dark
+    assert lily.theme == vapour_render.THEME_LILYWATER && vapour_render.theme_spec(lily.theme).is_dark
     let (canvas_r, _, _) = paint_rgb(vapour_render.THEME_LILYWATER, 0)
     let (ink_r, _, _) = paint_rgb(vapour_render.THEME_LILYWATER, 1)
-    assert canvas_r > ink_r
+    assert canvas_r < ink_r
     let (night_r, _, _) = paint_rgb(vapour_render.THEME_STARDUST, 0)
     let (star_r, _, _) = paint_rgb(vapour_render.THEME_STARDUST, 1)
     assert night_r < star_r
@@ -88,7 +88,7 @@ test "session desk tiles, configures Wayland frames, and stages control-centre p
     let bare = Desk { bar: false, ..one }
     assert tile_rect(bare, 0, 1).h > tile_rect(one, 0, 1).h
 
-    assert fresh_desk.bar && fresh_desk.bar_style is .Solid && fresh_desk.bar_edge is .Top
+    assert fresh_desk.bar && fresh_desk.bar_style is .Glass && fresh_desk.bar_edge is .Top
     assert fresh_desk.border_px == 2 && fresh_desk.radius_px == 12 && fresh_desk.gap_px == 12
     let wide = reduce(fresh_desk, .GapPick(3))
     assert wide.gap_px == vapour_policy.GAP_WIDE
@@ -96,10 +96,12 @@ test "session desk tiles, configures Wayland frames, and stages control-centre p
     assert none.gap_px == 0
     let clamped = nudge_gap(Desk { gap_px: 60, ..fresh_desk }, 8)
     assert clamped.gap_px == vapour_policy.MAX_GAP_PX
-    let glass = reduce(one, .BarPick(1))
+    let solid = reduce(one, .BarPick(0))
+    assert solid.bar_style is .Solid
+    let glass = reduce(solid, .BarPick(1))
     assert glass.bar && glass.bar_style is .Glass
-    assert tile_rect(glass, 0, 1).h > tile_rect(one, 0, 1).h
-    let slim = reduce(one, .BarPick(2))
+    assert tile_rect(glass, 0, 1).h > tile_rect(solid, 0, 1).h
+    let slim = reduce(solid, .BarPick(2))
     assert slim.bar_style is .Slim && tile_rect(slim, 0, 1).h > tile_rect(glass, 0, 1).h
     let hidden = reduce(one, .BarPick(3))
     assert !hidden.bar && tile_rect(hidden, 0, 1).h == tile_rect(bare, 0, 1).h

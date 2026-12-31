@@ -1,0 +1,62 @@
+namespace vapour_desk
+
+// Slow NASA plate motion. Drift and crossfade use journey_frame; no custom GLSL.
+
+@derive(Copy, Eq)
+pub struct SkyMotion {
+    pub alive: bool
+    pub drift_x: i32
+    pub drift_y: i32
+    pub blend: u32
+    pub alt_frame: u8
+}
+
+pub fn sky_hz(desk: Desk) -> u32 {
+    if desk.cine != CINE_NONE { return 0 }
+    if plate_covers(desk) { return 0 }
+    let gov = vapour_render.GovernorInputs {
+        power: power_inputs(desk),
+        max_hz: 60,
+        thermal_throttle: false,
+        reduce_motion: desk.wish.motions[0].reduce_motion,
+    }
+    vapour_render.target_render_hz(gov)
+}
+
+pub fn sky_motion(desk: Desk, elapsed_ms: u32) -> SkyMotion {
+    let hz = sky_hz(desk)
+    if hz == 0 || elapsed_ms == 0 {
+        return SkyMotion { alive: false, drift_x: 0, drift_y: 0, blend: 1000, alt_frame: 0 }
+    }
+    let elapsed = elapsed_ms
+    let journey = vapour_stage.journey_frame(vapour_stage.JourneyAsk {
+        theme_id: desk.theme,
+        elapsed_ms: elapsed,
+        level: 0,
+        phase: vapour_render.VoicePhase.Silent,
+        reduce_motion: false,
+    })
+    let swing = if elapsed % 24000 < 12000 { elapsed % 12000 } else { 12000 - (elapsed % 12000) }
+    let blend = (swing * 1000) / 12000
+    let alt = if blend > 500 { 2 } else { 0 }
+    SkyMotion {
+        alive: true,
+        drift_x: journey.drift_x,
+        drift_y: journey.drift_y,
+        blend: blend,
+        alt_frame: alt,
+    }
+}
+
+pub fn tick_sky(move desk: Desk, now_ns: u64) -> Desk {
+    if desk.sky_origin_ns == 0 { return Desk { sky_origin_ns: now_ns, ..desk } }
+    desk
+}
+
+pub fn sky_layer_id(desk: Desk, frame: u8) -> ui.ImageId {
+    if desk.cine != CINE_NONE {
+        return cine_id(desk.look, desk.cine, desk.theme, desk.cine_frame)
+    }
+    if frame == 0 { return plate_id(desk.look, desk.theme) }
+    cine_id(desk.look, CINE_BOOT, desk.theme, frame)
+}

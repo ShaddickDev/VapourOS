@@ -32,7 +32,7 @@ pub fn fresh() -> Desk {
         centre: false,
         scratch_open: false,
         bar: !(card.bar is .Hidden),
-        bar_style: card.bar,
+        bar_style: vapour_policy.BarStyle.Glass,
         bar_edge: card.edge,
         border_px: card.border_px,
         radius_px: card.radius_px,
@@ -51,5 +51,9 @@ pub fn fresh() -> Desk {
         cine_frame: 0,
         cine_at: 0,
         cover: false,
+        sky_origin_ns: 0,
+        sky_elapsed_ms: 0,
+        clock_hour: 0,
+        clock_min: 0,
     }
 }

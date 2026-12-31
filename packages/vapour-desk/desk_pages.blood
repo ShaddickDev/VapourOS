@@ -21,9 +21,9 @@ priv fn paint_look(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleI
     let spec = vapour_render.theme_spec(desk.theme)
     let dark = if spec.is_dark { "dark" } else { "light" }
     v.text("look-h", "${theme_title(desk.theme)} · ${dark} · scrim ${spec.scrim_percent}%", ink)
-    v.text("look-v", "Voice ${vapour_render.voice_way(desk.theme)}. Nothing opens a microphone.", ink)
+    v.text("look-v", "Motion uses slow NASA plate drift and crossfade. No procedural shader.", ink)
     v.text("look-wm", "Compositor ${vapour_comp.COMPOSITOR_NAME} · manager ${vapour_comp.MANAGER_NAME}", ink)
-    paint_plates(desk, chip, hot, mut v)
+    paint_plates(desk, chip, hot, ink, mut v)
     v.row("modes", ui.Box { gap: 4.0 }) { mut v =>
         v.button_styled("m-d", "Dwindle", if desk.mode is .Dwindle { hot } else { chip }, .ModeDwindle)
         v.button_styled("m-m", "Master", if desk.mode is .MasterStack { hot } else { chip }, .ModeMaster)
@@ -151,7 +151,7 @@ priv fn paint_about(ink: ui.StyleId, mut v: ui.View<Msg>) {
     v.text("a4", "The sheet plans the machine. Arch performs the effect.", ink)
     v.text("a5", "The desktop, wallpaper, and Look page draw the shipped theme plate.", ink)
     v.text("a5b", "The bar is Solid, Glass, Slim, or Hidden. A tiled window is inset by the border.", ink)
-    v.text("a6", "Stardust, Mosslight, Lilywater, and Stormglow. Heartbeat stays out of the picker.", ink)
+    v.text("a6", "NASA / ESA sky plates only in the picker. Heartbeat stays a credit theme.", ink)
 }
 
 pub fn paint_this_desk(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {

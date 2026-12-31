@@ -14,13 +14,14 @@ priv fn room_number(room: vapour_control.Room) -> u8 {
 }
 
 pub fn paint_room_list(desk: Desk, chip: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
-    let rooms = vapour_control.rooms_for(vapour_control.query_text(desk.suite))
+    let rooms = vapour_control.rooms_for_live(vapour_control.query_text(desk.suite))
     let i: u64 = 0
     while i < rooms.len() {
         let room = rooms[i]
         let line = if room is .Desk { desk_home_line(desk) } else { vapour_control.line_for(room, desk.suite) }
         let label = vapour_control.room_label(room)
-        v.button_styled("room-${i}", label, chip, .OpenRoom(room_number(room)))
+        let tag = if room is .Boot || room is .Disk { " · install only" } else { "" }
+        v.button_styled("room-${i}", "${label}${tag}", chip, .OpenRoom(room_number(room)))
         v.text("room-line-${i}", line, ink)
         i = i + 1
     }
@@ -90,6 +91,7 @@ pub fn paint_other_room(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.S
     } else if room is .Stop {
         paint_stop(desk, chip, hot, ink, mut v)
     } else if room is .Boot {
+        v.text("boot-install", "Install only. These controls plan the installer, not the live desk.", ink)
         v.text("boot-e", vapour_control.line_for(.Boot, desk.suite), ink)
         v.text("boot-n", vapour_control.enrol_sentence(desk.suite.enrol), ink)
         v.text("boot-w", "Facts are supplied. No EFI variable is written.", ink)
@@ -98,6 +100,7 @@ pub fn paint_other_room(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.S
         v.text("people-h", vapour_control.line_for(.People, desk.suite), ink)
         v.text("people-c", "A secret is refused before it is read.", ink)
     } else if room is .Disk {
+        v.text("disk-install", "Install only. The live session does not write disks.", ink)
         v.text("disk-h", vapour_control.line_for(.Disk, desk.suite), ink)
         v.text("disk-n", "The layout is a plan. The disk is not written.", ink)
         v.text("disk-a", vapour_display.arrange_sentence(), ink)

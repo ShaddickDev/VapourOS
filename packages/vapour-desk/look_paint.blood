@@ -1,6 +1,6 @@
 namespace vapour_desk
 
-// Wallpaper, cinematic, plate cover, and Look thumbnails. Sizes follow the viewport.
+// NASA sky wall, plate picker, and Look thumbnails.
 
 pub fn paint_wall(desk: Desk, mut v: ui.View<Msg>) {
     let id = if plate_covers(desk) && desk.cine == CINE_NONE { plate_id(desk.look, desk.theme) } else { wall_id(desk) }
@@ -8,20 +8,58 @@ pub fn paint_wall(desk: Desk, mut v: ui.View<Msg>) {
     let vp = v.vp()
     let w = if vp.w < 1.0 { 1280.0 } else { vp.w }
     let h = if vp.h < 1.0 { 800.0 } else { vp.h }
-    v.image("wall", ui.Size { w: w, h: h }, id)
-}
-
-pub fn paint_plates(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, mut v: ui.View<Msg>) {
-    v.row("plates", ui.Box { gap: 6.0 }) { mut v =>
-        paint_plate_pick(desk, vapour_render.THEME_STARDUST, "Stardust", chip, hot, mut v)
-        paint_plate_pick(desk, vapour_render.THEME_MOSSLIGHT, "Mosslight", chip, hot, mut v)
-        paint_plate_pick(desk, vapour_render.THEME_LILYWATER, "Lilywater", chip, hot, mut v)
-        paint_plate_pick(desk, vapour_render.THEME_STORMGLOW, "Stormglow", chip, hot, mut v)
+    let clip = v.style(ui.Style { clip_children: true, bg: .Some(paint_color(desk.theme, 0)) })
+    v.stack("wall", ui.Box { w: .Fill, h: .Fill, style: clip }) { mut v =>
+        if desk.cine == CINE_NONE && !plate_covers(desk) {
+            let sky = sky_motion(desk, desk.sky_elapsed_ms)
+            paint_sky_layer(desk, w, h, sky, sky.alt_frame, sky.blend, mut v)
+            if sky.alive && sky.blend > 0 && sky.blend < 1000 {
+                let back = 1000 - sky.blend
+                paint_sky_layer(desk, w, h, sky, if sky.alt_frame == 0 { 2 } else { 0 }, back, mut v)
+            }
+        } else {
+            v.image("wall", ui.Size { w: w, h: h }, id)
+        }
     }
 }
 
-priv fn paint_plate_pick(desk: Desk, theme: u32, name: str, chip: ui.StyleId, hot: ui.StyleId, mut v: ui.View<Msg>) {
+priv fn paint_sky_layer(desk: Desk, w: f32, h: f32, sky: SkyMotion, frame: u8, opacity_permille: u32, mut v: ui.View<Msg>) {
+    let id = sky_layer_id(desk, frame)
+    if id.is_none() { return }
+    let drift = if sky.alive { sky.drift_x } else { 0 }
+    let lift = if sky.alive { sky.drift_y } else { 0 }
+    let pad_x = (drift.abs().to_f32()) * 0.012
+    let pad_y = (lift.abs().to_f32()) * 0.012
+    let scale = 1.06
+    let ww = w * scale
+    let hh = h * scale
+    let alpha = (opacity_permille.to_f32()) / 1000.0
+    let layer = v.style(ui.Style { opacity: alpha, scale: scale, anchor_x: 0.5, anchor_y: 0.5 })
+    v.col("sky-${frame}", ui.Box {
+        w: .Fill,
+        h: .Fill,
+        pad: ui.Insets { left: pad_x, top: pad_y, right: pad_x, bottom: pad_y, specified: true },
+        style: layer,
+    }) { mut v =>
+        v.image("sky-img-${frame}", ui.Size { w: ww, h: hh }, id)
+    }
+}
+
+pub fn paint_plates(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+    v.text("sky-h", "Sky · NASA / ESA plates", ink)
+    v.text("sky-colour", vapour_render.plate_colour_note(desk.theme), ink)
+    v.text("sky-credit", vapour_render.plate_credit(desk.theme), ink)
+    v.row("plates", ui.Box { gap: 6.0 }) { mut v =>
+        paint_plate_pick(desk, vapour_render.THEME_STARDUST, chip, hot, mut v)
+        paint_plate_pick(desk, vapour_render.THEME_MOSSLIGHT, chip, hot, mut v)
+        paint_plate_pick(desk, vapour_render.THEME_LILYWATER, chip, hot, mut v)
+    }
+}
+
+priv fn paint_plate_pick(desk: Desk, theme: u32, chip: ui.StyleId, hot: ui.StyleId, mut v: ui.View<Msg>) {
+    if !vapour_render.theme_spec(theme).listed_in_picker { return }
     let style = if desk.theme == theme { hot } else { chip }
+    let name = sky_picker_title(theme)
     let id = plate_id(desk.look, theme)
     v.col("plate-${theme}", ui.Box { gap: 4.0 }) { mut v =>
         if !id.is_none() {

@@ -1,7 +1,7 @@
 namespace vapour_render
 
-// The four plates. Stardust is the Webb Cosmic Cliffs. The others are a moss
-// forest, Monet's water lilies, and a NOAA storm. UI colour stays in theme_spec.
+// NASA / ESA deep-space plates for the live desk. Decorative art plates are gone
+// from the picker. Stormglow remains only as an unlisted legacy slot.
 
 pub const PLATE_COUNT: u32 = 4
 
@@ -28,7 +28,7 @@ pub fn plate_file(id: u32) -> str {
 }
 
 pub fn plate_width(id: u32) -> u32 {
-    if id == THEME_MOSSLIGHT { return 1280 }
+    if id == THEME_MOSSLIGHT { return 1920 }
     if id == THEME_LILYWATER { return 1920 }
     if id == THEME_STORMGLOW { return 1808 }
     if id == THEME_STARDUST { return 1920 }
@@ -36,16 +36,16 @@ pub fn plate_width(id: u32) -> u32 {
 }
 
 pub fn plate_height(id: u32) -> u32 {
-    if id == THEME_MOSSLIGHT { return 960 }
-    if id == THEME_LILYWATER { return 1845 }
+    if id == THEME_MOSSLIGHT { return 1672 }
+    if id == THEME_LILYWATER { return 1920 }
     if id == THEME_STORMGLOW { return 1216 }
     if id == THEME_STARDUST { return 1112 }
     0
 }
 
 pub fn plate_mean(id: u32) -> PlateMean {
-    if id == THEME_MOSSLIGHT { return PlateMean { r: 49, g: 79, b: 54 } }
-    if id == THEME_LILYWATER { return PlateMean { r: 91, g: 126, b: 142 } }
+    if id == THEME_MOSSLIGHT { return PlateMean { r: 42, g: 45, b: 58 } }
+    if id == THEME_LILYWATER { return PlateMean { r: 28, g: 30, b: 38 } }
     if id == THEME_STORMGLOW { return PlateMean { r: 49, g: 62, b: 78 } }
     if id == THEME_STARDUST { return PlateMean { r: 95, g: 76, b: 82 } }
     PlateMean { r: 0, g: 0, b: 0 }
@@ -53,9 +53,19 @@ pub fn plate_mean(id: u32) -> PlateMean {
 
 pub fn plate_credit(id: u32) -> str {
     if id == THEME_STARDUST { return "NASA, ESA, CSA, STScI. Webb NIRCam, Cosmic Cliffs, NGC 3324." }
-    if id == THEME_MOSSLIGHT { return "Jon Sullivan. Dark mossy forest. Public domain." }
-    if id == THEME_LILYWATER { return "Claude Monet, Water Lilies, 1906. Art Institute of Chicago, 1933.1157." }
-    if id == THEME_STORMGLOW { return "C. Clark, NOAA National Severe Storms Laboratory, nssl0010." }
+    if id == THEME_MOSSLIGHT {
+        return "NASA, ESA, STScI. Hubble interacting spiral (natural-colour composite)."
+    }
+    if id == THEME_LILYWATER {
+        return "NASA, ESA, STScI. Hubble Ultra Deep Field (natural-colour composite)."
+    }
+    if id == THEME_STORMGLOW { return "Legacy NOAA storm plate. Not shown in the sky picker." }
+    ""
+}
+
+pub fn plate_colour_note(id: u32) -> str {
+    if id == THEME_STARDUST { return "Representative colour (infrared mapped to visible hues)." }
+    if id == THEME_MOSSLIGHT || id == THEME_LILYWATER { return "Natural-colour composite (Hubble broadband filters)." }
     ""
 }
 

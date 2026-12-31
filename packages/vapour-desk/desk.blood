@@ -48,6 +48,10 @@ pub struct Desk {
     pub cine_frame: u8
     pub cine_at: u64
     pub cover: bool
+    pub sky_origin_ns: u64
+    pub sky_elapsed_ms: u32
+    pub clock_hour: u8
+    pub clock_min: u8
 }
 
 @derive(Copy)
@@ -116,8 +120,13 @@ pub fn set_theme(desk: Desk, id: u32) -> Desk {
 }
 
 pub fn cycle_theme(desk: Desk) -> Desk {
-    let next = if desk.theme >= vapour_render.THEME_STORMGLOW { vapour_render.THEME_STARDUST } else { desk.theme + 1 }
-    set_theme(desk, next)
+    let next = desk.theme
+    let start = next
+    loop {
+        next = if next >= vapour_render.THEME_STORMGLOW { vapour_render.THEME_STARDUST } else { next + 1 }
+        if vapour_render.theme_spec(next).listed_in_picker { return set_theme(desk, next) }
+        if next == start { return desk }
+    }
 }
 
 pub fn apply_preset(desk: Desk, which: u8) -> Desk {
@@ -194,5 +203,6 @@ pub fn set_panel(desk: Desk, id: u8) -> Desk {
         else if id == 6 { Panel.Keys }
         else if id == 7 { Panel.Motion }
         else { Panel.Look }
-    Desk { panel: panel, centre: true, ..desk }
+    let suite = vapour_control.open_room(desk.suite, vapour_control.Room.Desk)
+    Desk { panel: panel, centre: true, suite: suite, ..desk }
 }

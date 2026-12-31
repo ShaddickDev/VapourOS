@@ -45,7 +45,7 @@ test "vapour CLI routes version, themes, boot commands and status formatting cle
 
     let gtk_opt = route_pure(["themes", "export", "stardust", "gtk"])
     let .Some(gtk_out) = gtk_opt else { assert false; return }
-    assert gtk_out.contains("@define-color window_bg_color #0e1018")
+    assert gtk_out.contains("@define-color window_bg_color #08090c")
     let qt_opt = route_pure(["themes", "export", "stormglow", "qt"])
     let .Some(qt_out) = qt_opt else { assert false; return }
     assert qt_out.contains("[Colors:Selection]") && qt_out.contains("#e8a849")

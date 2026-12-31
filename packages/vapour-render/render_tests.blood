@@ -17,7 +17,7 @@ priv fn assert_render_phase2_zero_alloc() {
     let flare = voice_answer(THEME_STARDUST, .Speaking, 400)
     let quiet = voice_answer(THEME_STARDUST, .Silent, 400)
     assert flare != quiet
-    assert voice_answer(THEME_MOSSLIGHT, .Speaking, 1000) != voice_answer(THEME_LILYWATER, .Speaking, 1000)
+    assert voice_answer(THEME_MOSSLIGHT, .Speaking, 400) == voice_answer(THEME_LILYWATER, .Speaking, 400)
     assert voice_answer(THEME_STORMGLOW, .Speaking, 400) != voice_answer(THEME_HEARTBEAT, .Speaking, 400)
 }
 

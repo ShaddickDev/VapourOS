@@ -32,7 +32,7 @@ Pinned toolchain: [blood-0.0.28-linux-x86_64.tar.gz](https://github.com/anomalyc
 ## Look
 
 <p align="center">
-  <img src="docs/look/stardust.png" alt="Stardust session" width="880">
+  <img src="docs/look/stardust.png" alt="Cosmic cliffs NASA sky session" width="880">
 </p>
 
 ## Links
