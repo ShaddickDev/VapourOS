@@ -180,6 +180,7 @@ extern service Wlr {
     fn scene_node_raise_to_top(node: u64) = "wlr_scene_node_raise_to_top"
     fn scene_node_lower_to_bottom(node: u64) = "wlr_scene_node_lower_to_bottom"
     fn scene_node_at(node: u64, lx: f64, ly: f64, mut sx: f64, mut sy: f64) -> u64 = "wlr_scene_node_at"
+    fn scene_node_destroy(node: u64) = "wlr_scene_node_destroy"
     fn scene_buffer_from_node(node: u64) -> u64 = "wlr_scene_buffer_from_node"
     fn scene_surface_try_from_buffer(buffer: u64) -> u64 = "wlr_scene_surface_try_from_buffer"
 
