@@ -58,7 +58,7 @@ pub fn kind_of(clients: [Client; 12], id: u32) -> ClientKind {
     .Empty
 }
 
-pub fn open_client(desk: Desk, kind: ClientKind) -> Desk {
+priv fn open_client(desk: Desk, kind: ClientKind) -> Desk {
     if kind is .Empty || desk.count >= MAX_CLIENTS { return desk }
     let next = desk
     for i in 0..12 {

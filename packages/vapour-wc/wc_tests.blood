@@ -18,10 +18,12 @@ test "wm manages 32 slots, tiling modes, workspaces, focus, fullscreen, and hotk
 
     let pl = compute_placements(wm)
     assert pl.len() == 2 && pl[0].visible && pl[1].visible
-    assert pl[0].rect.w > 0 && pl[1].rect.w > 0
+    assert pl[0].rect.w == 1920 && pl[0].rect.h == 1080 && wm.shell_slot == 0
+    assert pl[1].rect.y >= BAR_PX && pl[1].rect.w < 1920 && pl[1].rect.h > 0
 
     set_fullscreen(mut wm, s1, true)
     let pl_fs = compute_placements(wm)
+    assert pl_fs[0].rect.w == 1920 && pl_fs[0].rect.h == 1080
     assert pl_fs[1].rect.w == 1920 && pl_fs[1].rect.h == 1080 && pl_fs[1].tiled_edges == 0
 
     cycle_focus(mut wm, -1)
@@ -36,7 +38,7 @@ test "wm manages 32 slots, tiling modes, workspaces, focus, fullscreen, and hotk
     assert wm.workspace == 1 && wm.focused_slot == 1
 
     unmap_window(mut wm, s1)
-    assert visible_count(wm) == 0 && wm.focused_slot == -1
+    assert visible_count(wm) == 0 && wm.focused_slot == -1 && wm.shell_slot == 0
     remove_window(mut wm, s0)
     remove_window(mut wm, s1)
     assert visible_count(wm) == 0 && wm.focused_slot == -1

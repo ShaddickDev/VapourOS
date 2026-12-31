@@ -177,6 +177,7 @@ extern service Wlr {
     fn scene_xdg_surface_create(parent: u64, xdg_surface: u64) -> u64 = "wlr_scene_xdg_surface_create"
     fn scene_rect_create(parent: u64, width: i32, height: i32, color: RgbaF32) -> u64 = "wlr_scene_rect_create"
     fn scene_rect_set_size(rect: u64, width: i32, height: i32) = "wlr_scene_rect_set_size"
+    fn scene_rect_set_color(rect: u64, color: RgbaF32) = "wlr_scene_rect_set_color"
     fn scene_node_set_position(node: u64, x: i32, y: i32) = "wlr_scene_node_set_position"
     fn scene_node_set_enabled(node: u64, enabled: bool) = "wlr_scene_node_set_enabled"
     fn scene_node_raise_to_top(node: u64) = "wlr_scene_node_raise_to_top"

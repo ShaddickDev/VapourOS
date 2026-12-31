@@ -64,9 +64,14 @@ test "session desk tiles, configures Wayland frames, and stages control-centre p
     let (canvas_r, _, _) = paint_rgb(vapour_render.THEME_LILYWATER, 0)
     let (ink_r, _, _) = paint_rgb(vapour_render.THEME_LILYWATER, 1)
     assert canvas_r < ink_r
-    let (night_r, _, _) = paint_rgb(vapour_render.THEME_STARDUST, 0)
+    let (night_r, night_g, night_b) = paint_rgb(vapour_render.THEME_STARDUST, 0)
     let (star_r, _, _) = paint_rgb(vapour_render.THEME_STARDUST, 1)
     assert night_r < star_r
+    assert night_b <= night_r + 8 && night_b <= night_g + 8
+    let (storm_r, storm_g, storm_b) = paint_rgb(vapour_render.THEME_STORMGLOW, 0)
+    assert storm_b <= storm_r + 8 && storm_b <= storm_g + 8
+    let files = reduce(fresh_desk, .OpenFiles)
+    assert files.count == 0
 
     let low = Desk { on_battery: true, battery_percent: 15, ..fresh_desk }
     assert governor_profile(low) is .Saver
