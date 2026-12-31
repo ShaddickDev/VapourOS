@@ -19,6 +19,7 @@ priv fn fill_window(mut desk: Desk, mut r: ui.app.Runner<ui.app.Main, Msg>)
     if move leased is .Some(lw) {
         defer r.restore_slot(0, move lw)
         desk.look = upload_look(mut lw.sh)
+        r.invalidate_all()
     }
     if desk.cine != CINE_NONE && desk.cine_at == 0 {
         desk.cine_at = r.now_ns()

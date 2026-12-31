@@ -29,6 +29,25 @@ pub fn blank_look() -> LookBank {
     }
 }
 
+pub fn look_complete(look: LookBank) -> bool {
+    let i: u64 = 0
+    while i < 4 {
+        if look.plates[i].is_none() { return false }
+        i = i + 1
+    }
+    let boot: u64 = 0
+    while boot < 16 {
+        if look.boot[boot].is_none() { return false }
+        boot = boot + 1
+    }
+    let stop: u64 = 0
+    while stop < 12 {
+        if look.shut[stop].is_none() || look.rest[stop].is_none() { return false }
+        stop = stop + 1
+    }
+    true
+}
+
 pub fn plate_id(look: LookBank, theme: u32) -> ui.ImageId {
     look.plates[vapour_render.theme_slot(theme)]
 }

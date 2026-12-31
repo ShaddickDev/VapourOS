@@ -34,6 +34,7 @@ pub fn fresh() -> Desk {
         bar: !(card.bar is .Hidden),
         bar_style: vapour_policy.BarStyle.Glass,
         bar_edge: card.edge,
+        bar_items: BAR_ITEMS_ALL,
         border_px: card.border_px,
         radius_px: card.radius_px,
         gaming: false,

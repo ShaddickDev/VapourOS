@@ -37,21 +37,29 @@ pub fn paint_bar(desk: Desk, mut v: ui.View<Msg>) {
         pad: ui.Insets { left: 14.0, top: pad_y, right: 14.0, bottom: pad_y },
         style: look,
     }) { mut v =>
-        v.text("mark", s(desk, "vapour"), ink)
-        for n in 1..10 {
-            let ws = n.to_u8()
-            let style = if ws == desk.workspace { hot } else { chip }
-            v.button_styled("ws-${n}", "${n}", style, .Workspace(ws))
+        if bar_item_on(desk.bar_items, BAR_ITEM_MARK) { v.text("mark", s(desk, "vapour"), ink) }
+        if bar_item_on(desk.bar_items, BAR_ITEM_SPACES) {
+            for n in 1..10 {
+                let ws = n.to_u8()
+                let style = if ws == desk.workspace { hot } else { chip }
+                v.button_styled("ws-${n}", "${n}", style, .Workspace(ws))
+            }
         }
-        v.button_styled("layout", mode_name(desk.mode), chip, .CycleLayout)
-        let clock_line = format_clock(desk.clock_hour, desk.clock_min)
-        if clock_line.len() > 0 {
-            v.text("clock", clock_line, ink)
+        if bar_item_on(desk.bar_items, BAR_ITEM_LAYOUT) {
+            v.button_styled("layout", mode_name(desk.mode), chip, .CycleLayout)
+        }
+        if bar_item_on(desk.bar_items, BAR_ITEM_CLOCK) {
+            let clock_line = format_clock(desk.clock_hour, desk.clock_min)
+            if clock_line.len() > 0 {
+                v.text("clock", clock_line, ink)
+            }
         }
         v.spacer("bar-fill", .Fill, .Fixed(1.0))
         v.button_styled("assistant", s(desk, "assistant"), if desk.ai.assistant_open { hot } else { chip }, .ToggleAssistant)
-        let centre_label = if desk.centre { s(desk, "close") } else { s(desk, "control") }
-        v.button_styled("centre", centre_label, hot, .ToggleCentre)
+        if bar_item_on(desk.bar_items, BAR_ITEM_CONTROL) {
+            let centre_label = if desk.centre { s(desk, "close") } else { s(desk, "control") }
+            v.button_styled("centre", centre_label, hot, .ToggleCentre)
+        }
     }
 }
 

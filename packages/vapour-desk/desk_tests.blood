@@ -89,6 +89,7 @@ test "session desk tiles, configures Wayland frames, and stages control-centre p
     assert tile_rect(bare, 0, 1).h > tile_rect(one, 0, 1).h
 
     assert fresh_desk.bar && fresh_desk.bar_style is .Glass && fresh_desk.bar_edge is .Top
+    assert fresh_desk.bar_items == BAR_ITEMS_ALL
     assert fresh_desk.border_px == 2 && fresh_desk.radius_px == 12 && fresh_desk.gap_px == 12
     let wide = reduce(fresh_desk, .GapPick(3))
     assert wide.gap_px == vapour_policy.GAP_WIDE

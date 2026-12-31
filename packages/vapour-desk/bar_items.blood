@@ -1,0 +1,36 @@
+namespace vapour_desk
+
+// Which pieces the session bar draws. Look toggles them live.
+
+pub const BAR_ITEM_MARK: u8 = 1
+pub const BAR_ITEM_SPACES: u8 = 2
+pub const BAR_ITEM_LAYOUT: u8 = 4
+pub const BAR_ITEM_CLOCK: u8 = 8
+pub const BAR_ITEM_CONTROL: u8 = 16
+pub const BAR_ITEMS_ALL: u8 = 31
+
+pub fn bar_item_on(mask: u8, bit: u8) -> bool {
+    (mask & bit) != 0
+}
+
+pub fn bar_item_bit(id: u8) -> u8 {
+    if id == 1 { return BAR_ITEM_SPACES }
+    if id == 2 { return BAR_ITEM_LAYOUT }
+    if id == 3 { return BAR_ITEM_CLOCK }
+    if id == 4 { return BAR_ITEM_CONTROL }
+    BAR_ITEM_MARK
+}
+
+pub fn flip_bar_item(mask: u8, bit: u8) -> u8 {
+    mask ^ bit
+}
+
+pub fn bar_item_count(mask: u8) -> u8 {
+    let n: u8 = 0
+    if bar_item_on(mask, BAR_ITEM_MARK) { n = n + 1 }
+    if bar_item_on(mask, BAR_ITEM_SPACES) { n = n + 1 }
+    if bar_item_on(mask, BAR_ITEM_LAYOUT) { n = n + 1 }
+    if bar_item_on(mask, BAR_ITEM_CLOCK) { n = n + 1 }
+    if bar_item_on(mask, BAR_ITEM_CONTROL) { n = n + 1 }
+    n
+}

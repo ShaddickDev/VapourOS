@@ -36,6 +36,7 @@ pub enum Msg {
     MasterUp
     BarPick { id: u8 }
     EdgePick { id: u8 }
+    BarItem { id: u8 }
     BorderNudge { up: bool }
     RadiusNudge { up: bool }
     BrightDown
@@ -135,6 +136,7 @@ pub fn reduce(desk: Desk, msg: Msg) -> Desk {
         .MasterUp => nudge_master(desk, 50),
         .BarPick(id) => pick_bar(desk, id),
         .EdgePick(id) => pick_edge(desk, id),
+        .BarItem(id) => pick_bar_item(desk, id),
         .BorderNudge(up) => nudge_border(desk, if up { 1 } else { -1 }),
         .RadiusNudge(up) => nudge_radius(desk, if up { 2 } else { -2 }),
         .BrightDown => nudge_display(desk, -10, 0, 0),

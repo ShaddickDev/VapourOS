@@ -57,6 +57,14 @@ priv fn paint_look(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleI
         v.button_styled("edge-t", "Top", if desk.bar_edge is .Top { hot } else { chip }, .EdgePick(0))
         v.button_styled("edge-b", "Bottom", if desk.bar_edge is .Bottom { hot } else { chip }, .EdgePick(1))
     }
+    v.text("bar-items", "Bar items ${bar_item_count(desk.bar_items)} of 5. The bar follows Look without a restart.", ink)
+    v.row("bar-bits", ui.Box { gap: 4.0 }) { mut v =>
+        v.button_styled("bi-0", "Mark", if bar_item_on(desk.bar_items, BAR_ITEM_MARK) { hot } else { chip }, .BarItem(0))
+        v.button_styled("bi-1", "Spaces", if bar_item_on(desk.bar_items, BAR_ITEM_SPACES) { hot } else { chip }, .BarItem(1))
+        v.button_styled("bi-2", "Layout", if bar_item_on(desk.bar_items, BAR_ITEM_LAYOUT) { hot } else { chip }, .BarItem(2))
+        v.button_styled("bi-3", "Clock", if bar_item_on(desk.bar_items, BAR_ITEM_CLOCK) { hot } else { chip }, .BarItem(3))
+        v.button_styled("bi-4", "Control", if bar_item_on(desk.bar_items, BAR_ITEM_CONTROL) { hot } else { chip }, .BarItem(4))
+    }
     v.row("chrome-nudge", ui.Box { gap: 4.0 }) { mut v =>
         v.button_styled("bd-d", "Border -", chip, .BorderNudge(false))
         v.button_styled("bd-u", "Border +", chip, .BorderNudge(true))
@@ -188,7 +196,7 @@ priv fn paint_about(ink: ui.StyleId, mut v: ui.View<Msg>) {
     v.text("a3", "It does not take the DRM seat or replace the host compositor.", ink)
     v.text("a4", "The sheet plans the machine. Arch performs the effect.", ink)
     v.text("a5", "The desktop, wallpaper, and Look page draw the shipped theme plate.", ink)
-    v.text("a5b", "The bar is Solid, Glass, Slim, or Hidden. A tiled window is inset by the border.", ink)
+    v.text("a5b", "The bar is Solid, Glass, Slim, or Hidden, on the top or the bottom. Look also chooses which items stay on it. A tiled window is inset by the border.", ink)
     v.text("a6", "NASA / ESA sky plates only in the picker. Heartbeat stays a credit theme.", ink)
 }
 
