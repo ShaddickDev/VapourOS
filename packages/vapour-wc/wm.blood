@@ -36,6 +36,12 @@ pub struct LiveWindow {
     pub scene_tree_ptr: u64
     pub workspace: u8
     pub fullscreen: bool
+    pub kind: u8
+    pub xsurface_ptr: u64
+    pub geom_x: i32
+    pub geom_y: i32
+    pub geom_w: i32
+    pub geom_h: i32
     pub l_commit: u64
     pub l_map: u64
     pub l_unmap: u64
@@ -89,7 +95,8 @@ pub struct WmState {
 pub fn empty_window() -> LiveWindow {
     LiveWindow {
         active: false, mapped: false, toplevel_ptr: 0, surface_ptr: 0, scene_tree_ptr: 0,
-        workspace: 1, fullscreen: false,
+        workspace: 1, fullscreen: false, kind: 0, xsurface_ptr: 0,
+        geom_x: 0, geom_y: 0, geom_w: 0, geom_h: 0,
         l_commit: 0, l_map: 0, l_unmap: 0, l_destroy: 0, l_maximize: 0, l_fullscreen: 0,
     }
 }
@@ -127,6 +134,7 @@ pub fn register_surface(mut wm: WmState, toplevel_ptr: u64, surface_ptr: u64, sc
     wm.windows[idx] = LiveWindow {
         active: true, mapped: false, toplevel_ptr: toplevel_ptr, surface_ptr: surface_ptr,
         scene_tree_ptr: scene_tree_ptr, workspace: wm.workspace, fullscreen: false,
+        kind: 0, xsurface_ptr: 0, geom_x: 0, geom_y: 0, geom_w: 0, geom_h: 0,
         l_commit: 0, l_map: 0, l_unmap: 0, l_destroy: 0, l_maximize: 0, l_fullscreen: 0,
     }
     slot
@@ -147,7 +155,8 @@ pub fn map_window(mut wm: WmState, slot: i32) {
     let idx = slot.to_u64()
     if !wm.windows[idx].active { return }
     wm.windows[idx].mapped = true
-    if wm.shell_slot < 0 { wm.shell_slot = slot }
+    if wm.windows[idx].kind == 2 { return }
+    if wm.shell_slot < 0 && wm.windows[idx].kind == 0 { wm.shell_slot = slot }
     wm.focused_slot = slot
 }
 
@@ -180,7 +189,7 @@ pub fn set_fullscreen(mut wm: WmState, slot: i32, fs: bool) {
 pub fn first_visible_slot(wm: WmState) -> i32 {
     for i in 0..MAX_WINDOWS {
         let w = wm.windows[i]
-        if w.active && w.mapped && w.workspace == wm.workspace { return i.to_i32() }
+        if w.active && w.mapped && w.workspace == wm.workspace && w.kind != 2 { return i.to_i32() }
     }
     -1
 }
@@ -208,7 +217,7 @@ pub fn cycle_focus(mut wm: WmState, delta: i32) {
     let slots: Vec<i32> = []
     for i in 0..MAX_WINDOWS {
         let w = wm.windows[i]
-        if w.active && w.mapped && w.workspace == wm.workspace { slots.push(i.to_i32()) }
+        if w.active && w.mapped && w.workspace == wm.workspace && w.kind != 2 { slots.push(i.to_i32()) }
     }
     if slots.len() == 0 {
         wm.focused_slot = -1
