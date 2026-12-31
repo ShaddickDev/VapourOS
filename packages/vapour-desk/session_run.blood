@@ -33,7 +33,7 @@ pub fn main() -> u8 {
 }
 
 fn run_session() -> u8
-    needs { ui.WindowHost, std.sys.Env, std.sys.Fs, std.sys.Process }
+    needs { ui.WindowHost, std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Clock }
 {
     let args = std.os.args()
     if args.len() > 0 && args[0] == "lock" { return run_lock() }
@@ -43,7 +43,7 @@ fn run_session() -> u8
         .Some(mode) => desk_for_snapshot(mode, fresh()),
         .None => fresh(),
     }
-    if desk.centre { desk = probe_radios(desk) }
+    desk = probe_radios(desk)
     let opened = false
     let clean = true
     defer { if !clean { r.abort_turn() } }
@@ -58,6 +58,7 @@ fn run_session() -> u8
             opened = true
         }
         fill_window(mut desk, mut r)
+        let _plan = plan_session(desk)
         let now_ns = r.now_ns()
         let before = desk.cine_frame
         let cine_was = desk.cine
@@ -69,11 +70,11 @@ fn run_session() -> u8
         }
         let elapsed_ms = if desk.sky_origin_ns == 0 { 0 } else { ((now_ns - desk.sky_origin_ns) / 1000000).to_u32() }
         let sky_before = desk.sky_elapsed_ms
-        let (ch, cm) = clock_parts_from_ns(now_ns)
+        let (ch, cm) = clock_parts_wall()
         desk = Desk { sky_elapsed_ms: elapsed_ms, clock_hour: ch, clock_min: cm, ..desk }
         let tray_was = desk.radios.tray
         desk = sync_tray(desk)
-        if desk.centre && !desk.radios.probed { desk = probe_radios(desk) }
+        if !desk.radios.probed { desk = probe_radios(desk) }
         let sky_anim = sky_hz(desk) > 0
         if desk.cine_frame != before || desk.cine != cine_was || (sky_anim && desk.sky_elapsed_ms != sky_before) || desk.radios.tray != tray_was {
             r.invalidate_all()

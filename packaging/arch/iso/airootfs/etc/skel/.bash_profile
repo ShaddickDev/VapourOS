@@ -3,6 +3,15 @@ if [ "$(tty)" = "/dev/tty1" ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then
   mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
   export XDG_SESSION_TYPE=wayland
   export WLR_RENDERER_ALLOW_SOFTWARE=1
+  export WGPU_BACKEND=vulkan
+  # The live image ships lavapipe and virtio. Use lavapipe so the desk can
+  # compile its UI shaders when virtio Vulkan is incomplete.
+  if [ -f /usr/share/vulkan/icd.d/lvp_icd.json ]; then
+    export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json
+  elif [ -f /usr/share/vulkan/icd.d/virtio_icd.json ]; then
+    export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/virtio_icd.json
+  fi
+  export LD_LIBRARY_PATH="/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
   if [ -x /usr/bin/vapour-notify ]; then
     /usr/bin/vapour-notify serve >/tmp/vapour-notify.log 2>&1 &
   fi

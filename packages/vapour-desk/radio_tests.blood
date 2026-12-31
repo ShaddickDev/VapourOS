@@ -7,6 +7,7 @@ test "control centre names radios and detects wifi sentences without a scan" {
     assert wifi_line(desk.radios) == "Wi-Fi · no wireless interface"
     assert bluetooth_line(desk.radios) == "Bluetooth · unavailable"
     assert ethernet_line(desk.radios) == "Ethernet · unavailable"
+    assert radio_bar_wifi(desk.radios) == "Wi-Fi" && radio_bar_bt(desk.radios) == "BT"
     let posted = reduce(desk, .NotifyPost)
     assert posted.radios.tray.count == 1 && posted.radios.tray.items[0].shown
     let gone = reduce(posted, .NotifyDismiss)

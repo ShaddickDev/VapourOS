@@ -1,7 +1,7 @@
 namespace vapour_desk
 
-// Control centre host probe. Wireless interfaces are listed from sysfs
-// as soon as Control opens. A scan is a separate request.
+// Session host probe. Wireless interfaces are listed from sysfs.
+// bluetoothctl show is used only when an adapter exists. A scan is a separate request.
 
 priv fn read_trimmed(path: str) -> str
     needs { std.sys.Fs }
@@ -23,23 +23,34 @@ priv fn parse_u32(text: str) -> u32 {
     n
 }
 
-priv fn radio_capture(program: str, argv: Vec<str>) -> str
-    needs { std.sys.Process }
+priv fn run_tool(program: str, argv: Vec<str>) -> Option<std.sys.Output>
+    needs { std.sys.Fs, std.sys.Process }
 {
+    // bluetoothctl show waits forever when the guest has no adapter.
+    if std.sys.Fs.exists("/usr/bin/timeout") ?? false {
+        let args: Vec<str> = ["2", program.clone()]
+        for a in argv { args.push(a.clone()) }
+        let timed = std.sys.command("timeout")
+        let cmd = std.sys.Command { args: move args, ..timed }
+        return try std.sys.Process.run(cmd)
+    }
     let base = std.sys.command(program)
     let cmd = std.sys.Command { args: argv.clone(), ..base }
-    let out_opt: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+    try std.sys.Process.run(cmd)
+}
+
+priv fn radio_capture(program: str, argv: Vec<str>) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let out_opt = run_tool(program, argv)
     let .Some(out) = out_opt else { return "" }
     if out.stdout.len() > 0 { out.stdout } else { out.stderr }
 }
 
 priv fn ran_ok(program: str, argv: Vec<str>) -> bool
-    needs { std.sys.Process }
+    needs { std.sys.Fs, std.sys.Process }
 {
-    let base = std.sys.command(program)
-    let cmd = std.sys.Command { args: argv.clone(), ..base }
-    let out_opt: Option<std.sys.Output> = try std.sys.Process.run(cmd)
-    out_opt is .Some(_)
+    run_tool(program, argv) is .Some(_)
 }
 
 priv fn has_phy(name: str) -> bool
@@ -120,10 +131,11 @@ pub fn probe_radios(desk: Desk) -> Desk
         }
     }
     radios.wifi_tool = radio_capture("iwctl", vapour_radio.iwctl_list_argv()).len() > 0 || ran_ok("iwctl", ["--version"])
-    let bt_show = radio_capture("bluetoothctl", vapour_radio.bluetooth_show_argv())
-    radios.bt_tool = bt_show.len() > 0 || ran_ok("bluetoothctl", ["--version"])
+    radios.bt_tool = ran_ok("bluetoothctl", ["--version"])
     let adapters: Option<Vec<std.sys.DirEntry>> = try std.sys.Fs.list("/sys/class/bluetooth")
-    radios.bt_adapter = (adapters is .Some(list) && list.len() > 0) || vapour_radio.bluetooth_has_adapter(bt_show)
+    let has_bt = adapters is .Some(list) && list.len() > 0
+    let bt_show = if has_bt { radio_capture("bluetoothctl", vapour_radio.bluetooth_show_argv()) } else { "" }
+    radios.bt_adapter = has_bt || vapour_radio.bluetooth_has_adapter(bt_show)
     radios.bt_powered = vapour_radio.bluetooth_powered(bt_show)
     radios.tray = load_tray()
     with_radios(desk, radios)

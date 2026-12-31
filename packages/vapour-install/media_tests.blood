@@ -8,7 +8,7 @@ test "the live medium names the slim archiso packages and builds nothing" {
     assert image_package(4) == "wireplumber"
     assert image_package(8) == "dbus-broker-units"
     assert image_package(14) == "curl"
-    assert image_package(15) == "git" && image_package(16) == "gh"
+    assert image_package(15) == "git" && image_package(16) == "github-cli"
     assert image_package(26) == "linux-firmware-whence"
     assert image_package(35) == "scx-scheds"
     assert image_package(44) == "mkinitcpio"
@@ -22,6 +22,6 @@ test "the live medium names the slim archiso packages and builds nothing" {
     assert image_package(58) == "bluez"
     assert image_package(59) == "bluez-utils"
     assert image_package(60) == ""
-    assert image_has("gh") && image_has("git") && image_has("bluez") && image_has("bluez-utils")
+    assert image_has("github-cli") && image_has("git") && image_has("bluez") && image_has("bluez-utils")
     assert !image_has("hyprland") && !image_has("sway") && !image_has("noto-fonts-cjk")
 }

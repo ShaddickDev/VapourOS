@@ -25,7 +25,7 @@ pub fn image_package(index: u32) -> str {
     if index == 13 { return "cryptsetup" }
     if index == 14 { return "curl" }
     if index == 15 { return "git" }
-    if index == 16 { return "gh" }
+    if index == 16 { return "github-cli" }
     if index == 17 { return "dosfstools" }
     if index == 18 { return "efibootmgr" }
     if index == 19 { return "fontconfig" }
@@ -88,6 +88,6 @@ pub fn live_medium_ready() -> bool {
     if !image_has("arch-install-scripts") || !image_has("parted") { return false }
     if !image_has("syslinux") || !image_has("wlroots0.20") || !image_has("vulkan-icd-loader") { return false }
     if !image_has("wireplumber") || !image_has("curl") || !image_has("sudo") || !image_has("scx-scheds") { return false }
-    if !image_has("git") || !image_has("gh") { return false }
+    if !image_has("git") || !image_has("github-cli") { return false }
     image_has("amd-ucode") && image_has("intel-ucode")
 }

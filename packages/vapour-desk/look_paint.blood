@@ -3,14 +3,16 @@ namespace vapour_desk
 // NASA sky wall, plate picker, and Look thumbnails.
 
 pub fn paint_wall(desk: Desk, mut v: ui.View<Msg>) {
-    let id = if plate_covers(desk) && desk.cine == CINE_NONE { plate_id(desk.look, desk.theme) } else { wall_id(desk) }
-    if id.is_none() { return }
+    let plate = plate_id(desk.look, desk.theme)
+    let id = if plate_covers(desk) && desk.cine == CINE_NONE { plate } else { wall_id(desk) }
+    let shown = if id.is_none() { plate } else { id }
+    if shown.is_none() { return }
     let vp = v.vp()
     let w = if vp.w < 1.0 { 1280.0 } else { vp.w }
     let h = if vp.h < 1.0 { 800.0 } else { vp.h }
     let clip = v.style(ui.Style { clip_children: true, bg: .Some(paint_color(desk.theme, 0)) })
     v.stack("wall", ui.Box { w: .Fill, h: .Fill, style: clip }) { mut v =>
-        if desk.cine == CINE_NONE && !plate_covers(desk) {
+        if desk.cine == CINE_NONE && !plate_covers(desk) && !plate.is_none() {
             let sky = sky_motion(desk, desk.sky_elapsed_ms)
             paint_sky_layer(desk, w, h, sky, sky.alt_frame, sky.blend, mut v)
             if sky.alive && sky.blend > 0 && sky.blend < 1000 {
@@ -18,7 +20,7 @@ pub fn paint_wall(desk: Desk, mut v: ui.View<Msg>) {
                 paint_sky_layer(desk, w, h, sky, if sky.alt_frame == 0 { 2 } else { 0 }, back, mut v)
             }
         } else {
-            v.image("wall", ui.Size { w: w, h: h }, id)
+            v.image("wall", ui.Size { w: w, h: h }, shown)
         }
     }
 }
