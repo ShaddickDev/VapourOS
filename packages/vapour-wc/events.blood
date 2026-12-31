@@ -2,28 +2,12 @@ namespace vapour_wc
 
 // Pointer, cursor, clipboard, popup, and output/input lifecycle callbacks for `vapourwc`.
 
-/// Updates pointer focus under `(cursor.x, cursor.y)` using `wlr_scene_node_at`.
-priv fn surface_at_cursor(srv: Server, mut out_sx: f64, mut out_sy: f64) -> u64
-    needs { std.Unsafe, Wlr }
-{
-    let cx = read_f64(srv.cursor + OFF_CURSOR_X)
-    let cy = read_f64(srv.cursor + OFF_CURSOR_Y)
-    let node = Wlr.scene_node_at(srv.window_tree, cx, cy, mut out_sx, mut out_sy)
-    if node == 0 { return 0 }
-    if read_u32(node + OFF_SCENE_NODE_TYPE) != WLR_SCENE_NODE_BUFFER { return 0 }
-    let buf = Wlr.scene_buffer_from_node(node)
-    if buf == 0 { return 0 }
-    let ssurf = Wlr.scene_surface_try_from_buffer(buf)
-    if ssurf == 0 { return 0 }
-    read_u64(ssurf + OFF_SCENE_SURFACE_SURFACE)
-}
-
 pub fn refresh_pointer_focus(srv: Server, time_msec: u32)
     needs { std.Unsafe, Wlr }
 {
     let sx: f64 = 0.0
     let sy: f64 = 0.0
-    let surf = surface_at_cursor(srv, mut sx, mut sy)
+    let surf = surface_under_cursor(srv, mut sx, mut sy)
     if surf == 0 {
         Wlr.cursor_set_xcursor(srv.cursor, srv.cursor_mgr, c"default")
         Wlr.seat_pointer_notify_clear_focus(srv.seat)
@@ -80,7 +64,7 @@ pub fn on_cursor_button(listener: u64, event_ptr: u64) {
             if state == WL_POINTER_BUTTON_STATE_PRESSED && !srv.locked {
                 let sx: f64 = 0.0
                 let sy: f64 = 0.0
-                let surf = surface_at_cursor(srv, mut sx, mut sy)
+                let surf = surface_under_cursor(srv, mut sx, mut sy)
                 let slot = slot_for_input(srv, surf)
                 if slot >= 0 && !srv.x11[slot.to_u64()].override_redirect {
                     srv.wm.focused_slot = slot

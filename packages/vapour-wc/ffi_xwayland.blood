@@ -34,5 +34,4 @@ extern service Xwl {
     fn surface_close(surface: u64) = "wlr_xwayland_surface_close"
     fn surface_set_fullscreen(surface: u64, fullscreen: bool) = "wlr_xwayland_surface_set_fullscreen"
     fn surface_try_from_wlr_surface(surface: u64) -> u64 = "wlr_xwayland_surface_try_from_wlr_surface"
-    fn scene_node_destroy(node: u64) = "wlr_scene_node_destroy"
 }

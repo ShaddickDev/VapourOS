@@ -62,14 +62,14 @@ pub fn apply_window_activation(srv: Server, slot: u64, focused: bool)
 pub fn route_keyboard_focus(mut srv: Server)
     needs { std.Unsafe, Wlr }
 {
+    if srv.seat == 0 { return }
     let target = keyboard_surface(srv.wm)
-    if target == 0 || srv.active_keyboard == 0 || srv.seat == 0 {
-        if srv.seat != 0 { Wlr.seat_keyboard_clear_focus(srv.seat) }
+    if target == 0 || srv.active_keyboard == 0 {
+        Wlr.seat_keyboard_clear_focus(srv.seat)
         return
     }
-    Wlr.seat_keyboard_notify_enter(srv.seat, target, 0, 0, srv.active_keyboard + OFF_KEYBOARD_MODIFIERS)
     if seat_keyboard_surface(srv) != target {
-        Wlr.seat_keyboard_clear_focus(srv.seat)
+        Wlr.seat_keyboard_notify_enter(srv.seat, target, 0, 0, srv.active_keyboard + OFF_KEYBOARD_MODIFIERS)
     }
 }
 
@@ -95,6 +95,7 @@ pub fn route_pointer_focus(srv: Server)
     refresh_pointer_focus(srv, 0)
 }
 
+/// Topmost `wlr_surface` under the compositor cursor in scene coordinates.
 pub fn surface_under_cursor(srv: Server, mut out_sx: f64, mut out_sy: f64) -> u64
     needs { std.Unsafe, Wlr }
 {

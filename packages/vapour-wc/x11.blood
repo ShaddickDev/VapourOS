@@ -14,7 +14,7 @@ priv fn drop_x11_surface(mut srv: Server, slot: u64)
     srv.wm.windows[slot].l_map = 0
     srv.wm.windows[slot].l_unmap = 0
     srv.wm.windows[slot].surface_ptr = 0
-    if w.scene_tree_ptr != 0 { Xwl.scene_node_destroy(w.scene_tree_ptr) }
+    if w.scene_tree_ptr != 0 { Wlr.scene_node_destroy(w.scene_tree_ptr) }
     srv.wm.windows[slot].scene_tree_ptr = 0
     unmap_window(mut srv.wm, slot.to_i32())
 }

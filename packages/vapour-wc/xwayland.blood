@@ -3,6 +3,8 @@ namespace vapour_wc
 // Lazy XWayland startup for vpr-wc. The Xwayland process starts when an X11
 // client connects. New surfaces are registered by the X11 surface path.
 
+pub const X11_DISPLAY_NAME_MAX: u64 = 16
+
 pub fn read_x11_display(xwayland: u64) -> str
     needs { std.Unsafe }
 {
@@ -11,7 +13,7 @@ pub fn read_x11_display(xwayland: u64) -> str
     if ptr == 0 { return "" }
     let buf = std.bytes.Bytes.new()
     let i: u64 = 0
-    while i < 16 {
+    while i < X11_DISPLAY_NAME_MAX {
         let b = read_u8(ptr + i)
         if b == 0 { break }
         buf.push_byte(b)
