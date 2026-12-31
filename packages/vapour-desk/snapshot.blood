@@ -9,23 +9,21 @@ pub fn snapshot_mode() -> Option<str>
     needs { std.sys.Fs }
 {
     let text: Option<str> = try std.sys.Fs.read_text(SNAPSHOT_TAG_PATH)
-    move text
+    let .Some(raw) = text else { return .None }
+    .Some(raw.trim())
 }
 
 pub fn desk_for_snapshot(mode: str, desk: Desk) -> Desk {
-    let seeded = open_client(
-        Desk {
-            theme: vapour_render.THEME_MOSSLIGHT,
-            cine: CINE_NONE,
-            cine_frame: 0,
-            clock_hour: 14,
-            clock_min: 32,
-            sky_origin_ns: 5_000_000_000,
-            ..desk
-        },
-        .Terminal,
-    )
-    if mode == "centre" { return Desk { centre: true, ..seeded } }
-    if mode == "desktop" { return seeded }
-    seeded
+    let ready = finish_first_use(Desk {
+        theme: vapour_render.THEME_MOSSLIGHT,
+        cine: CINE_NONE,
+        cine_frame: 0,
+        clock_hour: 14,
+        clock_min: 32,
+        sky_origin_ns: 5_000_000_000,
+        ..desk
+    })
+    let shown = Desk { ai: SessionAi { assistant_open: false, ..ready.ai }, ..ready }
+    if mode == "centre" { return Desk { centre: true, ..shown } }
+    shown
 }

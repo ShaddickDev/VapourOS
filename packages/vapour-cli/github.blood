@@ -148,7 +148,7 @@ pub fn handle_github_login(plan_only: bool) -> str
 {
     if plan_only { return vapour_github.login_plan_text() }
     if !gh_ready() {
-        return "error: Arch package `gh` is not installed. The live image lists `gh`; otherwise `sudo pacman -S --needed gh git`\n"
+        return "error: Arch package `github-cli` is not installed. The live image lists `github-cli`; otherwise `sudo pacman -S --needed github-cli git`\n"
     }
     if !run_interactive(vapour_github.GH_BIN, ["auth", "login", "--hostname", "github.com", "--git-protocol", "https"]) {
         return "error: GitHub sign-in did not finish\n"
@@ -163,7 +163,7 @@ pub fn format_github_status() -> str
     needs { std.sys.Env, std.sys.Fs, std.sys.Process }
 {
     if !gh_ready() {
-        return "VapourOS GitHub: gh absent. Live image lists Arch `gh`. Sign-in needs that package.\n"
+        return "VapourOS GitHub: gh absent. Live image lists Arch `github-cli`. Sign-in needs that package.\n"
     }
     let login = signed_in_login()
     let who = if login.len() == 0 { "none" } else { login }

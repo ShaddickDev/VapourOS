@@ -318,6 +318,7 @@ pub fn on_keyboard_key(listener: u64, event_ptr: u64) {
         let kb = listener_tag(listener)
         if kb == 0 || event_ptr == 0 { return }
         let box_id = listener_box(listener)
+        if box_id == 0 { return }
         let time_msec = read_u32(event_ptr + OFF_KEY_EVENT_TIME)
         let keycode = read_u32(event_ptr + OFF_KEY_EVENT_KEYCODE)
         let state = read_u32(event_ptr + OFF_KEY_EVENT_STATE)
@@ -378,6 +379,7 @@ pub fn on_keyboard_key(listener: u64, event_ptr: u64) {
         }
         if !handled {
             let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
+                if srv.seat == 0 { return true }
                 Wlr.seat_set_keyboard(srv.seat, kb)
                 Wlr.seat_keyboard_notify_key(srv.seat, time_msec, keycode, state)
                 true

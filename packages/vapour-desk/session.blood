@@ -95,7 +95,7 @@ fn draw(desk: Desk, mut v: ui.View<Msg>) {
     let canvas = if desk.look.ready { ink_canvas(mut v, desk.theme) } else { canvas_style(mut v, desk.theme) }
     let chrome = chrome_of(desk)
     let show = chrome.bar is .Solid | .Glass | .Slim
-    let hide_chrome = desk.cine != CINE_NONE || plate_covers(desk)
+    let hide_chrome = plate_covers(desk)
     v.stack("root", ui.Box { h: .Fill, w: .Fill, style: canvas }) { mut v =>
         paint_wall(desk, mut v)
         if !hide_chrome {
@@ -107,10 +107,10 @@ fn draw(desk: Desk, mut v: ui.View<Msg>) {
                     paint_toast(desk, mut v)
                     if desk.centre {
                         paint_centre(desk, mut v)
-                    } else if !desk.ai.setup.setup_done {
-                        paint_first_use(desk, mut v)
-                    } else if desk.ai.assistant_open {
+                    } else if desk.ai.assistant_open && desk.ai.setup.setup_done {
                         paint_assistant(desk, mut v)
+                    } else if desk.menu && !desk.ai.setup.setup_done {
+                        paint_first_use(desk, mut v)
                     }
                 }
                 if show && chrome.edge is .Bottom { paint_bar(desk, mut v) }

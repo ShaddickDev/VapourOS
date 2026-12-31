@@ -65,6 +65,26 @@ pub fn eth_iface(radio: RadioDesk) -> str {
     short_of(radio.eth_name, radio.eth_len)
 }
 
+pub fn radio_bar_wifi(radio: RadioDesk) -> str {
+    if !radio.probed { return "Wi-Fi" }
+    if radio.wifi_count == 0 { return "Wi-Fi off" }
+    "Wi-Fi"
+}
+
+pub fn radio_bar_eth(radio: RadioDesk) -> str {
+    if !radio.probed { return "Eth" }
+    if radio.eth_state is .Up { return "Eth up" }
+    if radio.eth_len == 0 { return "Eth off" }
+    "Eth"
+}
+
+pub fn radio_bar_bt(radio: RadioDesk) -> str {
+    if !radio.probed { return "BT" }
+    if radio.bt_powered { return "BT on" }
+    if !radio.bt_adapter { return "BT off" }
+    "BT"
+}
+
 pub fn wifi_line(radio: RadioDesk) -> str {
     let tool = if radio.wifi_tool { "iwctl" } else { "" }
     let line = vapour_radio.wifi_sentence(radio.wifi_count.to_u32(), tool, radio.scanned)

@@ -14,7 +14,7 @@ btrfs-progs
 cryptsetup
 curl
 git
-gh
+github-cli
 dosfstools
 efibootmgr
 fontconfig

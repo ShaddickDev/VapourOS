@@ -51,7 +51,7 @@ pub fn plan_session(desk: Desk) -> FramePlan {
     let fw: i32 = 0
     let fh: i32 = 0
     for i in 0..vis.count {
-        let outer = vapour_layout.solve_tile(area, vis.count, i, policy)
+        let outer = tile_rect(desk, i, vis.count)
         let id = vis.ids[i]
         let fullscreen = !(policy.mode is .Float) && (policy.mode is .Monocle || vis.count == 1)
         let rect = vapour_comp.content_rect(outer, chrome.border_px, fullscreen)
