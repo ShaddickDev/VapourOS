@@ -54,7 +54,7 @@ pub fn plate_mean(id: u32) -> PlateMean {
 pub fn plate_credit(id: u32) -> str {
     if id == THEME_STARDUST { return "NASA, ESA, CSA, STScI. Webb NIRCam, Cosmic Cliffs, NGC 3324." }
     if id == THEME_MOSSLIGHT {
-        return "NASA, ESA, STScI. Hubble interacting spiral (natural-colour composite)."
+        return "NASA, ESA, STScI, Hubble ACS. Tadpole Galaxy UGC 10214 (Arp 188), heic0206a."
     }
     if id == THEME_LILYWATER {
         return "NASA, ESA, STScI. Hubble Ultra Deep Field (natural-colour composite)."
@@ -71,6 +71,6 @@ pub fn plate_colour_note(id: u32) -> str {
 
 pub fn theme_on(theme_id: u32, surface: ThemeSurface) -> u32 {
     let spec = theme_spec(theme_id)
-    if surface is .Installer && !spec.listed_in_picker { return THEME_STARDUST }
+    if surface is .Installer && !spec.listed_in_picker { return THEME_MOSSLIGHT }
     spec.id
 }

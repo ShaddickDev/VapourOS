@@ -28,16 +28,16 @@ pub fn paint_centre(desk: Desk, mut v: ui.View<Msg>) {
 }
 
 priv fn paint_quick_sheet(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
-    v.text("quick-h", "Sky · Display · Power · Network · Session", ink)
-    v.row("quick", ui.Box { gap: 4.0 }) { mut v =>
-        v.button_styled("q-sky", "Sky", hot, .Panel(0))
-        v.button_styled("q-disp", "Display", chip, .Panel(1))
-        v.button_styled("q-pow", "Power", chip, .Panel(2))
-        v.button_styled("q-net", "Network", chip, .OpenRoom(4))
-        v.button_styled("q-sess", "Session", chip, .Panel(4))
-    }
-    let net_line = vapour_control.line_for(.Network, desk.suite)
-    v.text("quick-net", net_line, ink)
+    v.text("sky-quick-h", "Sky", ink)
+    paint_plates(desk, chip, hot, ink, mut v)
+    v.text("disp-quick-h", "Display", ink)
+    paint_display(desk, chip, hot, ink, mut v)
+    v.text("pow-quick-h", "Power", ink)
+    paint_power(desk, chip, hot, ink, mut v)
+    v.text("net-quick-h", "Network", ink)
+    paint_network(desk, chip, hot, ink, mut v)
+    v.text("sess-quick-h", "Session", ink)
+    paint_session(desk, chip, hot, ink, mut v)
     v.text("more-h", "More settings", ink)
     paint_room_list(desk, chip, ink, mut v)
 }

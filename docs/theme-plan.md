@@ -4,11 +4,13 @@ One deep-space desk from boot to session, defined in [`packages/vapour-render/th
 
 ## 1. Canonical Theme Naming
 
+The shipped fresh desk uses **Tadpole galaxy** (`mosslight`): Hubble ACS plate UGC 10214 (Arp 188), release `heic0206a`. Cosmic cliffs and ultra deep field stay in the picker as alternates.
+
 ### Three NASA sky plates (shown in picker)
 | Theme | ID | Visual Archetype | Sky plate | Session motion |
 | --- | --- | --- | --- | --- |
-| **Cosmic cliffs** | `stardust` | Galaxy (`ARCHETYPE_GALAXY`) | Webb NIRCam Cosmic Cliffs (representative IR colour) | Slow JPEG drift and crossfade on shipped plates — not a GPU nebula shader |
-| **Spiral field** | `mosslight` | Galaxy (`ARCHETYPE_GALAXY`) | Hubble natural-colour spiral interacting pair | Same plate motion; neutral chrome, dust-amber accent |
+| **Tadpole galaxy** | `mosslight` | Galaxy (`ARCHETYPE_GALAXY`) | Hubble ACS Tadpole Galaxy UGC 10214 (`heic0206a`, natural colour) | **Default desk.** Slow JPEG drift and crossfade — not a GPU nebula shader |
+| **Cosmic cliffs** | `stardust` | Galaxy (`ARCHETYPE_GALAXY`) | Webb NIRCam Cosmic Cliffs (representative IR colour) | Same plate motion |
 | **Deep field** | `lilywater` | Galaxy (`ARCHETYPE_GALAXY`) | Hubble Ultra Deep Field (natural-colour composite) | Same plate motion |
 
 `stormglow` stays in the tree as an unlisted legacy slot (old storm art). It is not offered in the live sky picker.

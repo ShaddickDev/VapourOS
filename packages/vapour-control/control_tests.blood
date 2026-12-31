@@ -13,6 +13,13 @@ test "search opens firewall and ssh on Network alone" {
     assert rooms_for("iso").len() == 1 && rooms_for("iso")[0] is .Disk
 }
 
+test "live search includes this desk for sky and brightness" {
+    assert rooms_for_live("galaxy").len() >= 1 && rooms_for_live("galaxy")[0] is .Desk
+    assert rooms_for_live("brightness")[0] is .Desk
+    assert rooms_for_live("display")[0] is .Desk
+    assert rooms_for_live("ssh")[0] is .Network
+}
+
 test "boot, enrolment, firewall, and shutdown sentences stay unexecuted" {
     let env = vapour_boot.EacEnvironment {
         secure_boot_enabled: true,

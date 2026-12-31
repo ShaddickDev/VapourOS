@@ -166,7 +166,7 @@ pub fn rooms_for(query: str) -> Vec<Room> {
 }
 
 pub fn rooms_for_live(query: str) -> Vec<Room> {
-    let rooms = [Room.Machine, Room.Boot, Room.Disk, Room.Network, Room.Software, Room.People, Room.Stop]
+    let rooms = [Room.Desk, Room.Machine, Room.Boot, Room.Disk, Room.Network, Room.Software, Room.People, Room.Stop]
     let out: Vec<Room> = []
     let i: u64 = 0
     while i < rooms.len() {

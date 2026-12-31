@@ -26,7 +26,7 @@ pub fn fresh() -> Desk {
         mode: card.layout,
         gap_px: card.gap_px,
         master_permille: 550,
-        theme: vapour_render.THEME_STARDUST,
+        theme: vapour_render.THEME_MOSSLIGHT,
         power: .Balanced,
         panel: .Look,
         centre: false,

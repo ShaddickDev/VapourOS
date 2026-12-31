@@ -15,7 +15,6 @@ pub fn clock_parts_from_ns(now_ns: u64) -> (u8, u8) {
 }
 
 pub fn format_clock(hour: u8, min: u8) -> str {
-    if hour == 0 && min == 0 { return "" }
     let hh = if hour < 10 { "0${hour}" } else { "${hour}" }
     let mm = if min < 10 { "0${min}" } else { "${min}" }
     "${hh}:${mm}"

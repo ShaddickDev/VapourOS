@@ -53,7 +53,7 @@ priv fn paint_software(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.St
     v.text("lands", "An admitted update lands on ${vapour_control.update_lands()}.", ink)
 }
 
-priv fn paint_network(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+pub fn paint_network(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
     let line = vapour_control.line_for(.Network, desk.suite)
     v.text("net-h", line, ink)
     let dns = desk.suite.net.staged

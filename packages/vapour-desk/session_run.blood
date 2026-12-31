@@ -36,7 +36,10 @@ fn run_session() -> u8
 {
     let r = ui.app.Runner.open<ui.app.Main, Msg>()
     defer r.close()
-    let desk = fresh()
+    let desk = match snapshot_mode() {
+        .Some(mode) => desk_for_snapshot(mode, fresh()),
+        .None => fresh(),
+    }
     let opened = false
     let clean = true
     defer { if !clean { r.abort_turn() } }
