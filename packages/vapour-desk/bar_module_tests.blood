@@ -3,30 +3,33 @@ namespace vapour_desk
 test "right-side glyphs follow radio, display, volume, and assistant state" {
     let desk = fresh()
     assert radio_bar_wifi(desk.radios) == "~" && radio_bar_bt(desk.radios) == "*"
-    assert display_bar(desk) == "[]" && volume_bar(desk) == ")." && weather_bar(desk) == "wx."
-    assert ai_bar(desk) == "@." && language_bar(desk) == "en" && power_bar(desk) == "p"
+    assert display_bar(desk) == "▭" && volume_bar(desk) == "·" && weather_bar(desk) == "○"
+    assert ai_bar(desk) == "◇" && language_bar(desk) == "◎" && power_bar(desk) == "▬"
+    assert wifi_bar(desk.radios) == "◌" && bt_bar(desk.radios) == "◇" && centre_bar() == "▦"
     let wifi = RadioDesk { probed: true, wifi_count: 0, ..desk.radios }
     let wifi_on = RadioDesk { probed: true, wifi_count: 1, ..desk.radios }
     assert radio_bar_wifi(wifi) == "~." && radio_bar_wifi(wifi_on) == "~"
+    assert wifi_bar(wifi) == "○" && wifi_bar(wifi_on) == "●"
     let bt_off = RadioDesk { probed: true, bt_adapter: false, bt_powered: false, ..desk.radios }
     let bt_idle = RadioDesk { probed: true, bt_adapter: true, bt_powered: false, ..desk.radios }
     let bt_on = RadioDesk { probed: true, bt_adapter: true, bt_powered: true, ..desk.radios }
     assert radio_bar_bt(bt_off) == "*-" && radio_bar_bt(bt_idle) == "*" && radio_bar_bt(bt_on) == "*+"
+    assert bt_bar(bt_off) == "▽" && bt_bar(bt_idle) == "◇" && bt_bar(bt_on) == "◆"
     let staged = reduce(desk, .BrightUp)
-    assert staged.display_pending && display_bar(staged) == "[~]"
+    assert staged.display_pending && display_bar(staged) == "▣"
     let kept = reduce(staged, .KeepDisplay)
-    assert !kept.display_pending && display_bar(kept) == "[]"
+    assert !kept.display_pending && display_bar(kept) == "▭"
     let ready_vol = Desk { volume_ready: true, volume_muted: false, ..desk }
-    assert volume_bar(ready_vol) == ")"
+    assert volume_bar(ready_vol) == "◁"
     let muted = Desk { volume_muted: true, ..ready_vol }
-    assert volume_bar(muted) == ")-"
+    assert volume_bar(muted) == "×"
     let weather = Desk { weather_ready: true, ..desk }
-    assert weather_bar(weather) == "wx"
+    assert weather_bar(weather) == "☀"
     let german = reduce(desk, .LocalePick(1))
-    assert language_bar(german) == "de"
+    assert language_bar(german) == "◎" && vapour_locale.locale_prefix(german.ai.locale) == "de"
     let saver = Desk { power: .Saver, ..desk }
     let fast = Desk { power: .Performance, ..desk }
-    assert power_bar(saver) == "p." && power_bar(fast) == "p+"
+    assert power_bar(saver) == "▽" && power_bar(fast) == "△"
 }
 
 test "bar module clicks open the matching desk surface" {
@@ -43,16 +46,16 @@ test "bar module clicks open the matching desk surface" {
     let closed = reduce(centre, .ToggleCentre)
     assert !closed.centre
     let before = reduce(desk, .ToggleAssistant)
-    assert !before.ai.assistant_open && ai_bar(before) == "@."
+    assert !before.ai.assistant_open && ai_bar(before) == "◇"
     let ready = reduce(desk, .FinishSetup)
-    assert ready.ai.setup.setup_done && ready.ai.assistant_open && ai_bar(ready) == "@+"
+    assert ready.ai.setup.setup_done && ready.ai.assistant_open && ai_bar(ready) == "◆"
     let shut = reduce(ready, .ToggleAssistant)
-    assert !shut.ai.assistant_open && ai_bar(shut) == "@"
+    assert !shut.ai.assistant_open && ai_bar(shut) == "◈"
     let off_setup = vapour_ai.AgentSetup { setup_done: true, assistant_on: false, ..ready.ai.setup }
     let off = Desk { ai: SessionAi { setup: off_setup, assistant_open: false, ..ready.ai }, ..ready }
-    assert ai_bar(off) == "@."
+    assert ai_bar(off) == "◇"
     let shot = desk_for_snapshot("bar-clock", desk)
-    assert shot.bar_face == BAR_FACE_CLOCK && ai_bar(shot) == "@" && !shot.ai.assistant_open
+    assert shot.bar_face == BAR_FACE_CLOCK && ai_bar(shot) == "◈" && !shot.ai.assistant_open
     assert desk_for_snapshot("bar-glyphs", desk).bar_face == BAR_FACE_GLYPHS
     assert desk_for_snapshot("bar-spaces", desk).bar_face == BAR_FACE_SPACES
     assert desk_for_snapshot("bar-status", desk).bar_face == BAR_FACE_STATUS
@@ -69,23 +72,23 @@ test "this host reports missing volume tools and probed radio glyphs" {
         let amixer = std.sys.Fs.exists("/usr/bin/amixer") ?? false
         assert probed.volume_ready == (wpctl || pactl || amixer)
         if !probed.volume_ready {
-            assert volume_bar(probed) == ")."
+            assert volume_bar(probed) == "·"
             let toggled = reduce(probed, .ToggleMute)
-            assert !toggled.volume_muted && volume_bar(toggled) == ")."
+            assert !toggled.volume_muted && volume_bar(toggled) == "·"
         }
         let radios = probe_radios(fresh())
         assert radios.radios.probed
         if radios.radios.wifi_count == 0 {
-            assert radio_bar_wifi(radios.radios) == "~."
+            assert radio_bar_wifi(radios.radios) == "~." && wifi_bar(radios.radios) == "○"
         } else {
-            assert radio_bar_wifi(radios.radios) == "~"
+            assert radio_bar_wifi(radios.radios) == "~" && wifi_bar(radios.radios) == "●"
         }
         if radios.radios.bt_powered {
-            assert radio_bar_bt(radios.radios) == "*+"
+            assert radio_bar_bt(radios.radios) == "*+" && bt_bar(radios.radios) == "◆"
         } else if !radios.radios.bt_adapter {
-            assert radio_bar_bt(radios.radios) == "*-"
+            assert radio_bar_bt(radios.radios) == "*-" && bt_bar(radios.radios) == "▽"
         } else {
-            assert radio_bar_bt(radios.radios) == "*"
+            assert radio_bar_bt(radios.radios) == "*" && bt_bar(radios.radios) == "◇"
         }
         let (mw, mh, mark) = decode_art(vapour_render.logo_file())
         assert mw == 512 && mh == 512

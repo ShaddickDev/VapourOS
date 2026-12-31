@@ -95,13 +95,13 @@ priv fn paint_bar_language(desk: Desk, chip: ui.StyleId, mut v: ui.View<Msg>) {
 }
 
 priv fn paint_bar_modules(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, mut v: ui.View<Msg>) {
-    v.button_styled("wifi", radio_bar_wifi(desk.radios), chip, .Panel(8))
-    v.button_styled("bt", radio_bar_bt(desk.radios), chip, .Panel(8))
+    v.button_styled("wifi", wifi_bar(desk.radios), chip, .Panel(8))
+    v.button_styled("bt", bt_bar(desk.radios), chip, .Panel(8))
     let display = if desk.centre && desk.panel is .Display { hot } else { chip }
     v.button_styled("display", display_bar(desk), display, .Panel(1))
     if bar_item_on(desk.bar_items, BAR_ITEM_CONTROL) {
         let style = if desk.centre { hot } else { chip }
-        v.button_styled("centre", "+", style, .ToggleCentre)
+        v.button_styled("centre", centre_bar(), style, .ToggleCentre)
     }
     let volume = if desk.volume_muted { hot } else { chip }
     v.button_styled("volume", volume_bar(desk), volume, .ToggleMute)

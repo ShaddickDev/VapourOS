@@ -71,7 +71,7 @@ fn run_session() -> u8
             apply_stop_now(desk.pending_stop - 1)
             desk = Desk { pending_stop: 0, ..desk }
         }
-        let elapsed_ms = if desk.sky_origin_ns == 0 { 0 } else { ((now_ns - desk.sky_origin_ns) / 1000000).to_u32() }
+        let elapsed_ms = if desk.sky_origin_ns == 0 || now_ns < desk.sky_origin_ns { 0 } else { ((now_ns - desk.sky_origin_ns) / 1000000).to_u32() }
         let sky_before = desk.sky_elapsed_ms
         let clock_was_hour = desk.clock_hour
         let clock_was_min = desk.clock_min

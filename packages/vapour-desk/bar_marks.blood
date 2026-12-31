@@ -1,37 +1,55 @@
 namespace vapour_desk
 
-// Bar glyphs. Marks stay short so the 26 px strip keeps one spacing.
+// Bar glyphs. Shapes only, so the 26 px strip stays readable without words.
 
 pub fn weather_bar(desk: Desk) -> str {
-    if desk.weather_ready { return "wx" }
-    "wx."
+    if desk.weather_ready { return "☀" }
+    "○"
 }
 
 pub fn display_bar(desk: Desk) -> str {
-    if desk.display_pending { return "[~]" }
-    "[]"
+    if desk.display_pending { return "▣" }
+    "▭"
 }
 
 pub fn volume_bar(desk: Desk) -> str {
-    if !desk.volume_ready { return ")." }
-    if desk.volume_muted { return ")-" }
-    ")"
+    if !desk.volume_ready { return "·" }
+    if desk.volume_muted { return "×" }
+    "◁"
 }
 
 pub fn ai_bar(desk: Desk) -> str {
-    if !desk.ai.setup.setup_done || !desk.ai.setup.assistant_on { return "@." }
-    if desk.ai.assistant_open { return "@+" }
-    "@"
+    if !desk.ai.setup.setup_done || !desk.ai.setup.assistant_on { return "◇" }
+    if desk.ai.assistant_open { return "◆" }
+    "◈"
 }
 
 pub fn power_bar(desk: Desk) -> str {
-    if desk.power is .Saver { return "p." }
-    if desk.power is .Performance { return "p+" }
-    "p"
+    if desk.power is .Saver { return "▽" }
+    if desk.power is .Performance { return "△" }
+    "▬"
 }
 
 pub fn language_bar(desk: Desk) -> str {
-    vapour_locale.locale_prefix(desk.ai.locale)
+    let _ = desk
+    "◎"
+}
+
+pub fn wifi_bar(radio: RadioDesk) -> str {
+    if !radio.probed { return "◌" }
+    if radio.wifi_count == 0 { return "○" }
+    "●"
+}
+
+pub fn bt_bar(radio: RadioDesk) -> str {
+    if !radio.probed { return "◇" }
+    if radio.bt_powered { return "◆" }
+    if !radio.bt_adapter { return "▽" }
+    "◇"
+}
+
+pub fn centre_bar() -> str {
+    "▦"
 }
 
 pub fn probe_volume(desk: Desk) -> Desk
