@@ -39,6 +39,9 @@ pub fn handle_sign(args: [str]) -> str
     if args[1] == "status" {
         return format_sign_status()
     }
+    if args[1] == "secure-boot" {
+        return vapour_sign.secure_boot_plan()
+    }
     if args[1] == "verify" {
         if args.len() < 3 { return "error: vapour sign verify PATH\n" }
         if run_sign_helper(["verify", args[2].clone()]) {

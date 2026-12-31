@@ -58,6 +58,9 @@ test "vapour CLI routes version, themes, boot commands and status formatting cle
     let sign_opt = route_pure(["sign", "plan"])
     let .Some(sign_out) = sign_opt else { assert false; return }
     assert sign_out.contains("not Fortnite/EAC ready") && sign_out.contains("linux-vapour") && sign_out.contains("MokManager")
+    let sb_opt = route_pure(["sign", "secure-boot"])
+    let .Some(sb_out) = sb_opt else { assert false; return }
+    assert sb_out.contains("unsigned") && sb_out.contains("Fortnite has not been run")
 
     let rec_opt = route_pure(["recovery"])
     let .Some(rec_out) = rec_opt else { assert false; return }
