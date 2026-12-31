@@ -1,0 +1,7 @@
+Package {
+    name: "vapour_radio"
+    caps: []
+    deps: [
+        Dep { name: "vapour_net", source: .Path { path: "../vapour-net" } },
+    ]
+}

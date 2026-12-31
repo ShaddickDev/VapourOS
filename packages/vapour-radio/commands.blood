@@ -1,0 +1,56 @@
+namespace vapour_radio
+
+// Argv plans for Arch tools. Blood decides. The host package runs them.
+// Passwords are never stored and never placed on these commands.
+
+pub fn bluetooth_show_argv() -> Vec<str> {
+    ["show"]
+}
+
+pub fn bluetooth_scan_argv() -> Vec<str> {
+    ["--timeout", "8", "scan", "on"]
+}
+
+pub fn bluetooth_connect_argv(mac: str) -> Vec<str> {
+    ["connect", mac.clone()]
+}
+
+pub fn bluetooth_disconnect_argv(mac: str) -> Vec<str> {
+    ["disconnect", mac.clone()]
+}
+
+pub fn bluetooth_power_argv(on: bool) -> Vec<str> {
+    if on { ["power", "on"] } else { ["power", "off"] }
+}
+
+pub fn iwctl_list_argv() -> Vec<str> {
+    ["device", "list"]
+}
+
+pub fn iwctl_scan_argv(iface: str) -> Vec<str> {
+    ["station", iface.clone(), "scan"]
+}
+
+pub fn iwctl_connect_argv(iface: str, ssid: str) -> Vec<str> {
+    ["station", iface.clone(), "connect", ssid.clone()]
+}
+
+pub fn iwctl_disconnect_argv(iface: str) -> Vec<str> {
+    ["station", iface.clone(), "disconnect"]
+}
+
+pub fn networkctl_list_argv() -> Vec<str> {
+    ["list"]
+}
+
+pub fn networkctl_up_argv(iface: str) -> Vec<str> {
+    ["up", iface.clone()]
+}
+
+pub fn networkctl_down_argv(iface: str) -> Vec<str> {
+    ["down", iface.clone()]
+}
+
+pub fn connect_allowed(iface: str, ssid: str) -> bool {
+    iface_ok(iface) && ssid_ok(ssid) && !STORES_WIFI_SECRET
+}

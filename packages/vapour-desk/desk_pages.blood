@@ -1,6 +1,6 @@
 namespace vapour_desk
 
-// This desk. Eight sections. Tab ids come from panel_id.
+// This desk. Nine sections. Tab ids come from panel_id.
 
 priv fn tabs(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, mut v: ui.View<Msg>) {
     v.row("tabs", ui.Box { gap: 4.0 }) { mut v =>
@@ -14,6 +14,7 @@ priv fn tabs(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, mut v: ui.View<Msg>)
         v.button_styled("tab-${panel_id(.About)}", s(desk, "about"), if desk.panel is .About { hot } else { chip }, .Panel(panel_id(.About)))
         v.button_styled("tab-${panel_id(.Keys)}", s(desk, "keys"), if desk.panel is .Keys { hot } else { chip }, .Panel(panel_id(.Keys)))
         v.button_styled("tab-${panel_id(.Motion)}", s(desk, "motion"), if desk.panel is .Motion { hot } else { chip }, .Panel(panel_id(.Motion)))
+        v.button_styled("tab-${panel_id(.Radios)}", s(desk, "radios"), if desk.panel is .Radios { hot } else { chip }, .Panel(panel_id(.Radios)))
     }
 }
 
@@ -217,6 +218,8 @@ pub fn paint_this_desk(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.St
         paint_keys(desk, chip, hot, ink, mut v)
     } else if desk.panel is .Motion {
         paint_motion(desk, chip, hot, ink, mut v)
+    } else if desk.panel is .Radios {
+        paint_radios(desk, chip, hot, ink, mut v)
     } else {
         paint_look(desk, chip, hot, ink, mut v)
     }

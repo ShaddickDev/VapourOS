@@ -102,5 +102,6 @@ pub fn panel_id(panel: Panel) -> u8 {
         .About => 5,
         .Keys => 6,
         .Motion => 7,
+        .Radios => 8,
     }
 }

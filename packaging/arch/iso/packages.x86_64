@@ -56,3 +56,5 @@ vulkan-virtio
 vulkan-icd-loader
 freetype2
 harfbuzz
+bluez
+bluez-utils

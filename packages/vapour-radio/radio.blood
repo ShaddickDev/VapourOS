@@ -1,0 +1,91 @@
+namespace vapour_radio
+
+// Radio decisions. bluetoothctl, iwctl, and networkctl do the host work.
+// This package names the commands and never invents a connected network.
+
+pub const STORES_WIFI_SECRET: bool = false
+pub const FAKES_CONNECTED: bool = false
+
+@derive(Copy, Eq, Show)
+pub enum LinkKind {
+    Loopback,
+    Ethernet,
+    Wifi,
+    Other,
+}
+
+@derive(Copy, Eq, Show)
+pub enum RadioState {
+    Unavailable,
+    Detected,
+    Down,
+    Up,
+}
+
+pub fn iface_ok(name: str) -> bool {
+    vapour_net.is_device(name)
+}
+
+pub fn looks_wifi_name(name: str) -> bool {
+    name.starts_with("wl") || name.starts_with("wlan")
+}
+
+pub fn kind_from_facts(name: str, sys_type: u32, has_phy: bool) -> LinkKind {
+    if name == "lo" || sys_type == 772 { return .Loopback }
+    if has_phy || looks_wifi_name(name) { return .Wifi }
+    if sys_type == 1 { return .Ethernet }
+    .Other
+}
+
+pub fn skip_virtual(name: str) -> bool {
+    name == "lo" || name.starts_with("docker") || name.starts_with("veth") || name.starts_with("br-")
+}
+
+pub fn wifi_tool_name(tool: str) -> str {
+    if tool == "iwctl" || tool == "iwd" { return tool.clone() }
+    ""
+}
+
+pub fn tool_missing(kind: str) -> str {
+    "${kind} unavailable"
+}
+
+pub fn wifi_sentence(iface_count: u32, tool: str, scanned: bool) -> str {
+    if iface_count == 0 { return "Wi-Fi · no wireless interface" }
+    if tool.len() == 0 { return "Wi-Fi · ${iface_count} interface · tool unavailable" }
+    if !scanned { return "Wi-Fi · ${iface_count} interface · detected" }
+    "Wi-Fi · ${iface_count} interface · scanned"
+}
+
+pub fn ethernet_sentence(name: str, state: RadioState) -> str {
+    if name.len() == 0 || state is .Unavailable { return "Ethernet · unavailable" }
+    if state is .Up { return "Ethernet · ${name} · up" }
+    if state is .Down { return "Ethernet · ${name} · down" }
+    "Ethernet · ${name} · detected"
+}
+
+@derive(Copy, Eq)
+pub struct BtFacts {
+    pub tool: bool
+    pub adapter: bool
+    pub powered: bool
+}
+
+pub fn bluetooth_sentence(facts: BtFacts) -> str {
+    if !facts.tool { return "Bluetooth · unavailable" }
+    if !facts.adapter { return "Bluetooth · no adapter" }
+    if facts.powered { return "Bluetooth · powered" }
+    "Bluetooth · adapter off"
+}
+
+pub fn oper_state(text: str) -> RadioState {
+    let t = text.trim()
+    if t == "up" { return .Up }
+    if t == "down" || t == "dormant" || t == "lowerlayerdown" { return .Down }
+    if t.len() == 0 { return .Unavailable }
+    .Detected
+}
+
+pub fn never_connected(sentence: str) -> bool {
+    !sentence.contains("connected") || sentence.contains("not connected")
+}

@@ -30,6 +30,7 @@ priv fn catalog_en(key: str) -> str {
     if key == "about" { return "About" }
     if key == "keys" { return "Keys" }
     if key == "motion" { return "Motion" }
+    if key == "radios" { return "Radios" }
     if key == "language" { return "Language" }
     if key == "default_agent" { return "Default assistant" }
     if key == "optional" { return "Optional" }

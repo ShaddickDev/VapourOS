@@ -1,0 +1,146 @@
+namespace vapour_notifyd
+
+// Session notification daemon. Owns the tray file. Does not talk to dunst or mako.
+
+pub const DAEMON_HELP: str = "vapour-notify — VapourOS session notification daemon
+  vapour-notify send TITLE [BODY]   accept a notification and show it
+  vapour-notify list                list the session tray
+  vapour-notify show ID             show one notification
+  vapour-notify dismiss ID          dismiss one notification
+  vapour-notify status              print the tray sentence
+  vapour-notify serve               own the tray and keep serving until stop
+  vapour-notify drop TITLE [BODY]   leave a notice for the serving daemon
+  vapour-notify help                show this help"
+
+priv fn env_or(name: str, fallback: str) -> str
+    needs { std.sys.Env }
+{
+    let .Some(v) = std.sys.Env.var(name) else { return fallback.clone() }
+    if v.len() == 0 { fallback.clone() } else { v }
+}
+
+pub fn store_root() -> str
+    needs { std.sys.Env }
+{
+    vapour_notify.store_dir(env_or("XDG_RUNTIME_DIR", ""), env_or("HOME", ""))
+}
+
+priv fn tray_path() -> str
+    needs { std.sys.Env }
+{
+    "${store_root()}/${vapour_notify.STORE_NAME}"
+}
+
+pub fn load_tray() -> vapour_notify.Tray
+    needs { std.sys.Env, std.sys.Fs }
+{
+    let text: Option<str> = try std.sys.Fs.read_text(tray_path())
+    let .Some(s) = text else { return vapour_notify.empty_tray() }
+    vapour_notify.decode_tray(s)
+}
+
+pub fn save_tray(tray: vapour_notify.Tray) -> bool
+    needs { std.sys.Env, std.sys.Fs }
+{
+    let dir = store_root()
+    let made: Option<bool> = try {
+        std.sys.Fs.make_dir_all(dir)?
+        true
+    }
+    if !(made ?? false) { return false }
+    let wrote: Option<bool> = try {
+        std.sys.write_text(tray_path(), vapour_notify.encode_tray(tray))?
+        std.sys.write_text("${dir}/${vapour_notify.OWNER_NAME}", "vapour-notify\n")?
+        true
+    }
+    wrote ?? false
+}
+
+priv fn parse_id(text: str) -> u32 {
+    let n: u32 = 0
+    let i: u64 = 0
+    while i < text.len() {
+        let b = text.byte(i)
+        if b < 48 || b > 57 { break }
+        n = n * 10 + (b - 48).to_u32()
+        i = i + 1
+    }
+    n
+}
+
+pub fn format_list(tray: vapour_notify.Tray) -> str {
+    let out = "${vapour_notify.tray_sentence(tray)}\n"
+    let i: u64 = 0
+    while i < tray.count.to_u64() {
+        let note = tray.items[i]
+        let state = if note.dismissed { "dismissed" } else if note.shown { "shown" } else { "queued" }
+        out.push("${note.id} · ${state} · ${vapour_notify.title_of(note)} · ${vapour_notify.body_of(note)}\n")
+        i = i + 1
+    }
+    out
+}
+
+pub fn handle(args: [str]) -> str
+    needs { std.sys.Env, std.sys.Fs }
+{
+    if args.len() == 0 || args[0] == "help" || args[0] == "--help" {
+        return "${DAEMON_HELP}\n"
+    }
+    if args[0] == "serve" {
+        let tray = load_tray()
+        if !save_tray(tray) { return "error: could not own ${store_root()}\n" }
+        return "ok: vapour-notify owns ${store_root()}\n"
+    }
+    if args[0] == "drop" {
+        if args.len() < 2 { return "error: vapour-notify drop TITLE [BODY]\n" }
+        let body = if args.len() >= 3 { args[2] } else { "" }
+        if !drop_notice(args[1], body) { return "error: could not drop the notice\n" }
+        return "ok: dropped ${args[1]}\n"
+    }
+    if args[0] == "status" {
+        return "${vapour_notify.tray_sentence(load_tray())}\n"
+    }
+    if args[0] == "list" {
+        return format_list(load_tray())
+    }
+    if args[0] == "send" {
+        if args.len() < 2 { return "error: vapour-notify send TITLE [BODY]\n" }
+        let body = if args.len() >= 3 { args[2] } else { "" }
+        let accepted = vapour_notify.accept(load_tray(), args[1], body)
+        let shown = vapour_notify.show_notice(accepted, accepted.next_id - 1)
+        if !save_tray(shown) { return "error: could not write the tray\n" }
+        return "ok: shown ${accepted.next_id - 1}\n"
+    }
+    if args[0] == "show" {
+        if args.len() < 2 { return "error: vapour-notify show ID\n" }
+        let id = parse_id(args[1])
+        let tray = vapour_notify.show_notice(load_tray(), id)
+        if !save_tray(tray) { return "error: could not write the tray\n" }
+        return "ok: shown ${id}\n"
+    }
+    if args[0] == "dismiss" {
+        if args.len() < 2 { return "error: vapour-notify dismiss ID\n" }
+        let id = parse_id(args[1])
+        let tray = vapour_notify.dismiss(load_tray(), id)
+        if !save_tray(tray) { return "error: could not write the tray\n" }
+        return "ok: dismissed ${id}\n"
+    }
+    "error: unknown command `${args[0]}`\n${DAEMON_HELP}\n"
+}
+
+pub fn main() -> u8
+    fails { std.sys.IoError }
+{
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let out = handle(args)
+        std.sys.Stdio.write_out(std.bytes.of_str(out))?
+        if out.starts_with("error:") { return 1 }
+        if args.len() > 0 && args[0] == "serve" {
+            let held = serve_loop()
+            std.sys.Stdio.write_out(std.bytes.of_str(held))?
+            if held.starts_with("error:") { return 1 }
+        }
+        0
+    }
+}

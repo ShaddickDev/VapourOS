@@ -12,6 +12,7 @@ pub enum Panel {
     About
     Keys
     Motion
+    Radios
 }
 
 pub struct Desk {
@@ -59,6 +60,7 @@ pub struct Desk {
     pub menu_note: [u8; 192]
     pub menu_note_len: u8
     pub pending_stop: u8
+    pub radios: RadioDesk
 }
 
 @derive(Copy)
@@ -209,6 +211,7 @@ pub fn set_panel(desk: Desk, id: u8) -> Desk {
         else if id == 5 { Panel.About }
         else if id == 6 { Panel.Keys }
         else if id == 7 { Panel.Motion }
+        else if id == 8 { Panel.Radios }
         else { Panel.Look }
     let suite = vapour_control.open_room(desk.suite, vapour_control.Room.Desk)
     Desk { panel: panel, centre: true, suite: suite, ..desk }

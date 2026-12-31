@@ -73,6 +73,8 @@ pub fn paint_network(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.Styl
         v.button_styled("net-r", s(desk, "revert"), chip, .RevertDns)
     }
     v.text("net-n", "Keep applies DNS through resolvectl.", ink)
+    v.text("net-wifi", wifi_line(desk.radios), ink)
+    v.text("net-eth", ethernet_line(desk.radios), ink)
 }
 
 priv fn paint_stop(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {

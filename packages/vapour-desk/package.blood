@@ -7,6 +7,8 @@ Package {
         Dep { name: "vapour_comp", source: .Path { path: "../vapour-comp" } },
         Dep { name: "vapour_lang", source: .Path { path: "../vapour-lang" } },
         Dep { name: "vapour_control", source: .Path { path: "../vapour-control" } },
+        Dep { name: "vapour_notify", source: .Path { path: "../vapour-notify" } },
+        Dep { name: "vapour_radio", source: .Path { path: "../vapour-radio" } },
         Dep { name: "vapour_display", source: .Path { path: "../vapour-display" } },
         Dep { name: "vapour_input", source: .Path { path: "../vapour-input" } },
         Dep { name: "vapour_stage", source: .Path { path: "../vapour-stage" } },

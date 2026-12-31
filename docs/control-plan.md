@@ -20,7 +20,7 @@ The paints stay the four picker themes. Radius 12, frost 14, glass Surface. The 
 | Stop | Power off, halt, or reboot, with unmount first |
 | AI | Default assistant Grok, optional model kinds, Odysseus off until asked. No key is stored and no weights are downloaded |
 
-This desk keeps Look, Display, Power, Gaming, Session, About, Keys, and Motion. Display still stages for 15 seconds, then Keep or Revert. Power still reads `vapour-policy` and does not write sysctl. Heartbeat still refuses to replace Stardust.
+This desk keeps Look, Display, Power, Gaming, Session, About, Keys, Motion, and Radios. Display still stages for 15 seconds, then Keep or Revert. Power still reads `vapour-policy` and does not write sysctl. Heartbeat still refuses to replace Stardust.
 
 Look sets the gap to none (0), tight (8), room (12), or wide (24), and can still step by four pixels. The clamp stays 0 through 64. The bar is Solid (48), Glass (40), Slim (28), or Hidden, on the top or the bottom edge. Look also turns the mark, workspaces, layout, clock, and Control items on or off. The visible bar follows those choices on the next frame. Border steps by one pixel up to 8. Radius steps by two up to 24. A tiled window is inset by the border. A fullscreen window, including the only window on a workspace, keeps the tile. Glass is the sheet surface. It does not sample the wallpaper. The session still does not take the DRM seat. The same values are a session card in `vapour-lang`: `compositor vapourwc` and `manager vapourwm`. A card that names another compositor is refused.
 
@@ -51,7 +51,7 @@ Software also has Sign in and Upload. Sign in starts `foot` running `vapour gith
 
 ## Network, boot, and stop
 
-Network DNS uses the same stage, Keep, and Revert rhythm as display. The wish does not call systemd-resolved, networkd, or iwd. The default service is Quad9, with DNS over TLS except Off.
+Network DNS uses the same stage, Keep, and Revert rhythm as display. The wish does not call systemd-resolved, networkd, or iwd. The default service is Quad9, with DNS over TLS except Off. The session window shows live Wi-Fi and Ethernet state on that room. Boot detection stays `/usr/bin/vapour-net`. In-session Bluetooth, Wi-Fi, Ethernet, and notifications live on the Radios section of this desk.
 
 Boot answers from caller-supplied facts. The first EAC failure wins. `WRITES_EFI` and `SIGNS_VARIABLES` stay false. A Steam Deck enrolment says "Enrolment refused · Steam Deck".
 

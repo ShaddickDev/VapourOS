@@ -1,0 +1,114 @@
+namespace vapour_notifyd
+
+// Long-running session daemon. Serve owns the tray, drains inbox drops, and
+// sleeps between polls. A stop file ends the loop. Tests do not call serve.
+
+pub const SERVE_POLL_MS: i64 = 250
+
+priv fn inbox_dir() -> str
+    needs { std.sys.Env }
+{
+    "${store_root()}/inbox"
+}
+
+priv fn stop_path() -> str
+    needs { std.sys.Env }
+{
+    "${store_root()}/stop"
+}
+
+pub fn drop_notice(title: str, body: str) -> bool
+    needs { std.sys.Env, std.sys.Fs }
+{
+    if title.len() == 0 { return false }
+    let dir = inbox_dir()
+    let made: Option<bool> = try {
+        std.sys.Fs.make_dir_all(dir)?
+        true
+    }
+    if !(made ?? false) { return false }
+    let tray = load_tray()
+    let slot: u64 = 0
+    let path = "${dir}/drop-${tray.next_id}-${slot}.note"
+    while (std.sys.Fs.exists(path) ?? false) && slot < 32 {
+        slot = slot + 1
+        path = "${dir}/drop-${tray.next_id}-${slot}.note"
+    }
+    let wrote: Option<bool> = try {
+        std.sys.write_text(path, "${title}\n${body}\n")?
+        true
+    }
+    wrote ?? false
+}
+
+priv fn take_drop(name: str) -> bool
+    needs { std.sys.Env, std.sys.Fs }
+{
+    if !name.ends_with(".note") { return false }
+    let path = "${inbox_dir()}/${name}"
+    let text: Option<str> = try std.sys.Fs.read_text(path)
+    let .Some(raw) = text else { return false }
+    let lines = raw.lines()
+    if lines.len() == 0 || lines[0].len() == 0 { return false }
+    let body = if lines.len() >= 2 { lines[1] } else { "" }
+    let accepted = vapour_notify.accept(load_tray(), lines[0], body)
+    let shown = vapour_notify.show_notice(accepted, accepted.next_id - 1)
+    if !save_tray(shown) { return false }
+    let gone: Option<bool> = try {
+        std.sys.Fs.remove(path)?
+        true
+    }
+    gone ?? false
+}
+
+pub fn drain_inbox() -> u32
+    needs { std.sys.Env, std.sys.Fs }
+{
+    let dir = inbox_dir()
+    let made: Option<bool> = try {
+        std.sys.Fs.make_dir_all(dir)?
+        true
+    }
+    if !(made ?? false) { return 0 }
+    let entries_opt: Option<Vec<std.sys.DirEntry>> = try std.sys.Fs.list(dir)
+    let .Some(entries) = entries_opt else { return 0 }
+    let n: u32 = 0
+    for entry in entries {
+        if take_drop(entry.name) { n = n + 1 }
+    }
+    n
+}
+
+priv fn show_queued(tray: vapour_notify.Tray) -> vapour_notify.Tray {
+    let next = tray
+    let i: u64 = 0
+    while i < next.count.to_u64() {
+        let note = next.items[i]
+        if !note.shown && !note.dismissed {
+            next = vapour_notify.show_notice(next, note.id)
+        }
+        i = i + 1
+    }
+    next
+}
+
+pub fn serve_loop() -> str
+    needs { std.sys.Env, std.sys.Fs, std.sys.Clock }
+{
+    let tray = load_tray()
+    if !save_tray(tray) { return "error: could not own ${store_root()}\n" }
+    loop {
+        if std.sys.Fs.exists(stop_path()) ?? false {
+            let gone: Option<bool> = try {
+                std.sys.Fs.remove(stop_path())?
+                true
+            }
+            let _ = gone
+            return "ok: vapour-notify stopped\n"
+        }
+        let _ = drain_inbox()
+        let shown = show_queued(load_tray())
+        if !save_tray(shown) { return "error: could not write the tray\n" }
+        std.sys.Clock.sleep(std.time.millis(SERVE_POLL_MS))
+    }
+}
