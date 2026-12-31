@@ -1,0 +1,116 @@
+namespace vapour_install_host
+
+// Spawn Arch tools. Blood does not partition, format, or copy the root itself.
+
+pub fn run_ok(program: str, argv: Vec<str>) -> bool
+    needs { std.sys.Process }
+{
+    let base = std.sys.command(program)
+    let cmd = std.sys.Command { args: argv.clone(), ..base }
+    let opts = std.sys.SpawnOptions {
+        stdin: .Null, stdout: .Inherit, stderr: .Inherit,
+        own_group: false, reset_sigpipe: true, detached: false,
+    }
+    let child_opt: Option<std.sys.IoChild> = try std.sys.spawn_io(cmd, opts)
+    match move child_opt {
+        .Some(child) => {
+            let status_opt: Option<std.sys.Exit> = try std.sys.IoChild.wait(move child)
+            match status_opt {
+                .Some(st) => match st { .Code { code } => code == 0, _ => false },
+                .None => false,
+            }
+        },
+        .None => false,
+    }
+}
+
+pub fn run_capture(program: str, argv: Vec<str>) -> Option<str>
+    needs { std.sys.Process }
+{
+    let base = std.sys.command(program)
+    let cmd = std.sys.Command { args: argv.clone(), ..base }
+    let res: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+    let .Some(output) = res else { return .None }
+    .Some(output.stdout)
+}
+
+pub fn run_with_stdin(program: str, argv: Vec<str>, payload: str) -> bool
+    needs { std.sys.Process }
+{
+    let base = std.sys.command(program)
+    let cmd = std.sys.Command { args: argv.clone(), ..base }
+    let opts = std.sys.SpawnOptions {
+        stdin: .Pipe, stdout: .Inherit, stderr: .Inherit,
+        own_group: false, reset_sigpipe: true, detached: false,
+    }
+    let child_opt: Option<std.sys.IoChild> = try std.sys.spawn_io(cmd, opts)
+    let .Some(child) = child_opt else { return false }
+    let wrote: Option<bool> = try { std.sys.IoChild.write_all(mut child, std.bytes.of_str(payload))?; true }
+    std.sys.IoChild.close_stdin(mut child)
+    if !(wrote ?? false) {
+        std.sys.IoChild.abort(move child)
+        return false
+    }
+    let status_opt: Option<std.sys.Exit> = try std.sys.IoChild.wait(move child)
+    match status_opt {
+        .Some(st) => match st { .Code { code } => code == 0, _ => false },
+        .None => false,
+    }
+}
+
+pub fn chroot_ok(argv: Vec<str>) -> bool
+    needs { std.sys.Process }
+{
+    let args: Vec<str> = [vapour_install.TARGET_ROOT.clone()]
+    for a in argv { args.push(a.clone()) }
+    run_ok("arch-chroot", args)
+}
+
+pub fn uid_is_root() -> bool
+    needs { std.sys.Process }
+{
+    let out = run_capture("id", ["-u"])
+    let .Some(text) = out else { return false }
+    text.trim() == "0"
+}
+
+pub fn tool_present(name: str) -> bool
+    needs { std.sys.Fs }
+{
+    (std.sys.Fs.exists("/usr/bin/${name}") ?? false) || (std.sys.Fs.exists("/usr/sbin/${name}") ?? false)
+}
+
+pub fn read_trimmed(path: str) -> str
+    needs { std.sys.Fs }
+{
+    let text: Option<str> = try std.sys.Fs.read_text(path)
+    let .Some(s) = text else { return "" }
+    s.trim()
+}
+
+pub fn parse_u64_prefix(text: str) -> u64 {
+    let n: u64 = 0
+    for i in 0..text.len() {
+        let b = text.byte(i)
+        if b < 48 || b > 57 { break }
+        n = n * 10 + (b - 48).to_u64()
+    }
+    n
+}
+
+pub fn write_text(path: str, text: str) -> bool
+    needs { std.sys.Fs }
+{
+    let wrote: Option<bool> = try { std.sys.write_text(path, text)?; true }
+    wrote ?? false
+}
+
+pub fn ensure_dir(path: str) -> bool
+    needs { std.sys.Fs }
+{
+    let ok: Option<bool> = try {
+        std.sys.Fs.make_dir_all(path)?
+        true
+    }
+    ok ?? false
+}

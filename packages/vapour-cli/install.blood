@@ -6,7 +6,7 @@ namespace vapour_cli
 pub const INSTALL_HELP: str = "vapour install — install one built-in catalogue app
   vapour install <name> --confirm     install foot, gamescope, gamemode, steam, portal, flatpak, or firefox
   vapour install help                 show this help
-Does not build an AUR PKGBUILD, write an AppImage, or install VapourOS to disk."
+Does not build an AUR PKGBUILD, write an AppImage, or install VapourOS to disk. Use `vapour setup` for that."
 
 pub fn install_name_ok(name: str) -> bool {
     if name.len() == 0 || name.len() > 64 { return false }

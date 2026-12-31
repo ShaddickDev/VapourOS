@@ -1,0 +1,67 @@
+namespace vapour_install_host
+
+// Guided text prompts. A password is read from the terminal and is not logged.
+
+pub fn say(text: str)
+    needs { std.sys.Stdio }
+{
+    let wrote: Option<bool> = try { std.sys.Stdio.write_out(std.bytes.of_str(text))?; true }
+    if !(wrote ?? false) { return }
+}
+
+priv fn read_chunk(mut buf: std.bytes.Bytes) -> u64
+    needs { std.sys.Stdio }
+{
+    let n: Option<u64> = try std.sys.Stdio.read_in(mut buf)
+    n ?? 0
+}
+
+pub fn read_line() -> str
+    needs { std.sys.Stdio }
+{
+    let buf = std.bytes.Bytes.new()
+    while true {
+        let got = read_chunk(mut buf)
+        if got == 0 { break }
+        let text = buf.to_str() ?? ""
+        if text.contains("\n") { break }
+    }
+    (buf.to_str() ?? "").trim()
+}
+
+pub fn ask(label: str) -> str
+    needs { std.sys.Stdio }
+{
+    say("${label}")
+    read_line()
+}
+
+pub fn ask_default(label: str, fallback: str) -> str
+    needs { std.sys.Stdio }
+{
+    let raw = ask("${label} [${fallback}]: ")
+    if raw.len() == 0 { fallback.clone() } else { raw }
+}
+
+pub fn ask_secret(label: str) -> str
+    needs { std.sys.Process, std.sys.Stdio }
+{
+    say("${label}")
+    let hid = run_ok("stty", ["-echo"])
+    let raw = read_line()
+    if hid {
+        if !run_ok("stty", ["echo"]) { say("") }
+    }
+    say("\n")
+    raw
+}
+
+pub fn confirm_wipe(dev: str) -> bool
+    needs { std.sys.Stdio }
+{
+    say(vapour_install.destructive_warning(dev))
+    let again = ask("Type ${dev} to confirm the disk: ")
+    if again != dev { return false }
+    let word = ask("Type ${vapour_install.WIPE_WORD} to erase ${dev}: ")
+    vapour_install.wipe_word_ok(word)
+}

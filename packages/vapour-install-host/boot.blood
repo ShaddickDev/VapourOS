@@ -1,0 +1,66 @@
+namespace vapour_install_host
+
+// Install systemd-boot on UEFI, or syslinux on BIOS. Blood writes the text
+// entries. Arch bootctl, syslinux, and efibootmgr write the firmware files.
+
+priv fn uefi_live() -> bool
+    needs { std.sys.Fs }
+{
+    std.sys.Fs.exists("/sys/firmware/efi") ?? false
+}
+
+priv fn install_uefi(uuid: str) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let target = vapour_install.TARGET_ROOT
+    if !ensure_dir("${target}/boot/loader/entries") {
+        return "error: could not create the systemd-boot loader directory\n"
+    }
+    if !write_text("${target}/boot/loader/loader.conf", vapour_install.installed_loader_conf()) {
+        return "error: could not write loader.conf\n"
+    }
+    if !write_text("${target}/boot/loader/entries/vapour.conf", vapour_install.installed_boot_entry(uuid)) {
+        return "error: could not write the VapourOS boot entry\n"
+    }
+    if !chroot_ok(["bootctl", "--esp-path=/boot", "install"]) {
+        return "error: bootctl install failed\n"
+    }
+    ""
+}
+
+priv fn install_bios(dev: str, uuid: str) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let target = vapour_install.TARGET_ROOT
+    if !ensure_dir("${target}/boot/syslinux") {
+        return "error: could not create the syslinux directory\n"
+    }
+    if !write_text("${target}/boot/syslinux/syslinux.cfg", vapour_install.installed_syslinux_cfg(uuid)) {
+        return "error: could not write syslinux.cfg\n"
+    }
+    let copied = run_ok("cp", ["-a", "/usr/lib/syslinux/bios/.", "${target}/boot/syslinux/"])
+    if !copied {
+        let alt = run_ok("cp", ["-a", "/usr/lib/syslinux/.", "${target}/boot/syslinux/"])
+        if !alt { return "error: could not copy syslinux BIOS files\n" }
+    }
+    let efi = vapour_install.part_path(dev, 1)
+    if !run_ok("syslinux", ["--directory", "/boot/syslinux", "--install", efi.clone()]) {
+        if !chroot_ok(["syslinux", "--directory", "/syslinux", "--install", efi.clone()]) {
+            return "error: syslinux install failed on ${efi}\n"
+        }
+    }
+    if std.sys.Fs.exists("/usr/lib/syslinux/bios/gptmbr.bin") ?? false {
+        if !run_ok("dd", ["bs=440", "count=1", "conv=notrunc", "if=/usr/lib/syslinux/bios/gptmbr.bin", "of=${dev}"]) {
+            return "error: could not write the GPT BIOS boot code to ${dev}\n"
+        }
+    }
+    ""
+}
+
+pub fn install_bootloader(dev: str, uuid: str) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if uuid.len() == 0 { return "error: root UUID is missing\n" }
+    if uefi_live() { return install_uefi(uuid) }
+    install_bios(dev, uuid)
+}

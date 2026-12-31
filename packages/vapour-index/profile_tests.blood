@@ -79,7 +79,7 @@ test "the preset and the iso profile share the image plan names" {
         assert profile.contains("bios.syslinux") && profile.contains("uefi.systemd-boot")
         assert profile.contains("/usr/bin/vapourised") && profile.contains("/usr/bin/vapour-usb-helper") && profile.contains("/usr/bin/vapour-sign-helper")
         assert profile.contains("/usr/bin/vapour-net") && profile.contains("/usr/bin/vapour-display") && profile.contains("/usr/bin/vapour-session")
-        assert profile.contains("/usr/bin/vapour-notify") && profile.contains("/usr/bin/vapour-radio")
+        assert profile.contains("/usr/bin/vapour-notify") && profile.contains("/usr/bin/vapour-radio") && profile.contains("/usr/bin/vapour-install")
         let syslinux = std.sys.Fs.read_text("packaging/arch/iso/syslinux/syslinux.cfg")?
         assert syslinux.contains("vmlinuz-linux") && syslinux.contains("lockdown=integrity") && syslinux.contains("module.sig_enforce=1") && syslinux.contains("nomodeset")
         assert !syslinux.contains("Fortnite/EAC Ready")
@@ -89,14 +89,14 @@ test "the preset and the iso profile share the image plan names" {
         assert ver.len() > 0 && sha.len() == 64
         assert blood_toml.contains("packages/vapourised") && blood_toml.contains("packages/vapour-usb-helper") && blood_toml.contains("packages/vapour-sign-helper")
         assert blood_toml.contains("packages/vapour-net-host") && blood_toml.contains("packages/vapour-display-host") && blood_toml.contains("packages/vapour-session-host")
-        assert blood_toml.contains("packages/vapour-notify") && blood_toml.contains("packages/vapour-radio-host")
+        assert blood_toml.contains("packages/vapour-notify") && blood_toml.contains("packages/vapour-radio-host") && blood_toml.contains("packages/vapour-install-host")
         let sign_policy = std.sys.Fs.read_text("packaging/arch/polkit/org.vapouros.sign.policy")?
         assert sign_policy.contains("/usr/bin/vapour-sign-helper")
         let preset_sign = preset
         assert preset_sign.contains("vapour sign uki --confirm") && preset_sign.contains("not Fortnite/EAC ready")
         let motd = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/motd")?
         assert motd.contains("Fortnite has not been run") && !motd.contains("Fortnite/EAC kernel ready")
-        assert motd.contains("vapourised` is present and not enabled") && motd.contains("The disk installer is unfinished")
+        assert motd.contains("vapourised` is present and not enabled") && motd.contains("sudo vapour-install")
         assert motd.contains("vapour github login") && motd.contains("ships no GitHub token")
         assert motd.contains("Session lock uses Super+L and a PIN")
         let pkgbuild = render_pkgbuild(ver, sha)

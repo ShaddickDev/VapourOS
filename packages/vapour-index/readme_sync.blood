@@ -60,7 +60,7 @@ pub fn render_downloads_block(toolchain: str, sha256: str) -> str {
     out.push("This tree is workspace `v${vapour_usb.RELEASE_VERSION}`. No GitHub release or tag for `${vapour_usb.RELEASE_VERSION}` exists yet, so the download below is the published `v${PUBLISHED_VERSION}` ISO.\n\n")
     out.push("1. Download [${iso}](${dl}/${iso}) — Arch Linux `x86_64`, BIOS + UEFI, about 971 MiB.\n")
     out.push("2. Download [SHA256SUMS.txt](${dl}/SHA256SUMS.txt) into the same folder and run `sha256sum -c SHA256SUMS.txt --ignore-missing`.\n")
-    out.push("3. Boot the ISO in a VM (UEFI, 2 GiB RAM) or a spare machine. The live image does not install to disk.\n\n")
+    out.push("3. Boot the ISO in a VM (UEFI, 2 GiB RAM, 32 GiB disk) or a spare machine. From the live session run `sudo vapour-install` to install to disk. A wipe happens only after you confirm the disk and type WIPE.\n\n")
     out.push("```sh\n")
     out.push("curl -fL -o ${iso} ${dl}/${iso}\n")
     out.push("curl -fL -o SHA256SUMS.txt ${dl}/SHA256SUMS.txt\n")
@@ -155,7 +155,8 @@ pub fn main()
             scan_package("vapour-index", "Fuzzy matcher, README sync, and the Arch recipe text written for makepkg", "caps: [Fs, Stdio]")?,
             scan_package("vapour-usb", "USB creator: Linux and Windows both fetch the Arch ISO, optional local build plan, three UKI names, GPT header, Polkit", "caps: []")?,
             scan_package("vapour-hwmatch", "Hardware profile choice, x86-64 level, microcode package name, and amd_pstate families; writes nothing", "caps: []")?,
-            scan_package("vapour-install", "Installer questions and answers, an Omarchy carry that keeps home, display arrangement, 32 GiB floor, early paths, and a live image that names mkinitcpio-archiso; writes no disk and does not run mkarchiso", "caps: []")?,
+            scan_package("vapour-install", "Installer questions and answers, an Omarchy carry that keeps home, display arrangement, 32 GiB floor, early paths, disk names, and a live image that names mkinitcpio-archiso; writes no disk and does not run mkarchiso", "caps: []")?,
+            scan_package("vapour-install-host", "Guided disk installer (`/usr/bin/vapour-install`): lists disks, warns before a wipe, then asks Arch parted, mkfs, rsync, arch-chroot, and bootctl or syslinux to install the live system", "caps: [Env, Fs, Process, Stdio]")?,
             scan_package("vapour-fw", "Firewall open-set: strict, local play, allow and deny; port 22 is limited; does not call nft", "caps: []")?,
             scan_package("vapour-net", "Encrypted DNS, device names, and a fixed cable; does not call networkd, iwd, or resolved", "caps: []")?,
             scan_package("vapour-net-host", "Boot wireless helper (`/usr/bin/vapour-net`): detects radios, starts iwd and systemd-networkd, and leaves a saved or detectable Wi-Fi radio ready", "caps: [Env, Fs, Process, Stdio]")?,

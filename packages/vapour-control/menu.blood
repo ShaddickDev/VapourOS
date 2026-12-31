@@ -1,7 +1,7 @@
 namespace vapour_control
 
 // System-wide menu rows. The sheet still plans. A live click names a Blood CLI
-// command. Disk install stays unfinished. Lock and power-off call vapour-session.
+// command. Disk install opens the guided vapour-install flow. Lock and power-off call vapour-session.
 
 pub const MENU_COUNT: u8 = 12
 
@@ -31,7 +31,7 @@ pub fn menu_label(id: u8) -> str {
 pub fn menu_kind(id: u8) -> MenuKind {
     if id == 7 { return .Control }
     if id == 8 { return .Terminal }
-    if id == 9 { return .Refuse }
+    if id == 9 { return .Terminal }
     .Cli
 }
 
@@ -51,7 +51,6 @@ pub fn menu_needs_root(id: u8) -> bool {
 }
 
 pub fn menu_refusal(id: u8) -> str {
-    if id == 9 { return "The disk installer is unfinished. The live ISO does not write a target root." }
     ""
 }
 

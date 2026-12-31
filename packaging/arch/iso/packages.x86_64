@@ -64,3 +64,4 @@ mokutil
 openssl
 zstd
 xorg-xwayland
+rsync

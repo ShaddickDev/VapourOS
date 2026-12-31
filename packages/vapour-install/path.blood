@@ -1,0 +1,92 @@
+namespace vapour_install
+
+// Names and text for a disk install. This package still writes nothing.
+// The host installer uses these checks, then Arch tools do the work.
+
+pub const WIPE_WORD: str = "WIPE"
+pub const TARGET_ROOT: str = "/mnt/vapour"
+pub const INSTALL_MIN_PASSWORD: u64 = 8
+
+pub fn wipe_word_ok(raw: str) -> bool {
+    raw.trim() == WIPE_WORD
+}
+
+pub fn disk_short_name(dev: str) -> str {
+    if !dev.starts_with("/dev/") { return "" }
+    let name = dev[5..dev.len()]
+    if name.len() == 0 || name.contains("/") || name.contains("..") { return "" }
+    name.clone()
+}
+
+priv fn refused_kind(name: str) -> bool {
+    name.starts_with("loop") || name.starts_with("ram") || name.starts_with("sr")
+        || name.starts_with("zram") || name.starts_with("dm-") || name.starts_with("md")
+}
+
+priv fn last_is_digit(name: str) -> bool {
+    if name.len() == 0 { return false }
+    let b = name.byte(name.len() - 1)
+    b >= 48 && b <= 57
+}
+
+pub fn whole_disk_ok(dev: str) -> bool {
+    let name = disk_short_name(dev)
+    if name.len() == 0 || refused_kind(name) { return false }
+    if name.starts_with("nvme") {
+        return name.contains("n") && last_is_digit(name) && !name.contains("p")
+    }
+    if name.starts_with("mmcblk") {
+        return last_is_digit(name) && !name.contains("p")
+    }
+    if name.starts_with("sd") || name.starts_with("vd") || name.starts_with("hd") || name.starts_with("xvd") {
+        return !last_is_digit(name)
+    }
+    false
+}
+
+pub fn part_path(dev: str, index: u32) -> str {
+    if !whole_disk_ok(dev) || index == 0 { return "" }
+    let name = disk_short_name(dev)
+    if name.starts_with("nvme") || name.starts_with("mmcblk") {
+        return "${dev}p${index}"
+    }
+    "${dev}${index}"
+}
+
+pub fn password_ok(raw: str) -> bool {
+    if raw.len() < INSTALL_MIN_PASSWORD || raw.len() > 512 { return false }
+    if raw.contains(":") { return false }
+    let i: u64 = 0
+    while i < raw.len() {
+        let b = raw.byte(i)
+        if b < 32 || b == 127 { return false }
+        i = i + 1
+    }
+    true
+}
+
+pub fn destructive_warning(dev: str) -> str {
+    "WARNING: installing VapourOS to ${dev} destroys every partition and file on that disk.\nThe live USB or ISO is not written. Type the disk path again, then type ${WIPE_WORD}.\nNothing is wiped until both answers match.\n"
+}
+
+pub fn installed_loader_conf() -> str {
+    "default vapour.conf\ntimeout 3\nconsole-mode keep\neditor no\n"
+}
+
+pub fn installed_boot_entry(root_uuid: str) -> str {
+    "title VapourOS\nlinux /vmlinuz-linux\ninitrd /initramfs-linux.img\noptions root=UUID=${root_uuid} rw lockdown=integrity module.sig_enforce=1 iommu.passthrough=0 intel_iommu=on amd_iommu=on lsm=landlock,lockdown,yama,integrity,bpf console=tty0\n"
+}
+
+pub fn installed_syslinux_cfg(root_uuid: str) -> str {
+    "DEFAULT vapour\nPROMPT 0\nTIMEOUT 30\nLABEL vapour\n    LINUX /vmlinuz-linux\n    INITRD /initramfs-linux.img\n    APPEND root=UUID=${root_uuid} rw lockdown=integrity module.sig_enforce=1 console=tty0\n"
+}
+
+pub fn installed_mkinitcpio() -> str {
+    "MODULES=()\nBINARIES=()\nFILES=()\nHOOKS=(base udev autodetect microcode modconf kms keyboard keymap consolefont block filesystems fsck)\nCOMPRESSION=\"zstd\"\n"
+}
+
+pub fn install_plan_text(dev: str, hostname: str, user: str) -> str {
+    let efi = part_path(dev, 1)
+    let root = part_path(dev, 2)
+    "VapourOS disk install plan (writes nothing):\n  disk:      ${dev}\n  efi:       ${efi}  FAT32 2 GiB at /boot\n  root:      ${root}  btrfs\n  hostname:  ${hostname}\n  user:      ${user}\n  boot:      systemd-boot on UEFI, syslinux on BIOS\n  confirm:   type the disk path, then ${WIPE_WORD}\n"
+}

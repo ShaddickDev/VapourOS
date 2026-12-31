@@ -1,0 +1,87 @@
+namespace vapour_install_host
+
+// Hostname, account, fstab, and a stock initramfs. Live autologin is removed.
+
+priv fn remove_live_bits() -> bool
+    needs { std.sys.Process }
+{
+    let target = vapour_install.TARGET_ROOT
+    run_ok("rm", ["-f",
+        "${target}/etc/systemd/system/getty@tty1.service.d/autologin.conf",
+        "${target}/etc/sudoers.d/vapour-live",
+        "${target}/etc/systemd/system/multi-user.target.wants/vapour-live-user.service",
+        "${target}/etc/mkinitcpio.conf.d/archiso.conf",
+    ])
+}
+
+priv fn write_fstab() -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let dumped = run_capture("genfstab", ["-U", vapour_install.TARGET_ROOT])
+    let .Some(text) = dumped else { return "error: genfstab failed\n" }
+    if text.trim().len() == 0 { return "error: genfstab wrote an empty table\n" }
+    if !write_text("${vapour_install.TARGET_ROOT}/etc/fstab", text) {
+        return "error: could not write the target fstab\n"
+    }
+    ""
+}
+
+priv fn ensure_kernel() -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let target = vapour_install.TARGET_ROOT
+    if std.sys.Fs.exists("${target}/boot/vmlinuz-linux") ?? false { return "" }
+    if std.sys.Fs.exists("/boot/vmlinuz-linux") ?? false {
+        if run_ok("cp", ["-a", "/boot/vmlinuz-linux", "${target}/boot/vmlinuz-linux"]) { return "" }
+    }
+    if std.sys.Fs.exists("/run/archiso/bootmnt/arch/boot/x86_64/vmlinuz-linux") ?? false {
+        if run_ok("cp", ["-a", "/run/archiso/bootmnt/arch/boot/x86_64/vmlinuz-linux", "${target}/boot/vmlinuz-linux"]) {
+            return ""
+        }
+    }
+    "error: vmlinuz-linux is missing from the live system and the target /boot\n"
+}
+
+pub fn configure_system(hostname: str, user: str, password: str) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let target = vapour_install.TARGET_ROOT
+    if !write_text("${target}/etc/hostname", "${hostname}\n") {
+        return "error: could not write the target hostname\n"
+    }
+    if !remove_live_bits() {
+        return "error: could not remove live autologin files from the target\n"
+    }
+    if !write_text("${target}/etc/mkinitcpio.conf", vapour_install.installed_mkinitcpio()) {
+        return "error: could not write the installed mkinitcpio.conf\n"
+    }
+    if !write_text("${target}/etc/sudoers.d/wheel", "%wheel ALL=(ALL:ALL) ALL\n") {
+        return "error: could not write the wheel sudoers file\n"
+    }
+    let chmod_ok = run_ok("chmod", ["440", "${target}/etc/sudoers.d/wheel"])
+    if !chmod_ok { return "error: could not chmod the wheel sudoers file\n" }
+    let fstab = write_fstab()
+    if fstab.len() > 0 { return fstab }
+    let kernel = ensure_kernel()
+    if kernel.len() > 0 { return kernel }
+    if !chroot_ok(["useradd", "-m", "-G", "wheel,video,input,seat,audio", "-s", "/bin/bash", user.clone()]) {
+        let existed = chroot_ok(["id", user.clone()])
+        if !existed { return "error: could not create user ${user}\n" }
+    }
+    if !run_with_stdin("arch-chroot", [target.clone(), "chpasswd"], "root:${password}\n${user}:${password}\n") {
+        return "error: could not set the account passwords\n"
+    }
+    if !chroot_ok(["mkinitcpio", "-P"]) {
+        return "error: mkinitcpio failed on the installed system\n"
+    }
+    ""
+}
+
+pub fn root_uuid(dev: str) -> str
+    needs { std.sys.Process }
+{
+    let part = vapour_install.part_path(dev, 2)
+    let out = run_capture("blkid", ["-s", "UUID", "-o", "value", part])
+    let .Some(text) = out else { return "" }
+    text.trim()
+}

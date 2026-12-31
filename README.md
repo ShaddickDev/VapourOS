@@ -11,7 +11,7 @@
 [![Latest release](https://img.shields.io/github/v/release/ShaddickDev/VapourOS?label=release&style=flat-square)](https://github.com/ShaddickDev/VapourOS/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
 
-This tree is workspace `0.1.2`. The published download is still `v0.1.1`. First-party code is `anomalyco/blood`. The session compositor is vpr-wc (`/usr/bin/vapourwc`), with `vapour-desk` on top. First use sets the language and opens Grok. Other agents stay optional. Try a VM first. There is no disk installer and no shipped `linux-vapour`. Session lock uses Super+L and a PIN. Fortnite has not been run from this tree.
+This tree is workspace `0.1.2`. The published download is still `v0.1.1`. First-party code is `anomalyco/blood`. The session compositor is vpr-wc (`/usr/bin/vapourwc`), with `vapour-desk` on top. First use sets the language and opens Grok. Other agents stay optional. Try a VM first. From the live session, `sudo vapour-install` installs to disk after you confirm the wipe. There is no shipped `linux-vapour`. Session lock uses Super+L and a PIN. Fortnite has not been run from this tree.
 
 The bar has four faces: Glyphs, Clock, Spaces, and Status. Super+B cycles them. Marks on the strip are shapes. Super+T opens the theme flyout for Cliffs, Tadpole, Ultra deep, Mosslight, Stardust, and Lily Water. Ctrl+Space opens the control center. vpr-wc can start XWayland when an X11 client connects and maps those surfaces. A live X11 session has not been booted from this tree.
 
@@ -28,7 +28,7 @@ This tree is workspace `v0.1.2`. No GitHub release or tag for `0.1.2` exists yet
 
 1. Download [vapouros-0.1.1-x86_64.iso](https://github.com/ShaddickDev/VapourOS/releases/latest/download/vapouros-0.1.1-x86_64.iso) — Arch Linux `x86_64`, BIOS + UEFI, about 971 MiB.
 2. Download [SHA256SUMS.txt](https://github.com/ShaddickDev/VapourOS/releases/latest/download/SHA256SUMS.txt) into the same folder and run `sha256sum -c SHA256SUMS.txt --ignore-missing`.
-3. Boot the ISO in a VM (UEFI, 2 GiB RAM) or a spare machine. The live image does not install to disk.
+3. Boot the ISO in a VM (UEFI, 2 GiB RAM, 32 GiB disk) or a spare machine. From the live session run `sudo vapour-install` to install to disk. A wipe happens only after you confirm the disk and type WIPE.
 
 ```sh
 curl -fL -o vapouros-0.1.1-x86_64.iso https://github.com/ShaddickDev/VapourOS/releases/latest/download/vapouros-0.1.1-x86_64.iso
@@ -63,6 +63,7 @@ Pinned toolchain: [blood-0.0.29-linux-x86_64.tar.gz](https://github.com/anomalyc
 - [Themes](docs/theme-plan.md)
 - [Control](docs/control-plan.md)
 - [Boot and EAC](docs/boot-and-eac.md)
+- [Install](docs/install.md)
 - [Recovery](docs/recovery.md)
 - [Security](docs/security-plan.md)
 - [GitHub sign-in](docs/github-signin.md)
@@ -91,6 +92,6 @@ BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test --guard
 VapourOS is released under the [MIT License](LICENSE).
 
 <!-- VAPOUR:DYNAMIC:START -->
-> Workspace `v0.1.2` · `anomalyco/blood` `v0.0.29` · **52 packages** · **421 `.blood` files** · **30290 lines** · **0 lines of Rust/C/Python/JS**
+> Workspace `v0.1.2` · `anomalyco/blood` `v0.0.29` · **53 packages** · **434 `.blood` files** · **31243 lines** · **0 lines of Rust/C/Python/JS**
 
 <!-- VAPOUR:DYNAMIC:END -->

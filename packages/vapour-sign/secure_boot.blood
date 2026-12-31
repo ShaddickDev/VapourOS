@@ -11,7 +11,7 @@ pub fn live_boot_unsigned_claim() -> str {
 }
 
 pub fn install_boot_blocker_claim() -> str {
-    "This tree has no disk installer. On an installed system, `vapour sign boot --confirm` signs the signed kernel at /boot/vmlinuz-linux and the systemd-boot loader, and writes a Type 1 entry when the loader directory exists. linux-vapour is still not built. linux-cachyos-eac stays unmodified."
+    "After `vapour-install` writes a disk, `vapour sign boot --confirm` can sign the signed kernel at /boot/vmlinuz-linux and the systemd-boot loader, and write a Type 1 entry when the loader directory exists. linux-vapour is still not built. linux-cachyos-eac stays unmodified. A firmware Secure Boot boot of an installed system has not been run."
 }
 
 pub fn secure_boot_plan() -> str {
