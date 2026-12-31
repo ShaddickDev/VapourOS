@@ -49,7 +49,7 @@ pub fn splice_dynamic_section(readme: str, generated: str) -> str
 /// Renders the Downloads table dynamically from the active `Blood.toml` toolchain pin.
 pub fn render_downloads_block(toolchain: str, sha256: str) -> str {
     let url = "https://github.com/anomalyco/blood/releases/download/v${toolchain}/blood-${toolchain}-linux-x86_64.tar.gz"
-    "| Artifact | Target | Link / Build | Checksum / Notes |\n| :--- | :--- | :--- | :--- |\n| **VapourOS Media Installer** (`vapour-media-installer-x86_64`) | Any Linux `x86_64` | [vapour-media-installer-x86_64](https://github.com/ShaddickDev/VapourOS/releases/latest/download/vapour-media-installer-x86_64) (`chmod +x` · `./vapour-media-installer-x86_64 media download`) | Standalone ELF (`libc.so.6` only) · downloads or builds ISO locally |\n| **VapourOS Live ISO** (`vapouros-0.1.0-x86_64.iso`) | Arch Linux `x86_64` (BIOS + UEFI) | [vapouros-0.1.0-x86_64.iso](https://github.com/ShaddickDev/VapourOS/releases/latest/download/vapouros-0.1.0-x86_64.iso) | SHA-256 in [SHA256SUMS.txt](https://github.com/ShaddickDev/VapourOS/releases/latest/download/SHA256SUMS.txt) |\n| **Toolchain** (`v${toolchain}`) | Linux `x86_64` | [blood-${toolchain}-linux-x86_64.tar.gz](${url}) · `vapour toolchain update` | SHA-256 `${sha256}` |\n| **Source Repository** | Git | `git clone https://tangled.org/shaddickdev.tngl.sh/VapourOS` | workspace |"
+    "| Artifact | Target | Link / Build | Checksum / Notes |\n| :--- | :--- | :--- | :--- |\n| **VapourOS ISO media tool** (`vapour-media-installer-x86_64`) | Any Linux `x86_64` | [vapour-media-installer-x86_64](https://github.com/ShaddickDev/VapourOS/releases/latest/download/vapour-media-installer-x86_64) (`chmod +x` · `./vapour-media-installer-x86_64 media download`) | Standalone ELF (`libc.so.6` only) · downloads or builds the live ISO. Does not install to disk |\n| **VapourOS Live ISO** (`vapouros-0.1.0-x86_64.iso`) | Arch Linux `x86_64` (BIOS + UEFI) | [vapouros-0.1.0-x86_64.iso](https://github.com/ShaddickDev/VapourOS/releases/latest/download/vapouros-0.1.0-x86_64.iso) | SHA-256 in [SHA256SUMS.txt](https://github.com/ShaddickDev/VapourOS/releases/latest/download/SHA256SUMS.txt). Published `v0.1.0` is still the `main` image |\n| **Toolchain** (`v${toolchain}`) | Linux `x86_64` | [blood-${toolchain}-linux-x86_64.tar.gz](${url}) · `vapour toolchain update` | SHA-256 `${sha256}` |\n| **Source Repository** | Git | `git clone https://tangled.org/shaddickdev.tngl.sh/VapourOS` | workspace |"
 }
 
 /// Renders the live Markdown metrics banner and package table for `README.md`.
@@ -114,13 +114,13 @@ pub fn main()
         let toolchain = parse_toml_field(blood_toml, "toolchain")
         let blood_sha = parse_toml_field(blood_toml, "sha256_linux_x86_64")
         let metrics = [
-            scan_package("vapour-boot", "`vapouros-boot` commands: entry order, LUKS2 PIN direct-session, 60B handoff v2, and an EAC gate for keys, measured boot, IOMMU, and BPF", "caps: []")?,
+            scan_package("vapour-boot", "`vapouros-boot` commands: entry order, LUKS2 PIN policy, 60B handoff v2, and an EAC gate for keys, measured boot, IOMMU, and BPF. Plans an installed system; the live ISO does not install it", "caps: []")?,
             scan_package("vapour-cli", "Compiled native `/usr/bin/vapour` CLI: live Linux EFI/TPM/lockdown probe, themes, `media build-local`, `toolchain update`, and `vapouros-boot` commands", "caps: [Env, Fs, Process, Stdio]")?,
             scan_package("vapour-kernel", "Kernel image contract: `linux-vapour` keeps lockdown, BPF, and IOMMU passthrough off; `linux-cachyos-eac` is recognised. Names the six UKI sections and joins none", "caps: []")?,
             scan_package("vapour-policy", "Typed invariants: layout, gaps, bar, border, radius, OLED, power, lid, idle, USB, and scale", "caps: []")?,
             scan_package("vapour-ipc", "Canonical 4-byte LE framed Unix-socket JSON `Envelope`/`Response` + stream peeking", "caps: []")?,
             scan_package("vapour-layout", "Flat-arena tiling solver, exclusive zones, tiled edges, mullion snap, Direct Scanout", "caps: []")?,
-            scan_package("vapour-display", "EDID, scale, matrix, seat arrangement, shared clock; boot and installer on every output", "caps: []")?,
+            scan_package("vapour-display", "EDID, scale, matrix, seat arrangement, shared clock; boot scene and display-arrangement planner on every output", "caps: []")?,
             scan_package("vapour-wall", "Caliper bezel math, mullion zones, multi-CRTC fan-out, diagonal calibration line, FFV1 plates", "caps: []")?,
             scan_package("vapour-input", "Linux 24-byte `evdev` decoder, XKB modifiers, and a 16-row session bind table", "caps: []")?,
             scan_package("vapour-comp", "Wayland `1.26.0` wire codec, atomic KMS, explicit sync, tiled border inset, and `wp_color_manager_v1` version 3. Names `vapourwc`", "caps: []")?,
@@ -131,7 +131,7 @@ pub fn main()
             scan_package("vapour-stage", "Boot scene that continues into the desktop, idle screensaver of the plate or a word, loader letter sizes; no Plymouth", "caps: []")?,
             scan_package("vapour-shell", "Control Centre, Display Manager telemetry & magnetic canvas, rollback tick, Settings search", "caps: []")?,
             scan_package("vapour-desk", "Session window and control sheet: gaps, bar styles, border, keys, motion, HDR, boot scene, and the image row", "caps: []")?,
-            scan_package("vapour-control", "Eight-room sheet, word-prefix search, and one-origin installer; stages wishes and applies nothing", "caps: []")?,
+            scan_package("vapour-control", "Eight-room sheet, word-prefix search, and one-origin package plan; stages wishes and applies nothing", "caps: []")?,
             scan_package("vapour-session", "Session manager: kernel, theme, tile, Wayland configure, and one unexecuted host tick; does not own the DRM seat", "caps: []")?,
             scan_package("vapour-wasm", "Zero-host-import wasm check, 16 MiB module room, crash breaker, and the bar clock text", "caps: []")?,
             scan_package("vapour-ai", "Scene graph, MCP `2026-07-28`, nine model kinds, optional Odysseus helper with theme sync off", "caps: []")?,
@@ -152,9 +152,9 @@ pub fn main()
             scan_package("vapour-lock", "Lockout waits, and a chosen PIN of 4 to 64 beside the six-digit boot prompt", "caps: []")?,
             scan_package("vapour-shutdown", "Shutdown order: unmount last-first, detach virtual mounts, handoff only on reboot, never kexec", "caps: []")?,
             scan_package("vapour-daemon", "Named parts, vapour verbs, and host unit names; runs no command and starts no unit", "caps: []")?,
-            scan_package("vapourised", "Compiled native `/usr/bin/vapourised` online provisioning & system update daemon: waits for internet, enables `[multilib]`, auto-detects GPUs, installs Steam/Proton/EAC gaming & desktop stack", "caps: [Env, Fs, Process, Stdio]")?,
+            scan_package("vapourised", "Compiled native `/usr/bin/vapourised` online provisioning & system update daemon: waits for internet, enables `[multilib]`, auto-detects GPUs, installs Steam/Proton/Wine gaming packages and desktop extras. Does not install linux-vapour or linux-cachyos-eac. Fortnite has not been run", "caps: [Env, Fs, Process, Stdio]")?,
             scan_package("vapour-usb-helper", "Polkit USB flash helper (`/usr/bin/vapour-usb-helper`): validates a removable target, then asks Arch `dd` to write the ISO", "caps: [Env, Fs, Process, Stdio]")?,
-            scan_package("vapour-sign", "Owner shim/MOK plan for linux-vapour: key paths, EAC refusals, and the signing steps; generates no key and computes no signature", "caps: []")?,
+            scan_package("vapour-sign", "Owner shim/MOK plan for a linux-vapour UKI the operator must build: key paths, EAC refusals, and the signing steps; generates no key and computes no signature. This tree does not compile linux-vapour", "caps: []")?,
             scan_package("vapour-sign-helper", "Polkit owner-key helper (`/usr/bin/vapour-sign-helper`): generates the MOK with OpenSSL, signs with sbsign/sign-file, and queues enrollment with mokutil", "caps: [Env, Fs, Process, Stdio]")?,
             scan_package("applets-wasm", "Sandboxed reference ultrawide layout & battery widget (`allow_ffi: false`)", "allow_ffi: false")?,
         ]

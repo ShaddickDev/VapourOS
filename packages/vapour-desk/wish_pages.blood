@@ -19,7 +19,7 @@ pub fn paint_keys(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId
     }
     v.button_styled("bind-key", "Key ${vapour_input.key_name(desk.wish.staged_key)}", chip, .BindKey)
     v.button_styled("bind-stage", "Stage", hot, .StageBind)
-    v.text("bind-note", "A chord already in use is refused. Control and Lock keep a chord.", ink)
+    v.text("bind-note", "A chord already in use is refused. Control and Lock keep a chord. Session lock is not implemented.", ink)
 }
 
 pub fn paint_motion(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {

@@ -2,8 +2,9 @@ namespace vapourised
 
 // Pure provisioning planner for `/usr/bin/vapourised`.
 // Auto-matches detected PCI GPU vendors to Arch Vulkan/firmware packages, enables
-// `[multilib]` for 32-bit Steam/Proton/EAC runtimes, and plans online system updates
-// so the live ISO stays under 1 GB while full gaming & desktop setup completes on connect.
+// `[multilib]` for 32-bit Steam/Proton/Wine packages, and plans online system updates.
+// The live ISO stays slim. Full gaming and desktop setup waits for `sudo vapour update`.
+// This plan does not install linux-vapour or linux-cachyos-eac.
 
 pub const STATE_DIR: str = "/var/lib/vapour"
 pub const STATE_FILE: str = "/var/lib/vapour/provisioned.state"
@@ -80,7 +81,7 @@ priv fn push_unique(mut list: Vec<str>, item: str) {
 /// Computes the exact Arch package set to install online for `profile` and detected `gpus`.
 pub fn plan_packages(profile: ProvisionProfile, gpus: [GpuVendor]) -> Vec<str> {
     let pkgs: Vec<str> = []
-    // Core online completion (deferred from <1 GB slim ISO)
+    // Core online completion (deferred from the slim live ISO)
     push_unique(mut pkgs, "linux-lts")
     push_unique(mut pkgs, "sbctl")
     push_unique(mut pkgs, "git")
@@ -121,7 +122,7 @@ pub fn plan_packages(profile: ProvisionProfile, gpus: [GpuVendor]) -> Vec<str> {
     }
 
     if wants_gaming {
-        // Fortnite / Easy Anti-Cheat / Steam / Proton / low-latency gaming stack
+        // Steam / Proton / Wine / low-latency gaming packages. Not an EAC kernel.
         push_unique(mut pkgs, "steam")
         push_unique(mut pkgs, "gamemode")
         push_unique(mut pkgs, "lib32-gamemode")
@@ -147,7 +148,7 @@ pub fn plan_packages(profile: ProvisionProfile, gpus: [GpuVendor]) -> Vec<str> {
     pkgs
 }
 
-/// Idempotently enables `[multilib]` in Arch `/etc/pacman.conf` so 32-bit Steam/EAC/Wine packages resolve.
+/// Idempotently enables `[multilib]` in Arch `/etc/pacman.conf` so 32-bit Steam/Wine packages resolve.
 pub fn enable_multilib_conf(conf: str) -> str {
     let lines = conf.lines()
     let has_active_multilib = false

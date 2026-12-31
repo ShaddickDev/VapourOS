@@ -9,21 +9,21 @@ pub const VERSION_LINE: str = "VapourOS 0.1.0 (anomalyco/blood v0.0.28 · Arch L
 pub const CLI_HELP: str = "vapour — VapourOS Pure Blood system CLI
   vapour version                          show release and toolchain version
   vapour status                           probe live Linux EFI, TPM 2.0, lockdown and block devices
-  vapour gaming [status|setup]            check Fortnite/EAC kernel readiness or run online gaming setup
+  vapour gaming [status|setup]            probe live lockdown, IOMMU, and cmdline facts. Fortnite has not been run. Live kernel is stock Arch linux
   vapour update [--dry-run|--force|...]   run Pure Blood vapourised online system update & provisioning
   vapour usb [list|flash ISO DEV --confirm] list removable disks or flash through vapour-usb-helper
-  vapour sign [plan|status|keys|uki|modules|enroll] owner shim/MOK signing for linux-vapour
+  vapour sign [plan|status|keys|uki|kernel|file|modules|enroll|verify] owner MOK signing. This tree does not compile linux-vapour. Not Fortnite/EAC ready
   vapour themes [export <name> [gtk|qt]]  list living themes or export GTK4/Qt6 color tokens
-  vapour media [plan|download|build-local] download or build the Arch BIOS+UEFI ISO locally (host/container)
-  vapour toolchain [status|check|update]  check or update to newest anomalyco/blood release
-  vapour recovery                         show first-boot PIN, 3-try fallback & Btrfs rollback guide
+  vapour media [plan|download|build-local] download or build the Arch BIOS+UEFI live ISO (does not install to disk)
+  vapour toolchain [status|check|update]  check the pinned anomalyco/blood release or update through SHA-256
+  vapour recovery                         show planned installed-system recovery names. The live ISO does not install that system
   vapour boot <CMD> [ARGS...]             run any vapouros-boot command (try `vapour boot help`)
   vapour help                             show this help"
 
-pub const RECOVERY_GUIDE: str = "VapourOS Recovery & Rollback:
-  1. 3-try fallback: spent UKIs (+0-3) auto-skip to /efi/EFI/Linux/linux-lts+3-0.efi
-  2. LUKS2 unlock:   6-digit PIN direct-session, or 32-hex recovery key on lockout
-  3. Btrfs rollback: @home is never formatted; newest 5 @ snapshots + kept/running stay
+pub const RECOVERY_GUIDE: str = "VapourOS Recovery & Rollback (planned installed system; the live ISO does not install it):
+  1. Live fallback: Safe Mode / Nomodeset on stock Arch linux. linux-lts+3-0.efi is an installed UKI name this tree does not build
+  2. LUKS2 PIN policy is planned in vapour-boot. The live ISO does not enroll a PIN or skip a greeter
+  3. Btrfs rollback names: @home is never formatted; newest 5 @ snapshots + kept/running stay
   4. Diagnostics:    vapour status | vapour boot order | vapour toolchain status"
 
 /// Live host probe summary read from Linux `/proc`, `/sys`, and `/dev`.

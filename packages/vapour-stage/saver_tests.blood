@@ -47,6 +47,7 @@ test "the screensaver waits, covers, then leaves the lock for later" {
     assert saver_word(vapour_render.THEME_HEARTBEAT) == "heartbeat"
     assert saver_word(99) == "stardust"
     assert saver_line(.Showing).contains("Nothing is launched")
+    assert saver_line(.Locked).contains("not performed")
     assert saver_hold(vapour_render.THEME_STARDUST, 150, false) is .Showing
     assert saver_hold(vapour_render.THEME_STARDUST, 150, true) is .Hidden
     assert saver_hold(vapour_render.THEME_STARDUST, 300, false) is .Locked

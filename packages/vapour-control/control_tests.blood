@@ -53,7 +53,7 @@ test "boot, enrolment, firewall, and shutdown sentences stay unexecuted" {
     assert stop_sentence(true, .Reboot) == "reboot · unmount first"
     assert !vapour_vpn.STORES_KEYS && !vapour_clip.READS_SECRET_BYTES
     assert vapour_clip.secret_mark("x-kde-passwordManagerHint")
-    assert people_sentence(0) == "lock clear"
+    assert people_sentence(0) == "PIN tries clear"
     assert vapour_update.lands_on() == "@update"
 }
 

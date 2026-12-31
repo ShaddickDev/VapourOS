@@ -1,7 +1,8 @@
 namespace vapour_cli
 
-// Live Fortnite / Easy Anti-Cheat kernel readiness probe, online system updater
+// Live host kernel and cmdline probe, online system updater
 // bridge (`vapour update`), and live USB block-device enumeration (`vapour usb list`).
+// The probe is not an EAC-ready verdict. Fortnite has not been run from this tree.
 
 pub struct GamingProbe {
     pub kernel_release: str
@@ -80,7 +81,7 @@ pub fn format_gaming_probe(p: GamingProbe) -> str {
     } else {
         "NEEDS-TUNING (run `sudo vapour update`; the live image boots stock Arch linux)"
     }
-    "VapourOS Fortnite / Easy Anti-Cheat host probes:\n  verdict:      ${verdict}\n  kernel:       ${p.kernel_release}\n  lockdown:     ${yn(p.lockdown_integrity)} (integrity)\n  bpf-lsm:      ${yn(p.bpf_lsm_active)}\n  eac-cmdline:  ${yn(p.cmdline_eac_ok)}\n  iommu-groups: ${p.iommu_groups}\n  uefi / tpm2:  ${yn(p.uefi_booted)} / ${yn(p.tpm2_present)}\n  max_map_cnt:  ${yn(p.max_map_count_ok)} (>= 2147483642 recommended)\n  ntsync:       ${yn(p.ntsync_present)} (/dev/ntsync)\n  scx_lavd:     ${yn(p.scx_installed)} | gamemode: ${yn(p.gamemode_installed)} | steam: ${yn(p.steam_installed)}\n  vapourised:   ${yn(p.provisioned)} (/var/lib/vapour/provisioned.state)\n  note:         Fortnite has not been run from this tree; Epic still requires well-known Secure Boot keys\n"
+    "VapourOS host kernel and cmdline probes (not an EAC-ready verdict):\n  verdict:      ${verdict}\n  kernel:       ${p.kernel_release}\n  lockdown:     ${yn(p.lockdown_integrity)} (integrity)\n  bpf-lsm:      ${yn(p.bpf_lsm_active)}\n  eac-cmdline:  ${yn(p.cmdline_eac_ok)}\n  iommu-groups: ${p.iommu_groups}\n  uefi / tpm2:  ${yn(p.uefi_booted)} / ${yn(p.tpm2_present)}\n  max_map_cnt:  ${yn(p.max_map_count_ok)} (>= 2147483642 recommended)\n  ntsync:       ${yn(p.ntsync_present)} (/dev/ntsync)\n  scx_lavd:     ${yn(p.scx_installed)} | gamemode: ${yn(p.gamemode_installed)} | steam: ${yn(p.steam_installed)}\n  vapourised:   ${yn(p.provisioned)} (/var/lib/vapour/provisioned.state)\n  note:         Fortnite has not been run from this tree. The live kernel is stock Arch linux. Epic still requires well-known Secure Boot keys and linux-cachyos-eac\n"
 }
 
 pub fn handle_update(args: [str]) -> str

@@ -1,6 +1,6 @@
 namespace vapour_install
 
-// The installer lets a person place the displays before the copy.
+// Display-arrangement planner. Nothing is copied or written.
 // It writes no layout and drives no output.
 
 pub const ARRANGES_BEFORE_INSTALL: bool = true
