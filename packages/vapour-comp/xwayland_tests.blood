@@ -1,0 +1,14 @@
+namespace vapour_comp
+
+test "on-demand XWayland accepts wlroots DISPLAY names" {
+    assert xwayland_starts_on_demand()
+    assert valid_x11_display(":0")
+    assert valid_x11_display(":1")
+    assert valid_x11_display(":12")
+    assert !valid_x11_display("")
+    assert !valid_x11_display(":")
+    assert !valid_x11_display("0")
+    assert !valid_x11_display("wayland-0")
+    assert !valid_x11_display(":0.0")
+    assert !valid_x11_display(":a")
+}

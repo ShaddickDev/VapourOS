@@ -72,10 +72,14 @@ test "wm manages 32 slots, tiling modes, workspaces, focus, fullscreen, and hotk
     assert next_layout_mode(.Float) is .Dwindle
     let s2 = register_window(mut wm, 102, 202, 302)
     map_window(mut wm, s2)
+    let s3 = register_window(mut wm, 103, 203, 303)
+    map_window(mut wm, s3)
+    let tiled = compute_placements(wm)
     wm.mode = .Scrolling
     wm.scroll_x = 40
     let scrolled = compute_placements(wm)
     assert scrolled.len() >= 2
+    assert tiled.len() == 2 && scrolled[1].rect.x == tiled[1].rect.x - 40
     let stepped = step_anim(
         AnimRect { x: 0, y: 0, w: 100, h: 100, live: true },
         AnimRect { x: 60, y: 0, w: 100, h: 100, live: true },

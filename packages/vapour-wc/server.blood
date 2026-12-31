@@ -65,4 +65,9 @@ pub struct Server {
     pub anim_to: [AnimRect; 32]
     pub anim_step: u8
     pub layers: [LayerSlot; 8]
+    pub compositor: u64
+    pub xwayland: u64
+    pub l_xw_ready: u64
+    pub l_xw_surface: u64
+    pub l_xw_destroy: u64
 }

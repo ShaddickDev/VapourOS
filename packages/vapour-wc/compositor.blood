@@ -79,7 +79,7 @@ priv fn parse_u32_ascii(s: str) -> u32 {
 pub fn main() -> u8
     fails { std.sys.IoError }
 {
-    provide { std.sys.Host, std.Unsafe, Wl, Wlr, Xkb, Sys } {
+    provide { std.sys.Host, std.Unsafe, std.mem.Arena, Wl, Wlr, Xkb, Sys, Xwl } {
         let _sig = Sys.signal(SIGCHLD, SIG_IGN)
         let args = std.os.args()
         let exit_ms: u32 = 0
@@ -112,7 +112,8 @@ pub fn main() -> u8
         let allocator = Wlr.allocator_autocreate(backend, renderer)
         if allocator == 0 { Wlr.renderer_destroy(renderer); Wl.display_destroy(display); return 4 }
 
-        let _comp = Wlr.compositor_create(display, 5, renderer)
+        let compositor = Wlr.compositor_create(display, 5, renderer)
+        if compositor == 0 { Wlr.allocator_destroy(allocator); Wlr.renderer_destroy(renderer); Wl.display_destroy(display); return 4 }
         let _sub = Wlr.subcompositor_create(display)
         let _ddm = Wlr.data_device_manager_create(display)
         let output_layout = Wlr.output_layout_create(display)
@@ -147,12 +148,14 @@ pub fn main() -> u8
             locked: false, lock_rect: 0, lock_slot: -1, ctl_timer: 0, sock_raw: -1,
             anim_from: empty_anim(), anim_to: empty_anim(), anim_step: ANIM_STEPS,
             layers: [el, el, el, el, el, el, el, el],
+            compositor: compositor, xwayland: 0, l_xw_ready: 0, l_xw_surface: 0, l_xw_destroy: 0,
         }
         let .Ok(box_id) = std.hot.try_box_new(move srv) else {
             Wlr.allocator_destroy(allocator); Wlr.renderer_destroy(renderer); Wl.display_destroy(display); return 5
         }
         let _armed = std.hot.try_with_box_mut(box_id) { (mut boxed: Server) -> bool =>
             arm_ctl_timer(mut boxed, box_id)
+            arm_lazy_xwayland(mut boxed, box_id)
             true
         }
 
@@ -200,6 +203,10 @@ pub fn main() -> u8
         }
         Wl.display_run(display)
         Wl.display_destroy_clients(display)
+        let _dropped = std.hot.try_with_box_mut(box_id) { (mut boxed: Server) -> bool =>
+            drop_xwayland(mut boxed)
+            true
+        }
         detach_listener(lss); detach_listener(lsc); detach_listener(lcf); detach_listener(lca)
         detach_listener(lcb); detach_listener(lcma); detach_listener(lcm); detach_listener(ll)
         detach_listener(lp); detach_listener(lt); detach_listener(li); detach_listener(lo)

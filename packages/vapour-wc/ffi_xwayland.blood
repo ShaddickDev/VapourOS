@@ -1,0 +1,16 @@
+namespace vapour_wc
+
+// wlroots 0.20.3 `wlr_xwayland` offsets on Arch Linux x86_64.
+// Probed against the 0.20.3 headers: display_name 32, destroy 64, ready 80,
+// new_surface 96, sizeof 280. Surface mapping stays with the X11 surface worker.
+
+pub const OFF_XWAYLAND_DISPLAY_NAME: u64 = 32
+pub const OFF_XWAYLAND_DESTROY: u64 = 64
+pub const OFF_XWAYLAND_READY: u64 = 80
+pub const OFF_XWAYLAND_NEW_SURFACE: u64 = 96
+
+extern service Xwl {
+    fn xwayland_create(display: u64, compositor: u64, lazy: bool) -> u64 = "wlr_xwayland_create"
+    fn xwayland_set_seat(xwayland: u64, seat: u64) = "wlr_xwayland_set_seat"
+    fn xwayland_destroy(xwayland: u64) = "wlr_xwayland_destroy"
+}

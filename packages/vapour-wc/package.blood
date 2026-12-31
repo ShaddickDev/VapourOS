@@ -26,5 +26,6 @@ Package {
         Dep { name: "vapour_layout", source: .Path { path: "../vapour-layout" } },
         Dep { name: "vapour_policy", source: .Path { path: "../vapour-policy" } },
         Dep { name: "vapour_display", source: .Path { path: "../vapour-display" } },
+        Dep { name: "vapour_comp", source: .Path { path: "../vapour-comp" } },
     ]
 }
