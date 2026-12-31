@@ -1,0 +1,541 @@
+namespace vapour_wc
+
+// Native Pure Blood Wayland compositor & tiling window manager (`/usr/bin/vapourwc`).
+// Owns the DRM/KMS/headless/nested backend via `wlroots-0.20`, accepts real Wayland
+// `xdg_toplevel` clients, tiles them with `vapour_layout.solve_tile`, and handles
+// real keyboard & pointer input via `libinput` + `libxkbcommon`.
+
+/// Live compositor state stored in `std.hot` box #1 for C callback dispatch.
+pub struct Server {
+    pub display: u64
+    pub event_loop: u64
+    pub backend: u64
+    pub renderer: u64
+    pub allocator: u64
+    pub scene: u64
+    pub output_layout: u64
+    pub scene_layout: u64
+    pub xdg_shell: u64
+    pub seat: u64
+    pub cursor: u64
+    pub cursor_mgr: u64
+    pub active_keyboard: u64
+    pub has_keyboard: bool
+    pub has_pointer: bool
+    pub wm: WmState
+}
+
+priv fn read_u64(addr: u64) -> u64
+    needs { std.Unsafe }
+{
+    let p: std.ffi.Ptr<u64> = std.ffi.Ptr.from_raw(addr)
+    std.ffi.Ptr.read(p)
+}
+
+priv fn read_u32(addr: u64) -> u32
+    needs { std.Unsafe }
+{
+    let p: std.ffi.Ptr<u32> = std.ffi.Ptr.from_raw(addr)
+    std.ffi.Ptr.read(p)
+}
+
+priv fn read_i32(addr: u64) -> i32
+    needs { std.Unsafe }
+{
+    let p: std.ffi.Ptr<i32> = std.ffi.Ptr.from_raw(addr)
+    std.ffi.Ptr.read(p)
+}
+
+priv fn read_u8(addr: u64) -> u8
+    needs { std.Unsafe }
+{
+    let p: std.ffi.Ptr<u8> = std.ffi.Ptr.from_raw(addr)
+    std.ffi.Ptr.read(p)
+}
+
+/// Allocates a 32-byte `TaggedListener` resolved by exported symbol name and inserts it into a `wl_signal`.
+priv fn attach_listener(signal_addr: u64, cb_sym: std.ffi.CStr, tag: u64) -> u64
+    needs { std.Unsafe, Wl, Sys }
+{
+    let cb_ptr = Sys.dlsym(0, cb_sym)
+    if cb_ptr == 0 { return 0 }
+    let raw = Sys.calloc(1, 32)
+    if raw == 0 { return 0 }
+    let p: std.ffi.MutPtr<TaggedListener> = std.ffi.MutPtr.from_raw(raw)
+    std.ffi.MutPtr.write(p, TaggedListener { prev: 0, next: 0, notify: cb_ptr, tag: tag })
+    Wl.list_insert(signal_addr, raw)
+    raw
+}
+
+priv fn listener_tag(listener_addr: u64) -> u64
+    needs { std.Unsafe }
+{
+    read_u64(listener_addr + 24)
+}
+
+/// Re-tiles all active Wayland windows using `vapour_layout` and updates scene + focus.
+priv fn retile_and_focus(srv: Server)
+    needs { Wlr }
+{
+    let placements = compute_placements(srv.wm)
+    for pl in placements {
+        let w = srv.wm.windows[pl.slot]
+        if w.scene_tree_ptr != 0 {
+            Wlr.scene_node_set_enabled(w.scene_tree_ptr, pl.visible)
+            if pl.visible {
+                Wlr.scene_node_set_position(w.scene_tree_ptr, pl.rect.x, pl.rect.y)
+            }
+        }
+        if w.toplevel_ptr != 0 {
+            let is_focused = pl.visible && (srv.wm.focused_slot == pl.slot.to_i32())
+            if pl.visible && pl.rect.w > 0 && pl.rect.h > 0 {
+                let _s1 = Wlr.xdg_toplevel_set_tiled(w.toplevel_ptr, pl.tiled_edges)
+                let _s2 = Wlr.xdg_toplevel_set_size(w.toplevel_ptr, pl.rect.w, pl.rect.h)
+            }
+            let _s3 = Wlr.xdg_toplevel_set_activated(w.toplevel_ptr, is_focused)
+            if is_focused && w.scene_tree_ptr != 0 {
+                Wlr.scene_node_raise_to_top(w.scene_tree_ptr)
+            }
+        }
+    }
+    if srv.wm.focused_slot >= 0 && srv.wm.focused_slot.to_u64() < MAX_WINDOWS {
+        let fw = srv.wm.windows[srv.wm.focused_slot.to_u64()]
+        if fw.active && fw.mapped && fw.surface_ptr != 0 && srv.active_keyboard != 0 {
+            Wlr.seat_keyboard_notify_enter(
+                srv.seat,
+                fw.surface_ptr,
+                0,
+                0,
+                srv.active_keyboard + OFF_KEYBOARD_MODIFIERS,
+            )
+            return
+        }
+    }
+    Wlr.seat_keyboard_clear_focus(srv.seat)
+}
+
+@export("vapourwc_on_output_frame")
+pub fn on_output_frame(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wlr, Sys } {
+        let scene_output = listener_tag(listener)
+        if scene_output == 0 { return }
+        let _ok = Wlr.scene_output_commit(scene_output, 0)
+        let now = Timespec { tv_sec: 0, tv_nsec: 0 }
+        let _rc = Sys.clock_gettime(CLOCK_MONOTONIC, mut now)
+        Wlr.scene_output_send_frame_done(scene_output, now)
+    }
+}
+
+@export("vapourwc_on_output_request_state")
+pub fn on_output_request_state(_listener: u64, event_ptr: u64) {
+    provide { std.Unsafe, Wlr } {
+        if event_ptr == 0 { return }
+        let output = read_u64(event_ptr + OFF_REQ_STATE_OUTPUT)
+        let state = read_u64(event_ptr + OFF_REQ_STATE_STATE)
+        if output == 0 || state == 0 { return }
+        let _ok = Wlr.output_commit_state(output, state)
+        let w = read_i32(output + OFF_OUTPUT_WIDTH)
+        let h = read_i32(output + OFF_OUTPUT_HEIGHT)
+        let _res = std.hot.try_with_box_mut(1u64) { (mut srv: Server) -> bool =>
+            if w > 0 && h > 0 {
+                srv.wm.output_w = w
+                srv.wm.output_h = h
+                retile_and_focus(srv)
+            }
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_new_output")
+pub fn on_new_output(_listener: u64, output_ptr: u64) {
+    provide { std.Unsafe, Wl, Wlr, Sys } {
+        if output_ptr == 0 { return }
+        let _res = std.hot.try_with_box_mut(1u64) { (mut srv: Server) -> bool =>
+            let _init = Wlr.output_init_render(output_ptr, srv.allocator, srv.renderer)
+            let state = zero_output_state()
+            Wlr.output_state_init(mut state)
+            Wlr.output_state_set_enabled(mut state, true)
+            let mode = Wlr.output_preferred_mode(output_ptr)
+            if mode != 0 {
+                Wlr.output_state_set_mode(mut state, mode)
+            }
+            let _committed = Wlr.output_commit_state_buf(output_ptr, state)
+            Wlr.output_state_finish(mut state)
+
+            let l_out = Wlr.output_layout_add_auto(srv.output_layout, output_ptr)
+            let s_out = Wlr.scene_output_create(srv.scene, output_ptr)
+            Wlr.scene_output_layout_add_output(srv.scene_layout, l_out, s_out)
+
+            let _lf = attach_listener(output_ptr + OFF_OUTPUT_FRAME, c"vapourwc_on_output_frame", s_out)
+            let _lr = attach_listener(output_ptr + OFF_OUTPUT_REQUEST_STATE, c"vapourwc_on_output_request_state", output_ptr)
+
+            let w = read_i32(output_ptr + OFF_OUTPUT_WIDTH)
+            let h = read_i32(output_ptr + OFF_OUTPUT_HEIGHT)
+            if w > 0 && h > 0 {
+                srv.wm.output_w = w
+                srv.wm.output_h = h
+            }
+            // Stardust dark backdrop (#0e1018) at root of scene graph.
+            let bg = RgbaF32 { r: 0.055, g: 0.063, b: 0.094, a: 1.0 }
+            let _rect = Wlr.scene_rect_create(srv.scene, srv.wm.output_w, srv.wm.output_h, bg)
+            retile_and_focus(srv)
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_surface_commit")
+pub fn on_surface_commit(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wlr } {
+        let slot = listener_tag(listener).to_i32()
+        let _res = std.hot.try_with_box_mut(1u64) { (mut srv: Server) -> bool =>
+            if slot < 0 || slot.to_u64() >= MAX_WINDOWS { return false }
+            let w = srv.wm.windows[slot.to_u64()]
+            if !w.active || w.toplevel_ptr == 0 { return false }
+            let base = read_u64(w.toplevel_ptr + OFF_XDG_TOPLEVEL_BASE)
+            if base == 0 { return false }
+            let initial = read_u8(base + OFF_XDG_SURFACE_INITIAL_COMMIT)
+            if initial != 0 {
+                let _s = Wlr.xdg_toplevel_set_size(w.toplevel_ptr, 0, 0)
+            }
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_surface_map")
+pub fn on_surface_map(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wlr } {
+        let slot = listener_tag(listener).to_i32()
+        let _res = std.hot.try_with_box_mut(1u64) { (mut srv: Server) -> bool =>
+            map_window(mut srv.wm, slot)
+            retile_and_focus(srv)
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_surface_unmap")
+pub fn on_surface_unmap(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wlr } {
+        let slot = listener_tag(listener).to_i32()
+        let _res = std.hot.try_with_box_mut(1u64) { (mut srv: Server) -> bool =>
+            unmap_window(mut srv.wm, slot)
+            retile_and_focus(srv)
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_toplevel_destroy")
+pub fn on_toplevel_destroy(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wl, Wlr, Sys } {
+        let slot = listener_tag(listener).to_i32()
+        Wl.list_remove(listener)
+        Sys.free(listener)
+        let _res = std.hot.try_with_box_mut(1u64) { (mut srv: Server) -> bool =>
+            remove_window(mut srv.wm, slot)
+            retile_and_focus(srv)
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_new_toplevel")
+pub fn on_new_toplevel(_listener: u64, toplevel_ptr: u64) {
+    provide { std.Unsafe, Wl, Wlr, Sys } {
+        if toplevel_ptr == 0 { return }
+        let xdg_surface = read_u64(toplevel_ptr + OFF_XDG_TOPLEVEL_BASE)
+        if xdg_surface == 0 { return }
+        let surface = read_u64(xdg_surface + OFF_XDG_SURFACE_SURFACE)
+        if surface == 0 { return }
+        let _res = std.hot.try_with_box_mut(1u64) { (mut srv: Server) -> bool =>
+            let tree = Wlr.scene_xdg_surface_create(srv.scene, xdg_surface)
+            let slot = register_window(mut srv.wm, toplevel_ptr, surface, tree)
+            if slot < 0 { return false }
+            let tag = slot.to_u64()
+            let _lc = attach_listener(surface + OFF_SURFACE_COMMIT, c"vapourwc_on_surface_commit", tag)
+            let _lm = attach_listener(surface + OFF_SURFACE_MAP, c"vapourwc_on_surface_map", tag)
+            let _lu = attach_listener(surface + OFF_SURFACE_UNMAP, c"vapourwc_on_surface_unmap", tag)
+            let _ld = attach_listener(toplevel_ptr + OFF_XDG_TOPLEVEL_DESTROY, c"vapourwc_on_toplevel_destroy", tag)
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_keyboard_modifiers")
+pub fn on_keyboard_modifiers(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wlr } {
+        let kb = listener_tag(listener)
+        if kb == 0 { return }
+        let _res = std.hot.try_with_box_mut(1u64) { (mut srv: Server) -> bool =>
+            Wlr.seat_set_keyboard(srv.seat, kb)
+            Wlr.seat_keyboard_notify_modifiers(srv.seat, kb + OFF_KEYBOARD_MODIFIERS)
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_keyboard_key")
+pub fn on_keyboard_key(listener: u64, event_ptr: u64) {
+    provide { std.Unsafe, Wl, Wlr, Xkb, Sys } {
+        let kb = listener_tag(listener)
+        if kb == 0 || event_ptr == 0 { return }
+        let time_msec = read_u32(event_ptr + OFF_KEY_EVENT_TIME)
+        let keycode = read_u32(event_ptr + OFF_KEY_EVENT_KEYCODE)
+        let state = read_u32(event_ptr + OFF_KEY_EVENT_STATE)
+        let handled = false
+        if state == WL_KEYBOARD_KEY_STATE_PRESSED {
+            let xkb_state = read_u64(kb + OFF_KEYBOARD_XKB_STATE)
+            let mods = Wlr.keyboard_get_modifiers(kb)
+            if xkb_state != 0 {
+                let sym = Xkb.state_key_get_one_sym(xkb_state, keycode + 8)
+                let action = resolve_keybind(mods, sym)
+                if !(action is .Forward) {
+                    handled = true
+                    let _res = std.hot.try_with_box_mut(1u64) { (mut srv: Server) -> bool =>
+                        match action {
+                            .Forward => {},
+                            .SpawnTerminal => {
+                                if Sys.fork() == 0 {
+                                    let _rc = Sys.execlp(c"foot", c"foot", 0)
+                                }
+                            },
+                            .CloseFocused => {
+                                if srv.wm.focused_slot >= 0 && srv.wm.focused_slot.to_u64() < MAX_WINDOWS {
+                                    let fw = srv.wm.windows[srv.wm.focused_slot.to_u64()]
+                                    if fw.active && fw.toplevel_ptr != 0 {
+                                        Wlr.xdg_toplevel_send_close(fw.toplevel_ptr)
+                                    }
+                                }
+                            },
+                            .CycleLayout => {
+                                srv.wm.mode = next_layout_mode(srv.wm.mode)
+                                retile_and_focus(srv)
+                            },
+                            .FocusPrev => {
+                                cycle_focus(mut srv.wm, -1)
+                                retile_and_focus(srv)
+                            },
+                            .FocusNext => {
+                                cycle_focus(mut srv.wm, 1)
+                                retile_and_focus(srv)
+                            },
+                            .SwitchWorkspace(ws) => {
+                                switch_workspace(mut srv.wm, ws)
+                                retile_and_focus(srv)
+                            },
+                            .ExitCompositor => {
+                                Wl.display_terminate(srv.display)
+                            },
+                        }
+                        true
+                    }
+                }
+            }
+        }
+        if !handled {
+            let _res = std.hot.try_with_box_mut(1u64) { (mut srv: Server) -> bool =>
+                Wlr.seat_set_keyboard(srv.seat, kb)
+                Wlr.seat_keyboard_notify_key(srv.seat, time_msec, keycode, state)
+                true
+            }
+        }
+    }
+}
+
+@export("vapourwc_on_new_input")
+pub fn on_new_input(_listener: u64, device_ptr: u64) {
+    provide { std.Unsafe, Wl, Wlr, Xkb, Sys } {
+        if device_ptr == 0 { return }
+        let dev_type = read_u32(device_ptr + OFF_INPUT_TYPE)
+        let _res = std.hot.try_with_box_mut(1u64) { (mut srv: Server) -> bool =>
+            if dev_type == WLR_INPUT_DEVICE_KEYBOARD {
+                let kb = Wlr.keyboard_from_input_device(device_ptr)
+                if kb != 0 {
+                    let ctx = Xkb.context_new(0)
+                    if ctx != 0 {
+                        let km = Xkb.keymap_new_from_names(ctx, 0, 0)
+                        if km != 0 {
+                            let _ok = Wlr.keyboard_set_keymap(kb, km)
+                            Xkb.keymap_unref(km)
+                        }
+                        Xkb.context_unref(ctx)
+                    }
+                    Wlr.keyboard_set_repeat_info(kb, 25, 600)
+                    let _lk = attach_listener(kb + OFF_KEYBOARD_KEY, c"vapourwc_on_keyboard_key", kb)
+                    let _lm = attach_listener(kb + OFF_KEYBOARD_MODIFIERS_SIG, c"vapourwc_on_keyboard_modifiers", kb)
+                    Wlr.seat_set_keyboard(srv.seat, kb)
+                    srv.active_keyboard = kb
+                    srv.has_keyboard = true
+                }
+            } else if dev_type == WLR_INPUT_DEVICE_POINTER {
+                Wlr.cursor_attach_input_device(srv.cursor, device_ptr)
+                srv.has_pointer = true
+            }
+            let caps: u32 = (if srv.has_pointer { WL_SEAT_CAPABILITY_POINTER } else { 0 })
+                | (if srv.has_keyboard { WL_SEAT_CAPABILITY_KEYBOARD } else { 0 })
+            Wlr.seat_set_capabilities(srv.seat, caps)
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_exit_timer")
+pub fn on_exit_timer(display: u64) -> i32 {
+    provide { Wl } {
+        if display != 0 { Wl.display_terminate(display) }
+    }
+    0
+}
+
+priv fn parse_u32_ascii(s: str) -> u32 {
+    if s.len() == 0 { return 0 }
+    let acc: u32 = 0
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if b < 48 || b > 57 { return 0 }
+        acc = acc * 10 + (b - 48).to_u32()
+    }
+    acc
+}
+
+/// Native `/usr/bin/vapourwc` compositor entrypoint.
+/// Usage: `vapourwc [--exit-after-ms N] [-- <startup-cmd> [args...]]`
+pub fn main() -> u8
+    fails { std.sys.IoError }
+{
+    provide { std.sys.Host, std.Unsafe, Wl, Wlr, Xkb, Sys } {
+        let args = std.os.args()
+        let exit_ms: u32 = 0
+        let spawn_prog = ""
+        let spawn_args: Vec<str> = []
+        let in_spawn = false
+        let i: u64 = 0
+        while i < args.len() {
+            if in_spawn {
+                if spawn_prog.len() == 0 {
+                    spawn_prog = args[i].clone()
+                } else {
+                    spawn_args.push(args[i].clone())
+                }
+            } else if args[i] == "--help" || args[i] == "-h" {
+                std.sys.Stdio.write_out(std.bytes.of_str("vapourwc — VapourOS Pure Blood Wayland Compositor (wlroots-0.20)\n  vapourwc [--exit-after-ms N] [-- <cmd> [args...]]\n"))?
+                return 0
+            } else if args[i] == "--exit-after-ms" && i + 1 < args.len() {
+                exit_ms = parse_u32_ascii(args[i + 1])
+                i = i + 1
+            } else if args[i] == "--" {
+                in_spawn = true
+            }
+            i = i + 1
+        }
+
+        Wlr.log_init(WLR_LOG_INFO, 0)
+        let display = Wl.display_create()
+        if display == 0 { return 1 }
+        let event_loop = Wl.display_get_event_loop(display)
+        let backend = Wlr.backend_autocreate(event_loop, 0)
+        if backend == 0 {
+            Wl.display_destroy(display)
+            return 2
+        }
+        let renderer = Wlr.renderer_autocreate(backend)
+        if renderer == 0 {
+            Wl.display_destroy(display)
+            return 3
+        }
+        let _rd = Wlr.renderer_init_wl_display(renderer, display)
+        let allocator = Wlr.allocator_autocreate(backend, renderer)
+        if allocator == 0 {
+            Wlr.renderer_destroy(renderer)
+            Wl.display_destroy(display)
+            return 4
+        }
+
+        let _comp = Wlr.compositor_create(display, 5, renderer)
+        let _sub = Wlr.subcompositor_create(display)
+        let _ddm = Wlr.data_device_manager_create(display)
+
+        let output_layout = Wlr.output_layout_create(display)
+        let scene = Wlr.scene_create()
+        let scene_layout = Wlr.scene_attach_output_layout(scene, output_layout)
+        let xdg_shell = Wlr.xdg_shell_create(display, 3)
+        let seat = Wlr.seat_create(display, c"seat0")
+        let cursor = Wlr.cursor_create()
+        Wlr.cursor_attach_output_layout(cursor, output_layout)
+        let cursor_mgr = Wlr.xcursor_manager_create(.None, 24)
+
+        let srv = Server {
+            display: display,
+            event_loop: event_loop,
+            backend: backend,
+            renderer: renderer,
+            allocator: allocator,
+            scene: scene,
+            output_layout: output_layout,
+            scene_layout: scene_layout,
+            xdg_shell: xdg_shell,
+            seat: seat,
+            cursor: cursor,
+            cursor_mgr: cursor_mgr,
+            active_keyboard: 0,
+            has_keyboard: false,
+            has_pointer: false,
+            wm: fresh_wm(1280, 800),
+        }
+        let box_res = std.hot.try_box_new(move srv)
+        let .Ok(_id) = box_res else {
+            Wlr.allocator_destroy(allocator)
+            Wlr.renderer_destroy(renderer)
+            Wl.display_destroy(display)
+            return 5
+        }
+
+        let lo = attach_listener(backend + OFF_BACKEND_NEW_OUTPUT, c"vapourwc_on_new_output", 0)
+        let li = attach_listener(backend + OFF_BACKEND_NEW_INPUT, c"vapourwc_on_new_input", 0)
+        let lt = attach_listener(xdg_shell + OFF_XDG_SHELL_NEW_TOPLEVEL, c"vapourwc_on_new_toplevel", 0)
+
+        let sock_opt = Wl.display_add_socket_auto(display)
+        let .Some(sock_cstr) = sock_opt else {
+            Wl.display_destroy(display)
+            return 6
+        }
+        let _se = Sys.setenv(c"WAYLAND_DISPLAY", sock_cstr, 1)
+
+        if !Wlr.backend_start(backend) {
+            Wl.display_destroy(display)
+            return 7
+        }
+
+        if exit_ms > 0 {
+            let timer_cb = Sys.dlsym(0, c"vapourwc_on_exit_timer")
+            if timer_cb != 0 {
+                let timer = Wl.event_loop_add_timer(event_loop, timer_cb, display)
+                if timer != 0 {
+                    let _tu = Wl.event_source_timer_update(timer, exit_ms.to_i32())
+                }
+            }
+        }
+
+        if spawn_prog.len() > 0 {
+            if Sys.fork() == 0 {
+                let base = std.sys.command(spawn_prog)
+                let cmd = std.sys.Command { args: spawn_args, ..base }
+                let _out: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+                std.sys.Process.exit(0)
+            }
+        }
+
+        Wl.display_run(display)
+        Wl.display_destroy_clients(display)
+        if lt != 0 { Wl.list_remove(lt); Sys.free(lt) }
+        if li != 0 { Wl.list_remove(li); Sys.free(li) }
+        if lo != 0 { Wl.list_remove(lo); Sys.free(lo) }
+        Wlr.allocator_destroy(allocator)
+        Wlr.renderer_destroy(renderer)
+        Wl.display_destroy(display)
+        0
+    }
+}

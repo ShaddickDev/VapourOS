@@ -39,7 +39,7 @@
 
 ## 🖼️ Status & Previews
 
-12 phases in tree — the sheet plans, Arch performs, and the live BIOS + UEFI ISO (`syslinux` + `systemd-boot`) boots cleanly in QEMU SeaBIOS and OVMF with `/usr/bin/vapour` and `/usr/bin/vapour-desk` (`cage` + `wgpu-native v29.0.1.1`). See [`docs/progress.md`](docs/progress.md).
+12 phases in tree — the live BIOS + UEFI ISO (`syslinux` + `systemd-boot`) boots cleanly in QEMU SeaBIOS and OVMF with the native Pure Blood Wayland compositor **`/usr/bin/vapourwc`** (`wlroots-0.20` + `vapour-layout` tiling), `/usr/bin/vapour-desk` (`wgpu-native v29.0.1.1`), and `/usr/bin/vapour`. See [`docs/progress.md`](docs/progress.md).
 
 <p align="center">
   <img src="docs/look/tracker.png" alt="VapourOS phase tracker" width="880">
@@ -72,10 +72,10 @@
 ## 📦 Workspace Packages *(Auto-Synced by Blood)*
 
 <!-- VAPOUR:DYNAMIC:START -->
-> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.28` · **38 packages** · **235 `.blood` files** · **14402 lines** · **0 lines of Rust/C/Python/JS**
+> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.28` · **39 packages** · **239 `.blood` files** · **15452 lines** · **0 lines of Rust/C/Python/JS**
 
 <details>
-<summary>View all 38 packages</summary>
+<summary>View all 39 packages</summary>
 
 | Package | Files | Lines | Sandbox | Responsibility |
 | :--- | :---: | :---: | :---: | :--- |
@@ -89,6 +89,7 @@
 | [`vapour-wall`](packages/vapour-wall/package.blood) | 4 | 124 | `caps: []` | Caliper bezel math, mullion zones, multi-CRTC fan-out, diagonal calibration line, FFV1 plates |
 | [`vapour-input`](packages/vapour-input/package.blood) | 6 | 329 | `caps: []` | Linux 24-byte `evdev` decoder, XKB modifiers, and a 16-row session bind table |
 | [`vapour-comp`](packages/vapour-comp/package.blood) | 6 | 366 | `caps: []` | Wayland `1.26.0` wire codec, atomic KMS, explicit sync, tiled border inset, and `wp_color_manager_v1` version 3. Names `vapourwc` |
+| [`vapour-wc`](packages/vapour-wc/package.blood) | 4 | 1043 | `caps: [Env, Fs, Process, Stdio] + FFI` | Native Pure Blood Wayland compositor & tiling WM (`/usr/bin/vapourwc`): `wlroots-0.20`, `wayland-server`, `xkbcommon`, `vapour-layout` tiling |
 | [`vapour-lang`](packages/vapour-lang/package.blood) | 5 | 437 | `caps: []` | Session card for `vapourwc` and `vapourwm`: Look chrome, one niceness, one `%command%`, Proton plan; starts nothing |
 | [`vapour-hdr-io`](packages/vapour-hdr-io/package.blood) | 4 | 175 | `caps: []` | Native FITS 4.0 (JWST `*i2d.fits`) `NAXIS` parser, OpenEXR header, `.cube` 3D LUT validator |
 | [`vapour-render`](packages/vapour-render/package.blood) | 17 | 967 | `caps: []` | Four plates and themes, a flare, canopy, ripple, or squall for the voice, cover fit, optional HDR grade, contrast gate |
@@ -103,10 +104,10 @@
 | [`vapour-flatpak`](packages/vapour-flatpak/package.blood) | 3 | 73 | `caps: []` | Flathub-only policy: Wayland and portals, no host or home filesystem; does not call flatpak |
 | [`vapour-apps`](packages/vapour-apps/package.blood) | 6 | 384 | `caps: []` | Install planner for Official, AUR, Flathub, and AppImage snapshots; one origin per plan; never executes them |
 | [`vapour-agent-tools`](packages/vapour-agent-tools/package.blood) | 5 | 178 | `caps: []` | Tool dispatch plus five session skills that stay inert when no AI is installed |
-| [`vapour-index`](packages/vapour-index/package.blood) | 6 | 381 | `caps: [Fs, Stdio]` | Fuzzy matcher, README sync, and the Arch recipe text written for makepkg |
+| [`vapour-index`](packages/vapour-index/package.blood) | 6 | 386 | `caps: [Fs, Stdio]` | Fuzzy matcher, README sync, and the Arch recipe text written for makepkg |
 | [`vapour-usb`](packages/vapour-usb/package.blood) | 8 | 437 | `caps: []` | USB creator: Linux and Windows both fetch the Arch ISO, optional local build plan, three UKI names, GPT header, Polkit |
 | [`vapour-hwmatch`](packages/vapour-hwmatch/package.blood) | 5 | 169 | `caps: []` | Hardware profile choice, x86-64 level, microcode package name, and amd_pstate families; writes nothing |
-| [`vapour-install`](packages/vapour-install/package.blood) | 14 | 933 | `caps: []` | Installer questions and answers, an Omarchy carry that keeps home, display arrangement, 32 GiB floor, early paths, and a live image that names mkinitcpio-archiso; writes no disk and does not run mkarchiso |
+| [`vapour-install`](packages/vapour-install/package.blood) | 14 | 935 | `caps: []` | Installer questions and answers, an Omarchy carry that keeps home, display arrangement, 32 GiB floor, early paths, and a live image that names mkinitcpio-archiso; writes no disk and does not run mkarchiso |
 | [`vapour-fw`](packages/vapour-fw/package.blood) | 3 | 128 | `caps: []` | Firewall open-set: strict, local play, allow and deny; port 22 is limited; does not call nft |
 | [`vapour-net`](packages/vapour-net/package.blood) | 3 | 249 | `caps: []` | Encrypted DNS, device names, and a fixed cable; does not call networkd, iwd, or resolved |
 | [`vapour-vpn`](packages/vapour-vpn/package.blood) | 3 | 105 | `caps: []` | WireGuard kill switch and hook refusal; file commands never run; stores no keys |

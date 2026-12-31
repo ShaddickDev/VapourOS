@@ -1,2 +1,2 @@
-VapourOS 0.1.0 live image.
-The shell is ready. vapourwc does not take the seat on this medium.
+VapourOS 0.1.0 live image (Pure Blood Wayland compositor `vapourwc` + `vapour-desk`).
+Run `vapourwc -- vapour-desk` (Super+Return: foot, Super+Tab: layout, Super+1..9: workspaces, Super+Q: close).

@@ -1,0 +1,285 @@
+namespace vapour_wc
+
+// Pure Blood tiling window manager state machine for `vapourwc`.
+// Tracks live Wayland `xdg_toplevel` surfaces across 9 workspaces and computes
+// exact tile rectangles via `vapour_layout.solve_tile` and `vapour_policy`.
+
+pub const MAX_WINDOWS: u64 = 32
+pub const MAX_WORKSPACES: u8 = 9
+pub const DEFAULT_GAP_PX: u32 = 12
+pub const DEFAULT_MASTER_PERMILLE: u32 = 550
+
+// XKB keysym constants used by live compositor hotkeys.
+pub const XKB_KEY_RETURN: u32 = 0xff0d
+pub const XKB_KEY_TAB: u32 = 0xff09
+pub const XKB_KEY_LEFT: u32 = 0xff51
+pub const XKB_KEY_RIGHT: u32 = 0xff53
+pub const XKB_KEY_1: u32 = 0x0031
+pub const XKB_KEY_9: u32 = 0x0039
+pub const XKB_KEY_E: u32 = 0x0065
+pub const XKB_KEY_E_UPPER: u32 = 0x0045
+pub const XKB_KEY_Q: u32 = 0x0071
+pub const XKB_KEY_Q_UPPER: u32 = 0x0051
+
+// wlroots keyboard modifier masks (`enum wlr_keyboard_modifier`).
+pub const WLR_MOD_SHIFT: u32 = 1
+pub const WLR_MOD_CTRL: u32 = 4
+pub const WLR_MOD_ALT: u32 = 8
+pub const WLR_MOD_LOGO: u32 = 64
+
+/// Live Wayland toplevel slot managed by `vapourwc`.
+@derive(Copy, Eq)
+pub struct LiveWindow {
+    pub active: bool
+    pub mapped: bool
+    pub toplevel_ptr: u64
+    pub surface_ptr: u64
+    pub scene_tree_ptr: u64
+    pub workspace: u8
+    pub fullscreen: bool
+}
+
+/// Pure WM action resolved from a live XKB key event.
+@derive(Copy, Eq)
+pub enum WmAction {
+    Forward
+    SpawnTerminal
+    CloseFocused
+    CycleLayout
+    FocusPrev
+    FocusNext
+    SwitchWorkspace(u8)
+    ExitCompositor
+}
+
+/// Computed placement for one live window slot.
+@derive(Copy, Eq)
+pub struct WindowPlacement {
+    pub slot: u64
+    pub visible: bool
+    pub rect: vapour_layout.Rect
+    pub tiled_edges: u32
+}
+
+/// Pure Blood WM state shared across compositor events.
+pub struct WmState {
+    pub output_w: i32
+    pub output_h: i32
+    pub workspace: u8
+    pub mode: vapour_policy.LayoutMode
+    pub gap_px: u32
+    pub master_permille: u32
+    pub focused_slot: i32
+    pub windows: [LiveWindow; 32]
+}
+
+pub fn empty_window() -> LiveWindow {
+    LiveWindow {
+        active: false,
+        mapped: false,
+        toplevel_ptr: 0,
+        surface_ptr: 0,
+        scene_tree_ptr: 0,
+        workspace: 1,
+        fullscreen: false,
+    }
+}
+
+pub fn fresh_wm(output_w: i32, output_h: i32) -> WmState {
+    let e = empty_window()
+    WmState {
+        output_w: if output_w > 0 { output_w } else { 1280 },
+        output_h: if output_h > 0 { output_h } else { 800 },
+        workspace: 1,
+        mode: .Dwindle,
+        gap_px: DEFAULT_GAP_PX,
+        master_permille: DEFAULT_MASTER_PERMILLE,
+        focused_slot: -1,
+        windows: [
+            e, e, e, e, e, e, e, e,
+            e, e, e, e, e, e, e, e,
+            e, e, e, e, e, e, e, e,
+            e, e, e, e, e, e, e, e,
+        ],
+    }
+}
+
+/// Registers a newly created `wlr_xdg_toplevel` in the first free slot.
+pub fn register_window(mut wm: WmState, toplevel_ptr: u64, surface_ptr: u64, scene_tree_ptr: u64) -> i32 {
+    if toplevel_ptr == 0 { return -1 }
+    for i in 0..MAX_WINDOWS {
+        if !wm.windows[i].active {
+            wm.windows[i] = LiveWindow {
+                active: true,
+                mapped: false,
+                toplevel_ptr: toplevel_ptr,
+                surface_ptr: surface_ptr,
+                scene_tree_ptr: scene_tree_ptr,
+                workspace: wm.workspace,
+                fullscreen: false,
+            }
+            return i.to_i32()
+        }
+    }
+    -1
+}
+
+/// Marks a slot mapped and focuses it.
+pub fn map_window(mut wm: WmState, slot: i32) {
+    if slot < 0 || slot.to_u64() >= MAX_WINDOWS { return }
+    let idx = slot.to_u64()
+    if !wm.windows[idx].active { return }
+    wm.windows[idx].mapped = true
+    wm.focused_slot = slot
+}
+
+/// Marks a slot unmapped and moves focus to another visible window on the workspace.
+pub fn unmap_window(mut wm: WmState, slot: i32) {
+    if slot < 0 || slot.to_u64() >= MAX_WINDOWS { return }
+    let idx = slot.to_u64()
+    wm.windows[idx].mapped = false
+    if wm.focused_slot == slot {
+        wm.focused_slot = first_visible_slot(wm)
+    }
+}
+
+/// Removes a destroyed toplevel slot and updates focus.
+pub fn remove_window(mut wm: WmState, slot: i32) {
+    if slot < 0 || slot.to_u64() >= MAX_WINDOWS { return }
+    let idx = slot.to_u64()
+    wm.windows[idx] = empty_window()
+    if wm.focused_slot == slot {
+        wm.focused_slot = first_visible_slot(wm)
+    }
+}
+
+/// Finds the first active, mapped window on the current workspace (or -1).
+pub fn first_visible_slot(wm: WmState) -> i32 {
+    for i in 0..MAX_WINDOWS {
+        let w = wm.windows[i]
+        if w.active && w.mapped && w.workspace == wm.workspace {
+            return i.to_i32()
+        }
+    }
+    -1
+}
+
+/// Counts active, mapped windows on the current workspace.
+pub fn visible_count(wm: WmState) -> u32 {
+    let n: u32 = 0
+    for i in 0..MAX_WINDOWS {
+        let w = wm.windows[i]
+        if w.active && w.mapped && w.workspace == wm.workspace {
+            n = n + 1
+        }
+    }
+    n
+}
+
+/// Cycles layout mode: Dwindle -> MasterStack -> Monocle -> Scrolling -> Float -> Dwindle.
+pub fn next_layout_mode(mode: vapour_policy.LayoutMode) -> vapour_policy.LayoutMode {
+    match mode {
+        .Dwindle => .MasterStack,
+        .MasterStack => .Monocle,
+        .Monocle => .Scrolling,
+        .Scrolling => .Float,
+        .Float => .Dwindle,
+    }
+}
+
+/// Cycles focus forward (+1) or backward (-1) among mapped windows on the current workspace.
+pub fn cycle_focus(mut wm: WmState, delta: i32) {
+    let slots: Vec<i32> = []
+    for i in 0..MAX_WINDOWS {
+        let w = wm.windows[i]
+        if w.active && w.mapped && w.workspace == wm.workspace {
+            slots.push(i.to_i32())
+        }
+    }
+    if slots.len() == 0 {
+        wm.focused_slot = -1
+        return
+    }
+    let cur: i32 = 0
+    for i in 0..slots.len() {
+        if slots[i] == wm.focused_slot { cur = i.to_i32() }
+    }
+    let span = slots.len().to_i32()
+    let next = cur + delta
+    while next < 0 { next = next + span }
+    while next >= span { next = next - span }
+    wm.focused_slot = slots[next.to_u64()]
+}
+
+/// Switches to workspace 1..9 and focuses its first mapped window.
+pub fn switch_workspace(mut wm: WmState, ws: u8) {
+    if ws < 1 || ws > MAX_WORKSPACES { return }
+    wm.workspace = ws
+    wm.focused_slot = first_visible_slot(wm)
+}
+
+/// Computes exact `vapour_layout` tiling placements for all active windows.
+pub fn compute_placements(wm: WmState) -> Vec<WindowPlacement> {
+    let out: Vec<WindowPlacement> = []
+    let vis_total = visible_count(wm)
+    let policy = vapour_policy.normalise_tiling(vapour_policy.TilingPolicy {
+        mode: wm.mode,
+        gap_px: wm.gap_px,
+        master_permille: wm.master_permille,
+    })
+    let area = vapour_layout.Rect {
+        x: 0,
+        y: 0,
+        w: if wm.output_w > 0 { wm.output_w } else { 1280 },
+        h: if wm.output_h > 0 { wm.output_h } else { 800 },
+    }
+    let edges = vapour_layout.tiled_edges_for_mode(policy.mode)
+    let vis_idx: u32 = 0
+    for i in 0..MAX_WINDOWS {
+        let w = wm.windows[i]
+        if w.active {
+            let show = w.mapped && w.workspace == wm.workspace
+            if show && vis_total > 0 {
+                let rect = if w.fullscreen {
+                    area
+                } else {
+                    vapour_layout.solve_tile(area, vis_total, vis_idx, policy)
+                }
+                let eff_edges = if w.fullscreen { 0 } else { edges }
+                out.push(WindowPlacement { slot: i, visible: true, rect: rect, tiled_edges: eff_edges })
+                vis_idx = vis_idx + 1
+            } else {
+                out.push(WindowPlacement {
+                    slot: i,
+                    visible: false,
+                    rect: vapour_layout.Rect { x: 0, y: 0, w: 0, h: 0 },
+                    tiled_edges: 0,
+                })
+            }
+        }
+    }
+    out
+}
+
+/// Resolves a live keyboard press (modifier bitmask + XKB keysym) into a WM action.
+pub fn resolve_keybind(mods: u32, sym: u32) -> WmAction {
+    let super_held = (mods & WLR_MOD_LOGO) != 0
+    let alt_held = (mods & WLR_MOD_ALT) != 0
+    let shift_held = (mods & WLR_MOD_SHIFT) != 0
+    if !super_held && !alt_held { return .Forward }
+
+    if sym == XKB_KEY_RETURN && super_held { return .SpawnTerminal }
+    if (sym == XKB_KEY_Q || sym == XKB_KEY_Q_UPPER) && (super_held || (alt_held && shift_held)) {
+        return .CloseFocused
+    }
+    if (sym == XKB_KEY_E || sym == XKB_KEY_E_UPPER) && super_held && shift_held {
+        return .ExitCompositor
+    }
+    if sym == XKB_KEY_TAB && super_held { return .CycleLayout }
+    if sym == XKB_KEY_LEFT && super_held { return .FocusPrev }
+    if sym == XKB_KEY_RIGHT && super_held { return .FocusNext }
+    if super_held && sym >= XKB_KEY_1 && sym <= XKB_KEY_9 {
+        return .SwitchWorkspace((sym - XKB_KEY_1 + 1).to_u8())
+    }
+    .Forward
+}

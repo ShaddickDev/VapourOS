@@ -1,0 +1,30 @@
+Package {
+    name: "vapour_wc"
+    entry: "vapour_wc.main"
+    caps: [Env, Fs, Process, Stdio]
+    ffi: Ffi {
+        symbols: [
+            "wl_*",
+            "wlr_*",
+            "xkb_*",
+            "clock_gettime",
+            "setenv",
+            "calloc",
+            "free",
+            "dlsym",
+            "fork",
+            "execlp",
+            "vapourwc_*",
+        ]
+        linux: Link {
+            libs: ["wlroots-0.20", "wayland-server", "xkbcommon"]
+        }
+    }
+    deps: [
+        Dep { name: "vapour_layout", source: .Path { path: "../vapour-layout" } },
+        Dep { name: "vapour_policy", source: .Path { path: "../vapour-policy" } },
+        Dep { name: "vapour_comp", source: .Path { path: "../vapour-comp" } },
+        Dep { name: "vapour_input", source: .Path { path: "../vapour-input" } },
+        Dep { name: "vapour_render", source: .Path { path: "../vapour-render" } },
+    ]
+}

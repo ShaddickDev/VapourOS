@@ -14,7 +14,7 @@ pub fn render_pkgbuild(blood_ver: str, blood_sha256: str) -> str {
     arch=('x86_64')
     url="https://tangled.org/shaddickdev.tngl.sh/VapourOS"
     license=('MIT')
-    depends=('glibc' 'mesa' 'pipewire' 'systemd' 'dbus-broker' 'polkit' 'wayland' 'cage' 'libxcb' 'libxkbcommon' 'fontconfig' 'freetype2' 'harfbuzz' 'vulkan-icd-loader')
+    depends=('glibc' 'mesa' 'pipewire' 'systemd' 'dbus-broker' 'polkit' 'wayland' 'wlroots0.20' 'cage' 'libxcb' 'libxkbcommon' 'fontconfig' 'freetype2' 'harfbuzz' 'vulkan-icd-loader')
     makedepends=('clang' 'lld')
     _bloodver=${blood_ver}
     source=("blood-$${_bloodver}-linux-x86_64.tar.gz::https://github.com/anomalyco/blood/releases/download/v$${_bloodver}/blood-$${_bloodver}-linux-x86_64.tar.gz")
@@ -26,6 +26,7 @@ pub fn render_pkgbuild(blood_ver: str, blood_sha256: str) -> str {
       export CPATH="/usr/include/freetype2:/usr/include/harfbuzz:/usr/include/dbus-1.0:/usr/lib/dbus-1.0/include"
       BLOOD_TOOLCHAIN=local "$${blood_bin}" pkg fetch
       BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 "$${blood_bin}" build vapour_cli.main --release -o "$${srcdir}/vapour"
+      BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 "$${blood_bin}" build vapour_wc.main --release --export-rt -o "$${srcdir}/vapourwc"
       BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 "$${blood_bin}" build vapour_desk.main --release -o "$${srcdir}/vapour-desk"
     }
     
@@ -43,6 +44,8 @@ pub fn render_pkgbuild(blood_ver: str, blood_sha256: str) -> str {
     package() {
       install -Dm755 "$${srcdir}/vapour" \\
         "$${pkgdir}/usr/bin/vapour"
+      install -Dm755 "$${srcdir}/vapourwc" \\
+        "$${pkgdir}/usr/bin/vapourwc"
       install -Dm755 "$${srcdir}/vapour-desk" \\
         "$${pkgdir}/usr/bin/vapour-desk"
       install -Dm644 "$${startdir}/vapour.preset" \\
@@ -52,8 +55,8 @@ pub fn render_pkgbuild(blood_ver: str, blood_sha256: str) -> str {
       install -Dm644 /dev/stdin "$${pkgdir}/usr/share/wayland-sessions/vapouros.desktop" <<'SESSION'
     [Desktop Entry]
     Name=VapourOS
-    Comment=VapourOS Pure Blood Wayland Session
-    Exec=/usr/bin/cage -s -- /usr/bin/vapour-desk
+    Comment=VapourOS Pure Blood Wayland Compositor & Session
+    Exec=/usr/bin/vapourwc -- /usr/bin/vapour-desk
     Type=Application
     DesktopNames=VapourOS
     SESSION
@@ -80,6 +83,7 @@ pub const ISO_PROFILE: str = """
     airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '6')
     file_permissions=(
       ["/usr/bin/vapour"]="0:0:755"
+      ["/usr/bin/vapourwc"]="0:0:755"
       ["/usr/bin/vapour-desk"]="0:0:755"
       ["/usr/lib/libwgpu_native.so"]="0:0:755"
       ["/root/.bash_profile"]="0:0:644"

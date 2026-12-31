@@ -40,6 +40,7 @@ parted
 amd-ucode
 intel-ucode
 syslinux
+wlroots0.20
 cage
 libxcb
 vulkan-swrast

@@ -31,7 +31,7 @@ steps:
         docker.io/library/archlinux:base-devel-20261220.0.641360@sha256:754e5935939a70ad97ee24578ecab61bd0d04575d9d6ad0a4063bda57c825d36 \
         bash -s <<'BUILD' | tee release-out/build.log
       set -euo pipefail
-      pacman --config /source/.tangled/ci/pacman.conf -Syyuu --noconfirm --needed --quiet --noprogressbar git clang lld curl tar unzip archiso wayland libxcb libxkbcommon dbus fontconfig freetype2 harfbuzz
+      pacman --config /source/.tangled/ci/pacman.conf -Syyuu --noconfirm --needed --quiet --noprogressbar git clang lld curl tar unzip archiso wayland wlroots0.20 libxcb libxkbcommon dbus fontconfig freetype2 harfbuzz
       BLOOD_VER=$(sed -n 's/^toolchain = "\(.*\)"/\1/p' /source/Blood.toml)
       BLOOD_SHA=$(sed -n 's/^sha256_linux_x86_64 = "\(.*\)"/\1/p' /source/Blood.toml)
       curl -fsSL -o /tmp/blood.tar.gz "https://github.com/anomalyco/blood/releases/download/v${BLOOD_VER}/blood-${BLOOD_VER}-linux-x86_64.tar.gz"
@@ -54,15 +54,17 @@ steps:
       blood run vapour_index.main
       mkdir -p packaging/arch/iso/airootfs/usr/bin packaging/arch/iso/airootfs/usr/lib
       blood build vapour_cli.main --release -o packaging/arch/iso/airootfs/usr/bin/vapour
+      blood build vapour_wc.main --release --export-rt -o packaging/arch/iso/airootfs/usr/bin/vapourwc
       blood build vapour_desk.main --release -o packaging/arch/iso/airootfs/usr/bin/vapour-desk
       cp -a /tmp/wgpu/lib/libwgpu_native.so* packaging/arch/iso/airootfs/usr/lib/
       cp packaging/arch/iso/airootfs/usr/bin/vapour /out/vapour
       cp packaging/arch/iso/airootfs/usr/bin/vapour /out/vapour-media-installer-x86_64
+      cp packaging/arch/iso/airootfs/usr/bin/vapourwc /out/vapourwc
       cp packaging/arch/iso/airootfs/usr/bin/vapour-desk /out/vapour-desk
       cp /source/.tangled/ci/pacman.conf packaging/arch/iso/pacman.conf
       mkarchiso -v -w /tmp/archiso-work -o /out packaging/arch/iso
       cd /out
-      sha256sum vapouros-0.1.0-x86_64.iso vapour-media-installer-x86_64 vapour vapour-desk > SHA256SUMS.txt
+      sha256sum vapouros-0.1.0-x86_64.iso vapour-media-installer-x86_64 vapour vapourwc vapour-desk > SHA256SUMS.txt
       sha256sum -c SHA256SUMS.txt
       test -s /out/vapouros-0.1.0-x86_64.iso
       ls -lh /out

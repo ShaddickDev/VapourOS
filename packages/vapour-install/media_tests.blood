@@ -3,7 +3,7 @@ namespace vapour_install
 test "the live medium names the archiso packages and builds nothing" {
     assert !RUNS_MKARCHISO && !BUILDS_ISO && !BUILDS_INITRAMFS
     assert live_medium_ready()
-    assert IMAGE_PACKAGE_COUNT == 49
+    assert IMAGE_PACKAGE_COUNT == 50
     assert image_package(35) == "mkinitcpio"
     assert image_package(36) == "mkinitcpio-archiso"
     assert image_package(37) == "arch-install-scripts"
@@ -11,9 +11,10 @@ test "the live medium names the archiso packages and builds nothing" {
     assert image_package(39) == "amd-ucode"
     assert image_package(40) == "intel-ucode"
     assert image_package(41) == "syslinux"
-    assert image_package(42) == "cage"
-    assert image_package(46) == "vulkan-icd-loader"
-    assert image_package(48) == "harfbuzz"
-    assert image_package(49) == ""
+    assert image_package(42) == "wlroots0.20"
+    assert image_package(43) == "cage"
+    assert image_package(47) == "vulkan-icd-loader"
+    assert image_package(49) == "harfbuzz"
+    assert image_package(50) == ""
     assert !image_has("hyprland") && !image_has("sway")
 }
