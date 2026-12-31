@@ -7,10 +7,10 @@ test "usb helper refuses unsafe paths and requires an explicit confirm flag" {
     assert block_name("sdb") == ""
     assert block_name("/dev/../sda") == ""
     assert block_name("/dev/sdb/foo") == ""
-    assert iso_path_ok("vapouros-0.1.1-x86_64.iso")
+    assert iso_path_ok("vapouros-0.1.2-x86_64.iso")
     assert !iso_path_ok("vapouros.img")
     assert !iso_path_ok("../secret.iso")
-    let iso = "build/iso-out/vapouros-0.1.1-x86_64.iso"
+    let iso = "build/iso-out/vapouros-0.1.2-x86_64.iso"
     assert flash_usage_ok(["flash", iso.clone(), "/dev/sdb", "--confirm"])
     assert !flash_usage_ok(["flash", iso, "/dev/sdb"])
     assert !flash_usage_ok(["flash", "image.img", "/dev/sdb", "--confirm"])

@@ -1,8 +1,8 @@
 namespace vapour_usb
 
 test "both hosts download the arch image and nothing is written" {
-    assert RELEASE_VERSION == "0.1.1"
-    assert LINUX_DOWNLOAD == "vapouros-0.1.1-x86_64.iso"
+    assert RELEASE_VERSION == "0.1.2"
+    assert LINUX_DOWNLOAD == "vapouros-0.1.2-x86_64.iso"
     assert LINUX_DOWNLOAD == "vapouros-${RELEASE_VERSION}-x86_64.iso"
     assert WINDOWS_DOWNLOAD == LINUX_DOWNLOAD
     assert !SHIPS_WINDOWS_WRITER && !WRITES_DISK && !CALLS_DD

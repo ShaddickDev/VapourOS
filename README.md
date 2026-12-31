@@ -20,14 +20,14 @@ First-party code is `anomalyco/blood`. The live ISO boots stock Arch `linux` int
 ## Download
 
 <!-- VAPOUR:DOWNLOADS:START -->
-Latest published release: [v0.1.1](https://github.com/ShaddickDev/VapourOS/releases/latest).
+Latest published release: [v0.1.2](https://github.com/ShaddickDev/VapourOS/releases/latest).
 
-1. Download [vapouros-0.1.1-x86_64.iso](https://github.com/ShaddickDev/VapourOS/releases/latest/download/vapouros-0.1.1-x86_64.iso) — Arch Linux `x86_64`, BIOS + UEFI, about 903 MiB.
+1. Download [vapouros-0.1.2-x86_64.iso](https://github.com/ShaddickDev/VapourOS/releases/latest/download/vapouros-0.1.2-x86_64.iso) — Arch Linux `x86_64`, BIOS + UEFI, about 903 MiB.
 2. Download [SHA256SUMS.txt](https://github.com/ShaddickDev/VapourOS/releases/latest/download/SHA256SUMS.txt) into the same folder and run `sha256sum -c SHA256SUMS.txt --ignore-missing`.
 3. Boot the ISO in a VM (UEFI, 2 GiB RAM) or a spare machine. The live image does not install to disk.
 
 ```sh
-curl -fL -o vapouros-0.1.1-x86_64.iso https://github.com/ShaddickDev/VapourOS/releases/latest/download/vapouros-0.1.1-x86_64.iso
+curl -fL -o vapouros-0.1.2-x86_64.iso https://github.com/ShaddickDev/VapourOS/releases/latest/download/vapouros-0.1.2-x86_64.iso
 curl -fL -o SHA256SUMS.txt https://github.com/ShaddickDev/VapourOS/releases/latest/download/SHA256SUMS.txt
 sha256sum -c SHA256SUMS.txt --ignore-missing
 ```
@@ -85,6 +85,6 @@ BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test --guard
 VapourOS is released under the [MIT License](LICENSE).
 
 <!-- VAPOUR:DYNAMIC:START -->
-> Workspace `v0.1.1` · `anomalyco/blood` `v0.0.29` · **52 packages** · **416 `.blood` files** · **29636 lines** · **0 lines of Rust/C/Python/JS**
+> Workspace `v0.1.2` · `anomalyco/blood` `v0.0.29` · **52 packages** · **419 `.blood` files** · **29992 lines** · **0 lines of Rust/C/Python/JS**
 
 <!-- VAPOUR:DYNAMIC:END -->
