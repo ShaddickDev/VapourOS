@@ -63,6 +63,10 @@ pub fn pick_edge(desk: Desk, id: u8) -> Desk {
     set_bar_edge(desk, edge)
 }
 
+pub fn pick_bar_item(desk: Desk, id: u8) -> Desk {
+    Desk { bar_items: flip_bar_item(desk.bar_items, bar_item_bit(id)), ..desk }
+}
+
 pub fn pick_gap(desk: Desk, which: u8) -> Desk {
     set_gap_px(desk, vapour_policy.gap_step(which))
 }

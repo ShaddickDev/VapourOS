@@ -28,3 +28,32 @@ test "the Stardust plate decodes to the shipped JPEG size" {
         assert bw == 1920 && bh == 1080 && boot.len() == 1920 * 1080 * 4
     }
 }
+
+test "each picker theme decodes its plate and cinematic frames" {
+    provide { std.sys.Host } {
+        let ids = [vapour_render.THEME_STARDUST, vapour_render.THEME_MOSSLIGHT, vapour_render.THEME_LILYWATER, vapour_render.THEME_STORMGLOW]
+        let i: u64 = 0
+        while i < 4 {
+            let id = ids[i]
+            let (w, h, pixels) = decode_art(vapour_render.plate_file(id))
+            assert w == vapour_render.plate_width(id) && h == vapour_render.plate_height(id)
+            assert pixels.len() == w.to_u64() * h.to_u64() * 4
+            let frame: u32 = 0
+            while frame < 4 {
+                let (bw, bh, boot) = decode_art(vapour_render.cine_file(vapour_render.CINE_BOOT, id, frame))
+                assert bw == 1920 && bh == 1080 && boot.len() == 1920 * 1080 * 4
+                frame = frame + 1
+            }
+            let stop: u32 = 0
+            while stop < 3 {
+                let (sw, sh, shut) = decode_art(vapour_render.cine_file(vapour_render.CINE_SHUTDOWN, id, stop))
+                let (rw, rh, rest) = decode_art(vapour_render.cine_file(vapour_render.CINE_RESTART, id, stop))
+                assert sw == 1920 && sh == 1080 && shut.len() == 1920 * 1080 * 4
+                assert rw == 1920 && rh == 1080 && rest.len() == 1920 * 1080 * 4
+                stop = stop + 1
+            }
+            i = i + 1
+        }
+        assert !look_complete(blank_look())
+    }
+}

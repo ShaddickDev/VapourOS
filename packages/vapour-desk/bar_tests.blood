@@ -1,0 +1,23 @@
+namespace vapour_desk
+
+test "Look toggles bar items, style, and edge on the same desk" {
+    let desk = fresh()
+    assert desk.bar_items == BAR_ITEMS_ALL && bar_item_count(desk.bar_items) == 5
+    assert bar_item_on(desk.bar_items, BAR_ITEM_MARK) && bar_item_on(desk.bar_items, BAR_ITEM_CONTROL)
+    let no_spaces = reduce(desk, .BarItem(1))
+    assert !bar_item_on(no_spaces.bar_items, BAR_ITEM_SPACES)
+    assert bar_item_on(no_spaces.bar_items, BAR_ITEM_MARK)
+    assert bar_item_count(no_spaces.bar_items) == 4
+    let back = reduce(no_spaces, .BarItem(1))
+    assert back.bar_items == BAR_ITEMS_ALL
+    let slim_bottom = reduce(reduce(desk, .BarPick(2)), .EdgePick(1))
+    assert slim_bottom.bar && slim_bottom.bar_style is .Slim && slim_bottom.bar_edge is .Bottom
+    assert chrome_of(slim_bottom).bar is .Slim && chrome_of(slim_bottom).edge is .Bottom
+    let hidden = reduce(slim_bottom, .BarPick(3))
+    assert !hidden.bar && chrome_of(hidden).bar is .Hidden
+    let glass = reduce(hidden, .BarPick(1))
+    assert glass.bar && glass.bar_style is .Glass
+    assert bar_item_bit(0) == BAR_ITEM_MARK && bar_item_bit(4) == BAR_ITEM_CONTROL
+    let quiet = reduce(reduce(desk, .BarItem(0)), .BarItem(3))
+    assert !bar_item_on(quiet.bar_items, BAR_ITEM_MARK) && !bar_item_on(quiet.bar_items, BAR_ITEM_CLOCK)
+}

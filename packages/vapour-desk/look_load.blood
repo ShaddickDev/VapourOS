@@ -58,5 +58,5 @@ pub fn upload_look(mut sh: ui.Window) -> LookBank
         }
         i = i + 1
     }
-    LookBank { ready: !look.plates[0].is_none(), ..look }
+    LookBank { ready: look_complete(look), ..look }
 }
