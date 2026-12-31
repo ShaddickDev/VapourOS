@@ -2,6 +2,10 @@
 
 Pure Blood desktop preview for Arch Linux `x86_64`. First-party code is `anomalyco/blood`. The live ISO boots stock Arch `linux` into a Wayland session (`vapourwc` + `vapour-desk`). First use sets the language and opens Grok. Other agents stay optional. Try it in a VM first. There is no disk installer and no shipped `linux-vapour`. Session lock uses a PIN. Fortnite has not been run from this tree.
 
+## Languages
+
+- **Blood** (`anomalyco/blood` `v0.0.28`): the language this project is written in. First-party source is Blood, including the `vapourised` daemon (`/usr/bin/vapourised`), the vpr-wc compositor (`vapour-wc`, `/usr/bin/vapourwc`), and the GUI clients (`vapour-desk`).
+
 ## Download
 
 <!-- VAPOUR:DOWNLOADS:START -->
@@ -65,6 +69,6 @@ BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test --guard
 ```
 
 <!-- VAPOUR:DYNAMIC:START -->
-> Workspace `v0.1.1` · `anomalyco/blood` `v0.0.28` · **52 packages** · **377 `.blood` files** · **26929 lines** · **0 lines of Rust/C/Python/JS**
+> Workspace `v0.1.1` · `anomalyco/blood` `v0.0.28` · **52 packages** · **391 `.blood` files** · **27948 lines** · **0 lines of Rust/C/Python/JS**
 
 <!-- VAPOUR:DYNAMIC:END -->
