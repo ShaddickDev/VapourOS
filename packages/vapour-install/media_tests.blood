@@ -3,7 +3,7 @@ namespace vapour_install
 test "the live medium names the slim archiso packages and builds nothing" {
     assert !RUNS_MKARCHISO && !BUILDS_ISO && !BUILDS_INITRAMFS
     assert live_medium_ready()
-    assert IMAGE_PACKAGE_COUNT == 65
+    assert IMAGE_PACKAGE_COUNT == 66
     assert image_package(0) == "linux"
     assert image_package(4) == "wireplumber"
     assert image_package(8) == "dbus-broker-units"
@@ -23,8 +23,9 @@ test "the live medium names the slim archiso packages and builds nothing" {
     assert image_package(59) == "bluez-utils"
     assert image_package(60) == "shim" && image_package(61) == "sbsigntools"
     assert image_package(62) == "mokutil" && image_package(63) == "openssl" && image_package(64) == "zstd"
-    assert image_package(65) == ""
+    assert image_package(65) == "xorg-xwayland"
+    assert image_package(66) == ""
     assert image_has("github-cli") && image_has("git") && image_has("bluez") && image_has("bluez-utils")
-    assert image_has("shim") && image_has("mokutil")
+    assert image_has("shim") && image_has("mokutil") && image_has("xorg-xwayland")
     assert !image_has("hyprland") && !image_has("sway") && !image_has("noto-fonts-cjk")
 }

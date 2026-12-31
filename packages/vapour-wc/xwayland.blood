@@ -1,0 +1,92 @@
+namespace vapour_wc
+
+// Lazy XWayland startup for vpr-wc. The Xwayland process starts when an X11
+// client connects. Surface mapping and focus routing land separately.
+
+pub fn read_x11_display(xwayland: u64) -> str
+    needs { std.Unsafe }
+{
+    if xwayland == 0 { return "" }
+    let ptr = read_u64(xwayland + OFF_XWAYLAND_DISPLAY_NAME)
+    if ptr == 0 { return "" }
+    let buf = std.bytes.Bytes.new()
+    let i: u64 = 0
+    while i < 16 {
+        let b = read_u8(ptr + i)
+        if b == 0 { break }
+        buf.push_byte(b)
+        i = i + 1
+    }
+    let text: Option<str> = try buf.to_str()
+    text ?? ""
+}
+
+pub fn publish_x11_display(name: str)
+    needs { std.mem.Arena, Sys }
+{
+    if !vapour_comp.valid_x11_display(name) { return }
+    let made: Option<std.ffi.CStr> = try std.ffi.CStr.from_str(name)
+    let .Some(value) = made else { return }
+    let _set = Sys.setenv(c"DISPLAY", value, 1)
+}
+
+pub fn arm_lazy_xwayland(mut srv: Server, box_id: u64)
+    needs { std.Unsafe, std.mem.Arena, Wl, Sys, Xwl }
+{
+    if srv.xwayland != 0 || srv.compositor == 0 || srv.display == 0 { return }
+    let xw = Xwl.xwayland_create(srv.display, srv.compositor, true)
+    if xw == 0 { return }
+    Xwl.xwayland_set_seat(xw, srv.seat)
+    srv.xwayland = xw
+    srv.l_xw_ready = attach_listener(xw + OFF_XWAYLAND_READY, c"vapourwc_on_xwayland_ready", xw, box_id)
+    srv.l_xw_surface = attach_listener(xw + OFF_XWAYLAND_NEW_SURFACE, c"vapourwc_on_xwayland_surface", xw, box_id)
+    srv.l_xw_destroy = attach_listener(xw + OFF_XWAYLAND_DESTROY, c"vapourwc_on_xwayland_destroy", xw, box_id)
+    publish_x11_display(read_x11_display(xw))
+}
+
+pub fn drop_xwayland(mut srv: Server)
+    needs { Wl, Sys, Xwl }
+{
+    detach_listener(srv.l_xw_ready)
+    detach_listener(srv.l_xw_surface)
+    detach_listener(srv.l_xw_destroy)
+    srv.l_xw_ready = 0
+    srv.l_xw_surface = 0
+    srv.l_xw_destroy = 0
+    if srv.xwayland != 0 {
+        Xwl.xwayland_destroy(srv.xwayland)
+        srv.xwayland = 0
+    }
+}
+
+@export("vapourwc_on_xwayland_ready")
+pub fn on_xwayland_ready(listener: u64, _data: u64) {
+    provide { std.Unsafe, std.mem.Arena, Xwl, Sys } {
+        let box_id = listener_box(listener)
+        let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
+            if srv.xwayland == 0 { return false }
+            Xwl.xwayland_set_seat(srv.xwayland, srv.seat)
+            publish_x11_display(read_x11_display(srv.xwayland))
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_xwayland_surface")
+pub fn on_xwayland_surface(_listener: u64, _surface: u64) {
+    // X11 window integration is owned by the surface worker.
+}
+
+@export("vapourwc_on_xwayland_destroy")
+pub fn on_xwayland_destroy(listener: u64, _data: u64) {
+    provide { std.Unsafe } {
+        let box_id = listener_box(listener)
+        let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
+            srv.xwayland = 0
+            srv.l_xw_ready = 0
+            srv.l_xw_surface = 0
+            srv.l_xw_destroy = 0
+            true
+        }
+    }
+}
