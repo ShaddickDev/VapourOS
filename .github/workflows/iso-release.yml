@@ -97,16 +97,19 @@ jobs:
           cp /source/.tangled/ci/pacman.conf packaging/arch/iso/pacman.conf
           mkarchiso -v -w /tmp/archiso-work -o /out packaging/arch/iso
           cd /out
-          sha256sum vapouros-0.1.0-x86_64.iso > SHA256SUMS.txt
+          ISO_NAME=$(basename "$(ls -1 vapouros-*.iso | head -1)")
+          echo "${ISO_NAME}" > /out/iso-name.txt
+          sha256sum "${ISO_NAME}" > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
-          test -s /out/vapouros-0.1.0-x86_64.iso
+          test -s "/out/${ISO_NAME}"
           ls -lh /out
           BUILD
           if grep -E '==> ERROR:|image may not be complete' release-out/build.log; then
             echo "initramfs is incomplete"
             exit 1
           fi
-          iso_bytes=$(stat -c %s release-out/vapouros-0.1.0-x86_64.iso)
+          ISO_NAME=$(cat release-out/iso-name.txt)
+          iso_bytes=$(stat -c %s "release-out/${ISO_NAME}")
           echo "iso bytes ${iso_bytes}"
           if [ "$iso_bytes" -ge 2147483648 ]; then
             echo "iso is too large for a GitHub release asset"
@@ -118,39 +121,43 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          TREE_VER=$(sed -n 's/.*iso_version="\([^"]*\)".*/\1/p' packages/vapour-index/arch_recipe.blood | head -1)
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
             tag="${GITHUB_REF_NAME}"
           else
-            tag="v0.1.0"
+            tag="v${TREE_VER}"
           fi
+          ISO_NAME=$(cat release-out/iso-name.txt)
           (
             cd release-out
             sha256sum -c SHA256SUMS.txt
           )
-          iso_sha=$(awk '/[[:space:]]vapouros-0\.1\.0-x86_64\.iso$/ { print $1; exit }' release-out/SHA256SUMS.txt)
+          iso_sha=$(awk -v iso="${ISO_NAME}" '$2 == iso { print $1; exit }' release-out/SHA256SUMS.txt)
           test -n "${iso_sha}"
-          {
-            echo "VapourOS ${tag} is an Arch Linux x86_64 live ISO (BIOS + UEFI)."
-            echo "Download: https://github.com/ShaddickDev/VapourOS/releases/download/${tag}/vapouros-0.1.0-x86_64.iso"
-            echo "SHA-256: ${iso_sha}"
-          } > "${RUNNER_TEMP}/notes.md"
           if ! gh release view "${tag}" >/dev/null 2>&1; then
+            {
+              echo "VapourOS ${tag} is an Arch Linux x86_64 live ISO (BIOS + UEFI)."
+              echo "Download: https://github.com/ShaddickDev/VapourOS/releases/download/${tag}/${ISO_NAME}"
+              echo "SHA-256: ${iso_sha}"
+            } > "${RUNNER_TEMP}/notes.md"
             if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
               gh release create "${tag}" --verify-tag --title "VapourOS ${tag}" --notes-file "${RUNNER_TEMP}/notes.md"
             else
               gh release create "${tag}" --target "${GITHUB_SHA}" --title "VapourOS ${tag}" --notes-file "${RUNNER_TEMP}/notes.md"
             fi
-          else
-            gh release edit "${tag}" --notes-file "${RUNNER_TEMP}/notes.md"
           fi
           gh release upload "${tag}" \
-            release-out/vapouros-0.1.0-x86_64.iso \
+            "release-out/${ISO_NAME}" \
             release-out/SHA256SUMS.txt \
             --clobber
           gh release view "${tag}" --json assets --jq '.assets[].name' | while read -r asset; do
             case "${asset}" in
-              vapouros-0.1.0-x86_64.iso|SHA256SUMS.txt) ;;
-              *) gh release delete-asset "${tag}" "${asset}" --yes ;;
+              SHA256SUMS.txt) ;;
+              vapouros-*-x86_64.iso)
+                if [ "${asset}" != "${ISO_NAME}" ]; then
+                  gh release delete-asset "${tag}" "${asset}" --yes
+                fi
+                ;;
             esac
           done
           {
