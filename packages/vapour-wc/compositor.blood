@@ -16,7 +16,7 @@ pub fn retile_and_focus(mut srv: Server) needs { std.Unsafe, Wlr, Xwl } {
     for pl in placements {
         let w = srv.wm.windows[pl.slot]
         let shell = is_shell(srv.wm, pl.slot)
-        let inset = if w.fullscreen || shell { 0 } else { FRAME_PX }
+        let inset = if w.fullscreen || shell || w.kind == CLIENT_X11_OR { 0 } else { FRAME_PX }
         let inner_w = if pl.rect.w > inset * 2 { pl.rect.w - inset * 2 } else { pl.rect.w }
         let inner_h = if pl.rect.h > inset * 2 { pl.rect.h - inset * 2 } else { pl.rect.h }
         srv.anim_from[pl.slot] = srv.anim_to[pl.slot]
@@ -34,7 +34,11 @@ pub fn retile_and_focus(mut srv: Server) needs { std.Unsafe, Wlr, Xwl } {
         if window_kind(srv, pl.slot) == KIND_X11 {
             let xs = srv.x11[pl.slot].xsurface
             if xs != 0 && pl.visible && inner_w > 0 && inner_h > 0 {
-                Xwl.surface_configure(xs, pl.rect.x + inset, pl.rect.y + inset, inner_w, inner_h)
+                if w.kind == CLIENT_X11_OR {
+                    Xwl.surface_configure(xs, pl.rect.x, pl.rect.y, pl.rect.w, pl.rect.h)
+                } else {
+                    Xwl.surface_configure(xs, pl.rect.x + inset, pl.rect.y + inset, inner_w, inner_h)
+                }
             }
         } else if w.toplevel_ptr != 0 && pl.visible && inner_w > 0 && inner_h > 0 {
             let _s1 = Wlr.xdg_toplevel_set_tiled(w.toplevel_ptr, pl.tiled_edges)

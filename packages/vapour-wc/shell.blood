@@ -38,7 +38,7 @@ pub fn app_visible_count(wm: WmState) -> u32 {
     let n: u32 = 0
     for i in 0..MAX_WINDOWS {
         let w = wm.windows[i]
-        if w.active && w.mapped && w.workspace == wm.workspace && !is_shell(wm, i) && w.kind != 2 {
+        if w.active && w.mapped && !w.minimized && w.workspace == wm.workspace && !is_shell(wm, i) && w.kind != 2 {
             n = n + 1
         }
     }
@@ -60,7 +60,7 @@ pub fn place_windows(wm: WmState) -> Vec<WindowPlacement> {
         if w.active {
             if is_shell(wm, i) && w.mapped {
                 out.push(WindowPlacement { slot: i, visible: true, rect: full, tiled_edges: 0 })
-            } else if w.kind == 2 && w.mapped {
+            } else if w.kind == 2 && w.mapped && !w.minimized && w.workspace == wm.workspace {
                 let ow = if w.geom_w > 0 { w.geom_w } else { 1 }
                 let oh = if w.geom_h > 0 { w.geom_h } else { 1 }
                 out.push(WindowPlacement {
@@ -68,7 +68,7 @@ pub fn place_windows(wm: WmState) -> Vec<WindowPlacement> {
                     rect: vapour_layout.Rect { x: w.geom_x, y: w.geom_y, w: ow, h: oh },
                     tiled_edges: 0,
                 })
-            } else if w.mapped && w.workspace == wm.workspace && apps > 0 {
+            } else if w.mapped && !w.minimized && w.workspace == wm.workspace && apps > 0 {
                 let placed = if w.fullscreen { full } else { vapour_layout.solve_tile(area, apps, vis_idx, policy) }
                 let rect = if w.fullscreen || !(policy.mode is .Scrolling) {
                     placed

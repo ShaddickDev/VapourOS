@@ -1,0 +1,84 @@
+namespace vapour_wc
+
+// Unmanaged X11 geometry and placement helpers. Focus routing stays in focus.blood.
+
+pub fn is_unmanaged(wm: WmState, slot: u64) -> bool {
+    slot < MAX_WINDOWS && wm.windows[slot].active && wm.windows[slot].kind == CLIENT_X11_OR
+}
+
+pub fn read_x11_geom(xsurface: u64) -> vapour_layout.Rect needs { std.Unsafe } {
+    if xsurface == 0 { return vapour_layout.Rect { x: 0, y: 0, w: 0, h: 0 } }
+    vapour_layout.Rect {
+        x: read_i16(xsurface + OFF_XWAYLAND_X).to_i32(),
+        y: read_i16(xsurface + OFF_XWAYLAND_Y).to_i32(),
+        w: read_u16(xsurface + OFF_XWAYLAND_WIDTH).to_i32(),
+        h: read_u16(xsurface + OFF_XWAYLAND_HEIGHT).to_i32(),
+    }
+}
+
+pub fn store_x11_geom(mut wm: WmState, slot: i32, geom: vapour_layout.Rect) {
+    if slot < 0 || slot.to_u64() >= MAX_WINDOWS { return }
+    let idx = slot.to_u64()
+    if !wm.windows[idx].active { return }
+    wm.windows[idx].geom_x = geom.x
+    wm.windows[idx].geom_y = geom.y
+    wm.windows[idx].geom_w = geom.w
+    wm.windows[idx].geom_h = geom.h
+}
+
+pub fn set_minimized(mut wm: WmState, slot: i32, minimized: bool) {
+    if slot < 0 || slot.to_u64() >= MAX_WINDOWS { return }
+    let idx = slot.to_u64()
+    if !wm.windows[idx].active { return }
+    wm.windows[idx].minimized = minimized
+}
+
+pub fn on_x11_associate_slot(mut srv: Server, slot: u64, box_id: u64)
+    needs { std.Unsafe, Wl, Wlr, Sys }
+{
+    if slot >= MAX_WINDOWS || srv.wm.windows[slot].scene_tree_ptr != 0 { return }
+    let xs = srv.x11[slot].xsurface
+    if xs == 0 { return }
+    let surface = read_u64(xs + OFF_XWAYLAND_SURFACE)
+    if surface == 0 { return }
+    let tree = Wlr.scene_subsurface_tree_create(srv.window_tree, surface)
+    srv.wm.windows[slot].surface_ptr = surface
+    srv.wm.windows[slot].scene_tree_ptr = tree
+    srv.wm.windows[slot].l_commit = attach_listener(surface + OFF_SURFACE_COMMIT, c"vapourwc_on_x11_commit", slot, box_id)
+    srv.wm.windows[slot].l_map = attach_listener(surface + OFF_SURFACE_MAP, c"vapourwc_on_x11_map", slot, box_id)
+    srv.wm.windows[slot].l_unmap = attach_listener(surface + OFF_SURFACE_UNMAP, c"vapourwc_on_x11_unmap", slot, box_id)
+    store_x11_geom(mut srv.wm, slot.to_i32(), read_x11_geom(xs))
+    if read_u8(surface + OFF_SURFACE_MAPPED) != 0 {
+        if srv.x11[slot].override_redirect { map_unfocused(mut srv.wm, slot.to_i32()) }
+        else { map_window(mut srv.wm, slot.to_i32()) }
+    }
+}
+
+@export("vapourwc_on_x11_geometry")
+pub fn on_x11_geometry(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wlr, Xwl } {
+        let slot = listener_tag(listener)
+        let _res = std.hot.try_with_box_mut(listener_box(listener)) { (mut srv: Server) -> bool =>
+            if slot < MAX_WINDOWS {
+                store_x11_geom(mut srv.wm, slot.to_i32(), read_x11_geom(srv.x11[slot].xsurface))
+            }
+            retile_and_focus(mut srv)
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_x11_override")
+pub fn on_x11_override(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wlr, Xwl } {
+        let slot = listener_tag(listener)
+        let _res = std.hot.try_with_box_mut(listener_box(listener)) { (mut srv: Server) -> bool =>
+            if slot >= MAX_WINDOWS || srv.x11[slot].xsurface == 0 { return false }
+            let unmanaged = read_u8(srv.x11[slot].xsurface + OFF_XWAYLAND_OVERRIDE) != 0
+            srv.x11[slot].override_redirect = unmanaged
+            srv.wm.windows[slot].kind = if unmanaged { CLIENT_X11_OR } else { KIND_X11 }
+            retile_and_focus(mut srv)
+            true
+        }
+    }
+}

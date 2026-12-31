@@ -76,9 +76,13 @@ pub fn on_xwayland_ready(listener: u64, _data: u64) {
 
 @export("vapourwc_on_xwayland_destroy")
 pub fn on_xwayland_destroy(listener: u64, _data: u64) {
-    provide { std.Unsafe } {
+    provide { std.Unsafe, Wl, Wlr, Xwl, Sys } {
         let box_id = listener_box(listener)
         let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
+            detach_listener(srv.l_xw_ready)
+            detach_listener(srv.l_xw_surface)
+            detach_listener(srv.l_xw_destroy)
+            sweep_x11_slots(mut srv)
             srv.xwayland = 0
             srv.l_xw_ready = 0
             srv.l_xw_surface = 0

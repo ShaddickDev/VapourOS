@@ -40,6 +40,11 @@ pub struct X11Slot {
     pub l_activate: u64
     pub l_configure: u64
     pub l_fullscreen: u64
+    pub l_move: u64
+    pub l_resize: u64
+    pub l_minimize: u64
+    pub l_geometry: u64
+    pub l_override: u64
 }
 
 pub fn empty_x11_slot() -> X11Slot {
@@ -47,6 +52,7 @@ pub fn empty_x11_slot() -> X11Slot {
         xsurface: 0, override_redirect: false,
         l_associate: 0, l_dissociate: 0, l_destroy: 0,
         l_activate: 0, l_configure: 0, l_fullscreen: 0,
+        l_move: 0, l_resize: 0, l_minimize: 0, l_geometry: 0, l_override: 0,
     }
 }
 
