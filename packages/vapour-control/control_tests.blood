@@ -13,6 +13,8 @@ test "search opens firewall and ssh on Network alone" {
     assert rooms_for("hdr").len() == 1 && rooms_for("hdr")[0] is .Desk
     assert rooms_for("scene").len() == 1 && rooms_for("scene")[0] is .Boot
     assert rooms_for("iso").len() == 1 && rooms_for("iso")[0] is .Disk
+    assert rooms_for("github").len() == 1 && rooms_for("github")[0] is .Software
+    assert rooms_for("upload").len() == 1 && rooms_for("upload")[0] is .Software
 }
 
 test "live search includes this desk for sky and brightness" {

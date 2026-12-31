@@ -11,4 +11,4 @@ fi
 if [ -x /usr/bin/vapour ]; then
   /usr/bin/vapour status
 fi
-echo "Commands: vapour gaming status | sudo vapour update | vapour themes | vapour usb list | vapourwc -- vapour-desk"
+echo "Commands: vapour gaming status | sudo vapour update | vapour themes | vapour usb list | vapour github login | vapourwc -- vapour-desk"

@@ -45,6 +45,8 @@ The built-in seven (foot, gamescope, gamemode, steam, the portal, flatpak, firef
 
 `CALLS_PACMAN`, `CALLS_FLATPAK`, `CALLS_MAKEPKG`, `RUNS_PKGBUILD`, `FETCHES_CATALOGUE`, `WRITES_APPIMAGE`, `LAUNCHES_APPIMAGE`, and `HASHES_FILE` stay false.
 
+Software also has Sign in and Upload. Sign in starts `foot` running `vapour github login`, which starts host `gh auth login`. Upload opens `foot` with the GitHub menu. Nothing is pushed until the person runs `vapour github upload PATH OWNER/REPO --as LOGIN --confirm`. The sheet stores no token. Search `github` or `upload` opens Software.
+
 ## Network, boot, and stop
 
 Network DNS uses the same stage, Keep, and Revert rhythm as display. The wish does not call systemd-resolved, networkd, or iwd. The default service is Quad9, with DNS over TLS except Off.

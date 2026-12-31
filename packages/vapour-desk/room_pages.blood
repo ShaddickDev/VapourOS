@@ -52,6 +52,11 @@ priv fn paint_software(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.St
     v.button_styled("stage", s(desk, "stage"), hot, .StageApp)
     v.text("staged", vapour_control.staged_line(desk.suite.mark), ink)
     v.text("lands", "An admitted update lands on ${vapour_control.update_lands()}.", ink)
+    v.row("github", ui.Box { gap: 4.0 }) { mut v =>
+        v.button_styled("gh-in", "Sign in", hot, .GitHubSignIn)
+        v.button_styled("gh-up", "Upload", chip, .GitHubUpload)
+    }
+    v.text("gh-note", vapour_github.control_sentence(), ink)
 }
 
 pub fn paint_network(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {

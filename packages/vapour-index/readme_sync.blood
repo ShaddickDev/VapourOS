@@ -121,7 +121,7 @@ pub fn main()
         let blood_sha = parse_toml_field(blood_toml, "sha256_linux_x86_64")
         let metrics = [
             scan_package("vapour-boot", "`vapouros-boot` commands: entry order, LUKS2 PIN policy, 60B handoff v2, and an EAC gate for keys, measured boot, IOMMU, and BPF. Plans an installed system; the live ISO does not install it", "caps: []")?,
-            scan_package("vapour-cli", "Compiled native `/usr/bin/vapour` CLI: live Linux EFI/TPM/lockdown probe, themes, `media build-local`, `toolchain update`, `vapouros-boot` commands, default assistant setup, and language", "caps: [Env, Fs, Process, Stdio]")?,
+            scan_package("vapour-cli", "Compiled native `/usr/bin/vapour` CLI: live Linux EFI/TPM/lockdown probe, themes, `media build-local`, `toolchain update`, GitHub sign-in and person-asked upload through host `gh`, `vapouros-boot` commands, default assistant setup, and language", "caps: [Env, Fs, Process, Stdio]")?,
             scan_package("vapour-kernel", "Kernel image contract: `linux-vapour` keeps lockdown, BPF, and IOMMU passthrough off; `linux-cachyos-eac` is recognised. Names the six UKI sections and joins none", "caps: []")?,
             scan_package("vapour-policy", "Typed invariants: layout, gaps, bar, border, radius, OLED, power, lid, idle, USB, and scale", "caps: []")?,
             scan_package("vapour-ipc", "Canonical 4-byte LE framed Unix-socket JSON `Envelope`/`Response` + stream peeking", "caps: []")?,
@@ -137,7 +137,7 @@ pub fn main()
             scan_package("vapour-render", "Four plates and themes, boot/shutdown/restart cinematic frames, a flare, canopy, ripple, or squall for the voice, cover fit, optional HDR grade, contrast gate", "caps: []")?,
             scan_package("vapour-stage", "Boot scene that continues into the desktop, idle screensaver of the plate or a word, loader letter sizes; no Plymouth", "caps: []")?,
             scan_package("vapour-shell", "Control Centre, Display Manager telemetry & magnetic canvas, rollback tick, Settings search", "caps: []")?,
-            scan_package("vapour-desk", "Session window and control sheet: first-use assistant setup, theme plates, boot/shutdown/restart cinematics, gaps, bar styles, border, keys, motion, HDR, boot scene, and the image row", "caps: [Fs]")?,
+            scan_package("vapour-desk", "Session window and control sheet: first-use assistant setup, theme plates, boot/shutdown/restart cinematics, gaps, bar styles, border, keys, motion, HDR, boot scene, the image row, and Control Sign in that starts host GitHub login in foot", "caps: [Fs, Process]")?,
             scan_package("vapour-control", "Nine-room sheet, word-prefix search, and one-origin package plan; stages wishes and applies nothing", "caps: []")?,
             scan_package("vapour-session", "Session manager: kernel, theme, tile, Wayland configure, and one unexecuted host tick; does not own the DRM seat", "caps: []")?,
             scan_package("vapour-wasm", "Zero-host-import wasm check, 16 MiB module room, crash breaker, and the bar clock text", "caps: []")?,
@@ -165,6 +165,7 @@ pub fn main()
             scan_package("vapour-usb-helper", "Polkit USB flash helper (`/usr/bin/vapour-usb-helper`): validates a removable target, then asks Arch `dd` to write the ISO", "caps: [Env, Fs, Process, Stdio]")?,
             scan_package("vapour-sign", "Owner shim/MOK plan for a linux-vapour UKI the operator must build: key paths, EAC refusals, and the signing steps; generates no key and computes no signature. This tree does not compile linux-vapour", "caps: []")?,
             scan_package("vapour-sign-helper", "Polkit owner-key helper (`/usr/bin/vapour-sign-helper`): generates the MOK with OpenSSL, signs with sbsign/sign-file, and queues enrollment with mokutil", "caps: [Env, Fs, Process, Stdio]")?,
+            scan_package("vapour-github", "GitHub sign-in and upload plan: host gh/git commands, account confirmation, and refusals; stores no token and implements no TLS", "caps: []")?,
             scan_package("applets-wasm", "Sandboxed reference ultrawide layout & battery widget (`allow_ffi: false`)", "allow_ffi: false")?,
         ]
         let readme = std.sys.Fs.read_text("README.md")?

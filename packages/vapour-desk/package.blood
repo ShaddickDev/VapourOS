@@ -1,8 +1,9 @@
 Package {
     name: "vapour_desk"
     entry: "vapour_desk.main"
-    caps: [.Fs]
+    caps: [.Fs, .Process]
     deps: [
+        Dep { name: "vapour_github", source: .Path { path: "../vapour-github" } },
         Dep { name: "vapour_comp", source: .Path { path: "../vapour-comp" } },
         Dep { name: "vapour_lang", source: .Path { path: "../vapour-lang" } },
         Dep { name: "vapour_control", source: .Path { path: "../vapour-control" } },

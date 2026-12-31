@@ -44,6 +44,7 @@ Pinned toolchain: [blood-0.0.28-linux-x86_64.tar.gz](https://github.com/anomalyc
 - [Boot and EAC](docs/boot-and-eac.md)
 - [Recovery](docs/recovery.md)
 - [Security](docs/security-plan.md)
+- [GitHub sign-in](docs/github-signin.md)
 - [Substrate ledger](docs/substrate-ledger.md)
 - Source: `git clone https://github.com/ShaddickDev/VapourOS.git` · [Tangled](https://tangled.org/shaddickdev.tngl.sh/VapourOS)
 
@@ -64,6 +65,6 @@ BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test --guard
 ```
 
 <!-- VAPOUR:DYNAMIC:START -->
-> Workspace `v0.1.1` · `anomalyco/blood` `v0.0.28` · **46 packages** · **326 `.blood` files** · **22648 lines** · **0 lines of Rust/C/Python/JS**
+> Workspace `v0.1.1` · `anomalyco/blood` `v0.0.28` · **47 packages** · **332 `.blood` files** · **23266 lines** · **0 lines of Rust/C/Python/JS**
 
 <!-- VAPOUR:DYNAMIC:END -->

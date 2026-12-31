@@ -1,0 +1,42 @@
+namespace vapour_desk
+
+// Control Sign in and Upload open a foot terminal. Upload still waits for the person.
+// The desk stores no GitHub token. Host gh keeps the credential.
+
+priv fn spawn_foot(argv: Vec<str>) -> bool
+    needs { std.sys.Process }
+{
+    let base = std.sys.command("foot")
+    let cmd = std.sys.Command { args: argv.clone(), ..base }
+    let opts = std.sys.SpawnOptions {
+        stdin: .Null, stdout: .Inherit, stderr: .Inherit,
+        own_group: true, reset_sigpipe: true, detached: true,
+    }
+    let child_opt: Option<std.sys.IoChild> = try std.sys.spawn_io(cmd, opts)
+    match move child_opt {
+        .Some(child) => {
+            let dr = std.sys.IoChild.detach(move child)
+            match move dr {
+                .Ok(_) => true,
+                .Err(e) => {
+                    let std.sys.IoDetachError { child: ch, error: _ } = move e
+                    std.sys.IoChild.abort(move ch)
+                    false
+                },
+            }
+        },
+        .None => false,
+    }
+}
+
+pub fn start_github_login() -> bool
+    needs { std.sys.Process }
+{
+    spawn_foot(["-e", "vapour", "github", "login"])
+}
+
+pub fn start_github_upload_term() -> bool
+    needs { std.sys.Process }
+{
+    spawn_foot(["-e", "vapour", "github", "menu"])
+}

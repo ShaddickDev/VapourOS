@@ -53,5 +53,6 @@ members = [
   "packages/vapour-usb-helper",
   "packages/vapour-sign",
   "packages/vapour-sign-helper",
+  "packages/vapour-github",
   "packages/applets-wasm",
 ]

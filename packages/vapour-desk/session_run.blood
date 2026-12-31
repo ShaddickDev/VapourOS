@@ -32,7 +32,7 @@ pub fn main() -> u8 {
 }
 
 fn run_session() -> u8
-    needs { ui.WindowHost, std.sys.Fs }
+    needs { ui.WindowHost, std.sys.Fs, std.sys.Process }
 {
     let r = ui.app.Runner.open<ui.app.Main, Msg>()
     defer r.close()

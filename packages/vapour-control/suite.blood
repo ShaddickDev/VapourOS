@@ -109,7 +109,7 @@ pub fn room_keywords(room: Room) -> str {
     if room is .Boot { return "boot eac secure enrolment path tries scene dissolve caption" }
     if room is .Disk { return "disk layout install usb efi partition copy iso image media omarchy carry home" }
     if room is .Network { return "network firewall ssh dns vpn" }
-    if room is .Software { return "software installer official aur flatpak appimage catalogue package" }
+    if room is .Software { return "software installer official aur flatpak appimage catalogue package github signin upload" }
     if room is .People { return "people lock password clipboard secret" }
     if room is .Stop { return "stop poweroff halt reboot unmount running" }
     "ai grok assistant agent ollama gguf llama vllm gemini openai anthropic openrouter lmstudio odysseus model setup"
