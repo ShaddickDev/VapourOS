@@ -123,6 +123,11 @@ pub fn plan_packages(profile: ProvisionProfile, gpus: [GpuVendor]) -> Vec<str> {
 
     if wants_gaming {
         // Steam / Proton / Wine / low-latency gaming packages. Not an EAC kernel.
+        push_unique(mut pkgs, "shim")
+        push_unique(mut pkgs, "openssl")
+        push_unique(mut pkgs, "sbsigntool")
+        push_unique(mut pkgs, "mokutil")
+        push_unique(mut pkgs, "zstd")
         push_unique(mut pkgs, "steam")
         push_unique(mut pkgs, "gamemode")
         push_unique(mut pkgs, "lib32-gamemode")

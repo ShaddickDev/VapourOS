@@ -58,3 +58,8 @@ freetype2
 harfbuzz
 bluez
 bluez-utils
+shim
+sbsigntool
+mokutil
+openssl
+zstd
