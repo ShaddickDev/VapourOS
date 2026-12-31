@@ -3,7 +3,7 @@ namespace vapour_sign
 test "secure boot plan stays honest about live and install" {
     let plan = secure_boot_plan()
     assert plan.contains("Fortnite has not been run")
-    assert plan.contains("unsigned") && plan.contains("linux-vapour")
-    assert plan.contains("QEMU/OVMF")
+    assert plan.contains("unsigned") && plan.contains("vapour sign boot")
+    assert plan.contains("QEMU/OVMF") && plan.contains("signed kernel")
     assert live_boot_unsigned_claim().contains("unsigned")
 }
