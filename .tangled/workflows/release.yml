@@ -94,12 +94,15 @@ steps:
       SESSION
       cp /source/.tangled/ci/pacman.conf packaging/arch/iso/pacman.conf
       mkarchiso -v -w /tmp/archiso-work -o /out packaging/arch/iso
+      ISO_VER=$(sed -n 's/.*iso_version="\([^"]*\)".*/\1/p' packages/vapour-index/arch_recipe.blood | head -1)
+      test -n "${ISO_VER}"
+      ISO_NAME="vapouros-${ISO_VER}-x86_64.iso"
       cd /out
-      ISO_NAME=$(basename "$(ls -1 vapouros-*.iso | head -1)")
+      test -s "${ISO_NAME}"
       echo "${ISO_NAME}" > /out/iso-name.txt
       sha256sum "${ISO_NAME}" > SHA256SUMS.txt
       sha256sum -c SHA256SUMS.txt
-      test -s "/out/${ISO_NAME}"
+      awk -v iso="${ISO_NAME}" '$2 == iso { found=1 } END { exit found ? 0 : 1 }' SHA256SUMS.txt
       ls -lh /out
       BUILD
       if grep -E '==> ERROR:|image may not be complete' release-out/build.log; then
@@ -110,8 +113,14 @@ steps:
     command: |
       set -euo pipefail
       test -s release-out/SHA256SUMS.txt
+      ISO_VER=$(sed -n 's/.*iso_version="\([^"]*\)".*/\1/p' packages/vapour-index/arch_recipe.blood | head -1)
+      test -n "${ISO_VER}"
+      EXPECTED_ISO="vapouros-${ISO_VER}-x86_64.iso"
       ISO_NAME=$(cat release-out/iso-name.txt)
+      test "${ISO_NAME}" = "${EXPECTED_ISO}"
       test -s "release-out/${ISO_NAME}"
+      SUMS_NAME=$(awk 'NF >= 2 { print $2; exit }' release-out/SHA256SUMS.txt)
+      test "${SUMS_NAME}" = "${EXPECTED_ISO}"
       mkdir -p dist
       cp release-out/SHA256SUMS.txt dist/SHA256SUMS.txt
       test ! -e "dist/${ISO_NAME}"

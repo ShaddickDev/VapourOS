@@ -103,12 +103,15 @@ jobs:
           SESSION
           cp /source/.tangled/ci/pacman.conf packaging/arch/iso/pacman.conf
           mkarchiso -v -w /tmp/archiso-work -o /out packaging/arch/iso
+          ISO_VER=$(sed -n 's/.*iso_version="\([^"]*\)".*/\1/p' packages/vapour-index/arch_recipe.blood | head -1)
+          test -n "${ISO_VER}"
+          ISO_NAME="vapouros-${ISO_VER}-x86_64.iso"
           cd /out
-          ISO_NAME=$(basename "$(ls -1 vapouros-*.iso | head -1)")
+          test -s "${ISO_NAME}"
           echo "${ISO_NAME}" > /out/iso-name.txt
           sha256sum "${ISO_NAME}" > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
-          test -s "/out/${ISO_NAME}"
+          awk -v iso="${ISO_NAME}" '$2 == iso { found=1 } END { exit found ? 0 : 1 }' SHA256SUMS.txt
           ls -lh /out
           BUILD
           if grep -E '==> ERROR:|image may not be complete' release-out/build.log; then
@@ -129,29 +132,46 @@ jobs:
         run: |
           set -euo pipefail
           TREE_VER=$(sed -n 's/.*iso_version="\([^"]*\)".*/\1/p' packages/vapour-index/arch_recipe.blood | head -1)
+          test -n "${TREE_VER}"
+          EXPECTED_ISO="vapouros-${TREE_VER}-x86_64.iso"
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
             tag="${GITHUB_REF_NAME}"
+            if [ "${tag}" != "v${TREE_VER}" ]; then
+              echo "tag ${tag} does not match iso_version ${TREE_VER}"
+              exit 1
+            fi
           else
             tag="v${TREE_VER}"
           fi
           ISO_NAME=$(cat release-out/iso-name.txt)
+          if [ "${ISO_NAME}" != "${EXPECTED_ISO}" ]; then
+            echo "ISO name ${ISO_NAME} does not match ${EXPECTED_ISO}"
+            exit 1
+          fi
           (
             cd release-out
             sha256sum -c SHA256SUMS.txt
           )
+          SUMS_NAME=$(awk 'NF >= 2 { print $2; exit }' release-out/SHA256SUMS.txt)
+          if [ "${SUMS_NAME}" != "${EXPECTED_ISO}" ]; then
+            echo "SHA256SUMS.txt names ${SUMS_NAME}, expected ${EXPECTED_ISO}"
+            exit 1
+          fi
           iso_sha=$(awk -v iso="${ISO_NAME}" '$2 == iso { print $1; exit }' release-out/SHA256SUMS.txt)
           test -n "${iso_sha}"
+          {
+            echo "VapourOS ${tag} is an Arch Linux x86_64 live ISO (BIOS + UEFI)."
+            echo "Download: https://github.com/ShaddickDev/VapourOS/releases/download/${tag}/${ISO_NAME}"
+            echo "SHA-256: ${iso_sha}"
+          } > "${RUNNER_TEMP}/notes.md"
           if ! gh release view "${tag}" >/dev/null 2>&1; then
-            {
-              echo "VapourOS ${tag} is an Arch Linux x86_64 live ISO (BIOS + UEFI)."
-              echo "Download: https://github.com/ShaddickDev/VapourOS/releases/download/${tag}/${ISO_NAME}"
-              echo "SHA-256: ${iso_sha}"
-            } > "${RUNNER_TEMP}/notes.md"
             if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
               gh release create "${tag}" --verify-tag --title "VapourOS ${tag}" --notes-file "${RUNNER_TEMP}/notes.md"
             else
               gh release create "${tag}" --target "${GITHUB_SHA}" --title "VapourOS ${tag}" --notes-file "${RUNNER_TEMP}/notes.md"
             fi
+          else
+            gh release edit "${tag}" --notes-file "${RUNNER_TEMP}/notes.md"
           fi
           gh release upload "${tag}" \
             "release-out/${ISO_NAME}" \
