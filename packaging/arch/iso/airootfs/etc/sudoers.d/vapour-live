@@ -1,0 +1,2 @@
+# Live medium: the autologin user may elevate. Root itself is not autologged in.
+vapour ALL=(ALL) NOPASSWD: ALL

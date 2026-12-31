@@ -30,7 +30,7 @@
 
 ## ✨ Highlights
 
-- **Spine:** Wayland `1.26.0` compositor, flat-arena tiling, EDID/DDC-CI Display Manager, multi-monitor video wall, OKLCH/AgX renderer, AI semantic bus, WASM sandbox, `vapouros-boot`, and `/usr/bin/vapour` CLI (`vapour toolchain update` tracks upstream `anomalyco/blood` releases with SHA-256 verification).
+- **Spine:** Wayland `1.26.0` compositor, flat-arena tiling, EDID/DDC-CI Display Manager, multi-monitor video wall, OKLCH/AgX renderer, AI semantic bus, WASM sandbox, `vapouros-boot`, and `/usr/bin/vapour` CLI (`vapour toolchain update` tracks upstream `anomalyco/blood` releases with SHA-256 verification). Linux DRM/KMS, Vulkan, PipeWire, systemd, and pacman stay on Arch.
 - **Legibility First:** 4 living themes (**Stardust**, **Mosslight**, **Lilywater**, **Stormglow**) + **Heartbeat**, enforced by WCAG 2.2 AA contrast ($\ge 4.5:1$ text, $\ge 3.0:1$ UI), $\ge 35\%$ scrims, and a 5-state OLED governor (`0 Hz` in fullscreen games).
 - **Zero-Trust AI:** Structured scene graph + MCP `2026-07-28` with capability-typed tools (`needs`/`fails`/`provide`), protected-surface redaction, and hard bans on `luks`, `keys`, `polkit`, and `history`.
 - **Arch Native:** `pacman`, `makepkg`, `mkinitcpio` UKIs, `systemd-boot`, and `polkit`. Unaudited crypto is quarantined in the [Substrate Ledger](docs/substrate-ledger.md).
@@ -39,7 +39,7 @@
 
 ## 🖼️ Status & Previews
 
-12 phases in tree — the live BIOS + UEFI ISO (`syslinux` + `systemd-boot`) boots cleanly in QEMU SeaBIOS and OVMF with the native Pure Blood Wayland compositor **`/usr/bin/vapourwc`** (`wlroots-0.20` + `vapour-layout` tiling), `/usr/bin/vapour-desk` (`wgpu-native v29.0.1.1`), and `/usr/bin/vapour`. See [`docs/progress.md`](docs/progress.md).
+12 phases in tree — the live BIOS + UEFI ISO (`syslinux` + `systemd-boot`) boots stock Arch `linux` with the native Pure Blood Wayland compositor **`/usr/bin/vapourwc`** (`wlroots-0.20` + `vapour-layout` tiling), `/usr/bin/vapour-desk` (`wgpu-native v29.0.1.1`), and `/usr/bin/vapour`. The live image does not ship `linux-lts` or claim Fortnite/EAC readiness. See [`docs/progress.md`](docs/progress.md).
 
 <p align="center">
   <img src="docs/look/tracker.png" alt="VapourOS phase tracker" width="880">
@@ -72,15 +72,15 @@
 ## 📦 Workspace Packages *(Auto-Synced by Blood)*
 
 <!-- VAPOUR:DYNAMIC:START -->
-> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.28` · **40 packages** · **246 `.blood` files** · **16575 lines** · **0 lines of Rust/C/Python/JS**
+> **Live Workspace Snapshot** — Release `v0.1.0` · `anomalyco/blood` `v0.0.28` · **41 packages** · **250 `.blood` files** · **16882 lines** · **0 lines of Rust/C/Python/JS**
 
 <details>
-<summary>View all 40 packages</summary>
+<summary>View all 41 packages</summary>
 
 | Package | Files | Lines | Sandbox | Responsibility |
 | :--- | :---: | :---: | :---: | :--- |
 | [`vapour-boot`](packages/vapour-boot/package.blood) | 12 | 1354 | `caps: []` | `vapouros-boot` commands: entry order, LUKS2 PIN direct-session, 60B handoff v2, and an EAC gate for keys, measured boot, IOMMU, and BPF |
-| [`vapour-cli`](packages/vapour-cli/package.blood) | 6 | 859 | `caps: [Env, Fs, Process, Stdio]` | Compiled native `/usr/bin/vapour` CLI: live Linux EFI/TPM/lockdown probe, themes, `media build-local`, `toolchain update`, and `vapouros-boot` commands |
+| [`vapour-cli`](packages/vapour-cli/package.blood) | 7 | 959 | `caps: [Env, Fs, Process, Stdio]` | Compiled native `/usr/bin/vapour` CLI: live Linux EFI/TPM/lockdown probe, themes, `media build-local`, `toolchain update`, and `vapouros-boot` commands |
 | [`vapour-kernel`](packages/vapour-kernel/package.blood) | 3 | 219 | `caps: []` | Kernel image contract: `linux-vapour` keeps lockdown, BPF, and IOMMU passthrough off; `linux-cachyos-eac` is recognised. Names the six UKI sections and joins none |
 | [`vapour-policy`](packages/vapour-policy/package.blood) | 9 | 504 | `caps: []` | Typed invariants: layout, gaps, bar, border, radius, OLED, power, lid, idle, USB, and scale |
 | [`vapour-ipc`](packages/vapour-ipc/package.blood) | 3 | 107 | `caps: []` | Canonical 4-byte LE framed Unix-socket JSON `Envelope`/`Response` + stream peeking |
@@ -104,7 +104,7 @@
 | [`vapour-flatpak`](packages/vapour-flatpak/package.blood) | 3 | 73 | `caps: []` | Flathub-only policy: Wayland and portals, no host or home filesystem; does not call flatpak |
 | [`vapour-apps`](packages/vapour-apps/package.blood) | 6 | 384 | `caps: []` | Install planner for Official, AUR, Flathub, and AppImage snapshots; one origin per plan; never executes them |
 | [`vapour-agent-tools`](packages/vapour-agent-tools/package.blood) | 5 | 178 | `caps: []` | Tool dispatch plus five session skills that stay inert when no AI is installed |
-| [`vapour-index`](packages/vapour-index/package.blood) | 6 | 410 | `caps: [Fs, Stdio]` | Fuzzy matcher, README sync, and the Arch recipe text written for makepkg |
+| [`vapour-index`](packages/vapour-index/package.blood) | 6 | 427 | `caps: [Fs, Stdio]` | Fuzzy matcher, README sync, and the Arch recipe text written for makepkg |
 | [`vapour-usb`](packages/vapour-usb/package.blood) | 8 | 437 | `caps: []` | USB creator: Linux and Windows both fetch the Arch ISO, optional local build plan, three UKI names, GPT header, Polkit |
 | [`vapour-hwmatch`](packages/vapour-hwmatch/package.blood) | 5 | 169 | `caps: []` | Hardware profile choice, x86-64 level, microcode package name, and amd_pstate families; writes nothing |
 | [`vapour-install`](packages/vapour-install/package.blood) | 14 | 957 | `caps: []` | Installer questions and answers, an Omarchy carry that keeps home, display arrangement, 32 GiB floor, early paths, and a live image that names mkinitcpio-archiso; writes no disk and does not run mkarchiso |
@@ -118,6 +118,7 @@
 | [`vapour-shutdown`](packages/vapour-shutdown/package.blood) | 3 | 98 | `caps: []` | Shutdown order: unmount last-first, detach virtual mounts, handoff only on reboot, never kexec |
 | [`vapour-daemon`](packages/vapour-daemon/package.blood) | 7 | 129 | `caps: []` | Named parts, vapour verbs, and host unit names; runs no command and starts no unit |
 | [`vapourised`](packages/vapourised/package.blood) | 4 | 506 | `caps: [Env, Fs, Process, Stdio]` | Compiled native `/usr/bin/vapourised` online provisioning & system update daemon: waits for internet, enables `[multilib]`, auto-detects GPUs, installs Steam/Proton/EAC gaming & desktop stack |
+| [`vapour-usb-helper`](packages/vapour-usb-helper/package.blood) | 3 | 190 | `caps: [Env, Fs, Process, Stdio]` | Polkit USB flash helper (`/usr/bin/vapour-usb-helper`): validates a removable target, then asks Arch `dd` to write the ISO |
 | [`applets-wasm`](packages/applets-wasm/package.blood) | 3 | 48 | `allow_ffi: false` | Sandboxed reference ultrawide layout & battery widget (`allow_ffi: false`) |
 
 </details>
@@ -128,7 +129,7 @@
 
 ## 🚀 Install, Build & Verify
 
-> **Preview status:** Test in a VM (UEFI + 2 GiB RAM) or spare machine first. Verified on Arch Linux `x86_64` and QEMU + OVMF (`linux-lts` + `systemd-boot` + `vapour-desk` with `wgpu-native v29`).
+> **Preview status:** Test in a VM (UEFI + 2 GiB RAM) or spare machine first. The live ISO boots Arch `linux`. Installed UKI fallback names `linux-lts` after online provisioning.
 
 ```sh
 # 1. Install on an existing Arch Linux system (adds /usr/bin/vapour, /usr/bin/vapour-desk & Wayland session)
@@ -144,6 +145,7 @@ vapour toolchain update
 # 4. Verify workspace (Tangled CI runs check, lint, test, test --guard, and README sync)
 BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood check
 BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood lint
+BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test
 BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test --guard
 ```
 

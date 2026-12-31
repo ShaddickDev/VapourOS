@@ -11,7 +11,7 @@ pub const CLI_HELP: str = "vapour — VapourOS Pure Blood system CLI
   vapour status                           probe live Linux EFI, TPM 2.0, lockdown and block devices
   vapour gaming [status|setup]            check Fortnite/EAC kernel readiness or run online gaming setup
   vapour update [--dry-run|--force|...]   run Pure Blood vapourised online system update & provisioning
-  vapour usb [list]                       list physical and removable block devices from /sys/block
+  vapour usb [list|flash ISO DEV --confirm] list removable disks or flash through vapour-usb-helper
   vapour themes [export <name> [gtk|qt]]  list living themes or export GTK4/Qt6 color tokens
   vapour media [plan|download|build-local] download or build the Arch BIOS+UEFI ISO locally (host/container)
   vapour toolchain [status|check|update]  check or update to newest anomalyco/blood release

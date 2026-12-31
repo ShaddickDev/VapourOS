@@ -153,6 +153,7 @@ pub fn main()
             scan_package("vapour-shutdown", "Shutdown order: unmount last-first, detach virtual mounts, handoff only on reboot, never kexec", "caps: []")?,
             scan_package("vapour-daemon", "Named parts, vapour verbs, and host unit names; runs no command and starts no unit", "caps: []")?,
             scan_package("vapourised", "Compiled native `/usr/bin/vapourised` online provisioning & system update daemon: waits for internet, enables `[multilib]`, auto-detects GPUs, installs Steam/Proton/EAC gaming & desktop stack", "caps: [Env, Fs, Process, Stdio]")?,
+            scan_package("vapour-usb-helper", "Polkit USB flash helper (`/usr/bin/vapour-usb-helper`): validates a removable target, then asks Arch `dd` to write the ISO", "caps: [Env, Fs, Process, Stdio]")?,
             scan_package("applets-wasm", "Sandboxed reference ultrawide layout & battery widget (`allow_ffi: false`)", "allow_ffi: false")?,
         ]
         let readme = std.sys.Fs.read_text("README.md")?

@@ -15,7 +15,8 @@ test "the preset and the iso profile share the image plan names" {
         assert fallback.contains(vapour_usb.FALLBACK_UKI)
         assert own.contains("linux /%INSTALL_DIR%/boot/x86_64/vmlinuz-linux\n")
         assert own.contains("initrd /%INSTALL_DIR%/boot/x86_64/initramfs-linux.img\n")
-        assert own.contains("lockdown=integrity") && own.contains("lsm=landlock,lockdown,yama,integrity,bpf")
+        assert own.contains("lockdown=integrity") && own.contains("module.sig_enforce=1") && own.contains("lsm=landlock,lockdown,yama,integrity,bpf")
+        assert !own.contains("Fortnite / EAC Ready") && !own.contains("Fortnite/EAC Ready")
         assert own.contains("archisobasedir=%INSTALL_DIR%")
         assert own.contains("archisosearchuuid=%ARCHISO_UUID%")
         assert !own.contains("\nefi ") && !own.starts_with("efi ")
@@ -26,12 +27,18 @@ test "the preset and the iso profile share the image plan names" {
         assert sysctl.contains("vm.max_map_count = 2147483642")
         let svc = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/systemd/system/vapourised.service")?
         assert svc.contains("/usr/bin/vapourised --on-connect --profile gaming")
+        let live_enable: Option<str> = try std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/systemd/system/multi-user.target.wants/vapourised.service")
+        assert live_enable.is_none()
+        let live_user = std.sys.Fs.read_text("packaging/arch/iso/airootfs/usr/lib/systemd/system/vapour-live-user.service")?
+        assert live_user.contains("useradd") && live_user.contains("vapour")
         let hooks = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/mkinitcpio.conf.d/archiso.conf")?
         assert hooks.contains("archiso") && hooks.contains("archiso_loop_mnt") && hooks.contains("block")
         assert !hooks.contains("memdisk") && !hooks.contains("archiso_pxe") && !hooks.contains("kms")
         assert hooks.contains("zstd") && hooks.contains("-19") && hooks.contains("simpledrm")
         let login = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/systemd/system/getty@tty1.service.d/autologin.conf")?
-        assert login.contains("autologin root") && !login.contains("hyprland")
+        assert login.contains("autologin vapour") && !login.contains("autologin root") && !login.contains("hyprland")
+        let serial = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/systemd/system/serial-getty@ttyS0.service.d/autologin.conf")?
+        assert !serial.contains("autologin")
         let firstboot = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/systemd/system/systemd-firstboot.service.d/live.conf")?
         assert firstboot.contains("ExecStart=/usr/bin/true") && !firstboot.contains("prompt-timezone")
         let host = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/hostname")?
@@ -46,20 +53,24 @@ test "the preset and the iso profile share the image plan names" {
         assert profile.starts_with("#!/usr/bin/env bash\n")
         assert profile.contains("vapouros") && profile.contains("squashfs") && profile.contains("x86_64")
         assert profile.contains("bios.syslinux") && profile.contains("uefi.systemd-boot")
-        assert profile.contains("/usr/bin/vapourised")
+        assert profile.contains("/usr/bin/vapourised") && profile.contains("/usr/bin/vapour-usb-helper")
         let syslinux = std.sys.Fs.read_text("packaging/arch/iso/syslinux/syslinux.cfg")?
-        assert syslinux.contains("vmlinuz-linux") && syslinux.contains("lockdown=integrity") && syslinux.contains("nomodeset")
+        assert syslinux.contains("vmlinuz-linux") && syslinux.contains("lockdown=integrity") && syslinux.contains("module.sig_enforce=1") && syslinux.contains("nomodeset")
+        assert !syslinux.contains("Fortnite/EAC Ready")
         let blood_toml = std.sys.Fs.read_text("Blood.toml")?
         let ver = parse_toml_field(blood_toml, "toolchain")
         let sha = parse_toml_field(blood_toml, "sha256_linux_x86_64")
         assert ver.len() > 0 && sha.len() == 64
+        assert blood_toml.contains("packages/vapourised") && blood_toml.contains("packages/vapour-usb-helper")
+        let motd = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/motd")?
+        assert motd.contains("Fortnite has not been run") && !motd.contains("Fortnite/EAC kernel ready")
         let pkgbuild = render_pkgbuild(ver, sha)
         assert pkgbuild.contains("pkgname=vapouros-blood")
         assert pkgbuild.contains("_bloodver=${ver}")
         assert pkgbuild.contains(sha)
         assert !pkgbuild.contains(r"$$")
         let packages = std.sys.Fs.read_text("packaging/arch/iso/packages.x86_64")?
-        assert packages.contains("linux\n") && packages.contains("wayland\n")
+        assert packages.contains("linux\n") && packages.contains("wayland\n") && !packages.contains("linux-lts\n")
         let i: u32 = 0
         while i < vapour_install.IMAGE_PACKAGE_COUNT {
             let name = vapour_install.image_package(i)

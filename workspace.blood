@@ -39,6 +39,7 @@ Workspace {
         "packages/vapour-shutdown",
         "packages/vapour-daemon",
         "packages/vapourised",
+        "packages/vapour-usb-helper",
         "packages/applets-wasm"
     ]
     toolchain: "0.0.28"
