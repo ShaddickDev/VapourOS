@@ -1,6 +1,10 @@
 namespace vapour_cli
 
-// Host-side live ISO staging: build every live binary, copy Arch payloads, then mkarchiso.
+// Host-side live ISO staging: create the airootfs dirs, build every live
+// binary with the same CPU and include path as CI, copy Arch payloads, then mkarchiso.
+
+pub const HOST_CPATH: str = "/usr/include/freetype2:/usr/include/harfbuzz:/usr/include/dbus-1.0:/usr/lib/dbus-1.0/include"
+pub const HOST_PACMAN_CONF: str = ".tangled/ci/pacman.conf"
 
 pub fn copy_if_present(src: str, dest: str) -> bool
     needs { std.sys.Fs, std.sys.Process }
@@ -9,8 +13,8 @@ pub fn copy_if_present(src: str, dest: str) -> bool
     run_step_live("cp", ["-a", src.clone(), dest.clone()])
 }
 
-pub fn stage_live_payloads(prof: str) -> str
-    needs { std.sys.Fs, std.sys.Process }
+pub fn prepare_live_dirs(prof: str) -> str
+    needs { std.sys.Fs }
 {
     let bin_dir = "${prof}/airootfs/usr/bin"
     let lib_dir = "${prof}/airootfs/usr/lib"
@@ -22,6 +26,18 @@ pub fn stage_live_payloads(prof: str) -> str
     if !ensure_dir(etc_dir) { return "error: could not create ${etc_dir}\n" }
     if !ensure_dir(polkit_dir) { return "error: could not create ${polkit_dir}\n" }
     if !ensure_dir(session_dir) { return "error: could not create ${session_dir}\n" }
+    ""
+}
+
+pub fn stage_live_payloads(prof: str) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let prepared = prepare_live_dirs(prof)
+    if prepared.len() > 0 { return prepared }
+    let lib_dir = "${prof}/airootfs/usr/lib"
+    let etc_dir = "${prof}/airootfs/etc/vapour"
+    let polkit_dir = "${prof}/airootfs/usr/share/polkit-1/actions"
+    let session_dir = "${prof}/airootfs/usr/share/wayland-sessions"
     if !copy_if_present("/usr/lib/libwgpu_native.so", "${lib_dir}/") {
         return "error: could not copy libwgpu_native.so into the live root\n"
     }
@@ -40,6 +56,11 @@ pub fn stage_live_payloads(prof: str) -> str
     if !run_step_live("cp", ["packaging/arch/polkit/org.vapouros.usb.policy", "${polkit_dir}/org.vapouros.usb.policy"]) {
         return "error: could not copy the USB polkit policy\n"
     }
+    if std.sys.Fs.exists(HOST_PACMAN_CONF) ?? false {
+        if !run_step_live("cp", [HOST_PACMAN_CONF, "${prof}/pacman.conf"]) {
+            return "error: could not copy the dated pacman.conf into the ISO profile\n"
+        }
+    }
     let desktop = "[Desktop Entry]\nName=VapourOS\nComment=VapourOS Pure Blood Wayland Compositor & Session\nExec=/usr/bin/vapourwc -- /usr/bin/vapour-desk\nType=Application\nDesktopNames=VapourOS\n"
     let wrote: Option<bool> = try { std.sys.write_text("${session_dir}/vapouros.desktop", desktop)?; true }
     if !(wrote ?? false) {
@@ -48,22 +69,40 @@ pub fn stage_live_payloads(prof: str) -> str
     ""
 }
 
+priv fn build_release(entry: str, out: str, export_rt: bool) -> bool
+    needs { std.sys.Process }
+{
+    let argv: Vec<str> = [
+        "BLOOD_CPU=generic",
+        "BLOOD_TOOLCHAIN=local",
+        "CPATH=${HOST_CPATH}",
+        "blood",
+        "build",
+        entry.clone(),
+        "--release",
+    ]
+    if export_rt { argv.push("--export-rt") }
+    argv.push("-o")
+    argv.push(out.clone())
+    run_step_live("env", argv)
+}
+
 pub fn build_live_binaries(bin_dir: str) -> str
     needs { std.sys.Process }
 {
-    if !run_step_live("blood", ["build", "vapour_cli.main", "--release", "-o", "${bin_dir}/vapour"]) {
+    if !build_release("vapour_cli.main", "${bin_dir}/vapour", false) {
         return "error: step 2 failed (`blood build vapour_cli.main --release`).\n"
     }
-    if !run_step_live("blood", ["build", "vapourised.main", "--release", "-o", "${bin_dir}/vapourised"]) {
+    if !build_release("vapourised.main", "${bin_dir}/vapourised", false) {
         return "error: step 2 failed (`blood build vapourised.main --release`).\n"
     }
-    if !run_step_live("blood", ["build", "vapour_usb_helper.main", "--release", "-o", "${bin_dir}/vapour-usb-helper"]) {
+    if !build_release("vapour_usb_helper.main", "${bin_dir}/vapour-usb-helper", false) {
         return "error: step 2 failed (`blood build vapour_usb_helper.main --release`).\n"
     }
-    if !run_step_live("blood", ["build", "vapour_wc.main", "--release", "--export-rt", "-o", "${bin_dir}/vapourwc"]) {
+    if !build_release("vapour_wc.main", "${bin_dir}/vapourwc", true) {
         return "error: step 2 failed (`blood build vapour_wc.main --release --export-rt`).\n"
     }
-    if !run_step_live("blood", ["build", "vapour_desk.main", "--release", "-o", "${bin_dir}/vapour-desk"]) {
+    if !build_release("vapour_desk.main", "${bin_dir}/vapour-desk", false) {
         return "error: step 2 failed (`blood build vapour_desk.main --release`).\n"
     }
     ""
@@ -76,6 +115,8 @@ pub fn run_host_iso_build() -> str
     let work = vapour_usb.ISO_WORK_DIR
     let out = vapour_usb.ISO_OUT_DIR
     let bin_dir = "${prof}/airootfs/usr/bin"
+    let prepared = prepare_live_dirs(prof)
+    if prepared.len() > 0 { return prepared }
     let built = build_live_binaries(bin_dir)
     if built.len() > 0 { return built }
     let staged = stage_live_payloads(prof)
