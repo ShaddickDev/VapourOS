@@ -79,7 +79,7 @@ pub fn configure_layer(mut srv: Server, index: u64)
 
 @export("vapourwc_on_new_layer")
 pub fn on_new_layer(listener: u64, layer_ptr: u64) {
-    provide { std.Unsafe, Wl, Wlr, Sys } {
+    provide { std.Unsafe, Wl, Wlr, Xwl, Sys } {
         if layer_ptr == 0 { return }
         let surface = read_u64(layer_ptr + OFF_LAYER_SURFACE)
         if surface == 0 { return }
@@ -118,7 +118,7 @@ pub fn on_layer_commit(listener: u64, _data: u64) {
 
 @export("vapourwc_on_layer_map")
 pub fn on_layer_map(listener: u64, _data: u64) {
-    provide { std.Unsafe, Wlr, Sys } {
+    provide { std.Unsafe, Wlr, Xwl, Sys } {
         let index = listener_tag(listener)
         let _res = std.hot.try_with_box_mut(listener_box(listener)) { (mut srv: Server) -> bool =>
             apply_layer_zones(mut srv)
@@ -131,7 +131,7 @@ pub fn on_layer_map(listener: u64, _data: u64) {
 
 @export("vapourwc_on_layer_unmap")
 pub fn on_layer_unmap(listener: u64, _data: u64) {
-    provide { std.Unsafe, Wlr } {
+    provide { std.Unsafe, Wlr, Xwl } {
         let _res = std.hot.try_with_box_mut(listener_box(listener)) { (mut srv: Server) -> bool =>
             apply_layer_zones(mut srv)
             retile_and_focus(mut srv)
@@ -142,7 +142,7 @@ pub fn on_layer_unmap(listener: u64, _data: u64) {
 
 @export("vapourwc_on_layer_destroy")
 pub fn on_layer_destroy(listener: u64, _data: u64) {
-    provide { std.Unsafe, Wl, Wlr, Sys } {
+    provide { std.Unsafe, Wl, Wlr, Xwl, Sys } {
         let index = listener_tag(listener)
         let _res = std.hot.try_with_box_mut(listener_box(listener)) { (mut srv: Server) -> bool =>
             if index < MAX_LAYERS {

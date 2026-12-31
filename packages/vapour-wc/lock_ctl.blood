@@ -34,7 +34,7 @@ pub fn desk_bin() -> str
 }
 
 pub fn begin_lock(mut srv: Server)
-    needs { Wlr, std.sys.Fs, std.sys.Process }
+    needs { Wlr, Xwl, std.sys.Fs, std.sys.Process }
 {
     if srv.locked { return }
     srv.locked = true
@@ -44,7 +44,7 @@ pub fn begin_lock(mut srv: Server)
 }
 
 pub fn hide_session_windows(srv: Server)
-    needs { Wlr }
+    needs { Wlr, Xwl }
 {
     for i in 0..MAX_WINDOWS {
         let w = srv.wm.windows[i]
@@ -52,12 +52,14 @@ pub fn hide_session_windows(srv: Server)
             let keep = srv.locked && srv.lock_slot == i.to_i32()
             Wlr.scene_node_set_enabled(w.scene_tree_ptr, keep)
         }
+        if srv.x11[i].xsurface != 0 { Xwl.surface_activate(srv.x11[i].xsurface, false) }
     }
     Wlr.seat_keyboard_clear_focus(srv.seat)
+    Wlr.seat_pointer_notify_clear_focus(srv.seat)
 }
 
 pub fn finish_unlock(mut srv: Server)
-    needs { Wlr }
+    needs { std.Unsafe, Wlr, Xwl }
 {
     srv.locked = false
     if srv.lock_rect != 0 { Wlr.scene_node_set_enabled(srv.lock_rect, false) }

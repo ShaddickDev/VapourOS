@@ -1,0 +1,176 @@
+namespace vapour_wc
+
+// XWayland surfaces. Associate publishes the wlr_surface used for focus.
+
+priv fn drop_x11_surface(mut srv: Server, slot: u64)
+    needs { Wl, Wlr, Xwl, Sys }
+{
+    if slot >= MAX_WINDOWS { return }
+    let w = srv.wm.windows[slot]
+    detach_listener(w.l_commit)
+    detach_listener(w.l_map)
+    detach_listener(w.l_unmap)
+    srv.wm.windows[slot].l_commit = 0
+    srv.wm.windows[slot].l_map = 0
+    srv.wm.windows[slot].l_unmap = 0
+    srv.wm.windows[slot].surface_ptr = 0
+    if w.scene_tree_ptr != 0 { Xwl.scene_node_destroy(w.scene_tree_ptr) }
+    srv.wm.windows[slot].scene_tree_ptr = 0
+    unmap_window(mut srv.wm, slot.to_i32())
+}
+
+@export("vapourwc_on_x11_associate")
+pub fn on_x11_associate(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wl, Wlr, Xwl, Sys } {
+        let slot = listener_tag(listener)
+        let box_id = listener_box(listener)
+        let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
+            if slot >= MAX_WINDOWS { return false }
+            let xs = srv.x11[slot].xsurface
+            if xs == 0 { return false }
+            let surface = read_u64(xs + OFF_XWAYLAND_SURFACE)
+            if surface == 0 { return false }
+            let tree = Wlr.scene_subsurface_tree_create(srv.window_tree, surface)
+            srv.wm.windows[slot].surface_ptr = surface
+            srv.wm.windows[slot].scene_tree_ptr = tree
+            srv.wm.windows[slot].l_commit = attach_listener(surface + OFF_SURFACE_COMMIT, c"vapourwc_on_x11_commit", slot, box_id)
+            srv.wm.windows[slot].l_map = attach_listener(surface + OFF_SURFACE_MAP, c"vapourwc_on_x11_map", slot, box_id)
+            srv.wm.windows[slot].l_unmap = attach_listener(surface + OFF_SURFACE_UNMAP, c"vapourwc_on_x11_unmap", slot, box_id)
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_x11_dissociate")
+pub fn on_x11_dissociate(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wl, Wlr, Xwl, Sys } {
+        let slot = listener_tag(listener)
+        let _res = std.hot.try_with_box_mut(listener_box(listener)) { (mut srv: Server) -> bool =>
+            drop_x11_surface(mut srv, slot)
+            retile_and_focus(mut srv)
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_x11_map")
+pub fn on_x11_map(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wlr, Xwl } {
+        let slot = listener_tag(listener).to_i32()
+        let _res = std.hot.try_with_box_mut(listener_box(listener)) { (mut srv: Server) -> bool =>
+            if slot < 0 || slot.to_u64() >= MAX_WINDOWS { return false }
+            if srv.x11[slot.to_u64()].override_redirect {
+                map_unfocused(mut srv.wm, slot)
+            } else {
+                map_window(mut srv.wm, slot)
+            }
+            retile_and_focus(mut srv)
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_x11_unmap")
+pub fn on_x11_unmap(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wlr, Xwl } {
+        let slot = listener_tag(listener).to_i32()
+        let _res = std.hot.try_with_box_mut(listener_box(listener)) { (mut srv: Server) -> bool =>
+            unmap_window(mut srv.wm, slot)
+            retile_and_focus(mut srv)
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_x11_commit")
+pub fn on_x11_commit(listener: u64, _data: u64) {
+    let _ = listener
+}
+
+@export("vapourwc_on_x11_activate")
+pub fn on_x11_activate(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wlr, Xwl } {
+        let slot = listener_tag(listener).to_i32()
+        let _res = std.hot.try_with_box_mut(listener_box(listener)) { (mut srv: Server) -> bool =>
+            if slot < 0 || slot.to_u64() >= MAX_WINDOWS || srv.locked { return false }
+            if srv.x11[slot.to_u64()].override_redirect { return true }
+            srv.wm.focused_slot = slot
+            retile_and_focus(mut srv)
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_x11_configure")
+pub fn on_x11_configure(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wlr, Xwl } {
+        let _res = std.hot.try_with_box_mut(listener_box(listener)) { (mut srv: Server) -> bool =>
+            retile_and_focus(mut srv)
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_x11_fullscreen")
+pub fn on_x11_fullscreen(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wlr, Xwl } {
+        let slot = listener_tag(listener).to_i32()
+        let _res = std.hot.try_with_box_mut(listener_box(listener)) { (mut srv: Server) -> bool =>
+            if slot < 0 || slot.to_u64() >= MAX_WINDOWS { return false }
+            let xs = srv.x11[slot.to_u64()].xsurface
+            if xs == 0 { return false }
+            let want = read_u8(xs + OFF_XWAYLAND_FULLSCREEN) != 0
+            set_fullscreen(mut srv.wm, slot, want)
+            Xwl.surface_set_fullscreen(xs, want)
+            retile_and_focus(mut srv)
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_x11_destroy")
+pub fn on_x11_destroy(listener: u64, _data: u64) {
+    provide { std.Unsafe, Wl, Wlr, Xwl, Sys } {
+        let slot = listener_tag(listener)
+        let _res = std.hot.try_with_box_mut(listener_box(listener)) { (mut srv: Server) -> bool =>
+            if slot < MAX_WINDOWS {
+                let x = srv.x11[slot]
+                detach_listener(x.l_associate)
+                detach_listener(x.l_dissociate)
+                detach_listener(x.l_destroy)
+                detach_listener(x.l_activate)
+                detach_listener(x.l_configure)
+                detach_listener(x.l_fullscreen)
+                drop_x11_surface(mut srv, slot)
+                srv.x11[slot] = empty_x11_slot()
+                remove_window(mut srv.wm, slot.to_i32())
+            }
+            retile_and_focus(mut srv)
+            true
+        }
+    }
+}
+
+@export("vapourwc_on_xwayland_surface")
+pub fn on_xwayland_surface(listener: u64, xsurface: u64) {
+    provide { std.Unsafe, Wl, Wlr, Xwl, Sys } {
+        if xsurface == 0 { return }
+        let box_id = listener_box(listener)
+        let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
+            let slot = register_surface(mut srv.wm, 0, 0, 0)
+            if slot < 0 { return false }
+            let tag = slot.to_u64()
+            let unmanaged = read_u8(xsurface + OFF_XWAYLAND_OVERRIDE) != 0
+            srv.x11[tag] = X11Slot {
+                xsurface: xsurface, override_redirect: unmanaged,
+                l_associate: attach_listener(xsurface + OFF_XWAYLAND_ASSOCIATE, c"vapourwc_on_x11_associate", tag, box_id),
+                l_dissociate: attach_listener(xsurface + OFF_XWAYLAND_DISSOCIATE, c"vapourwc_on_x11_dissociate", tag, box_id),
+                l_destroy: attach_listener(xsurface + OFF_XWAYLAND_SURFACE_DESTROY, c"vapourwc_on_x11_destroy", tag, box_id),
+                l_activate: attach_listener(xsurface + OFF_XWAYLAND_REQUEST_ACTIVATE, c"vapourwc_on_x11_activate", tag, box_id),
+                l_configure: attach_listener(xsurface + OFF_XWAYLAND_REQUEST_CONFIGURE, c"vapourwc_on_x11_configure", tag, box_id),
+                l_fullscreen: attach_listener(xsurface + OFF_XWAYLAND_REQUEST_FULLSCREEN, c"vapourwc_on_x11_fullscreen", tag, box_id),
+            }
+            true
+        }
+    }
+}

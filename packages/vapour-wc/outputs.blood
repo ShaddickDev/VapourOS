@@ -20,7 +20,7 @@ pub fn on_output_frame(listener: u64, _data: u64) {
 
 @export("vapourwc_on_output_request_state")
 pub fn on_output_request_state(listener: u64, event_ptr: u64) {
-    provide { std.Unsafe, Wlr } {
+    provide { std.Unsafe, Wlr, Xwl } {
         if event_ptr == 0 { return }
         let output = read_u64(event_ptr + OFF_REQ_STATE_OUTPUT)
         let state = read_u64(event_ptr + OFF_REQ_STATE_STATE)
@@ -37,7 +37,7 @@ pub fn on_output_request_state(listener: u64, event_ptr: u64) {
 
 @export("vapourwc_on_new_output")
 pub fn on_new_output(listener: u64, output_ptr: u64) {
-    provide { std.sys.Host, std.Unsafe, Wl, Wlr, Sys } {
+    provide { std.sys.Host, std.Unsafe, Wl, Wlr, Xwl, Sys } {
         if output_ptr == 0 { return }
         let box_id = listener_box(listener)
         let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>

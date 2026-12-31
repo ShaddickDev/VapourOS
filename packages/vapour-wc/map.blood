@@ -4,7 +4,7 @@ namespace vapour_wc
 
 @export("vapourwc_on_surface_commit")
 pub fn on_surface_commit(listener: u64, _data: u64) {
-    provide { std.Unsafe, Wlr } {
+    provide { std.Unsafe, Wlr, Xwl } {
         let slot = listener_tag(listener).to_i32()
         let _res = std.hot.try_with_box_mut(listener_box(listener)) { (mut srv: Server) -> bool =>
             if slot < 0 || slot.to_u64() >= MAX_WINDOWS { return false }
@@ -21,7 +21,7 @@ pub fn on_surface_commit(listener: u64, _data: u64) {
 
 @export("vapourwc_on_surface_map")
 pub fn on_surface_map(listener: u64, _data: u64) {
-    provide { std.Unsafe, Wlr } {
+    provide { std.Unsafe, Wlr, Xwl } {
         let slot = listener_tag(listener).to_i32()
         let _res = std.hot.try_with_box_mut(listener_box(listener)) { (mut srv: Server) -> bool =>
             map_window(mut srv.wm, slot); retile_and_focus(mut srv)
@@ -33,7 +33,7 @@ pub fn on_surface_map(listener: u64, _data: u64) {
 
 @export("vapourwc_on_surface_unmap")
 pub fn on_surface_unmap(listener: u64, _data: u64) {
-    provide { std.Unsafe, Wlr } {
+    provide { std.Unsafe, Wlr, Xwl } {
         let slot = listener_tag(listener).to_i32()
         let _res = std.hot.try_with_box_mut(listener_box(listener)) { (mut srv: Server) -> bool =>
             unmap_window(mut srv.wm, slot); retile_and_focus(mut srv); true
@@ -43,7 +43,7 @@ pub fn on_surface_unmap(listener: u64, _data: u64) {
 
 @export("vapourwc_on_toplevel_destroy")
 pub fn on_toplevel_destroy(listener: u64, _data: u64) {
-    provide { std.Unsafe, Wl, Wlr, Sys } {
+    provide { std.Unsafe, Wl, Wlr, Xwl, Sys } {
         let slot = listener_tag(listener).to_i32()
         let _res = std.hot.try_with_box_mut(listener_box(listener)) { (mut srv: Server) -> bool =>
             if slot >= 0 && slot.to_u64() < MAX_WINDOWS {
@@ -64,7 +64,7 @@ pub fn on_toplevel_destroy(listener: u64, _data: u64) {
 
 @export("vapourwc_on_new_toplevel")
 pub fn on_new_toplevel(listener: u64, toplevel_ptr: u64) {
-    provide { std.Unsafe, Wl, Wlr, Sys } {
+    provide { std.Unsafe, Wl, Wlr, Xwl, Sys } {
         if toplevel_ptr == 0 { return }
         let xdg_surface = read_u64(toplevel_ptr + OFF_XDG_TOPLEVEL_BASE)
         if xdg_surface == 0 { return }

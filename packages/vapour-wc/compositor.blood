@@ -3,7 +3,7 @@ namespace vapour_wc
 // Native Pure Blood Wayland compositor (`/usr/bin/vapourwc`). vpr-wc in reports.
 // Owns DRM/KMS/headless/nested backends via wlroots-0.20 and tiles Wayland clients.
 
-pub fn retile_and_focus(mut srv: Server) needs { Wlr } {
+pub fn retile_and_focus(mut srv: Server) needs { std.Unsafe, Wlr, Xwl } {
     if srv.locked {
         hide_session_windows(srv)
         hide_frames(mut srv)
@@ -30,27 +30,23 @@ pub fn retile_and_focus(mut srv: Server) needs { Wlr } {
             Wlr.scene_node_set_enabled(w.scene_tree_ptr, pl.visible)
             if pl.visible { Wlr.scene_node_set_position(w.scene_tree_ptr, pl.rect.x + inset, pl.rect.y + inset) }
         }
-        if w.toplevel_ptr != 0 {
-            let is_focused = pl.visible && (srv.wm.focused_slot == pl.slot.to_i32())
-            if pl.visible && inner_w > 0 && inner_h > 0 {
-                let _s1 = Wlr.xdg_toplevel_set_tiled(w.toplevel_ptr, pl.tiled_edges)
-                let _s2 = Wlr.xdg_toplevel_set_size(w.toplevel_ptr, inner_w, inner_h)
+        let is_focused = pl.visible && (srv.wm.focused_slot == pl.slot.to_i32())
+        if window_kind(srv, pl.slot) == KIND_X11 {
+            let xs = srv.x11[pl.slot].xsurface
+            if xs != 0 && pl.visible && inner_w > 0 && inner_h > 0 {
+                Xwl.surface_configure(xs, pl.rect.x + inset, pl.rect.y + inset, inner_w, inner_h)
             }
-            let _s3 = Wlr.xdg_toplevel_set_activated(w.toplevel_ptr, is_focused)
-            if shell && w.scene_tree_ptr != 0 { Wlr.scene_node_lower_to_bottom(w.scene_tree_ptr) }
-            if is_focused && !shell && w.scene_tree_ptr != 0 { Wlr.scene_node_raise_to_top(w.scene_tree_ptr) }
+        } else if w.toplevel_ptr != 0 && pl.visible && inner_w > 0 && inner_h > 0 {
+            let _s1 = Wlr.xdg_toplevel_set_tiled(w.toplevel_ptr, pl.tiled_edges)
+            let _s2 = Wlr.xdg_toplevel_set_size(w.toplevel_ptr, inner_w, inner_h)
         }
+        apply_window_activation(srv, pl.slot, is_focused)
+        if shell && w.scene_tree_ptr != 0 { Wlr.scene_node_lower_to_bottom(w.scene_tree_ptr) }
+        if is_focused && !shell && w.scene_tree_ptr != 0 { Wlr.scene_node_raise_to_top(w.scene_tree_ptr) }
     }
     srv.anim_step = 0
-    if srv.wm.focused_slot >= 0 && srv.wm.focused_slot.to_u64() < MAX_WINDOWS {
-        let fw = srv.wm.windows[srv.wm.focused_slot.to_u64()]
-        if fw.active && fw.mapped && fw.surface_ptr != 0 && srv.active_keyboard != 0 {
-            Wlr.seat_keyboard_notify_enter(srv.seat, fw.surface_ptr, 0, 0, srv.active_keyboard + OFF_KEYBOARD_MODIFIERS)
-            sync_frames(mut srv)
-            return
-        }
-    }
-    Wlr.seat_keyboard_clear_focus(srv.seat)
+    route_keyboard_focus(mut srv)
+    route_pointer_focus(srv)
     sync_frames(mut srv)
 }
 
@@ -149,6 +145,7 @@ pub fn main() -> u8
             anim_from: empty_anim(), anim_to: empty_anim(), anim_step: ANIM_STEPS,
             layers: [el, el, el, el, el, el, el, el],
             compositor: compositor, xwayland: 0, l_xw_ready: 0, l_xw_surface: 0, l_xw_destroy: 0,
+            x11: [empty_x11_slot(), empty_x11_slot(), empty_x11_slot(), empty_x11_slot(), empty_x11_slot(), empty_x11_slot(), empty_x11_slot(), empty_x11_slot(), empty_x11_slot(), empty_x11_slot(), empty_x11_slot(), empty_x11_slot(), empty_x11_slot(), empty_x11_slot(), empty_x11_slot(), empty_x11_slot(), empty_x11_slot(), empty_x11_slot(), empty_x11_slot(), empty_x11_slot(), empty_x11_slot(), empty_x11_slot(), empty_x11_slot(), empty_x11_slot(), empty_x11_slot(), empty_x11_slot(), empty_x11_slot(), empty_x11_slot(), empty_x11_slot(), empty_x11_slot(), empty_x11_slot(), empty_x11_slot()],
         }
         let .Ok(box_id) = std.hot.try_box_new(move srv) else {
             Wlr.allocator_destroy(allocator); Wlr.renderer_destroy(renderer); Wl.display_destroy(display); return 5
