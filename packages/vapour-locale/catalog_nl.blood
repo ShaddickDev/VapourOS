@@ -1,0 +1,63 @@
+namespace vapour_locale
+
+// Desk and menu strings for Nederlands. Missing keys fall back in t().
+
+priv fn catalog_nl(key: str) -> str {
+    if key == "control" { return "Bediening" }
+    if key == "close" { return "Sluiten" }
+    if key == "search" { return "Zoeken" }
+    if key == "back" { return "Terug" }
+    if key == "terminal" { return "Terminal" }
+    if key == "files" { return "Bestanden" }
+    if key == "settings" { return "Instellingen" }
+    if key == "store" { return "Winkel" }
+    if key == "game" { return "Spel" }
+    if key == "scratch" { return "Klad" }
+    if key == "this_desk" { return "Dit bureau" }
+    if key == "machine" { return "Machine" }
+    if key == "boot" { return "Opstarten" }
+    if key == "disk" { return "Schijf" }
+    if key == "network" { return "Netwerk" }
+    if key == "software" { return "Software" }
+    if key == "people" { return "Personen" }
+    if key == "stop" { return "Stoppen" }
+    if key == "ai" { return "AI" }
+    if key == "look" { return "Uiterlijk" }
+    if key == "display" { return "Beeld" }
+    if key == "power" { return "Energie" }
+    if key == "gaming" { return "Spellen" }
+    if key == "session" { return "Sessie" }
+    if key == "about" { return "Over" }
+    if key == "keys" { return "Toetsen" }
+    if key == "motion" { return "Beweging" }
+    if key == "language" { return "Taal" }
+    if key == "default_agent" { return "Standaardassistent" }
+    if key == "optional" { return "Optioneel" }
+    if key == "selected" { return "Gekozen" }
+    if key == "off" { return "Uit" }
+    if key == "keep" { return "Bewaren" }
+    if key == "revert" { return "Terugzetten" }
+    if key == "hide_bar" { return "Balk verbergen" }
+    if key == "show_bar" { return "Balk tonen" }
+    if key == "quit" { return "Afsluiten" }
+    if key == "empty" { return "Lege werkruimte. Toetsen: N terminal, Q sluiten, pijlen focus, Tab indeling, 1-9 werkruimte, Ctrl+Spatie bediening." }
+    if key == "grok" { return "Grok" }
+    if key == "kinds" { return "Modelsoorten" }
+    if key == "no_call" { return "Blood belt geen modelserver. Het voltooiingsverzoek blijft onuitgevoerd." }
+    if key == "odysseus" { return "Odysseus" }
+    if key == "help" { return "Help" }
+    if key == "version" { return "Versie" }
+    if key == "status" { return "Status" }
+    if key == "all" { return "Alles" }
+    if key == "stage" { return "Klaarzetten" }
+    if key == "vapour" { return "VapourOS" }
+    if key == "assistant" { return "Assistent" }
+    if key == "setup" { return "Instellen" }
+    if key == "first_use" { return "Eerste gebruik" }
+    if key == "continue" { return "Doorgaan" }
+    if key == "ask" { return "Vragen" }
+    if key == "prompt" { return "Opdracht" }
+    if key == "other_agents" { return "Andere agenten" }
+    if key == "ready" { return "Klaar" }
+    ""
+}

@@ -1,0 +1,63 @@
+namespace vapour_locale
+
+// Desk and menu strings for العربية. Missing keys fall back in t().
+
+priv fn catalog_ar(key: str) -> str {
+    if key == "control" { return "تحكم" }
+    if key == "close" { return "إغلاق" }
+    if key == "search" { return "بحث" }
+    if key == "back" { return "رجوع" }
+    if key == "terminal" { return "طرفية" }
+    if key == "files" { return "ملفات" }
+    if key == "settings" { return "إعدادات" }
+    if key == "store" { return "متجر" }
+    if key == "game" { return "لعبة" }
+    if key == "scratch" { return "مسودة" }
+    if key == "this_desk" { return "هذا المكتب" }
+    if key == "machine" { return "الجهاز" }
+    if key == "boot" { return "إقلاع" }
+    if key == "disk" { return "قرص" }
+    if key == "network" { return "شبكة" }
+    if key == "software" { return "برامج" }
+    if key == "people" { return "أشخاص" }
+    if key == "stop" { return "إيقاف" }
+    if key == "ai" { return "ذكاء" }
+    if key == "look" { return "المظهر" }
+    if key == "display" { return "العرض" }
+    if key == "power" { return "الطاقة" }
+    if key == "gaming" { return "ألعاب" }
+    if key == "session" { return "الجلسة" }
+    if key == "about" { return "حول" }
+    if key == "keys" { return "مفاتيح" }
+    if key == "motion" { return "حركة" }
+    if key == "language" { return "اللغة" }
+    if key == "default_agent" { return "المساعد الافتراضي" }
+    if key == "optional" { return "اختياري" }
+    if key == "selected" { return "محدد" }
+    if key == "off" { return "متوقف" }
+    if key == "keep" { return "إبقاء" }
+    if key == "revert" { return "تراجع" }
+    if key == "hide_bar" { return "إخفاء الشريط" }
+    if key == "show_bar" { return "إظهار الشريط" }
+    if key == "quit" { return "خروج" }
+    if key == "empty" { return "مساحة فارغة. المفاتيح: N طرفية، Q إغلاق، الأسهم تركيز، Tab تخطيط، 1-9 مساحة، Ctrl+مسافة تحكم." }
+    if key == "grok" { return "Grok" }
+    if key == "kinds" { return "أنواع النماذج" }
+    if key == "no_call" { return "لا يستدعي Blood خادم نموذج. طلب الإكمال يبقى غير منفّذ." }
+    if key == "odysseus" { return "Odysseus" }
+    if key == "help" { return "مساعدة" }
+    if key == "version" { return "الإصدار" }
+    if key == "status" { return "الحالة" }
+    if key == "all" { return "الكل" }
+    if key == "stage" { return "تجهيز" }
+    if key == "vapour" { return "VapourOS" }
+    if key == "assistant" { return "مساعد" }
+    if key == "setup" { return "إعداد" }
+    if key == "first_use" { return "أول استخدام" }
+    if key == "continue" { return "متابعة" }
+    if key == "ask" { return "اسأل" }
+    if key == "prompt" { return "طلب" }
+    if key == "other_agents" { return "وكلاء آخرون" }
+    if key == "ready" { return "جاهز" }
+    ""
+}

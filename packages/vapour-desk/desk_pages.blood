@@ -4,16 +4,16 @@ namespace vapour_desk
 
 priv fn tabs(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, mut v: ui.View<Msg>) {
     v.row("tabs", ui.Box { gap: 4.0 }) { mut v =>
-        v.button_styled("tab-${panel_id(.Look)}", "Look", if desk.panel is .Look { hot } else { chip }, .Panel(panel_id(.Look)))
-        v.button_styled("tab-${panel_id(.Display)}", "Display", if desk.panel is .Display { hot } else { chip }, .Panel(panel_id(.Display)))
-        v.button_styled("tab-${panel_id(.Power)}", "Power", if desk.panel is .Power { hot } else { chip }, .Panel(panel_id(.Power)))
-        v.button_styled("tab-${panel_id(.Gaming)}", "Gaming", if desk.panel is .Gaming { hot } else { chip }, .Panel(panel_id(.Gaming)))
+        v.button_styled("tab-${panel_id(.Look)}", s(desk, "look"), if desk.panel is .Look { hot } else { chip }, .Panel(panel_id(.Look)))
+        v.button_styled("tab-${panel_id(.Display)}", s(desk, "display"), if desk.panel is .Display { hot } else { chip }, .Panel(panel_id(.Display)))
+        v.button_styled("tab-${panel_id(.Power)}", s(desk, "power"), if desk.panel is .Power { hot } else { chip }, .Panel(panel_id(.Power)))
+        v.button_styled("tab-${panel_id(.Gaming)}", s(desk, "gaming"), if desk.panel is .Gaming { hot } else { chip }, .Panel(panel_id(.Gaming)))
     }
     v.row("tabs-b", ui.Box { gap: 4.0 }) { mut v =>
-        v.button_styled("tab-${panel_id(.Session)}", "Session", if desk.panel is .Session { hot } else { chip }, .Panel(panel_id(.Session)))
-        v.button_styled("tab-${panel_id(.About)}", "About", if desk.panel is .About { hot } else { chip }, .Panel(panel_id(.About)))
-        v.button_styled("tab-${panel_id(.Keys)}", "Keys", if desk.panel is .Keys { hot } else { chip }, .Panel(panel_id(.Keys)))
-        v.button_styled("tab-${panel_id(.Motion)}", "Motion", if desk.panel is .Motion { hot } else { chip }, .Panel(panel_id(.Motion)))
+        v.button_styled("tab-${panel_id(.Session)}", s(desk, "session"), if desk.panel is .Session { hot } else { chip }, .Panel(panel_id(.Session)))
+        v.button_styled("tab-${panel_id(.About)}", s(desk, "about"), if desk.panel is .About { hot } else { chip }, .Panel(panel_id(.About)))
+        v.button_styled("tab-${panel_id(.Keys)}", s(desk, "keys"), if desk.panel is .Keys { hot } else { chip }, .Panel(panel_id(.Keys)))
+        v.button_styled("tab-${panel_id(.Motion)}", s(desk, "motion"), if desk.panel is .Motion { hot } else { chip }, .Panel(panel_id(.Motion)))
     }
 }
 
@@ -128,18 +128,56 @@ priv fn paint_gaming(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.Styl
 
 priv fn paint_session(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
     v.row("apps", ui.Box { gap: 4.0 }) { mut v =>
-        v.button_styled("a-t", "Terminal", chip, .OpenTerminal)
-        v.button_styled("a-f", "Files", chip, .OpenFiles)
-        v.button_styled("a-s", "Settings", chip, .OpenSettings)
-        v.button_styled("a-o", "Store", chip, .OpenStore)
-        v.button_styled("a-g", "Game", chip, .OpenGame)
+        v.button_styled("a-ai", s(desk, "assistant"), hot, .ToggleAssistant)
+        v.button_styled("a-t", s(desk, "terminal"), chip, .OpenTerminal)
+        v.button_styled("a-f", s(desk, "files"), chip, .OpenFiles)
+        v.button_styled("a-s", s(desk, "settings"), chip, .OpenSettings)
+        v.button_styled("a-o", s(desk, "store"), chip, .OpenStore)
+        v.button_styled("a-g", s(desk, "game"), chip, .OpenGame)
     }
     v.row("sess", ui.Box { gap: 4.0 }) { mut v =>
-        v.button_styled("s-c", "Close", chip, .CloseFocus)
-        v.button_styled("s-p", "Scratch", chip, .ToggleScratch)
-        let bar_label = if desk.bar { "Hide bar" } else { "Show bar" }
+        v.button_styled("s-c", s(desk, "close"), chip, .CloseFocus)
+        v.button_styled("s-p", s(desk, "scratch"), chip, .ToggleScratch)
+        let bar_label = if desk.bar { s(desk, "hide_bar") } else { s(desk, "show_bar") }
         v.button_styled("s-b", bar_label, chip, .ToggleBar)
-        v.button_styled("quit", "Quit", hot, .Quit)
+        v.button_styled("quit", s(desk, "quit"), hot, .Quit)
+    }
+    v.text("lang-h", s(desk, "language"), ink)
+    v.row("lang-a", ui.Box { gap: 4.0 }) { mut v =>
+        let i: u8 = 0
+        while i < 7 {
+            let loc = vapour_locale.locale_from_id(i)
+            let style = if desk.ai.locale == loc { hot } else { chip }
+            v.button_styled("sess-loc-${i}", vapour_locale.native_name(loc), style, .LocalePick(i))
+            i = i + 1
+        }
+    }
+    v.row("lang-b", ui.Box { gap: 4.0 }) { mut v =>
+        let i: u8 = 7
+        while i < 14 {
+            let loc = vapour_locale.locale_from_id(i)
+            let style = if desk.ai.locale == loc { hot } else { chip }
+            v.button_styled("sess-loc-${i}", vapour_locale.native_name(loc), style, .LocalePick(i))
+            i = i + 1
+        }
+    }
+    v.row("lang-c", ui.Box { gap: 4.0 }) { mut v =>
+        let i: u8 = 14
+        while i < 21 {
+            let loc = vapour_locale.locale_from_id(i)
+            let style = if desk.ai.locale == loc { hot } else { chip }
+            v.button_styled("sess-loc-${i}", vapour_locale.native_name(loc), style, .LocalePick(i))
+            i = i + 1
+        }
+    }
+    v.row("lang-d", ui.Box { gap: 4.0 }) { mut v =>
+        let i: u8 = 21
+        while i < 28 {
+            let loc = vapour_locale.locale_from_id(i)
+            let style = if desk.ai.locale == loc { hot } else { chip }
+            v.button_styled("sess-loc-${i}", vapour_locale.native_name(loc), style, .LocalePick(i))
+            i = i + 1
+        }
     }
     v.text("keys", "Letters search while Control is open. Esc steps back.", ink)
 }

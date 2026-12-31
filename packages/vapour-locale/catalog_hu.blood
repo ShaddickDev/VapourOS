@@ -1,0 +1,63 @@
+namespace vapour_locale
+
+// Desk and menu strings for Magyar. Missing keys fall back in t().
+
+priv fn catalog_hu(key: str) -> str {
+    if key == "control" { return "Vezérlés" }
+    if key == "close" { return "Bezárás" }
+    if key == "search" { return "Keresés" }
+    if key == "back" { return "Vissza" }
+    if key == "terminal" { return "Terminál" }
+    if key == "files" { return "Fájlok" }
+    if key == "settings" { return "Beállítások" }
+    if key == "store" { return "Bolt" }
+    if key == "game" { return "Játék" }
+    if key == "scratch" { return "Vázlat" }
+    if key == "this_desk" { return "Ez az asztal" }
+    if key == "machine" { return "Gép" }
+    if key == "boot" { return "Indítás" }
+    if key == "disk" { return "Lemez" }
+    if key == "network" { return "Hálózat" }
+    if key == "software" { return "Szoftver" }
+    if key == "people" { return "Személyek" }
+    if key == "stop" { return "Leállítás" }
+    if key == "ai" { return "MI" }
+    if key == "look" { return "Megjelenés" }
+    if key == "display" { return "Kijelző" }
+    if key == "power" { return "Energia" }
+    if key == "gaming" { return "Játékok" }
+    if key == "session" { return "Munkamenet" }
+    if key == "about" { return "Névjegy" }
+    if key == "keys" { return "Billentyűk" }
+    if key == "motion" { return "Mozgás" }
+    if key == "language" { return "Nyelv" }
+    if key == "default_agent" { return "Alapértelmezett segéd" }
+    if key == "optional" { return "Választható" }
+    if key == "selected" { return "Kiválasztva" }
+    if key == "off" { return "Ki" }
+    if key == "keep" { return "Megtartás" }
+    if key == "revert" { return "Visszaállítás" }
+    if key == "hide_bar" { return "Sáv elrejtése" }
+    if key == "show_bar" { return "Sáv mutatása" }
+    if key == "quit" { return "Kilépés" }
+    if key == "empty" { return "Üres munkaterület. Billentyűk: N terminál, Q bezárás, nyilak fókusz, Tab elrendezés, 1-9 terület, Ctrl+Szóköz vezérlés." }
+    if key == "grok" { return "Grok" }
+    if key == "kinds" { return "Modelltípusok" }
+    if key == "no_call" { return "A Blood nem hív modellkiszolgálót. A kiegészítési kérés nem fut le." }
+    if key == "odysseus" { return "Odysseus" }
+    if key == "help" { return "Súgó" }
+    if key == "version" { return "Verzió" }
+    if key == "status" { return "Állapot" }
+    if key == "all" { return "Mind" }
+    if key == "stage" { return "Előkészítés" }
+    if key == "vapour" { return "VapourOS" }
+    if key == "assistant" { return "Segéd" }
+    if key == "setup" { return "Beállítás" }
+    if key == "first_use" { return "Első használat" }
+    if key == "continue" { return "Tovább" }
+    if key == "ask" { return "Kérdez" }
+    if key == "prompt" { return "Kérés" }
+    if key == "other_agents" { return "Más ügynökök" }
+    if key == "ready" { return "Kész" }
+    ""
+}

@@ -55,5 +55,6 @@ pub fn fresh() -> Desk {
         sky_elapsed_ms: 0,
         clock_hour: 0,
         clock_min: 0,
+        ai: fresh_ai(),
     }
 }

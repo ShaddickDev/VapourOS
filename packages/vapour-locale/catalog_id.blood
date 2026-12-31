@@ -1,0 +1,63 @@
+namespace vapour_locale
+
+// Desk and menu strings for Bahasa Indonesia. Missing keys fall back in t().
+
+priv fn catalog_id(key: str) -> str {
+    if key == "control" { return "Kontrol" }
+    if key == "close" { return "Tutup" }
+    if key == "search" { return "Cari" }
+    if key == "back" { return "Kembali" }
+    if key == "terminal" { return "Terminal" }
+    if key == "files" { return "Berkas" }
+    if key == "settings" { return "Pengaturan" }
+    if key == "store" { return "Toko" }
+    if key == "game" { return "Permainan" }
+    if key == "scratch" { return "Draf" }
+    if key == "this_desk" { return "Meja ini" }
+    if key == "machine" { return "Mesin" }
+    if key == "boot" { return "Boot" }
+    if key == "disk" { return "Cakram" }
+    if key == "network" { return "Jaringan" }
+    if key == "software" { return "Perangkat lunak" }
+    if key == "people" { return "Orang" }
+    if key == "stop" { return "Henti" }
+    if key == "ai" { return "AI" }
+    if key == "look" { return "Tampilan" }
+    if key == "display" { return "Layar" }
+    if key == "power" { return "Daya" }
+    if key == "gaming" { return "Permainan" }
+    if key == "session" { return "Sesi" }
+    if key == "about" { return "Tentang" }
+    if key == "keys" { return "Tombol" }
+    if key == "motion" { return "Gerak" }
+    if key == "language" { return "Bahasa" }
+    if key == "default_agent" { return "Asisten bawaan" }
+    if key == "optional" { return "Opsional" }
+    if key == "selected" { return "Dipilih" }
+    if key == "off" { return "Mati" }
+    if key == "keep" { return "Simpan" }
+    if key == "revert" { return "Kembalikan" }
+    if key == "hide_bar" { return "Sembunyikan bilah" }
+    if key == "show_bar" { return "Tampilkan bilah" }
+    if key == "quit" { return "Keluar" }
+    if key == "empty" { return "Ruang kosong. Tombol: N terminal, Q tutup, panah fokus, Tab tata letak, 1-9 ruang, Ctrl+Spasi kontrol." }
+    if key == "grok" { return "Grok" }
+    if key == "kinds" { return "Jenis model" }
+    if key == "no_call" { return "Blood tidak memanggil server model. Permintaan pelengkapan tetap tidak dijalankan." }
+    if key == "odysseus" { return "Odysseus" }
+    if key == "help" { return "Bantuan" }
+    if key == "version" { return "Versi" }
+    if key == "status" { return "Status" }
+    if key == "all" { return "Semua" }
+    if key == "stage" { return "Siapkan" }
+    if key == "vapour" { return "VapourOS" }
+    if key == "assistant" { return "Asisten" }
+    if key == "setup" { return "Penyiapan" }
+    if key == "first_use" { return "Pemakaian pertama" }
+    if key == "continue" { return "Lanjut" }
+    if key == "ask" { return "Tanya" }
+    if key == "prompt" { return "Permintaan" }
+    if key == "other_agents" { return "Agen lain" }
+    if key == "ready" { return "Siap" }
+    ""
+}

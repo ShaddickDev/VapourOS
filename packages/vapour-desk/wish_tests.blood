@@ -24,6 +24,7 @@ test "the sheet stages a chord, reduce motion, hdr, and an unwritten image" {
     let kept = reduce(staged, .StageBind)
     assert kept.wish.binds.rows[1].chord.key == vapour_input.KEY_L
     assert reduce(fresh_desk, .RunBind(0)).centre
+    assert !fresh_desk.ai.setup.setup_done
 
     let quiet = reduce(fresh_desk, .ToggleReduce)
     assert vapour_render.effective_duration(quiet.wish.motions[0]) == 0

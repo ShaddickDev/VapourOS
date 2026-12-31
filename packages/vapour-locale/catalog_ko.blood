@@ -1,0 +1,63 @@
+namespace vapour_locale
+
+// Desk and menu strings for 한국어. Missing keys fall back in t().
+
+priv fn catalog_ko(key: str) -> str {
+    if key == "control" { return "제어" }
+    if key == "close" { return "닫기" }
+    if key == "search" { return "검색" }
+    if key == "back" { return "뒤로" }
+    if key == "terminal" { return "터미널" }
+    if key == "files" { return "파일" }
+    if key == "settings" { return "설정" }
+    if key == "store" { return "스토어" }
+    if key == "game" { return "게임" }
+    if key == "scratch" { return "초안" }
+    if key == "this_desk" { return "이 책상" }
+    if key == "machine" { return "기계" }
+    if key == "boot" { return "부팅" }
+    if key == "disk" { return "디스크" }
+    if key == "network" { return "네트워크" }
+    if key == "software" { return "소프트웨어" }
+    if key == "people" { return "사용자" }
+    if key == "stop" { return "중지" }
+    if key == "ai" { return "AI" }
+    if key == "look" { return "모양" }
+    if key == "display" { return "디스플레이" }
+    if key == "power" { return "전원" }
+    if key == "gaming" { return "게임" }
+    if key == "session" { return "세션" }
+    if key == "about" { return "정보" }
+    if key == "keys" { return "키" }
+    if key == "motion" { return "동작" }
+    if key == "language" { return "언어" }
+    if key == "default_agent" { return "기본 도우미" }
+    if key == "optional" { return "선택" }
+    if key == "selected" { return "선택됨" }
+    if key == "off" { return "끔" }
+    if key == "keep" { return "유지" }
+    if key == "revert" { return "되돌리기" }
+    if key == "hide_bar" { return "막대 숨기기" }
+    if key == "show_bar" { return "막대 보이기" }
+    if key == "quit" { return "끝내기" }
+    if key == "empty" { return "빈 작업 공간. 키: N 터미널, Q 닫기, 화살표 초점, Tab 배치, 1-9 공간, Ctrl+Space 제어." }
+    if key == "grok" { return "Grok" }
+    if key == "kinds" { return "모델 종류" }
+    if key == "no_call" { return "Blood는 모델 서버를 호출하지 않습니다. 완성 요청은 실행되지 않습니다." }
+    if key == "odysseus" { return "Odysseus" }
+    if key == "help" { return "도움말" }
+    if key == "version" { return "버전" }
+    if key == "status" { return "상태" }
+    if key == "all" { return "모두" }
+    if key == "stage" { return "준비" }
+    if key == "vapour" { return "VapourOS" }
+    if key == "assistant" { return "도우미" }
+    if key == "setup" { return "설정" }
+    if key == "first_use" { return "첫 사용" }
+    if key == "continue" { return "계속" }
+    if key == "ask" { return "묻기" }
+    if key == "prompt" { return "요청" }
+    if key == "other_agents" { return "다른 에이전트" }
+    if key == "ready" { return "준비됨" }
+    ""
+}

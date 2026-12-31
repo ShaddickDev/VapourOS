@@ -1,0 +1,63 @@
+namespace vapour_locale
+
+// Desk and menu strings for עברית. Missing keys fall back in t().
+
+priv fn catalog_he(key: str) -> str {
+    if key == "control" { return "בקרה" }
+    if key == "close" { return "סגור" }
+    if key == "search" { return "חיפוש" }
+    if key == "back" { return "חזרה" }
+    if key == "terminal" { return "מסוף" }
+    if key == "files" { return "קבצים" }
+    if key == "settings" { return "הגדרות" }
+    if key == "store" { return "חנות" }
+    if key == "game" { return "משחק" }
+    if key == "scratch" { return "טיוטה" }
+    if key == "this_desk" { return "שולחן זה" }
+    if key == "machine" { return "מכונה" }
+    if key == "boot" { return "אתחול" }
+    if key == "disk" { return "דיסק" }
+    if key == "network" { return "רשת" }
+    if key == "software" { return "תוכנה" }
+    if key == "people" { return "אנשים" }
+    if key == "stop" { return "עצירה" }
+    if key == "ai" { return "בינה" }
+    if key == "look" { return "מראה" }
+    if key == "display" { return "תצוגה" }
+    if key == "power" { return "חשמל" }
+    if key == "gaming" { return "משחקים" }
+    if key == "session" { return "הפעלה" }
+    if key == "about" { return "אודות" }
+    if key == "keys" { return "מקשים" }
+    if key == "motion" { return "תנועה" }
+    if key == "language" { return "שפה" }
+    if key == "default_agent" { return "עוזר ברירת מחדל" }
+    if key == "optional" { return "אופציונלי" }
+    if key == "selected" { return "נבחר" }
+    if key == "off" { return "כבוי" }
+    if key == "keep" { return "השאר" }
+    if key == "revert" { return "החזר" }
+    if key == "hide_bar" { return "הסתר סרגל" }
+    if key == "show_bar" { return "הצג סרגל" }
+    if key == "quit" { return "יציאה" }
+    if key == "empty" { return "מרחב ריק. מקשים: N מסוף, Q סגור, חצים מיקוד, Tab פריסה, 1-9 מרחב, Ctrl+רווח בקרה." }
+    if key == "grok" { return "Grok" }
+    if key == "kinds" { return "סוגי מודלים" }
+    if key == "no_call" { return "Blood אינו קורא לשרת מודל. בקשת ההשלמה נשארת בלי הרצה." }
+    if key == "odysseus" { return "Odysseus" }
+    if key == "help" { return "עזרה" }
+    if key == "version" { return "גרסה" }
+    if key == "status" { return "מצב" }
+    if key == "all" { return "הכול" }
+    if key == "stage" { return "הכן" }
+    if key == "vapour" { return "VapourOS" }
+    if key == "assistant" { return "עוזר" }
+    if key == "setup" { return "הגדרה" }
+    if key == "first_use" { return "שימוש ראשון" }
+    if key == "continue" { return "המשך" }
+    if key == "ask" { return "שאל" }
+    if key == "prompt" { return "בקשה" }
+    if key == "other_agents" { return "סוכנים אחרים" }
+    if key == "ready" { return "מוכן" }
+    ""
+}

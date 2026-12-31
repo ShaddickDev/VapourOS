@@ -1,0 +1,63 @@
+namespace vapour_locale
+
+// Desk and menu strings for Русский. Missing keys fall back in t().
+
+priv fn catalog_ru(key: str) -> str {
+    if key == "control" { return "Управление" }
+    if key == "close" { return "Закрыть" }
+    if key == "search" { return "Поиск" }
+    if key == "back" { return "Назад" }
+    if key == "terminal" { return "Терминал" }
+    if key == "files" { return "Файлы" }
+    if key == "settings" { return "Параметры" }
+    if key == "store" { return "Магазин" }
+    if key == "game" { return "Игра" }
+    if key == "scratch" { return "Черновик" }
+    if key == "this_desk" { return "Этот стол" }
+    if key == "machine" { return "Машина" }
+    if key == "boot" { return "Загрузка" }
+    if key == "disk" { return "Диск" }
+    if key == "network" { return "Сеть" }
+    if key == "software" { return "Программы" }
+    if key == "people" { return "Люди" }
+    if key == "stop" { return "Стоп" }
+    if key == "ai" { return "ИИ" }
+    if key == "look" { return "Вид" }
+    if key == "display" { return "Экран" }
+    if key == "power" { return "Питание" }
+    if key == "gaming" { return "Игры" }
+    if key == "session" { return "Сеанс" }
+    if key == "about" { return "О системе" }
+    if key == "keys" { return "Клавиши" }
+    if key == "motion" { return "Движение" }
+    if key == "language" { return "Язык" }
+    if key == "default_agent" { return "Основной помощник" }
+    if key == "optional" { return "По желанию" }
+    if key == "selected" { return "Выбрано" }
+    if key == "off" { return "Выкл" }
+    if key == "keep" { return "Оставить" }
+    if key == "revert" { return "Вернуть" }
+    if key == "hide_bar" { return "Скрыть панель" }
+    if key == "show_bar" { return "Показать панель" }
+    if key == "quit" { return "Выйти" }
+    if key == "empty" { return "Пустое рабочее место. Клавиши: N терминал, Q закрыть, стрелки фокус, Tab раскладка, 1-9 место, Ctrl+Пробел управление." }
+    if key == "grok" { return "Grok" }
+    if key == "kinds" { return "Виды моделей" }
+    if key == "no_call" { return "Blood не вызывает сервер модели. Запрос дополнения не выполняется." }
+    if key == "odysseus" { return "Odysseus" }
+    if key == "help" { return "Справка" }
+    if key == "version" { return "Версия" }
+    if key == "status" { return "Состояние" }
+    if key == "all" { return "Все" }
+    if key == "stage" { return "Подготовить" }
+    if key == "vapour" { return "VapourOS" }
+    if key == "assistant" { return "Помощник" }
+    if key == "setup" { return "Настройка" }
+    if key == "first_use" { return "Первый запуск" }
+    if key == "continue" { return "Далее" }
+    if key == "ask" { return "Спросить" }
+    if key == "prompt" { return "Запрос" }
+    if key == "other_agents" { return "Другие агенты" }
+    if key == "ready" { return "Готово" }
+    ""
+}

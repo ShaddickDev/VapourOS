@@ -1,0 +1,125 @@
+namespace vapour_locale
+
+// CLI verbs stay English as the fallback. Each catalog may add a local alias.
+
+priv fn english_verb(name: str) -> bool {
+    if name == "version" { return true }
+    if name == "status" { return true }
+    if name == "gaming" { return true }
+    if name == "update" { return true }
+    if name == "usb" { return true }
+    if name == "sign" { return true }
+    if name == "themes" { return true }
+    if name == "media" { return true }
+    if name == "toolchain" { return true }
+    if name == "recovery" { return true }
+    if name == "boot" { return true }
+    if name == "help" { return true }
+    if name == "ai" { return true }
+    if name == "lang" { return true }
+    false
+}
+
+priv fn alias_of(loc: Locale, verb: str) -> str {
+    match loc {
+        .En => alias_en(verb),
+        .De => alias_de(verb),
+        .Fr => alias_fr(verb),
+        .Es => alias_es(verb),
+        .It => alias_it(verb),
+        .Pt => alias_pt(verb),
+        .Nl => alias_nl(verb),
+        .Pl => alias_pl(verb),
+        .Ru => alias_ru(verb),
+        .Uk => alias_uk(verb),
+        .Cs => alias_cs(verb),
+        .Sv => alias_sv(verb),
+        .Da => alias_da(verb),
+        .Nb => alias_nb(verb),
+        .Fi => alias_fi(verb),
+        .Hu => alias_hu(verb),
+        .Ro => alias_ro(verb),
+        .El => alias_el(verb),
+        .Tr => alias_tr(verb),
+        .Ar => alias_ar(verb),
+        .He => alias_he(verb),
+        .Hi => alias_hi(verb),
+        .Ja => alias_ja(verb),
+        .Ko => alias_ko(verb),
+        .Zh => alias_zh(verb),
+        .Vi => alias_vi(verb),
+        .Id => alias_id(verb),
+        .Th => alias_th(verb),
+    }
+}
+
+pub fn canon_command(loc: Locale, name: str) -> str {
+    if english_verb(name) { return name.clone() }
+    let local = alias_of(loc, name)
+    if local.len() > 0 { return local }
+    let fallback = alias_of(FALLBACK, name)
+    if fallback.len() > 0 { return fallback }
+    name.clone()
+}
+
+priv fn alias_print(loc: Locale, verb: str) -> str {
+    match loc {
+        .En => alias_print_en(verb),
+        .De => alias_print_de(verb),
+        .Fr => alias_print_fr(verb),
+        .Es => alias_print_es(verb),
+        .It => alias_print_it(verb),
+        .Pt => alias_print_pt(verb),
+        .Nl => alias_print_nl(verb),
+        .Pl => alias_print_pl(verb),
+        .Ru => alias_print_ru(verb),
+        .Uk => alias_print_uk(verb),
+        .Cs => alias_print_cs(verb),
+        .Sv => alias_print_sv(verb),
+        .Da => alias_print_da(verb),
+        .Nb => alias_print_nb(verb),
+        .Fi => alias_print_fi(verb),
+        .Hu => alias_print_hu(verb),
+        .Ro => alias_print_ro(verb),
+        .El => alias_print_el(verb),
+        .Tr => alias_print_tr(verb),
+        .Ar => alias_print_ar(verb),
+        .He => alias_print_he(verb),
+        .Hi => alias_print_hi(verb),
+        .Ja => alias_print_ja(verb),
+        .Ko => alias_print_ko(verb),
+        .Zh => alias_print_zh(verb),
+        .Vi => alias_print_vi(verb),
+        .Id => alias_print_id(verb),
+        .Th => alias_print_th(verb),
+    }
+}
+
+priv fn canon_help_verb(loc: Locale, verb: str) -> str {
+    let local = alias_print(loc, verb)
+    if local.len() > 0 { return local }
+    verb.clone()
+}
+
+pub fn cli_help(loc: Locale) -> str {
+    let title = t(loc, "vapour")
+    let help = t(loc, "help")
+    let ver_cmd = canon_help_verb(loc, "version")
+    let ver = t(loc, "version")
+    let st_cmd = canon_help_verb(loc, "status")
+    let st = t(loc, "status")
+    let ai_cmd = canon_help_verb(loc, "ai")
+    let ai = t(loc, "ai")
+    let agent = t(loc, "default_agent")
+    let grok = t(loc, "grok")
+    let lang_cmd = canon_help_verb(loc, "lang")
+    let lang = t(loc, "language")
+    let help_cmd = canon_help_verb(loc, "help")
+    let out = "${title} — ${help}\n"
+    out.push("  vapour ${ver_cmd}                          ${ver}\n")
+    out.push("  vapour ${st_cmd}                           ${st}\n")
+    out.push("  vapour ${ai_cmd}                               ${ai} · ${agent} ${grok}\n")
+    out.push("  vapour ${lang_cmd} [LOCALE]                     ${lang}\n")
+    out.push("  vapour ${help_cmd}                             ${help}\n")
+    out
+}

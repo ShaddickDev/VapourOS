@@ -1,0 +1,63 @@
+namespace vapour_locale
+
+// Desk and menu strings for Türkçe. Missing keys fall back in t().
+
+priv fn catalog_tr(key: str) -> str {
+    if key == "control" { return "Denetim" }
+    if key == "close" { return "Kapat" }
+    if key == "search" { return "Ara" }
+    if key == "back" { return "Geri" }
+    if key == "terminal" { return "Uçbirim" }
+    if key == "files" { return "Dosyalar" }
+    if key == "settings" { return "Ayarlar" }
+    if key == "store" { return "Mağaza" }
+    if key == "game" { return "Oyun" }
+    if key == "scratch" { return "Taslak" }
+    if key == "this_desk" { return "Bu masa" }
+    if key == "machine" { return "Makine" }
+    if key == "boot" { return "Açılış" }
+    if key == "disk" { return "Disk" }
+    if key == "network" { return "Ağ" }
+    if key == "software" { return "Yazılım" }
+    if key == "people" { return "Kişiler" }
+    if key == "stop" { return "Durdur" }
+    if key == "ai" { return "YZ" }
+    if key == "look" { return "Görünüm" }
+    if key == "display" { return "Ekran" }
+    if key == "power" { return "Güç" }
+    if key == "gaming" { return "Oyunlar" }
+    if key == "session" { return "Oturum" }
+    if key == "about" { return "Hakkında" }
+    if key == "keys" { return "Tuşlar" }
+    if key == "motion" { return "Hareket" }
+    if key == "language" { return "Dil" }
+    if key == "default_agent" { return "Varsayılan yardımcı" }
+    if key == "optional" { return "İsteğe bağlı" }
+    if key == "selected" { return "Seçili" }
+    if key == "off" { return "Kapalı" }
+    if key == "keep" { return "Koru" }
+    if key == "revert" { return "Geri al" }
+    if key == "hide_bar" { return "Çubuğu gizle" }
+    if key == "show_bar" { return "Çubuğu göster" }
+    if key == "quit" { return "Çık" }
+    if key == "empty" { return "Boş çalışma alanı. Tuşlar: N uçbirim, Q kapat, oklar odak, Tab düzen, 1-9 alan, Ctrl+Boşluk denetim." }
+    if key == "grok" { return "Grok" }
+    if key == "kinds" { return "Model türleri" }
+    if key == "no_call" { return "Blood bir model sunucusunu çağırmaz. Tamamlama isteği çalıştırılmaz." }
+    if key == "odysseus" { return "Odysseus" }
+    if key == "help" { return "Yardım" }
+    if key == "version" { return "Sürüm" }
+    if key == "status" { return "Durum" }
+    if key == "all" { return "Tümü" }
+    if key == "stage" { return "Hazırla" }
+    if key == "vapour" { return "VapourOS" }
+    if key == "assistant" { return "Yardımcı" }
+    if key == "setup" { return "Kurulum" }
+    if key == "first_use" { return "İlk kullanım" }
+    if key == "continue" { return "Devam" }
+    if key == "ask" { return "Sor" }
+    if key == "prompt" { return "İstek" }
+    if key == "other_agents" { return "Diğer ajanlar" }
+    if key == "ready" { return "Hazır" }
+    ""
+}

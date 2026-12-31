@@ -1,0 +1,208 @@
+namespace vapour_locale
+
+// Local CLI aliases map onto the English verbs.
+
+priv fn alias_en(name: str) -> str {
+    ""
+}
+
+priv fn alias_de(name: str) -> str {
+    if name == "spiele" { return "gaming" }
+    if name == "aktualisieren" { return "update" }
+    if name == "signieren" { return "sign" }
+    if name == "themen" { return "themes" }
+    if name == "medien" { return "media" }
+    if name == "werkzeugkette" { return "toolchain" }
+    if name == "wiederherstellung" { return "recovery" }
+    if name == "start" { return "boot" }
+    if name == "hilfe" { return "help" }
+    if name == "ki" { return "ai" }
+    if name == "sprache" { return "lang" }
+    ""
+}
+
+priv fn alias_fr(name: str) -> str {
+    if name == "etat" { return "status" }
+    if name == "jeux" { return "gaming" }
+    if name == "miseajour" { return "update" }
+    if name == "signer" { return "sign" }
+    if name == "outils" { return "toolchain" }
+    if name == "recuperation" { return "recovery" }
+    if name == "demarrage" { return "boot" }
+    if name == "aide" { return "help" }
+    if name == "ia" { return "ai" }
+    if name == "langue" { return "lang" }
+    ""
+}
+
+priv fn alias_es(name: str) -> str {
+    if name == "estado" { return "status" }
+    if name == "juegos" { return "gaming" }
+    if name == "actualizar" { return "update" }
+    if name == "firmar" { return "sign" }
+    if name == "temas" { return "themes" }
+    if name == "medios" { return "media" }
+    if name == "herramientas" { return "toolchain" }
+    if name == "recuperacion" { return "recovery" }
+    if name == "arranque" { return "boot" }
+    if name == "ayuda" { return "help" }
+    if name == "ia" { return "ai" }
+    if name == "idioma" { return "lang" }
+    ""
+}
+
+priv fn alias_it(name: str) -> str {
+    if name == "versione" { return "version" }
+    if name == "stato" { return "status" }
+    if name == "giochi" { return "gaming" }
+    if name == "aggiorna" { return "update" }
+    if name == "firma" { return "sign" }
+    if name == "temi" { return "themes" }
+    if name == "strumenti" { return "toolchain" }
+    if name == "recupero" { return "recovery" }
+    if name == "avvio" { return "boot" }
+    if name == "aiuto" { return "help" }
+    if name == "ia" { return "ai" }
+    if name == "lingua" { return "lang" }
+    ""
+}
+
+priv fn alias_pt(name: str) -> str {
+    if name == "versao" { return "version" }
+    if name == "estado" { return "status" }
+    if name == "jogos" { return "gaming" }
+    if name == "atualizar" { return "update" }
+    if name == "assinar" { return "sign" }
+    if name == "temas" { return "themes" }
+    if name == "ferramentas" { return "toolchain" }
+    if name == "recuperacao" { return "recovery" }
+    if name == "arranque" { return "boot" }
+    if name == "ajuda" { return "help" }
+    if name == "ia" { return "ai" }
+    if name == "idioma" { return "lang" }
+    ""
+}
+
+priv fn alias_nl(name: str) -> str {
+    if name == "versie" { return "version" }
+    if name == "spellen" { return "gaming" }
+    if name == "bijwerken" { return "update" }
+    if name == "ondertekenen" { return "sign" }
+    if name == "themas" { return "themes" }
+    if name == "gereedschap" { return "toolchain" }
+    if name == "herstel" { return "recovery" }
+    if name == "opstarten" { return "boot" }
+    if name == "hulp" { return "help" }
+    if name == "taal" { return "lang" }
+    ""
+}
+
+priv fn alias_pl(name: str) -> str {
+    if name == "wersja" { return "version" }
+    if name == "stan" { return "status" }
+    if name == "gry" { return "gaming" }
+    if name == "aktualizuj" { return "update" }
+    if name == "podpis" { return "sign" }
+    if name == "motywy" { return "themes" }
+    if name == "nosniki" { return "media" }
+    if name == "narzedzia" { return "toolchain" }
+    if name == "odzyskiwanie" { return "recovery" }
+    if name == "rozruch" { return "boot" }
+    if name == "pomoc" { return "help" }
+    if name == "si" { return "ai" }
+    if name == "jezyk" { return "lang" }
+    ""
+}
+
+priv fn alias_ru(name: str) -> str {
+    if name == "versiya" { return "version" }
+    if name == "sostoyanie" { return "status" }
+    if name == "igry" { return "gaming" }
+    if name == "obnovit" { return "update" }
+    if name == "podpis" { return "sign" }
+    if name == "temy" { return "themes" }
+    if name == "nositel" { return "media" }
+    if name == "instrumenty" { return "toolchain" }
+    if name == "vosstanovlenie" { return "recovery" }
+    if name == "zagruzka" { return "boot" }
+    if name == "spravka" { return "help" }
+    if name == "ii" { return "ai" }
+    if name == "yazyk" { return "lang" }
+    ""
+}
+
+priv fn alias_uk(name: str) -> str {
+    if name == "versiya" { return "version" }
+    if name == "stan" { return "status" }
+    if name == "ihry" { return "gaming" }
+    if name == "onovyty" { return "update" }
+    if name == "pidpys" { return "sign" }
+    if name == "temy" { return "themes" }
+    if name == "nosiy" { return "media" }
+    if name == "instrumenty" { return "toolchain" }
+    if name == "vidnovlennya" { return "recovery" }
+    if name == "zavantazhennya" { return "boot" }
+    if name == "dovidka" { return "help" }
+    if name == "shi" { return "ai" }
+    if name == "mova" { return "lang" }
+    ""
+}
+
+priv fn alias_cs(name: str) -> str {
+    if name == "verze" { return "version" }
+    if name == "stav" { return "status" }
+    if name == "hry" { return "gaming" }
+    if name == "aktualizovat" { return "update" }
+    if name == "podepsat" { return "sign" }
+    if name == "motivy" { return "themes" }
+    if name == "nastroje" { return "toolchain" }
+    if name == "obnova" { return "recovery" }
+    if name == "start" { return "boot" }
+    if name == "napoveda" { return "help" }
+    if name == "ui" { return "ai" }
+    if name == "jazyk" { return "lang" }
+    ""
+}
+
+priv fn alias_sv(name: str) -> str {
+    if name == "spel" { return "gaming" }
+    if name == "uppdatera" { return "update" }
+    if name == "signera" { return "sign" }
+    if name == "teman" { return "themes" }
+    if name == "verktyg" { return "toolchain" }
+    if name == "aterstallning" { return "recovery" }
+    if name == "start" { return "boot" }
+    if name == "hjalp" { return "help" }
+    if name == "sprak" { return "lang" }
+    ""
+}
+
+priv fn alias_da(name: str) -> str {
+    if name == "spil" { return "gaming" }
+    if name == "opdater" { return "update" }
+    if name == "signer" { return "sign" }
+    if name == "temaer" { return "themes" }
+    if name == "medie" { return "media" }
+    if name == "vaerktoj" { return "toolchain" }
+    if name == "gendannelse" { return "recovery" }
+    if name == "start" { return "boot" }
+    if name == "hjaelp" { return "help" }
+    if name == "sprog" { return "lang" }
+    ""
+}
+
+priv fn alias_nb(name: str) -> str {
+    if name == "versjon" { return "version" }
+    if name == "spill" { return "gaming" }
+    if name == "oppdater" { return "update" }
+    if name == "signer" { return "sign" }
+    if name == "temaer" { return "themes" }
+    if name == "verktoy" { return "toolchain" }
+    if name == "gjenoppretting" { return "recovery" }
+    if name == "oppstart" { return "boot" }
+    if name == "hjelp" { return "help" }
+    if name == "ki" { return "ai" }
+    if name == "sprak" { return "lang" }
+    ""
+}
+

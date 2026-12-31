@@ -93,5 +93,6 @@ pub fn line_for(room: Room, suite: Suite) -> str {
     }
     if room is .People { return people_sentence(suite.wrong) }
     if room is .Stop { return stop_sentence(suite.stop_chosen, suite.stop) }
+    if room is .Ai { return "Grok selected · other kinds optional · no key · no weights" }
     "session"
 }

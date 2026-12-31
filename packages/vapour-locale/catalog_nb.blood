@@ -1,0 +1,63 @@
+namespace vapour_locale
+
+// Desk and menu strings for Norsk. Missing keys fall back in t().
+
+priv fn catalog_nb(key: str) -> str {
+    if key == "control" { return "Kontroll" }
+    if key == "close" { return "Lukk" }
+    if key == "search" { return "Søk" }
+    if key == "back" { return "Tilbake" }
+    if key == "terminal" { return "Terminal" }
+    if key == "files" { return "Filer" }
+    if key == "settings" { return "Innstillinger" }
+    if key == "store" { return "Butikk" }
+    if key == "game" { return "Spill" }
+    if key == "scratch" { return "Kladd" }
+    if key == "this_desk" { return "Dette skrivebordet" }
+    if key == "machine" { return "Maskin" }
+    if key == "boot" { return "Oppstart" }
+    if key == "disk" { return "Disk" }
+    if key == "network" { return "Nettverk" }
+    if key == "software" { return "Programvare" }
+    if key == "people" { return "Personer" }
+    if key == "stop" { return "Stopp" }
+    if key == "ai" { return "KI" }
+    if key == "look" { return "Utseende" }
+    if key == "display" { return "Skjerm" }
+    if key == "power" { return "Strøm" }
+    if key == "gaming" { return "Spill" }
+    if key == "session" { return "Økt" }
+    if key == "about" { return "Om" }
+    if key == "keys" { return "Taster" }
+    if key == "motion" { return "Bevegelse" }
+    if key == "language" { return "Språk" }
+    if key == "default_agent" { return "Standardassistent" }
+    if key == "optional" { return "Valgfri" }
+    if key == "selected" { return "Valgt" }
+    if key == "off" { return "Av" }
+    if key == "keep" { return "Behold" }
+    if key == "revert" { return "Angre" }
+    if key == "hide_bar" { return "Skjul linjen" }
+    if key == "show_bar" { return "Vis linjen" }
+    if key == "quit" { return "Avslutt" }
+    if key == "empty" { return "Tomt arbeidsområde. Taster: N terminal, Q lukk, piler fokus, Tab oppsett, 1-9 område, Ctrl+Mellomrom kontroll." }
+    if key == "grok" { return "Grok" }
+    if key == "kinds" { return "Modelltyper" }
+    if key == "no_call" { return "Blood kaller ingen modellserver. Fullføringskallet blir ikke kjørt." }
+    if key == "odysseus" { return "Odysseus" }
+    if key == "help" { return "Hjelp" }
+    if key == "version" { return "Versjon" }
+    if key == "status" { return "Status" }
+    if key == "all" { return "Alle" }
+    if key == "stage" { return "Klargjør" }
+    if key == "vapour" { return "VapourOS" }
+    if key == "assistant" { return "Assistent" }
+    if key == "setup" { return "Oppsett" }
+    if key == "first_use" { return "Første bruk" }
+    if key == "continue" { return "Fortsett" }
+    if key == "ask" { return "Spør" }
+    if key == "prompt" { return "Oppdrag" }
+    if key == "other_agents" { return "Andre agenter" }
+    if key == "ready" { return "Klar" }
+    ""
+}

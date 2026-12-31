@@ -1,0 +1,29 @@
+namespace vapour_desk
+
+test "first use names Grok, other kinds stay optional, and ask stays unrun" {
+    let fresh_desk = fresh()
+    assert !fresh_desk.ai.setup.setup_done && fresh_desk.ai.setup.assistant_on
+    assert fresh_desk.ai.locale is .En && !fresh_desk.ai.assistant_open
+    assert s(fresh_desk, "assistant") == "Assistant"
+    let german = reduce(fresh_desk, .LocalePick(1))
+    assert german.ai.locale is .De && s(german, "control") == "Steuerung"
+    let ready = reduce(german, .FinishSetup)
+    assert ready.ai.setup.setup_done && ready.ai.assistant_open
+    assert vapour_ai.setup_mode(ready.ai.setup) == vapour_ai.MODE_LOCAL_ONLY
+    let asked = reduce(ready, .AskAssistant)
+    assert asked.ai.asked && assistant_line(asked).contains("grok")
+    let ollama = reduce(ready, .KindPick(1))
+    assert ollama.ai.setup.kind_set && ollama.ai.setup.kind is .Ollama
+    let cleared = reduce(ollama, .KindPick(1))
+    assert !cleared.ai.setup.kind_set
+    let typed = query_key(ready, 104)
+    assert prompt_text(typed.ai) == "h"
+    let closed = reduce(asked, .ToggleAssistant)
+    assert !closed.ai.assistant_open
+    let escaped = reduce(asked, .SuiteBack)
+    assert !escaped.ai.assistant_open
+    let control = reduce(asked, .ToggleCentre)
+    assert control.centre && !control.ai.assistant_open
+    let first_control = reduce(fresh_desk, .RunBind(0))
+    assert first_control.centre && !first_control.ai.setup.setup_done
+}

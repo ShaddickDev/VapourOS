@@ -1,0 +1,63 @@
+namespace vapour_locale
+
+// Desk and menu strings for ไทย. Missing keys fall back in t().
+
+priv fn catalog_th(key: str) -> str {
+    if key == "control" { return "ควบคุม" }
+    if key == "close" { return "ปิด" }
+    if key == "search" { return "ค้นหา" }
+    if key == "back" { return "กลับ" }
+    if key == "terminal" { return "เทอร์มินัล" }
+    if key == "files" { return "ไฟล์" }
+    if key == "settings" { return "ตั้งค่า" }
+    if key == "store" { return "ร้าน" }
+    if key == "game" { return "เกม" }
+    if key == "scratch" { return "ร่าง" }
+    if key == "this_desk" { return "โต๊ะนี้" }
+    if key == "machine" { return "เครื่อง" }
+    if key == "boot" { return "บูต" }
+    if key == "disk" { return "ดิสก์" }
+    if key == "network" { return "เครือข่าย" }
+    if key == "software" { return "ซอฟต์แวร์" }
+    if key == "people" { return "ผู้ใช้" }
+    if key == "stop" { return "หยุด" }
+    if key == "ai" { return "เอไอ" }
+    if key == "look" { return "รูปลักษณ์" }
+    if key == "display" { return "จอภาพ" }
+    if key == "power" { return "พลังงาน" }
+    if key == "gaming" { return "เกม" }
+    if key == "session" { return "เซสชัน" }
+    if key == "about" { return "เกี่ยวกับ" }
+    if key == "keys" { return "ปุ่ม" }
+    if key == "motion" { return "การเคลื่อนไหว" }
+    if key == "language" { return "ภาษา" }
+    if key == "default_agent" { return "ผู้ช่วยเริ่มต้น" }
+    if key == "optional" { return "ไม่บังคับ" }
+    if key == "selected" { return "เลือกแล้ว" }
+    if key == "off" { return "ปิด" }
+    if key == "keep" { return "เก็บไว้" }
+    if key == "revert" { return "ย้อนกลับ" }
+    if key == "hide_bar" { return "ซ่อนแถบ" }
+    if key == "show_bar" { return "แสดงแถบ" }
+    if key == "quit" { return "ออก" }
+    if key == "empty" { return "พื้นที่ว่าง ปุ่ม: N เทอร์มินัล, Q ปิด, ลูกศรโฟกัส, Tab จัดวาง, 1-9 พื้นที่, Ctrl+Space ควบคุม" }
+    if key == "grok" { return "Grok" }
+    if key == "kinds" { return "ชนิดโมเดล" }
+    if key == "no_call" { return "Blood ไม่เรียกเซิร์ฟเวอร์โมเดล คำขอเติมข้อความยังไม่ถูกเรียกใช้" }
+    if key == "odysseus" { return "Odysseus" }
+    if key == "help" { return "วิธีใช้" }
+    if key == "version" { return "รุ่น" }
+    if key == "status" { return "สถานะ" }
+    if key == "all" { return "ทั้งหมด" }
+    if key == "stage" { return "เตรียม" }
+    if key == "vapour" { return "VapourOS" }
+    if key == "assistant" { return "ผู้ช่วย" }
+    if key == "setup" { return "ตั้งค่า" }
+    if key == "first_use" { return "ใช้ครั้งแรก" }
+    if key == "continue" { return "ต่อไป" }
+    if key == "ask" { return "ถาม" }
+    if key == "prompt" { return "คำขอ" }
+    if key == "other_agents" { return "เอเจนต์อื่น" }
+    if key == "ready" { return "พร้อม" }
+    ""
+}

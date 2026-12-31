@@ -1,0 +1,225 @@
+namespace vapour_locale
+
+// Local CLI aliases map onto the English verbs.
+
+priv fn alias_fi(name: str) -> str {
+    if name == "versio" { return "version" }
+    if name == "tila" { return "status" }
+    if name == "pelit" { return "gaming" }
+    if name == "paivita" { return "update" }
+    if name == "allekirjoita" { return "sign" }
+    if name == "teemat" { return "themes" }
+    if name == "tyokalut" { return "toolchain" }
+    if name == "palautus" { return "recovery" }
+    if name == "kaynnistys" { return "boot" }
+    if name == "ohje" { return "help" }
+    if name == "tekoaly" { return "ai" }
+    if name == "kieli" { return "lang" }
+    ""
+}
+
+priv fn alias_hu(name: str) -> str {
+    if name == "verzio" { return "version" }
+    if name == "allapot" { return "status" }
+    if name == "jatekok" { return "gaming" }
+    if name == "frissites" { return "update" }
+    if name == "alairas" { return "sign" }
+    if name == "temak" { return "themes" }
+    if name == "eszkozok" { return "toolchain" }
+    if name == "helyreallitas" { return "recovery" }
+    if name == "inditas" { return "boot" }
+    if name == "sugo" { return "help" }
+    if name == "mi" { return "ai" }
+    if name == "nyelv" { return "lang" }
+    ""
+}
+
+priv fn alias_ro(name: str) -> str {
+    if name == "versiune" { return "version" }
+    if name == "stare" { return "status" }
+    if name == "jocuri" { return "gaming" }
+    if name == "actualizeaza" { return "update" }
+    if name == "semneaza" { return "sign" }
+    if name == "teme" { return "themes" }
+    if name == "unelte" { return "toolchain" }
+    if name == "recuperare" { return "recovery" }
+    if name == "pornire" { return "boot" }
+    if name == "ajutor" { return "help" }
+    if name == "ia" { return "ai" }
+    if name == "limba" { return "lang" }
+    ""
+}
+
+priv fn alias_el(name: str) -> str {
+    if name == "ekdosi" { return "version" }
+    if name == "katastasi" { return "status" }
+    if name == "paixnidia" { return "gaming" }
+    if name == "enimerosi" { return "update" }
+    if name == "ypografi" { return "sign" }
+    if name == "themata" { return "themes" }
+    if name == "mesa" { return "media" }
+    if name == "ergaleia" { return "toolchain" }
+    if name == "anakataskevi" { return "recovery" }
+    if name == "ekkinisi" { return "boot" }
+    if name == "voitheia" { return "help" }
+    if name == "tn" { return "ai" }
+    if name == "glossa" { return "lang" }
+    ""
+}
+
+priv fn alias_tr(name: str) -> str {
+    if name == "surum" { return "version" }
+    if name == "durum" { return "status" }
+    if name == "oyunlar" { return "gaming" }
+    if name == "guncelle" { return "update" }
+    if name == "imza" { return "sign" }
+    if name == "temalar" { return "themes" }
+    if name == "ortam" { return "media" }
+    if name == "araclar" { return "toolchain" }
+    if name == "kurtarma" { return "recovery" }
+    if name == "acilis" { return "boot" }
+    if name == "yardim" { return "help" }
+    if name == "yz" { return "ai" }
+    if name == "dil" { return "lang" }
+    ""
+}
+
+priv fn alias_ar(name: str) -> str {
+    if name == "isdar" { return "version" }
+    if name == "hala" { return "status" }
+    if name == "alaab" { return "gaming" }
+    if name == "tahdith" { return "update" }
+    if name == "tawqi" { return "sign" }
+    if name == "simat" { return "themes" }
+    if name == "wasait" { return "media" }
+    if name == "adawat" { return "toolchain" }
+    if name == "istiada" { return "recovery" }
+    if name == "iqla" { return "boot" }
+    if name == "musaada" { return "help" }
+    if name == "thaka" { return "ai" }
+    if name == "lugha" { return "lang" }
+    ""
+}
+
+priv fn alias_he(name: str) -> str {
+    if name == "girsa" { return "version" }
+    if name == "matzav" { return "status" }
+    if name == "mischakim" { return "gaming" }
+    if name == "idkun" { return "update" }
+    if name == "hatima" { return "sign" }
+    if name == "nose" { return "themes" }
+    if name == "madia" { return "media" }
+    if name == "kelim" { return "toolchain" }
+    if name == "shihzur" { return "recovery" }
+    if name == "ithul" { return "boot" }
+    if name == "ezra" { return "help" }
+    if name == "bina" { return "ai" }
+    if name == "safa" { return "lang" }
+    ""
+}
+
+priv fn alias_hi(name: str) -> str {
+    if name == "sanskran" { return "version" }
+    if name == "sthiti" { return "status" }
+    if name == "khel" { return "gaming" }
+    if name == "navinikaran" { return "update" }
+    if name == "hastakshar" { return "sign" }
+    if name == "vishay" { return "themes" }
+    if name == "madhyam" { return "media" }
+    if name == "upkaran" { return "toolchain" }
+    if name == "punarprapti" { return "recovery" }
+    if name == "sahayata" { return "help" }
+    if name == "bhasha" { return "lang" }
+    ""
+}
+
+priv fn alias_ja(name: str) -> str {
+    if name == "ban" { return "version" }
+    if name == "jotai" { return "status" }
+    if name == "gemu" { return "gaming" }
+    if name == "koshin" { return "update" }
+    if name == "shomei" { return "sign" }
+    if name == "tema" { return "themes" }
+    if name == "dogu" { return "toolchain" }
+    if name == "fukkyu" { return "recovery" }
+    if name == "kido" { return "boot" }
+    if name == "tasuke" { return "help" }
+    if name == "gengo" { return "lang" }
+    ""
+}
+
+priv fn alias_ko(name: str) -> str {
+    if name == "beonjeon" { return "version" }
+    if name == "sangtae" { return "status" }
+    if name == "geim" { return "gaming" }
+    if name == "gaengsin" { return "update" }
+    if name == "seomyeong" { return "sign" }
+    if name == "tema" { return "themes" }
+    if name == "dogu" { return "toolchain" }
+    if name == "bokgu" { return "recovery" }
+    if name == "buting" { return "boot" }
+    if name == "doum" { return "help" }
+    if name == "eoneo" { return "lang" }
+    ""
+}
+
+priv fn alias_zh(name: str) -> str {
+    if name == "banben" { return "version" }
+    if name == "zhuangtai" { return "status" }
+    if name == "youxi" { return "gaming" }
+    if name == "gengxin" { return "update" }
+    if name == "qianming" { return "sign" }
+    if name == "zhuti" { return "themes" }
+    if name == "meiti" { return "media" }
+    if name == "gongju" { return "toolchain" }
+    if name == "huifu" { return "recovery" }
+    if name == "qidong" { return "boot" }
+    if name == "bangzhu" { return "help" }
+    if name == "yuyan" { return "lang" }
+    ""
+}
+
+priv fn alias_vi(name: str) -> str {
+    if name == "phienban" { return "version" }
+    if name == "trangthai" { return "status" }
+    if name == "trochoi" { return "gaming" }
+    if name == "capnhat" { return "update" }
+    if name == "ky" { return "sign" }
+    if name == "chude" { return "themes" }
+    if name == "phuongtien" { return "media" }
+    if name == "congcu" { return "toolchain" }
+    if name == "khoiphuc" { return "recovery" }
+    if name == "khoidong" { return "boot" }
+    if name == "trogiup" { return "help" }
+    if name == "ngonngu" { return "lang" }
+    ""
+}
+
+priv fn alias_id(name: str) -> str {
+    if name == "versi" { return "version" }
+    if name == "permainan" { return "gaming" }
+    if name == "perbarui" { return "update" }
+    if name == "tanda" { return "sign" }
+    if name == "tema" { return "themes" }
+    if name == "perkakas" { return "toolchain" }
+    if name == "pemulihan" { return "recovery" }
+    if name == "bantuan" { return "help" }
+    if name == "bahasa" { return "lang" }
+    ""
+}
+
+priv fn alias_th(name: str) -> str {
+    if name == "run" { return "version" }
+    if name == "sathana" { return "status" }
+    if name == "kem" { return "gaming" }
+    if name == "prap" { return "update" }
+    if name == "longnam" { return "sign" }
+    if name == "thim" { return "themes" }
+    if name == "sue" { return "media" }
+    if name == "khrueangmue" { return "toolchain" }
+    if name == "kuen" { return "recovery" }
+    if name == "but" { return "boot" }
+    if name == "chuai" { return "help" }
+    if name == "phasa" { return "lang" }
+    ""
+}

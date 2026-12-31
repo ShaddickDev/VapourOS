@@ -1,6 +1,6 @@
 # VapourOS Control Plan
 
-One Ctrl+Space sheet. Eight rooms. One search line. The sheet plans and explains. Arch performs the effect.
+One Ctrl+Space sheet. Nine rooms. One search line. The sheet plans and explains. Arch performs the effect.
 
 The paints stay the four picker themes. Radius 12, frost 14, glass Surface. The sheet is 640px wide and the full height of the session canvas. Heartbeat stays out of the picker. Theme id 4 stays unused.
 
@@ -16,6 +16,7 @@ The paints stay the four picker themes. Radius 12, frost 14, glass Surface. The 
 | Software | One installer plan, and where an admitted update lands |
 | People | PIN-try lockout waits, or the wait, and the clipboard refusal. This is not a session lock |
 | Stop | Power off, halt, or reboot, with unmount first |
+| AI | Default assistant Grok, optional model kinds, Odysseus off until asked. No key is stored and no weights are downloaded |
 
 This desk keeps Look, Display, Power, Gaming, Session, About, Keys, and Motion. Display still stages for 15 seconds, then Keep or Revert. Power still reads `vapour-policy` and does not write sysctl. Heartbeat still refuses to replace Stardust.
 
@@ -25,7 +26,7 @@ Escape steps back one level: a room, then the sheet. Letters append to the searc
 
 ## Search
 
-Room search matches a case-insensitive prefix of one word in the room label or its keywords. An empty query lists all eight rooms. `ssh` and `firewall` resolve to Network only. `heartbeat` matches nothing. `hdr` resolves to This desk only: a prefix does not treat those letters as a hit inside `hardware`. `scene` resolves to Boot. `iso` resolves to Disk.
+Room search matches a case-insensitive prefix of one word in the room label or its keywords. An empty query lists all nine rooms. `ssh` and `firewall` resolve to Network only. `heartbeat` matches nothing. `hdr` resolves to This desk only: a prefix does not treat those letters as a hit inside `hardware`. `scene` resolves to Boot. `iso` resolves to Disk. `grok` and `ollama` resolve to AI.
 
 `bar`, `border`, and `radius` resolve to This desk. `score_query` remains the subsequence score the installer uses. It is the same single-pass score as `vapour_index.fuzzy_score`. `vapour-control` keeps `caps: []`, so it does not depend on `vapour-index`. That package needs `Fs` and `Stdio`, which would exceed this ceiling. The score is copied for that reason.
 

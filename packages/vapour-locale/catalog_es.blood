@@ -1,0 +1,63 @@
+namespace vapour_locale
+
+// Desk and menu strings for Español. Missing keys fall back in t().
+
+priv fn catalog_es(key: str) -> str {
+    if key == "control" { return "Control" }
+    if key == "close" { return "Cerrar" }
+    if key == "search" { return "Buscar" }
+    if key == "back" { return "Atrás" }
+    if key == "terminal" { return "Terminal" }
+    if key == "files" { return "Archivos" }
+    if key == "settings" { return "Ajustes" }
+    if key == "store" { return "Tienda" }
+    if key == "game" { return "Juego" }
+    if key == "scratch" { return "Borrador" }
+    if key == "this_desk" { return "Este escritorio" }
+    if key == "machine" { return "Equipo" }
+    if key == "boot" { return "Arranque" }
+    if key == "disk" { return "Disco" }
+    if key == "network" { return "Red" }
+    if key == "software" { return "Software" }
+    if key == "people" { return "Personas" }
+    if key == "stop" { return "Apagar" }
+    if key == "ai" { return "IA" }
+    if key == "look" { return "Aspecto" }
+    if key == "display" { return "Pantalla" }
+    if key == "power" { return "Energía" }
+    if key == "gaming" { return "Juegos" }
+    if key == "session" { return "Sesión" }
+    if key == "about" { return "Acerca de" }
+    if key == "keys" { return "Teclas" }
+    if key == "motion" { return "Movimiento" }
+    if key == "language" { return "Idioma" }
+    if key == "default_agent" { return "Asistente predeterminado" }
+    if key == "optional" { return "Opcional" }
+    if key == "selected" { return "Elegido" }
+    if key == "off" { return "Apagado" }
+    if key == "keep" { return "Conservar" }
+    if key == "revert" { return "Revertir" }
+    if key == "hide_bar" { return "Ocultar barra" }
+    if key == "show_bar" { return "Mostrar barra" }
+    if key == "quit" { return "Salir" }
+    if key == "empty" { return "Espacio vacío. Teclas: N terminal, Q cerrar, flechas foco, Tab diseño, 1-9 espacio, Ctrl+Espacio control." }
+    if key == "grok" { return "Grok" }
+    if key == "kinds" { return "Tipos de modelo" }
+    if key == "no_call" { return "Blood no llama a un servidor de modelos. La petición de completado no se ejecuta." }
+    if key == "odysseus" { return "Odysseus" }
+    if key == "help" { return "Ayuda" }
+    if key == "version" { return "Versión" }
+    if key == "status" { return "Estado" }
+    if key == "all" { return "Todos" }
+    if key == "stage" { return "Preparar" }
+    if key == "vapour" { return "VapourOS" }
+    if key == "assistant" { return "Asistente" }
+    if key == "setup" { return "Configuración" }
+    if key == "first_use" { return "Primer uso" }
+    if key == "continue" { return "Continuar" }
+    if key == "ask" { return "Preguntar" }
+    if key == "prompt" { return "Pedido" }
+    if key == "other_agents" { return "Otros agentes" }
+    if key == "ready" { return "Listo" }
+    ""
+}

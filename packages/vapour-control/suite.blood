@@ -1,6 +1,6 @@
 namespace vapour_control
 
-// Eight rooms and one search line. The sheet plans. It does not apply.
+// Nine rooms and one search line. The sheet plans. It does not apply.
 
 @derive(Copy, Eq, Show)
 pub enum Room {
@@ -12,6 +12,7 @@ pub enum Room {
     Software,
     People,
     Stop,
+    Ai,
 }
 
 @derive(Copy, Eq, Show)
@@ -98,7 +99,8 @@ pub fn room_label(room: Room) -> str {
     if room is .Network { return "Network" }
     if room is .Software { return "Software" }
     if room is .People { return "People" }
-    "Stop"
+    if room is .Stop { return "Stop" }
+    "AI"
 }
 
 pub fn room_keywords(room: Room) -> str {
@@ -109,7 +111,8 @@ pub fn room_keywords(room: Room) -> str {
     if room is .Network { return "network firewall ssh dns vpn" }
     if room is .Software { return "software installer official aur flatpak appimage catalogue package" }
     if room is .People { return "people lock password clipboard secret" }
-    "stop poweroff halt reboot unmount running"
+    if room is .Stop { return "stop poweroff halt reboot unmount running" }
+    "ai grok assistant agent ollama gguf llama vllm gemini openai anthropic openrouter lmstudio odysseus model setup"
 }
 
 pub fn room_from_id(id: u8) -> Room {
@@ -120,6 +123,7 @@ pub fn room_from_id(id: u8) -> Room {
     if id == 5 { return .Software }
     if id == 6 { return .People }
     if id == 7 { return .Stop }
+    if id == 8 { return .Ai }
     .Desk
 }
 
@@ -155,7 +159,7 @@ pub fn room_hits(query: str, room: Room) -> bool {
 }
 
 pub fn rooms_for(query: str) -> Vec<Room> {
-    let rooms = [Room.Desk, Room.Machine, Room.Boot, Room.Disk, Room.Network, Room.Software, Room.People, Room.Stop]
+    let rooms = [Room.Desk, Room.Machine, Room.Boot, Room.Disk, Room.Network, Room.Software, Room.People, Room.Stop, Room.Ai]
     let out: Vec<Room> = []
     let i: u64 = 0
     while i < rooms.len() {
@@ -166,7 +170,7 @@ pub fn rooms_for(query: str) -> Vec<Room> {
 }
 
 pub fn rooms_for_live(query: str) -> Vec<Room> {
-    let rooms = [Room.Desk, Room.Machine, Room.Boot, Room.Disk, Room.Network, Room.Software, Room.People, Room.Stop]
+    let rooms = [Room.Desk, Room.Machine, Room.Boot, Room.Disk, Room.Network, Room.Software, Room.People, Room.Stop, Room.Ai]
     let out: Vec<Room> = []
     let i: u64 = 0
     while i < rooms.len() {

@@ -1,0 +1,161 @@
+namespace vapour_cli
+
+// CLI setup for the default assistant and language. No key is stored.
+// Weights are not downloaded. A missing grok binary or model server is named.
+
+priv fn host_locale() -> vapour_locale.Locale
+    needs { std.sys.Env }
+{
+    let lang_opt: Option<str> = std.sys.Env.var("LC_ALL")
+    let .Some(all) = lang_opt else {
+        let msg_opt: Option<str> = std.sys.Env.var("LC_MESSAGES")
+        let .Some(msg) = msg_opt else {
+            let one_opt: Option<str> = std.sys.Env.var("LANG")
+            let .Some(one) = one_opt else { return .En }
+            return vapour_locale.from_answer(one)
+        }
+        return vapour_locale.from_answer(msg)
+    }
+    vapour_locale.from_answer(all)
+}
+
+pub fn canon_args(args: [str]) -> Vec<str>
+    needs { std.sys.Env }
+{
+    let loc = host_locale()
+    let out: Vec<str> = []
+    if args.len() == 0 { return out }
+    out.push(vapour_locale.canon_command(loc, args[0]))
+    let i: u64 = 1
+    while i < args.len() {
+        out.push(args[i].clone())
+        i = i + 1
+    }
+    out
+}
+
+priv fn grok_present() -> bool
+    needs { std.sys.Fs }
+{
+    (std.sys.Fs.exists("/usr/bin/grok") ?? false) || (std.sys.Fs.exists("/usr/local/bin/grok") ?? false)
+}
+
+priv fn curl_local(url: str) -> bool
+    needs { std.sys.Process }
+{
+    if url.len() == 0 || !url.starts_with("http://127.0.0.1") { return false }
+    let base = std.sys.command("curl")
+    let cmd = std.sys.Command { args: ["-fsS", "-m", "2", url.clone()], ..base }
+    let out_opt: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+    match out_opt {
+        .Some(out) => match out.status { .Code { code } => code == 0, _ => false },
+        .None => false,
+    }
+}
+
+priv fn grok_help_ok() -> bool
+    needs { std.sys.Process }
+{
+    let base = std.sys.command("grok")
+    let cmd = std.sys.Command { args: ["--help"], ..base }
+    let out_opt: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+    match out_opt {
+        .Some(out) => match out.status { .Code { code } => code == 0, _ => false },
+        .None => false,
+    }
+}
+
+priv fn join_prompt(args: [str]) -> str {
+    let prompt = ""
+    let i: u64 = 2
+    while i < args.len() {
+        if prompt.len() > 0 { prompt.push(" ") }
+        prompt.push(args[i].clone())
+        i = i + 1
+    }
+    prompt
+}
+
+pub fn format_ai_setup(setup: vapour_ai.AgentSetup, loc: vapour_locale.Locale) -> str {
+    let title = vapour_locale.t(loc, "default_agent")
+    let grok = vapour_locale.t(loc, "grok")
+    let kinds = vapour_locale.t(loc, "kinds")
+    let optional = vapour_locale.t(loc, "optional")
+    let note = vapour_locale.t(loc, "no_call")
+    let out = "${title}: ${grok} (${vapour_ai.setup_sentence(setup)})\n"
+    out.push("${kinds} (${optional}):")
+    for kind in vapour_ai.all_kinds() {
+        out.push(" ${vapour_ai.kind_name(kind)}")
+    }
+    out.push("\n${note}\n${vapour_ai.unrun_call(setup)}\n")
+    out.push("vapour ai ask TEXT\nvapour ai kind NAME\n")
+    out
+}
+
+pub fn handle_ai(args: [str]) -> str
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process }
+{
+    let loc = host_locale()
+    let setup = vapour_ai.finish_setup(vapour_ai.default_setup())
+    if args.len() >= 3 && args[1] == "kind" {
+        let named = try vapour_ai.kind_from_name(args[2])
+        let .Ok(kind) = named else {
+            return "error: unknown model kind `${args[2]}`\n"
+        }
+        let chosen = vapour_ai.choose_kind(setup, kind)
+        return format_ai_setup(chosen, loc)
+    }
+    if args.len() >= 2 && args[1] == "ask" {
+        let prompt = join_prompt(args)
+        let grok_ok = grok_present()
+        let grok_help = if grok_ok { grok_help_ok() } else { false }
+        let out = "prompt: ${prompt}\n"
+        if grok_help {
+            out.push("grok --help answered on this host. grok invocation still cannot run from Blood.\n")
+        } else if grok_ok {
+            out.push("grok invocation cannot run: the grok binary is present and grok --help did not answer.\n")
+        } else {
+            out.push("grok invocation cannot run: /usr/bin/grok is absent.\n")
+        }
+        for kind in vapour_ai.all_kinds() {
+            if vapour_ai.is_local(kind) {
+                let named = vapour_ai.easy_setup(kind)
+                if named.endpoint.len() == 0 {
+                    out.push("${vapour_ai.kind_name(kind)} completion cannot run: no local endpoint is named and no weights are downloaded.\n")
+                } else if curl_local(named.endpoint) {
+                    out.push("${vapour_ai.kind_name(kind)} answered a local probe at ${named.endpoint}. The completion request is still not sent from Blood.\n")
+                } else {
+                    out.push("${vapour_ai.kind_name(kind)} completion cannot run: ${named.endpoint} did not answer.\n")
+                }
+            } else {
+                out.push("${vapour_ai.kind_name(kind)} completion cannot run: cloud calls need a key and Arch TLS. No key is stored.\n")
+            }
+        }
+        let note = vapour_locale.t(loc, "no_call")
+        out.push("${note}\n")
+        return out
+    }
+    format_ai_setup(setup, loc)
+}
+
+pub fn handle_lang(args: [str]) -> str
+    needs { std.sys.Env }
+{
+    let loc = if args.len() >= 2 { vapour_locale.from_answer(args[1]) } else { host_locale() }
+    let name = vapour_locale.native_name(loc)
+    let prefix = vapour_locale.locale_prefix(loc)
+    let language = vapour_locale.t(loc, "language")
+    let out = "${language}: ${name} (${prefix})\n"
+    out.push("catalogs:")
+    for item in vapour_locale.all_locales() {
+        out.push(" ${vapour_locale.locale_prefix(item)}")
+    }
+    out.push("\nEnglish is the fallback. Install answers such as en_GB, de_DE, and C.UTF-8 are accepted.\n")
+    out
+}
+
+pub fn localized_help() -> str
+    needs { std.sys.Env }
+{
+    "${vapour_locale.cli_help(host_locale())}\n${CLI_HELP}\n"
+}

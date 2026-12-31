@@ -1,0 +1,111 @@
+namespace vapour_desk
+
+// First-use setup and the assistant sheet. Other model kinds stay optional.
+
+priv fn lang_row(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, mut v: ui.View<Msg>, start: u8, count: u8) {
+    v.row("lang-${start}", ui.Box { gap: 4.0 }) { mut v =>
+        let i: u8 = 0
+        while i < count {
+            let id = start + i
+            if id.to_u64() < vapour_locale.all_locales().len() {
+                let loc = vapour_locale.locale_from_id(id)
+                let style = if desk.ai.locale == loc { hot } else { chip }
+                v.button_styled("loc-${id}", vapour_locale.native_name(loc), style, .LocalePick(id))
+            }
+            i = i + 1
+        }
+    }
+}
+
+pub fn paint_first_use(desk: Desk, mut v: ui.View<Msg>) {
+    let panel = panel_style(mut v, desk.theme)
+    let chip = chip_style(mut v, desk.theme, 3)
+    let hot = chip_style(mut v, desk.theme, 2)
+    let ink = ink_style(mut v, desk.theme)
+    v.scroll("setup", ui.Box { w: .Fixed(640.0), h: .Fill, gap: 8.0, style: panel }) { mut v =>
+        let first = s(desk, "first_use")
+        let setup = s(desk, "setup")
+        v.text("setup-h", "${first} · ${setup}", ink)
+        v.text("setup-lang", s(desk, "language"), ink)
+        lang_row(desk, chip, hot, mut v, 0, 7)
+        lang_row(desk, chip, hot, mut v, 7, 7)
+        lang_row(desk, chip, hot, mut v, 14, 7)
+        lang_row(desk, chip, hot, mut v, 21, 7)
+        let agent = s(desk, "default_agent")
+        let grok = s(desk, "grok")
+        let selected = s(desk, "selected")
+        let others = s(desk, "other_agents")
+        let optional = s(desk, "optional")
+        v.text("setup-agent", "${agent} · ${grok} · ${selected}", ink)
+        v.text("setup-opt", "${others} · ${optional}", ink)
+        paint_kind_row(desk, chip, hot, mut v, 0, 5)
+        paint_kind_row(desk, chip, hot, mut v, 5, 4)
+        let helper = if desk.ai.setup.odysseus { s(desk, "selected") } else { s(desk, "off") }
+        let ody = s(desk, "odysseus")
+        v.button_styled("ody", "${ody} · ${helper}", chip, .ToggleHelper)
+        v.text("setup-note", s(desk, "no_call"), ink)
+        v.button_styled("setup-go", s(desk, "continue"), hot, .FinishSetup)
+    }
+}
+
+priv fn paint_kind_row(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, mut v: ui.View<Msg>, start: u8, count: u8) {
+    v.row("kinds-${start}", ui.Box { gap: 4.0 }) { mut v =>
+        let i: u8 = 0
+        while i < count {
+            let id = start + i
+            let kind = vapour_ai.kind_from_id(id)
+            let on = desk.ai.setup.kind_set && desk.ai.setup.kind == kind
+            let style = if on { hot } else { chip }
+            v.button_styled("kind-${id}", vapour_ai.kind_name(kind), style, .KindPick(id))
+            i = i + 1
+        }
+    }
+}
+
+pub fn paint_assistant(desk: Desk, mut v: ui.View<Msg>) {
+    let panel = panel_style(mut v, desk.theme)
+    let chip = chip_style(mut v, desk.theme, 3)
+    let hot = chip_style(mut v, desk.theme, 2)
+    let ink = ink_style(mut v, desk.theme)
+    let typed = prompt_text(desk.ai)
+    let shown = if typed.len() == 0 { s(desk, "prompt") } else { typed }
+    v.scroll("assistant", ui.Box { w: .Fixed(640.0), h: .Fill, gap: 8.0, style: panel }) { mut v =>
+        let assistant = s(desk, "assistant")
+        let grok = s(desk, "grok")
+        let selected = s(desk, "selected")
+        v.text("ai-h", "${assistant} · ${grok} · ${selected}", ink)
+        v.text("ai-line", assistant_line(desk), ink)
+        v.text("ai-prompt", shown, ink)
+        v.row("ai-act", ui.Box { gap: 4.0 }) { mut v =>
+            v.button_styled("ai-ask", s(desk, "ask"), hot, .AskAssistant)
+            v.button_styled("ai-close", s(desk, "close"), chip, .ToggleAssistant)
+        }
+        let kinds = s(desk, "kinds")
+        let optional = s(desk, "optional")
+        v.text("ai-kinds", "${kinds} · ${optional}", ink)
+        paint_kind_row(desk, chip, hot, mut v, 0, 5)
+        paint_kind_row(desk, chip, hot, mut v, 5, 4)
+        let helper = if desk.ai.setup.odysseus { s(desk, "selected") } else { s(desk, "off") }
+        let ody = s(desk, "odysseus")
+        v.button_styled("ai-ody", "${ody} · ${helper}", chip, .ToggleHelper)
+        v.text("ai-note", s(desk, "no_call"), ink)
+    }
+}
+
+pub fn paint_ai_room(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+    v.text("ai-room", assistant_line(desk), ink)
+    let agent = s(desk, "default_agent")
+    let grok = s(desk, "grok")
+    let selected = s(desk, "selected")
+    let others = s(desk, "other_agents")
+    let optional = s(desk, "optional")
+    v.text("ai-room-agent", "${agent} · ${grok} · ${selected}", ink)
+    v.text("ai-room-opt", "${others} · ${optional}", ink)
+    paint_kind_row(desk, chip, hot, mut v, 0, 5)
+    paint_kind_row(desk, chip, hot, mut v, 5, 4)
+    let helper = if desk.ai.setup.odysseus { s(desk, "selected") } else { s(desk, "off") }
+    let ody = s(desk, "odysseus")
+    v.button_styled("room-ody", "${ody} · ${helper}", chip, .ToggleHelper)
+    v.button_styled("room-ask", s(desk, "ask"), hot, .AskAssistant)
+    v.text("ai-room-note", s(desk, "no_call"), ink)
+}

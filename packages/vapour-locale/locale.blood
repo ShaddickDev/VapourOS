@@ -1,0 +1,244 @@
+namespace vapour_locale
+
+// Locale layer for desk and menu strings. Install answers already accept
+// POSIX locale names. English is the fallback. caps stay empty.
+
+@derive(Copy, Eq, Show)
+pub enum Locale {
+    En,
+    De,
+    Fr,
+    Es,
+    It,
+    Pt,
+    Nl,
+    Pl,
+    Ru,
+    Uk,
+    Cs,
+    Sv,
+    Da,
+    Nb,
+    Fi,
+    Hu,
+    Ro,
+    El,
+    Tr,
+    Ar,
+    He,
+    Hi,
+    Ja,
+    Ko,
+    Zh,
+    Vi,
+    Id,
+    Th
+}
+
+pub const FALLBACK: Locale = .En
+pub const CATALOG_COUNT: u32 = 28
+
+pub fn all_locales() -> [Locale; 28] {
+    [.En, .De, .Fr, .Es, .It, .Pt, .Nl, .Pl, .Ru, .Uk, .Cs, .Sv, .Da, .Nb, .Fi, .Hu, .Ro, .El, .Tr, .Ar, .He, .Hi, .Ja, .Ko, .Zh, .Vi, .Id, .Th]
+}
+
+pub fn locale_prefix(loc: Locale) -> str {
+    match loc {
+        .En => "en",
+        .De => "de",
+        .Fr => "fr",
+        .Es => "es",
+        .It => "it",
+        .Pt => "pt",
+        .Nl => "nl",
+        .Pl => "pl",
+        .Ru => "ru",
+        .Uk => "uk",
+        .Cs => "cs",
+        .Sv => "sv",
+        .Da => "da",
+        .Nb => "nb",
+        .Fi => "fi",
+        .Hu => "hu",
+        .Ro => "ro",
+        .El => "el",
+        .Tr => "tr",
+        .Ar => "ar",
+        .He => "he",
+        .Hi => "hi",
+        .Ja => "ja",
+        .Ko => "ko",
+        .Zh => "zh",
+        .Vi => "vi",
+        .Id => "id",
+        .Th => "th",
+    }
+}
+
+pub fn native_name(loc: Locale) -> str {
+    match loc {
+        .En => "English",
+        .De => "Deutsch",
+        .Fr => "Français",
+        .Es => "Español",
+        .It => "Italiano",
+        .Pt => "Português",
+        .Nl => "Nederlands",
+        .Pl => "Polski",
+        .Ru => "Русский",
+        .Uk => "Українська",
+        .Cs => "Čeština",
+        .Sv => "Svenska",
+        .Da => "Dansk",
+        .Nb => "Norsk",
+        .Fi => "Suomi",
+        .Hu => "Magyar",
+        .Ro => "Română",
+        .El => "Ελληνικά",
+        .Tr => "Türkçe",
+        .Ar => "العربية",
+        .He => "עברית",
+        .Hi => "हिन्दी",
+        .Ja => "日本語",
+        .Ko => "한국어",
+        .Zh => "中文",
+        .Vi => "Tiếng Việt",
+        .Id => "Bahasa Indonesia",
+        .Th => "ไทย",
+    }
+}
+
+priv fn prefix_of(raw: str) -> str {
+    let cut = raw.len()
+    let i: u64 = 0
+    while i < raw.len() {
+        let b = raw.byte(i)
+        if b == 95 || b == 46 || b == 64 {
+            cut = i
+            break
+        }
+        i = i + 1
+    }
+    std.text.ascii_lower_str(raw[0..cut].clone())
+}
+
+pub fn from_prefix(prefix: str) -> Locale {
+    match prefix {
+        "en" => .En,
+        "de" => .De,
+        "fr" => .Fr,
+        "es" => .Es,
+        "it" => .It,
+        "pt" => .Pt,
+        "nl" => .Nl,
+        "pl" => .Pl,
+        "ru" => .Ru,
+        "uk" => .Uk,
+        "cs" => .Cs,
+        "sv" => .Sv,
+        "da" => .Da,
+        "nb" => .Nb,
+        "fi" => .Fi,
+        "hu" => .Hu,
+        "ro" => .Ro,
+        "el" => .El,
+        "tr" => .Tr,
+        "ar" => .Ar,
+        "he" => .He,
+        "hi" => .Hi,
+        "ja" => .Ja,
+        "ko" => .Ko,
+        "zh" => .Zh,
+        "vi" => .Vi,
+        "id" => .Id,
+        "th" => .Th,
+        "no" => .Nb,
+        "nn" => .Nb,
+        "iw" => .He,
+        "in" => .Id,
+        "zh_hans" => .Zh,
+        _ => FALLBACK,
+    }
+}
+
+pub fn answer_ok(lang: str) -> bool {
+    if lang == "C" || lang == "C.UTF-8" { return true }
+    if lang.len() == 0 || lang.len() > 32 { return false }
+    let b0 = lang.byte(0)
+    if b0 < 97 || b0 > 122 { return false }
+    if lang.contains("..") { return false }
+    let i: u64 = 0
+    while i < lang.len() {
+        let b = lang.byte(i)
+        let digit = b >= 48 && b <= 57
+        let lower = b >= 97 && b <= 122
+        let upper = b >= 65 && b <= 90
+        let extra = b == 95 || b == 64 || b == 46 || b == 43 || b == 45
+        if !digit && !lower && !upper && !extra { return false }
+        i = i + 1
+    }
+    true
+}
+
+pub fn from_answer(lang: str) -> Locale {
+    if !answer_ok(lang) { return FALLBACK }
+    if lang == "C" || lang == "C.UTF-8" { return .En }
+    from_prefix(prefix_of(lang))
+}
+
+pub fn locale_from_id(id: u8) -> Locale {
+    let all = all_locales()
+    if id.to_u64() >= all.len() { return FALLBACK }
+    all[id.to_u64()]
+}
+
+pub fn locale_id(loc: Locale) -> u8 {
+    let all = all_locales()
+    let i: u64 = 0
+    while i < all.len() {
+        if all[i] == loc { return i.to_u8() }
+        i = i + 1
+    }
+    0
+}
+
+priv fn lookup(loc: Locale, key: str) -> str {
+    match loc {
+        .En => catalog_en(key),
+        .De => catalog_de(key),
+        .Fr => catalog_fr(key),
+        .Es => catalog_es(key),
+        .It => catalog_it(key),
+        .Pt => catalog_pt(key),
+        .Nl => catalog_nl(key),
+        .Pl => catalog_pl(key),
+        .Ru => catalog_ru(key),
+        .Uk => catalog_uk(key),
+        .Cs => catalog_cs(key),
+        .Sv => catalog_sv(key),
+        .Da => catalog_da(key),
+        .Nb => catalog_nb(key),
+        .Fi => catalog_fi(key),
+        .Hu => catalog_hu(key),
+        .Ro => catalog_ro(key),
+        .El => catalog_el(key),
+        .Tr => catalog_tr(key),
+        .Ar => catalog_ar(key),
+        .He => catalog_he(key),
+        .Hi => catalog_hi(key),
+        .Ja => catalog_ja(key),
+        .Ko => catalog_ko(key),
+        .Zh => catalog_zh(key),
+        .Vi => catalog_vi(key),
+        .Id => catalog_id(key),
+        .Th => catalog_th(key),
+    }
+}
+
+pub fn t(loc: Locale, key: str) -> str {
+    let found = lookup(loc, key)
+    if found.len() > 0 { return found }
+    let english = catalog_en(key)
+    if english.len() > 0 { return english }
+    key.clone()
+}

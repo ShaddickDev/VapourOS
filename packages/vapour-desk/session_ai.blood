@@ -1,0 +1,92 @@
+namespace vapour_desk
+
+// First-use setup, locale, and the default assistant sheet. The desk stores no key.
+
+@derive(Copy, Eq)
+pub struct SessionAi {
+    pub locale: vapour_locale.Locale
+    pub setup: vapour_ai.AgentSetup
+    pub assistant_open: bool
+    pub asked: bool
+    pub prompt: [u8; 64]
+    pub prompt_len: u8
+}
+
+pub fn fresh_ai() -> SessionAi {
+    SessionAi {
+        locale: .En,
+        setup: vapour_ai.default_setup(),
+        assistant_open: false,
+        asked: false,
+        prompt: [0; 64],
+        prompt_len: 0,
+    }
+}
+
+pub fn prompt_text(ai: SessionAi) -> str {
+    vapour_control.bytes_text(ai.prompt, ai.prompt_len)
+}
+
+pub fn type_prompt(ai: SessionAi, ch: u32) -> SessionAi {
+    if ch < 32 || ch > 126 || ai.prompt_len >= 64 { return ai }
+    let next = ai
+    next.prompt[ai.prompt_len.to_u64()] = ch.to_u8()
+    next.prompt_len = next.prompt_len + 1
+    next.asked = false
+    next
+}
+
+pub fn pop_prompt(ai: SessionAi) -> SessionAi {
+    if ai.prompt_len == 0 { return ai }
+    SessionAi { prompt_len: ai.prompt_len - 1, asked: false, ..ai }
+}
+
+pub fn pick_locale(desk: Desk, id: u8) -> Desk {
+    let locale = vapour_locale.locale_from_id(id)
+    Desk { ai: SessionAi { locale: locale, ..desk.ai }, ..desk }
+}
+
+pub fn finish_first_use(desk: Desk) -> Desk {
+    let setup = vapour_ai.finish_setup(desk.ai.setup)
+    Desk { ai: SessionAi { setup: setup, assistant_open: true, ..desk.ai }, centre: false, ..desk }
+}
+
+pub fn toggle_assistant(desk: Desk) -> Desk {
+    if !desk.ai.setup.setup_done { return desk }
+    Desk { ai: SessionAi { assistant_open: !desk.ai.assistant_open, ..desk.ai }, centre: false, ..desk }
+}
+
+pub fn pick_kind(desk: Desk, id: u8) -> Desk {
+    let kind = vapour_ai.kind_from_id(id)
+    let setup = if desk.ai.setup.kind_set && desk.ai.setup.kind == kind {
+        vapour_ai.clear_kind(desk.ai.setup)
+    } else {
+        vapour_ai.choose_kind(desk.ai.setup, kind)
+    }
+    Desk { ai: SessionAi { setup: setup, asked: false, ..desk.ai }, ..desk }
+}
+
+pub fn toggle_helper(desk: Desk) -> Desk {
+    Desk { ai: SessionAi { setup: vapour_ai.toggle_odysseus(desk.ai.setup), ..desk.ai }, ..desk }
+}
+
+pub fn ask_assistant(desk: Desk) -> Desk {
+    if !desk.ai.setup.setup_done || !desk.ai.setup.assistant_on { return desk }
+    Desk { ai: SessionAi { asked: true, assistant_open: true, ..desk.ai }, ..desk }
+}
+
+pub fn assistant_line(desk: Desk) -> str {
+    if desk.ai.asked { return vapour_ai.unrun_call(desk.ai.setup) }
+    vapour_ai.setup_sentence(desk.ai.setup)
+}
+
+pub fn close_assistant(desk: Desk) -> Desk {
+    Desk { ai: SessionAi { assistant_open: false, ..desk.ai }, ..desk }
+}
+
+pub fn toggle_centre_sheet(desk: Desk) -> Desk {
+    if desk.ai.assistant_open {
+        return Desk { centre: true, ai: SessionAi { assistant_open: false, ..desk.ai }, ..desk }
+    }
+    Desk { centre: !desk.centre, ..desk }
+}

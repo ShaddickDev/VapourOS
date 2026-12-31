@@ -1,0 +1,63 @@
+namespace vapour_locale
+
+// Desk and menu strings for Ελληνικά. Missing keys fall back in t().
+
+priv fn catalog_el(key: str) -> str {
+    if key == "control" { return "Έλεγχος" }
+    if key == "close" { return "Κλείσιμο" }
+    if key == "search" { return "Αναζήτηση" }
+    if key == "back" { return "Πίσω" }
+    if key == "terminal" { return "Τερματικό" }
+    if key == "files" { return "Αρχεία" }
+    if key == "settings" { return "Ρυθμίσεις" }
+    if key == "store" { return "Κατάστημα" }
+    if key == "game" { return "Παιχνίδι" }
+    if key == "scratch" { return "Πρόχειρο" }
+    if key == "this_desk" { return "Αυτό το γραφείο" }
+    if key == "machine" { return "Μηχανή" }
+    if key == "boot" { return "Εκκίνηση" }
+    if key == "disk" { return "Δίσκος" }
+    if key == "network" { return "Δίκτυο" }
+    if key == "software" { return "Λογισμικό" }
+    if key == "people" { return "Άτομα" }
+    if key == "stop" { return "Διακοπή" }
+    if key == "ai" { return "ΤΝ" }
+    if key == "look" { return "Εμφάνιση" }
+    if key == "display" { return "Οθόνη" }
+    if key == "power" { return "Ισχύς" }
+    if key == "gaming" { return "Παιχνίδια" }
+    if key == "session" { return "Συνεδρία" }
+    if key == "about" { return "Σχετικά" }
+    if key == "keys" { return "Πλήκτρα" }
+    if key == "motion" { return "Κίνηση" }
+    if key == "language" { return "Γλώσσα" }
+    if key == "default_agent" { return "Προεπιλεγμένος βοηθός" }
+    if key == "optional" { return "Προαιρετικό" }
+    if key == "selected" { return "Επιλεγμένο" }
+    if key == "off" { return "Ανενεργό" }
+    if key == "keep" { return "Κράτα" }
+    if key == "revert" { return "Επαναφορά" }
+    if key == "hide_bar" { return "Απόκρυψη γραμμής" }
+    if key == "show_bar" { return "Εμφάνιση γραμμής" }
+    if key == "quit" { return "Έξοδος" }
+    if key == "empty" { return "Κενός χώρος. Πλήκτρα: N τερματικό, Q κλείσιμο, βέλη εστίαση, Tab διάταξη, 1-9 χώρος, Ctrl+Διάστημα έλεγχος." }
+    if key == "grok" { return "Grok" }
+    if key == "kinds" { return "Είδη μοντέλων" }
+    if key == "no_call" { return "Το Blood δεν καλεί διακομιστή μοντέλου. Το αίτημα συμπλήρωσης μένει ανεκτέλεστο." }
+    if key == "odysseus" { return "Odysseus" }
+    if key == "help" { return "Βοήθεια" }
+    if key == "version" { return "Έκδοση" }
+    if key == "status" { return "Κατάσταση" }
+    if key == "all" { return "Όλα" }
+    if key == "stage" { return "Προετοίμασε" }
+    if key == "vapour" { return "VapourOS" }
+    if key == "assistant" { return "Βοηθός" }
+    if key == "setup" { return "Ρύθμιση" }
+    if key == "first_use" { return "Πρώτη χρήση" }
+    if key == "continue" { return "Συνέχεια" }
+    if key == "ask" { return "Ρώτα" }
+    if key == "prompt" { return "Εντολή" }
+    if key == "other_agents" { return "Άλλοι πράκτορες" }
+    if key == "ready" { return "Έτοιμο" }
+    ""
+}
