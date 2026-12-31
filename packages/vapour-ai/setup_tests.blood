@@ -1,0 +1,22 @@
+namespace vapour_ai
+
+test "default setup names Grok and leaves other kinds optional" {
+    assert DEFAULT_ASSISTANT == "grok" && DEFAULT_ASSISTANT_TITLE == "Grok"
+    assert !DOWNLOADS_WEIGHTS && !STORES_KEY && !CALLS_MODEL_SERVER && !RUNS_DEFAULT_ASSISTANT
+    let fresh = default_setup()
+    assert !fresh.setup_done && fresh.assistant_on && !fresh.kind_set && !fresh.odysseus
+    assert setup_mode(fresh) == MODE_NO_AI
+    let ready = finish_setup(fresh)
+    assert ready.setup_done && ready.assistant_on && setup_mode(ready) == MODE_LOCAL_ONLY
+    let local = choose_kind(ready, .Ollama)
+    assert local.kind_set && local.kind is .Ollama && setup_mode(local) == MODE_LOCAL_ONLY
+    let cloud = choose_kind(ready, .OpenAi)
+    assert cloud.kind_set && setup_mode(cloud) == MODE_CLOUD_ALLOWED
+    let cleared = clear_kind(cloud)
+    assert !cleared.kind_set && setup_mode(cleared) == MODE_LOCAL_ONLY
+    let helper = toggle_odysseus(ready)
+    assert helper.odysseus && setup_sentence(helper).contains("odysseus")
+    assert setup_sentence(ready).contains("Grok") && setup_sentence(ready).contains("no key")
+    assert unrun_call(ready).contains("grok") && unrun_call(local).contains("11434")
+    assert kind_from_id(1) is .Ollama && kind_from_id(99) is .Ollama
+}

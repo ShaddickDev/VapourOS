@@ -1,0 +1,63 @@
+namespace vapour_locale
+
+// Desk and menu strings for हिन्दी. Missing keys fall back in t().
+
+priv fn catalog_hi(key: str) -> str {
+    if key == "control" { return "नियंत्रण" }
+    if key == "close" { return "बंद करें" }
+    if key == "search" { return "खोज" }
+    if key == "back" { return "वापस" }
+    if key == "terminal" { return "टर्मिनल" }
+    if key == "files" { return "फ़ाइलें" }
+    if key == "settings" { return "सेटिंग" }
+    if key == "store" { return "दुकान" }
+    if key == "game" { return "खेल" }
+    if key == "scratch" { return "मसौदा" }
+    if key == "this_desk" { return "यह डेस्क" }
+    if key == "machine" { return "मशीन" }
+    if key == "boot" { return "बूट" }
+    if key == "disk" { return "डिस्क" }
+    if key == "network" { return "नेटवर्क" }
+    if key == "software" { return "सॉफ़्टवेयर" }
+    if key == "people" { return "लोग" }
+    if key == "stop" { return "रोकें" }
+    if key == "ai" { return "एआई" }
+    if key == "look" { return "रूप" }
+    if key == "display" { return "प्रदर्शन" }
+    if key == "power" { return "ऊर्जा" }
+    if key == "gaming" { return "खेल" }
+    if key == "session" { return "सत्र" }
+    if key == "about" { return "परिचय" }
+    if key == "keys" { return "कुंजियाँ" }
+    if key == "motion" { return "गति" }
+    if key == "language" { return "भाषा" }
+    if key == "default_agent" { return "मूल सहायक" }
+    if key == "optional" { return "वैकल्पिक" }
+    if key == "selected" { return "चयनित" }
+    if key == "off" { return "बंद" }
+    if key == "keep" { return "रखें" }
+    if key == "revert" { return "लौटाएँ" }
+    if key == "hide_bar" { return "पट्टी छिपाएँ" }
+    if key == "show_bar" { return "पट्टी दिखाएँ" }
+    if key == "quit" { return "बाहर निकलें" }
+    if key == "empty" { return "खाली कार्यक्षेत्र। कुंजियाँ: N टर्मिनल, Q बंद, तीर फ़ोकस, Tab लेआउट, 1-9 क्षेत्र, Ctrl+स्पेस नियंत्रण।" }
+    if key == "grok" { return "Grok" }
+    if key == "kinds" { return "मॉडल प्रकार" }
+    if key == "no_call" { return "Blood मॉडल सर्वर को नहीं बुलाता। पूर्णता अनुरोध नहीं चलता।" }
+    if key == "odysseus" { return "Odysseus" }
+    if key == "help" { return "सहायता" }
+    if key == "version" { return "संस्करण" }
+    if key == "status" { return "स्थिति" }
+    if key == "all" { return "सभी" }
+    if key == "stage" { return "तैयार करें" }
+    if key == "vapour" { return "VapourOS" }
+    if key == "assistant" { return "सहायक" }
+    if key == "setup" { return "सेटअप" }
+    if key == "first_use" { return "पहला उपयोग" }
+    if key == "continue" { return "जारी रखें" }
+    if key == "ask" { return "पूछें" }
+    if key == "prompt" { return "अनुरोध" }
+    if key == "other_agents" { return "अन्य एजेंट" }
+    if key == "ready" { return "तैयार" }
+    ""
+}

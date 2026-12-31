@@ -1,0 +1,63 @@
+namespace vapour_locale
+
+// Desk and menu strings for English. Missing keys fall back in t().
+
+priv fn catalog_en(key: str) -> str {
+    if key == "control" { return "Control" }
+    if key == "close" { return "Close" }
+    if key == "search" { return "Search" }
+    if key == "back" { return "Back" }
+    if key == "terminal" { return "Terminal" }
+    if key == "files" { return "Files" }
+    if key == "settings" { return "Settings" }
+    if key == "store" { return "Store" }
+    if key == "game" { return "Game" }
+    if key == "scratch" { return "Scratch" }
+    if key == "this_desk" { return "This desk" }
+    if key == "machine" { return "Machine" }
+    if key == "boot" { return "Boot" }
+    if key == "disk" { return "Disk" }
+    if key == "network" { return "Network" }
+    if key == "software" { return "Software" }
+    if key == "people" { return "People" }
+    if key == "stop" { return "Stop" }
+    if key == "ai" { return "AI" }
+    if key == "look" { return "Look" }
+    if key == "display" { return "Display" }
+    if key == "power" { return "Power" }
+    if key == "gaming" { return "Gaming" }
+    if key == "session" { return "Session" }
+    if key == "about" { return "About" }
+    if key == "keys" { return "Keys" }
+    if key == "motion" { return "Motion" }
+    if key == "language" { return "Language" }
+    if key == "default_agent" { return "Default assistant" }
+    if key == "optional" { return "Optional" }
+    if key == "selected" { return "Selected" }
+    if key == "off" { return "Off" }
+    if key == "keep" { return "Keep" }
+    if key == "revert" { return "Revert" }
+    if key == "hide_bar" { return "Hide bar" }
+    if key == "show_bar" { return "Show bar" }
+    if key == "quit" { return "Quit" }
+    if key == "empty" { return "Empty workspace. Keys: N terminal, Q close, arrows focus, Tab layout, 1-9 workspace, Ctrl+Space control." }
+    if key == "grok" { return "Grok" }
+    if key == "kinds" { return "Model kinds" }
+    if key == "no_call" { return "Blood does not call a model server. The completion request stays unrun." }
+    if key == "odysseus" { return "Odysseus" }
+    if key == "help" { return "Help" }
+    if key == "version" { return "Version" }
+    if key == "status" { return "Status" }
+    if key == "all" { return "All" }
+    if key == "stage" { return "Stage" }
+    if key == "vapour" { return "VapourOS" }
+    if key == "assistant" { return "Assistant" }
+    if key == "setup" { return "Setup" }
+    if key == "first_use" { return "First use" }
+    if key == "continue" { return "Continue" }
+    if key == "ask" { return "Ask" }
+    if key == "prompt" { return "Prompt" }
+    if key == "other_agents" { return "Other agents" }
+    if key == "ready" { return "Ready" }
+    ""
+}

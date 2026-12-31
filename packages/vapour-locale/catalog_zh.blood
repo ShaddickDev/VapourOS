@@ -1,0 +1,63 @@
+namespace vapour_locale
+
+// Desk and menu strings for 中文. Missing keys fall back in t().
+
+priv fn catalog_zh(key: str) -> str {
+    if key == "control" { return "控制" }
+    if key == "close" { return "关闭" }
+    if key == "search" { return "搜索" }
+    if key == "back" { return "返回" }
+    if key == "terminal" { return "终端" }
+    if key == "files" { return "文件" }
+    if key == "settings" { return "设置" }
+    if key == "store" { return "商店" }
+    if key == "game" { return "游戏" }
+    if key == "scratch" { return "草稿" }
+    if key == "this_desk" { return "此桌面" }
+    if key == "machine" { return "机器" }
+    if key == "boot" { return "启动" }
+    if key == "disk" { return "磁盘" }
+    if key == "network" { return "网络" }
+    if key == "software" { return "软件" }
+    if key == "people" { return "人员" }
+    if key == "stop" { return "停止" }
+    if key == "ai" { return "人工智能" }
+    if key == "look" { return "外观" }
+    if key == "display" { return "显示" }
+    if key == "power" { return "电源" }
+    if key == "gaming" { return "游戏" }
+    if key == "session" { return "会话" }
+    if key == "about" { return "关于" }
+    if key == "keys" { return "按键" }
+    if key == "motion" { return "动效" }
+    if key == "language" { return "语言" }
+    if key == "default_agent" { return "默认助手" }
+    if key == "optional" { return "可选" }
+    if key == "selected" { return "已选" }
+    if key == "off" { return "关闭" }
+    if key == "keep" { return "保留" }
+    if key == "revert" { return "还原" }
+    if key == "hide_bar" { return "隐藏栏" }
+    if key == "show_bar" { return "显示栏" }
+    if key == "quit" { return "退出" }
+    if key == "empty" { return "空工作区。按键：N 终端，Q 关闭，方向键焦点，Tab 布局，1-9 工作区，Ctrl+空格 控制。" }
+    if key == "grok" { return "Grok" }
+    if key == "kinds" { return "模型种类" }
+    if key == "no_call" { return "Blood 不会调用模型服务器。补全请求保持未执行。" }
+    if key == "odysseus" { return "Odysseus" }
+    if key == "help" { return "帮助" }
+    if key == "version" { return "版本" }
+    if key == "status" { return "状态" }
+    if key == "all" { return "全部" }
+    if key == "stage" { return "预备" }
+    if key == "vapour" { return "VapourOS" }
+    if key == "assistant" { return "助手" }
+    if key == "setup" { return "设置" }
+    if key == "first_use" { return "首次使用" }
+    if key == "continue" { return "继续" }
+    if key == "ask" { return "询问" }
+    if key == "prompt" { return "请求" }
+    if key == "other_agents" { return "其他代理" }
+    if key == "ready" { return "就绪" }
+    ""
+}

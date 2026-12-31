@@ -1,0 +1,63 @@
+namespace vapour_locale
+
+// Desk and menu strings for Română. Missing keys fall back in t().
+
+priv fn catalog_ro(key: str) -> str {
+    if key == "control" { return "Control" }
+    if key == "close" { return "Închide" }
+    if key == "search" { return "Caută" }
+    if key == "back" { return "Înapoi" }
+    if key == "terminal" { return "Terminal" }
+    if key == "files" { return "Fișiere" }
+    if key == "settings" { return "Setări" }
+    if key == "store" { return "Magazin" }
+    if key == "game" { return "Joc" }
+    if key == "scratch" { return "Ciornă" }
+    if key == "this_desk" { return "Acest birou" }
+    if key == "machine" { return "Mașină" }
+    if key == "boot" { return "Pornire" }
+    if key == "disk" { return "Disc" }
+    if key == "network" { return "Rețea" }
+    if key == "software" { return "Programe" }
+    if key == "people" { return "Persoane" }
+    if key == "stop" { return "Oprire" }
+    if key == "ai" { return "IA" }
+    if key == "look" { return "Aspect" }
+    if key == "display" { return "Ecran" }
+    if key == "power" { return "Energie" }
+    if key == "gaming" { return "Jocuri" }
+    if key == "session" { return "Sesiune" }
+    if key == "about" { return "Despre" }
+    if key == "keys" { return "Taste" }
+    if key == "motion" { return "Mișcare" }
+    if key == "language" { return "Limbă" }
+    if key == "default_agent" { return "Asistent implicit" }
+    if key == "optional" { return "Opțional" }
+    if key == "selected" { return "Ales" }
+    if key == "off" { return "Oprit" }
+    if key == "keep" { return "Păstrează" }
+    if key == "revert" { return "Revino" }
+    if key == "hide_bar" { return "Ascunde bara" }
+    if key == "show_bar" { return "Arată bara" }
+    if key == "quit" { return "Ieșire" }
+    if key == "empty" { return "Spațiu gol. Taste: N terminal, Q închide, săgeți focus, Tab aranjare, 1-9 spațiu, Ctrl+Spațiu control." }
+    if key == "grok" { return "Grok" }
+    if key == "kinds" { return "Tipuri de model" }
+    if key == "no_call" { return "Blood nu apelează un server de model. Cererea de completare rămâne neexecutată." }
+    if key == "odysseus" { return "Odysseus" }
+    if key == "help" { return "Ajutor" }
+    if key == "version" { return "Versiune" }
+    if key == "status" { return "Stare" }
+    if key == "all" { return "Toate" }
+    if key == "stage" { return "Pregătește" }
+    if key == "vapour" { return "VapourOS" }
+    if key == "assistant" { return "Asistent" }
+    if key == "setup" { return "Configurare" }
+    if key == "first_use" { return "Prima folosire" }
+    if key == "continue" { return "Continuă" }
+    if key == "ask" { return "Întreabă" }
+    if key == "prompt" { return "Cerere" }
+    if key == "other_agents" { return "Alți agenți" }
+    if key == "ready" { return "Gata" }
+    ""
+}

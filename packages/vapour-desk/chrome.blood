@@ -5,7 +5,7 @@ namespace vapour_desk
 priv fn client_label(desk: Desk, id: u32, index: u32, count: u32) -> str {
     let rect = tile_rect(desk, index, count)
     let mark = if id == desk.focus_id { "* " } else { "" }
-    "${mark}${kind_name(kind_of(desk.clients, id))} ${rect.w}x${rect.h}"
+    "${mark}${kind_label(desk, kind_of(desk.clients, id))} ${rect.w}x${rect.h}"
 }
 
 priv fn paint_one(desk: Desk, id: u32, index: u32, count: u32, hot: ui.StyleId, tile: ui.StyleId, mut v: ui.View<Msg>) {
@@ -37,7 +37,7 @@ pub fn paint_bar(desk: Desk, mut v: ui.View<Msg>) {
         pad: ui.Insets { left: 14.0, top: pad_y, right: 14.0, bottom: pad_y },
         style: look,
     }) { mut v =>
-        v.text("mark", "VapourOS", ink)
+        v.text("mark", s(desk, "vapour"), ink)
         for n in 1..10 {
             let ws = n.to_u8()
             let style = if ws == desk.workspace { hot } else { chip }
@@ -49,7 +49,8 @@ pub fn paint_bar(desk: Desk, mut v: ui.View<Msg>) {
             v.text("clock", clock_line, ink)
         }
         v.spacer("bar-fill", .Fill, .Fixed(1.0))
-        let centre_label = if desk.centre { "Close" } else { "Control" }
+        v.button_styled("assistant", s(desk, "assistant"), if desk.ai.assistant_open { hot } else { chip }, .ToggleAssistant)
+        let centre_label = if desk.centre { s(desk, "close") } else { s(desk, "control") }
         v.button_styled("centre", centre_label, hot, .ToggleCentre)
     }
 }
@@ -90,10 +91,11 @@ pub fn paint_stage(desk: Desk, mut v: ui.View<Msg>) {
     let chip = chip_style(mut v, desk.theme, 3)
     v.col("stage", ui.Box { h: .Fill, gap: 8.0, pad: ui.Insets { left: 12.0, top: 8.0, right: 12.0, bottom: 12.0 } }) { mut v =>
         v.row("tools", ui.Box { gap: 6.0 }) { mut v =>
-            v.button_styled("open", "Terminal", chip, .OpenTerminal)
-            v.button_styled("files", "Files", chip, .OpenFiles)
-            v.button_styled("close", "Close", chip, .CloseFocus)
-            v.button_styled("scratch", "Scratch", chip, .ToggleScratch)
+            v.button_styled("assist", s(desk, "assistant"), chip, .ToggleAssistant)
+            v.button_styled("open", s(desk, "terminal"), chip, .OpenTerminal)
+            v.button_styled("files", s(desk, "files"), chip, .OpenFiles)
+            v.button_styled("close", s(desk, "close"), chip, .CloseFocus)
+            v.button_styled("scratch", s(desk, "scratch"), chip, .ToggleScratch)
         }
         let vis = visible_ids(desk.clients, desk.workspace)
         let plan = plan_session(desk)

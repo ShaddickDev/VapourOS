@@ -1,0 +1,63 @@
+namespace vapour_locale
+
+// Desk and menu strings for Українська. Missing keys fall back in t().
+
+priv fn catalog_uk(key: str) -> str {
+    if key == "control" { return "Керування" }
+    if key == "close" { return "Закрити" }
+    if key == "search" { return "Пошук" }
+    if key == "back" { return "Назад" }
+    if key == "terminal" { return "Термінал" }
+    if key == "files" { return "Файли" }
+    if key == "settings" { return "Налаштування" }
+    if key == "store" { return "Крамниця" }
+    if key == "game" { return "Гра" }
+    if key == "scratch" { return "Чернетка" }
+    if key == "this_desk" { return "Цей стіл" }
+    if key == "machine" { return "Машина" }
+    if key == "boot" { return "Завантаження" }
+    if key == "disk" { return "Диск" }
+    if key == "network" { return "Мережа" }
+    if key == "software" { return "Програми" }
+    if key == "people" { return "Люди" }
+    if key == "stop" { return "Стоп" }
+    if key == "ai" { return "ШІ" }
+    if key == "look" { return "Вигляд" }
+    if key == "display" { return "Екран" }
+    if key == "power" { return "Живлення" }
+    if key == "gaming" { return "Ігри" }
+    if key == "session" { return "Сеанс" }
+    if key == "about" { return "Про систему" }
+    if key == "keys" { return "Клавіші" }
+    if key == "motion" { return "Рух" }
+    if key == "language" { return "Мова" }
+    if key == "default_agent" { return "Типовий помічник" }
+    if key == "optional" { return "За бажанням" }
+    if key == "selected" { return "Обрано" }
+    if key == "off" { return "Вимк" }
+    if key == "keep" { return "Залишити" }
+    if key == "revert" { return "Повернути" }
+    if key == "hide_bar" { return "Сховати панель" }
+    if key == "show_bar" { return "Показати панель" }
+    if key == "quit" { return "Вийти" }
+    if key == "empty" { return "Порожнє місце. Клавіші: N термінал, Q закрити, стрілки фокус, Tab розкладка, 1-9 місце, Ctrl+Пробіл керування." }
+    if key == "grok" { return "Grok" }
+    if key == "kinds" { return "Види моделей" }
+    if key == "no_call" { return "Blood не викликає сервер моделі. Запит доповнення не виконується." }
+    if key == "odysseus" { return "Odysseus" }
+    if key == "help" { return "Довідка" }
+    if key == "version" { return "Версія" }
+    if key == "status" { return "Стан" }
+    if key == "all" { return "Усі" }
+    if key == "stage" { return "Підготувати" }
+    if key == "vapour" { return "VapourOS" }
+    if key == "assistant" { return "Помічник" }
+    if key == "setup" { return "Налаштування" }
+    if key == "first_use" { return "Перший запуск" }
+    if key == "continue" { return "Далі" }
+    if key == "ask" { return "Запитати" }
+    if key == "prompt" { return "Запит" }
+    if key == "other_agents" { return "Інші агенти" }
+    if key == "ready" { return "Готово" }
+    ""
+}

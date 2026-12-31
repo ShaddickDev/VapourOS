@@ -1,0 +1,63 @@
+namespace vapour_locale
+
+// Desk and menu strings for Suomi. Missing keys fall back in t().
+
+priv fn catalog_fi(key: str) -> str {
+    if key == "control" { return "Ohjaus" }
+    if key == "close" { return "Sulje" }
+    if key == "search" { return "Haku" }
+    if key == "back" { return "Takaisin" }
+    if key == "terminal" { return "Pääte" }
+    if key == "files" { return "Tiedostot" }
+    if key == "settings" { return "Asetukset" }
+    if key == "store" { return "Kauppa" }
+    if key == "game" { return "Peli" }
+    if key == "scratch" { return "Luonnos" }
+    if key == "this_desk" { return "Tämä työpöytä" }
+    if key == "machine" { return "Kone" }
+    if key == "boot" { return "Käynnistys" }
+    if key == "disk" { return "Levy" }
+    if key == "network" { return "Verkko" }
+    if key == "software" { return "Ohjelmat" }
+    if key == "people" { return "Henkilöt" }
+    if key == "stop" { return "Pysäytä" }
+    if key == "ai" { return "Tekoäly" }
+    if key == "look" { return "Ulkoasu" }
+    if key == "display" { return "Näyttö" }
+    if key == "power" { return "Virta" }
+    if key == "gaming" { return "Pelit" }
+    if key == "session" { return "Istunto" }
+    if key == "about" { return "Tietoja" }
+    if key == "keys" { return "Näppäimet" }
+    if key == "motion" { return "Liike" }
+    if key == "language" { return "Kieli" }
+    if key == "default_agent" { return "Oletusavustaja" }
+    if key == "optional" { return "Valinnainen" }
+    if key == "selected" { return "Valittu" }
+    if key == "off" { return "Pois" }
+    if key == "keep" { return "Säilytä" }
+    if key == "revert" { return "Palauta" }
+    if key == "hide_bar" { return "Piilota palkki" }
+    if key == "show_bar" { return "Näytä palkki" }
+    if key == "quit" { return "Lopeta" }
+    if key == "empty" { return "Tyhjä työtila. Näppäimet: N pääte, Q sulje, nuolet kohdistus, Tab asettelu, 1-9 työtila, Ctrl+Välilyönti ohjaus." }
+    if key == "grok" { return "Grok" }
+    if key == "kinds" { return "Mallilajit" }
+    if key == "no_call" { return "Blood ei kutsu mallipalvelinta. Täydennyspyyntö jää ajamatta." }
+    if key == "odysseus" { return "Odysseus" }
+    if key == "help" { return "Ohje" }
+    if key == "version" { return "Versio" }
+    if key == "status" { return "Tila" }
+    if key == "all" { return "Kaikki" }
+    if key == "stage" { return "Valmistele" }
+    if key == "vapour" { return "VapourOS" }
+    if key == "assistant" { return "Avustaja" }
+    if key == "setup" { return "Asennus" }
+    if key == "first_use" { return "Ensimmäinen käyttö" }
+    if key == "continue" { return "Jatka" }
+    if key == "ask" { return "Kysy" }
+    if key == "prompt" { return "Pyyntö" }
+    if key == "other_agents" { return "Muut agentit" }
+    if key == "ready" { return "Valmis" }
+    ""
+}

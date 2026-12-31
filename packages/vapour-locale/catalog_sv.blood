@@ -1,0 +1,63 @@
+namespace vapour_locale
+
+// Desk and menu strings for Svenska. Missing keys fall back in t().
+
+priv fn catalog_sv(key: str) -> str {
+    if key == "control" { return "Kontroll" }
+    if key == "close" { return "Stäng" }
+    if key == "search" { return "Sök" }
+    if key == "back" { return "Tillbaka" }
+    if key == "terminal" { return "Terminal" }
+    if key == "files" { return "Filer" }
+    if key == "settings" { return "Inställningar" }
+    if key == "store" { return "Butik" }
+    if key == "game" { return "Spel" }
+    if key == "scratch" { return "Utkast" }
+    if key == "this_desk" { return "Detta skrivbord" }
+    if key == "machine" { return "Maskin" }
+    if key == "boot" { return "Start" }
+    if key == "disk" { return "Disk" }
+    if key == "network" { return "Nätverk" }
+    if key == "software" { return "Program" }
+    if key == "people" { return "Personer" }
+    if key == "stop" { return "Stopp" }
+    if key == "ai" { return "AI" }
+    if key == "look" { return "Utseende" }
+    if key == "display" { return "Skärm" }
+    if key == "power" { return "Ström" }
+    if key == "gaming" { return "Spel" }
+    if key == "session" { return "Session" }
+    if key == "about" { return "Om" }
+    if key == "keys" { return "Tangenter" }
+    if key == "motion" { return "Rörelse" }
+    if key == "language" { return "Språk" }
+    if key == "default_agent" { return "Standardassistent" }
+    if key == "optional" { return "Valfritt" }
+    if key == "selected" { return "Vald" }
+    if key == "off" { return "Av" }
+    if key == "keep" { return "Behåll" }
+    if key == "revert" { return "Återställ" }
+    if key == "hide_bar" { return "Dölj listen" }
+    if key == "show_bar" { return "Visa listen" }
+    if key == "quit" { return "Avsluta" }
+    if key == "empty" { return "Tom arbetsyta. Tangenter: N terminal, Q stäng, pilar fokus, Tabb layout, 1-9 yta, Ctrl+Blanksteg kontroll." }
+    if key == "grok" { return "Grok" }
+    if key == "kinds" { return "Modellslag" }
+    if key == "no_call" { return "Blood anropar ingen modellserver. Kompletteringsbegäran körs inte." }
+    if key == "odysseus" { return "Odysseus" }
+    if key == "help" { return "Hjälp" }
+    if key == "version" { return "Version" }
+    if key == "status" { return "Status" }
+    if key == "all" { return "Alla" }
+    if key == "stage" { return "Förbered" }
+    if key == "vapour" { return "VapourOS" }
+    if key == "assistant" { return "Assistent" }
+    if key == "setup" { return "Installation" }
+    if key == "first_use" { return "Första användning" }
+    if key == "continue" { return "Fortsätt" }
+    if key == "ask" { return "Fråga" }
+    if key == "prompt" { return "Uppdrag" }
+    if key == "other_agents" { return "Andra agenter" }
+    if key == "ready" { return "Klar" }
+    ""
+}

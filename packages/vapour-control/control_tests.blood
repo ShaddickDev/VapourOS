@@ -6,7 +6,9 @@ test "search opens firewall and ssh on Network alone" {
     let firewall = rooms_for("firewall")
     assert firewall.len() == 1 && firewall[0] is .Network
     assert rooms_for("heartbeat").len() == 0
-    assert rooms_for("").len() == 8
+    assert rooms_for("").len() == 9
+    assert rooms_for("grok").len() == 1 && rooms_for("grok")[0] is .Ai
+    assert rooms_for("ollama").len() == 1 && rooms_for("ollama")[0] is .Ai
     assert rooms_for("key").len() == 1 && rooms_for("key")[0] is .Desk
     assert rooms_for("hdr").len() == 1 && rooms_for("hdr")[0] is .Desk
     assert rooms_for("scene").len() == 1 && rooms_for("scene")[0] is .Boot
@@ -18,6 +20,7 @@ test "live search includes this desk for sky and brightness" {
     assert rooms_for_live("brightness")[0] is .Desk
     assert rooms_for_live("display")[0] is .Desk
     assert rooms_for_live("ssh")[0] is .Network
+    assert rooms_for_live("grok").len() == 1 && rooms_for_live("grok")[0] is .Ai
 }
 
 test "boot, enrolment, firewall, and shutdown sentences stay unexecuted" {

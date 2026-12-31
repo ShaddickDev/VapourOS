@@ -1,0 +1,63 @@
+namespace vapour_locale
+
+// Desk and menu strings for Tiếng Việt. Missing keys fall back in t().
+
+priv fn catalog_vi(key: str) -> str {
+    if key == "control" { return "Điều khiển" }
+    if key == "close" { return "Đóng" }
+    if key == "search" { return "Tìm" }
+    if key == "back" { return "Quay lại" }
+    if key == "terminal" { return "Thiết bị cuối" }
+    if key == "files" { return "Tệp" }
+    if key == "settings" { return "Cài đặt" }
+    if key == "store" { return "Cửa hàng" }
+    if key == "game" { return "Trò chơi" }
+    if key == "scratch" { return "Nháp" }
+    if key == "this_desk" { return "Bàn này" }
+    if key == "machine" { return "Máy" }
+    if key == "boot" { return "Khởi động" }
+    if key == "disk" { return "Đĩa" }
+    if key == "network" { return "Mạng" }
+    if key == "software" { return "Phần mềm" }
+    if key == "people" { return "Người dùng" }
+    if key == "stop" { return "Dừng" }
+    if key == "ai" { return "AI" }
+    if key == "look" { return "Giao diện" }
+    if key == "display" { return "Màn hình" }
+    if key == "power" { return "Nguồn" }
+    if key == "gaming" { return "Trò chơi" }
+    if key == "session" { return "Phiên" }
+    if key == "about" { return "Giới thiệu" }
+    if key == "keys" { return "Phím" }
+    if key == "motion" { return "Chuyển động" }
+    if key == "language" { return "Ngôn ngữ" }
+    if key == "default_agent" { return "Trợ lý mặc định" }
+    if key == "optional" { return "Tùy chọn" }
+    if key == "selected" { return "Đã chọn" }
+    if key == "off" { return "Tắt" }
+    if key == "keep" { return "Giữ" }
+    if key == "revert" { return "Hoàn tác" }
+    if key == "hide_bar" { return "Ẩn thanh" }
+    if key == "show_bar" { return "Hiện thanh" }
+    if key == "quit" { return "Thoát" }
+    if key == "empty" { return "Không gian trống. Phím: N thiết bị cuối, Q đóng, mũi tên tiêu điểm, Tab bố cục, 1-9 không gian, Ctrl+Cách điều khiển." }
+    if key == "grok" { return "Grok" }
+    if key == "kinds" { return "Loại mô hình" }
+    if key == "no_call" { return "Blood không gọi máy chủ mô hình. Yêu cầu hoàn thành vẫn chưa chạy." }
+    if key == "odysseus" { return "Odysseus" }
+    if key == "help" { return "Trợ giúp" }
+    if key == "version" { return "Phiên bản" }
+    if key == "status" { return "Trạng thái" }
+    if key == "all" { return "Tất cả" }
+    if key == "stage" { return "Chuẩn bị" }
+    if key == "vapour" { return "VapourOS" }
+    if key == "assistant" { return "Trợ lý" }
+    if key == "setup" { return "Thiết lập" }
+    if key == "first_use" { return "Lần đầu" }
+    if key == "continue" { return "Tiếp tục" }
+    if key == "ask" { return "Hỏi" }
+    if key == "prompt" { return "Yêu cầu" }
+    if key == "other_agents" { return "Tác nhân khác" }
+    if key == "ready" { return "Sẵn sàng" }
+    ""
+}

@@ -91,12 +91,18 @@ pub enum Msg {
     MediaSourcePick { id: u8 }
     StageMedia
     RunBind { index: u8 }
+    LocalePick { id: u8 }
+    FinishSetup
+    ToggleAssistant
+    KindPick { id: u8 }
+    ToggleHelper
+    AskAssistant
 }
 
 pub fn reduce(desk: Desk, msg: Msg) -> Desk {
     match msg {
         .Quit => desk,
-        .ToggleCentre => Desk { centre: !desk.centre, ..desk },
+        .ToggleCentre => toggle_centre_sheet(desk),
         .CloseCentre => Desk { centre: false, ..desk },
         .CycleLayout => cycle_layout(desk),
         .CycleTheme => cycle_theme(desk),
@@ -182,5 +188,11 @@ pub fn reduce(desk: Desk, msg: Msg) -> Desk {
         .MediaSourcePick(id) => pick_media_source(desk, id),
         .StageMedia => stage_media(desk),
         .RunBind(index) => run_bind(desk, index),
+        .LocalePick(id) => pick_locale(desk, id),
+        .FinishSetup => finish_first_use(desk),
+        .ToggleAssistant => toggle_assistant(desk),
+        .KindPick(id) => pick_kind(desk, id),
+        .ToggleHelper => toggle_helper(desk),
+        .AskAssistant => ask_assistant(desk),
     }
 }

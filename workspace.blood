@@ -22,6 +22,7 @@ Workspace {
         "packages/vapour-session",
         "packages/vapour-wasm",
         "packages/vapour-ai",
+        "packages/vapour-locale",
         "packages/vapour-games",
         "packages/vapour-flatpak",
         "packages/vapour-apps",

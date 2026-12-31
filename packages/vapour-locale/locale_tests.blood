@@ -1,0 +1,23 @@
+namespace vapour_locale
+
+test "install locale answers pick a catalog and English is the fallback" {
+    assert CATALOG_COUNT == 28 && all_locales().len() == 28
+    assert from_answer("en_GB") is .En && from_answer("en_US.UTF-8") is .En
+    assert from_answer("C") is .En && from_answer("C.UTF-8") is .En
+    assert from_answer("de_DE") is .De && from_answer("fr_FR.UTF-8") is .Fr
+    assert from_answer("ja_JP") is .Ja && from_answer("zh_CN.UTF-8") is .Zh
+    assert from_answer("ar_SA") is .Ar && from_answer("nb_NO") is .Nb
+    assert from_answer("no_NO") is .Nb && from_answer("ca_ES") is .En
+    assert from_answer("EN") is .En && from_answer("") is .En
+    assert answer_ok("en_GB") && answer_ok("C.UTF-8") && !answer_ok("EN")
+    assert t(.En, "control") == "Control" && t(.De, "control") == "Steuerung"
+    assert t(.Fr, "assistant") == "Assistant" && t(.Ja, "grok") == "Grok"
+    assert t(.Zh, "first_use") != t(.En, "first_use")
+    assert t(.De, "missing_key_xyz") == "missing_key_xyz"
+    assert native_name(.En) == "English" && locale_prefix(.Ko) == "ko"
+    assert locale_from_id(0) is .En && locale_id(.Th) == 27
+    assert canon_command(.En, "help") == "help"
+    assert canon_command(.De, "hilfe") == "help" && canon_command(.De, "ki") == "ai"
+    assert canon_command(.Fr, "langue") == "lang" && canon_command(.Es, "ayuda") == "help"
+    assert cli_help(.De).contains("hilfe") && cli_help(.En).contains("Grok")
+}

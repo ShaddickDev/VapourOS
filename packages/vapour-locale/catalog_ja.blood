@@ -1,0 +1,63 @@
+namespace vapour_locale
+
+// Desk and menu strings for 日本語. Missing keys fall back in t().
+
+priv fn catalog_ja(key: str) -> str {
+    if key == "control" { return "操作" }
+    if key == "close" { return "閉じる" }
+    if key == "search" { return "検索" }
+    if key == "back" { return "戻る" }
+    if key == "terminal" { return "端末" }
+    if key == "files" { return "ファイル" }
+    if key == "settings" { return "設定" }
+    if key == "store" { return "ストア" }
+    if key == "game" { return "ゲーム" }
+    if key == "scratch" { return "下書き" }
+    if key == "this_desk" { return "この机" }
+    if key == "machine" { return "マシン" }
+    if key == "boot" { return "起動" }
+    if key == "disk" { return "ディスク" }
+    if key == "network" { return "ネットワーク" }
+    if key == "software" { return "ソフトウェア" }
+    if key == "people" { return "利用者" }
+    if key == "stop" { return "停止" }
+    if key == "ai" { return "AI" }
+    if key == "look" { return "見た目" }
+    if key == "display" { return "表示" }
+    if key == "power" { return "電源" }
+    if key == "gaming" { return "ゲーム" }
+    if key == "session" { return "セッション" }
+    if key == "about" { return "情報" }
+    if key == "keys" { return "キー" }
+    if key == "motion" { return "動き" }
+    if key == "language" { return "言語" }
+    if key == "default_agent" { return "標準アシスタント" }
+    if key == "optional" { return "任意" }
+    if key == "selected" { return "選択中" }
+    if key == "off" { return "オフ" }
+    if key == "keep" { return "保持" }
+    if key == "revert" { return "戻す" }
+    if key == "hide_bar" { return "バーを隠す" }
+    if key == "show_bar" { return "バーを出す" }
+    if key == "quit" { return "終了" }
+    if key == "empty" { return "空の作業領域。キー: N 端末、Q 閉じる、矢印フォーカス、Tab 配置、1-9 領域、Ctrl+Space 操作。" }
+    if key == "grok" { return "Grok" }
+    if key == "kinds" { return "モデルの種類" }
+    if key == "no_call" { return "Blood はモデルサーバーを呼びません。補完要求は実行されません。" }
+    if key == "odysseus" { return "Odysseus" }
+    if key == "help" { return "ヘルプ" }
+    if key == "version" { return "バージョン" }
+    if key == "status" { return "状態" }
+    if key == "all" { return "すべて" }
+    if key == "stage" { return "用意" }
+    if key == "vapour" { return "VapourOS" }
+    if key == "assistant" { return "アシスタント" }
+    if key == "setup" { return "セットアップ" }
+    if key == "first_use" { return "初回" }
+    if key == "continue" { return "続ける" }
+    if key == "ask" { return "尋ねる" }
+    if key == "prompt" { return "依頼" }
+    if key == "other_agents" { return "ほかのエージェント" }
+    if key == "ready" { return "準備完了" }
+    ""
+}

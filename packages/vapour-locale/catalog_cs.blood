@@ -1,0 +1,63 @@
+namespace vapour_locale
+
+// Desk and menu strings for Čeština. Missing keys fall back in t().
+
+priv fn catalog_cs(key: str) -> str {
+    if key == "control" { return "Ovládání" }
+    if key == "close" { return "Zavřít" }
+    if key == "search" { return "Hledat" }
+    if key == "back" { return "Zpět" }
+    if key == "terminal" { return "Terminál" }
+    if key == "files" { return "Soubory" }
+    if key == "settings" { return "Nastavení" }
+    if key == "store" { return "Obchod" }
+    if key == "game" { return "Hra" }
+    if key == "scratch" { return "Koncept" }
+    if key == "this_desk" { return "Tento stůl" }
+    if key == "machine" { return "Stroj" }
+    if key == "boot" { return "Start" }
+    if key == "disk" { return "Disk" }
+    if key == "network" { return "Síť" }
+    if key == "software" { return "Software" }
+    if key == "people" { return "Lidé" }
+    if key == "stop" { return "Zastavit" }
+    if key == "ai" { return "UI" }
+    if key == "look" { return "Vzhled" }
+    if key == "display" { return "Obrazovka" }
+    if key == "power" { return "Napájení" }
+    if key == "gaming" { return "Hry" }
+    if key == "session" { return "Relace" }
+    if key == "about" { return "O systému" }
+    if key == "keys" { return "Klávesy" }
+    if key == "motion" { return "Pohyb" }
+    if key == "language" { return "Jazyk" }
+    if key == "default_agent" { return "Výchozí asistent" }
+    if key == "optional" { return "Volitelné" }
+    if key == "selected" { return "Vybráno" }
+    if key == "off" { return "Vypnuto" }
+    if key == "keep" { return "Ponechat" }
+    if key == "revert" { return "Vrátit" }
+    if key == "hide_bar" { return "Skrýt lištu" }
+    if key == "show_bar" { return "Zobrazit lištu" }
+    if key == "quit" { return "Ukončit" }
+    if key == "empty" { return "Prázdná plocha. Klávesy: N terminál, Q zavřít, šipky fokus, Tab rozložení, 1-9 plocha, Ctrl+Mezerník ovládání." }
+    if key == "grok" { return "Grok" }
+    if key == "kinds" { return "Druhy modelů" }
+    if key == "no_call" { return "Blood nevolá server modelu. Požadavek na doplnění zůstává nespuštěný." }
+    if key == "odysseus" { return "Odysseus" }
+    if key == "help" { return "Nápověda" }
+    if key == "version" { return "Verze" }
+    if key == "status" { return "Stav" }
+    if key == "all" { return "Vše" }
+    if key == "stage" { return "Připravit" }
+    if key == "vapour" { return "VapourOS" }
+    if key == "assistant" { return "Asistent" }
+    if key == "setup" { return "Nastavení" }
+    if key == "first_use" { return "První použití" }
+    if key == "continue" { return "Pokračovat" }
+    if key == "ask" { return "Zeptat se" }
+    if key == "prompt" { return "Zadání" }
+    if key == "other_agents" { return "Další agenti" }
+    if key == "ready" { return "Připraveno" }
+    ""
+}

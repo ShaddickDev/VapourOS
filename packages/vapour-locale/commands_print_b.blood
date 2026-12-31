@@ -1,0 +1,225 @@
+namespace vapour_locale
+
+// Help prints the local verb when one exists.
+
+priv fn alias_print_fi(verb: str) -> str {
+    if verb == "version" { return "versio" }
+    if verb == "status" { return "tila" }
+    if verb == "gaming" { return "pelit" }
+    if verb == "update" { return "paivita" }
+    if verb == "sign" { return "allekirjoita" }
+    if verb == "themes" { return "teemat" }
+    if verb == "toolchain" { return "tyokalut" }
+    if verb == "recovery" { return "palautus" }
+    if verb == "boot" { return "kaynnistys" }
+    if verb == "help" { return "ohje" }
+    if verb == "ai" { return "tekoaly" }
+    if verb == "lang" { return "kieli" }
+    ""
+}
+
+priv fn alias_print_hu(verb: str) -> str {
+    if verb == "version" { return "verzio" }
+    if verb == "status" { return "allapot" }
+    if verb == "gaming" { return "jatekok" }
+    if verb == "update" { return "frissites" }
+    if verb == "sign" { return "alairas" }
+    if verb == "themes" { return "temak" }
+    if verb == "toolchain" { return "eszkozok" }
+    if verb == "recovery" { return "helyreallitas" }
+    if verb == "boot" { return "inditas" }
+    if verb == "help" { return "sugo" }
+    if verb == "ai" { return "mi" }
+    if verb == "lang" { return "nyelv" }
+    ""
+}
+
+priv fn alias_print_ro(verb: str) -> str {
+    if verb == "version" { return "versiune" }
+    if verb == "status" { return "stare" }
+    if verb == "gaming" { return "jocuri" }
+    if verb == "update" { return "actualizeaza" }
+    if verb == "sign" { return "semneaza" }
+    if verb == "themes" { return "teme" }
+    if verb == "toolchain" { return "unelte" }
+    if verb == "recovery" { return "recuperare" }
+    if verb == "boot" { return "pornire" }
+    if verb == "help" { return "ajutor" }
+    if verb == "ai" { return "ia" }
+    if verb == "lang" { return "limba" }
+    ""
+}
+
+priv fn alias_print_el(verb: str) -> str {
+    if verb == "version" { return "ekdosi" }
+    if verb == "status" { return "katastasi" }
+    if verb == "gaming" { return "paixnidia" }
+    if verb == "update" { return "enimerosi" }
+    if verb == "sign" { return "ypografi" }
+    if verb == "themes" { return "themata" }
+    if verb == "media" { return "mesa" }
+    if verb == "toolchain" { return "ergaleia" }
+    if verb == "recovery" { return "anakataskevi" }
+    if verb == "boot" { return "ekkinisi" }
+    if verb == "help" { return "voitheia" }
+    if verb == "ai" { return "tn" }
+    if verb == "lang" { return "glossa" }
+    ""
+}
+
+priv fn alias_print_tr(verb: str) -> str {
+    if verb == "version" { return "surum" }
+    if verb == "status" { return "durum" }
+    if verb == "gaming" { return "oyunlar" }
+    if verb == "update" { return "guncelle" }
+    if verb == "sign" { return "imza" }
+    if verb == "themes" { return "temalar" }
+    if verb == "media" { return "ortam" }
+    if verb == "toolchain" { return "araclar" }
+    if verb == "recovery" { return "kurtarma" }
+    if verb == "boot" { return "acilis" }
+    if verb == "help" { return "yardim" }
+    if verb == "ai" { return "yz" }
+    if verb == "lang" { return "dil" }
+    ""
+}
+
+priv fn alias_print_ar(verb: str) -> str {
+    if verb == "version" { return "isdar" }
+    if verb == "status" { return "hala" }
+    if verb == "gaming" { return "alaab" }
+    if verb == "update" { return "tahdith" }
+    if verb == "sign" { return "tawqi" }
+    if verb == "themes" { return "simat" }
+    if verb == "media" { return "wasait" }
+    if verb == "toolchain" { return "adawat" }
+    if verb == "recovery" { return "istiada" }
+    if verb == "boot" { return "iqla" }
+    if verb == "help" { return "musaada" }
+    if verb == "ai" { return "thaka" }
+    if verb == "lang" { return "lugha" }
+    ""
+}
+
+priv fn alias_print_he(verb: str) -> str {
+    if verb == "version" { return "girsa" }
+    if verb == "status" { return "matzav" }
+    if verb == "gaming" { return "mischakim" }
+    if verb == "update" { return "idkun" }
+    if verb == "sign" { return "hatima" }
+    if verb == "themes" { return "nose" }
+    if verb == "media" { return "madia" }
+    if verb == "toolchain" { return "kelim" }
+    if verb == "recovery" { return "shihzur" }
+    if verb == "boot" { return "ithul" }
+    if verb == "help" { return "ezra" }
+    if verb == "ai" { return "bina" }
+    if verb == "lang" { return "safa" }
+    ""
+}
+
+priv fn alias_print_hi(verb: str) -> str {
+    if verb == "version" { return "sanskran" }
+    if verb == "status" { return "sthiti" }
+    if verb == "gaming" { return "khel" }
+    if verb == "update" { return "navinikaran" }
+    if verb == "sign" { return "hastakshar" }
+    if verb == "themes" { return "vishay" }
+    if verb == "media" { return "madhyam" }
+    if verb == "toolchain" { return "upkaran" }
+    if verb == "recovery" { return "punarprapti" }
+    if verb == "help" { return "sahayata" }
+    if verb == "lang" { return "bhasha" }
+    ""
+}
+
+priv fn alias_print_ja(verb: str) -> str {
+    if verb == "version" { return "ban" }
+    if verb == "status" { return "jotai" }
+    if verb == "gaming" { return "gemu" }
+    if verb == "update" { return "koshin" }
+    if verb == "sign" { return "shomei" }
+    if verb == "themes" { return "tema" }
+    if verb == "toolchain" { return "dogu" }
+    if verb == "recovery" { return "fukkyu" }
+    if verb == "boot" { return "kido" }
+    if verb == "help" { return "tasuke" }
+    if verb == "lang" { return "gengo" }
+    ""
+}
+
+priv fn alias_print_ko(verb: str) -> str {
+    if verb == "version" { return "beonjeon" }
+    if verb == "status" { return "sangtae" }
+    if verb == "gaming" { return "geim" }
+    if verb == "update" { return "gaengsin" }
+    if verb == "sign" { return "seomyeong" }
+    if verb == "themes" { return "tema" }
+    if verb == "toolchain" { return "dogu" }
+    if verb == "recovery" { return "bokgu" }
+    if verb == "boot" { return "buting" }
+    if verb == "help" { return "doum" }
+    if verb == "lang" { return "eoneo" }
+    ""
+}
+
+priv fn alias_print_zh(verb: str) -> str {
+    if verb == "version" { return "banben" }
+    if verb == "status" { return "zhuangtai" }
+    if verb == "gaming" { return "youxi" }
+    if verb == "update" { return "gengxin" }
+    if verb == "sign" { return "qianming" }
+    if verb == "themes" { return "zhuti" }
+    if verb == "media" { return "meiti" }
+    if verb == "toolchain" { return "gongju" }
+    if verb == "recovery" { return "huifu" }
+    if verb == "boot" { return "qidong" }
+    if verb == "help" { return "bangzhu" }
+    if verb == "lang" { return "yuyan" }
+    ""
+}
+
+priv fn alias_print_vi(verb: str) -> str {
+    if verb == "version" { return "phienban" }
+    if verb == "status" { return "trangthai" }
+    if verb == "gaming" { return "trochoi" }
+    if verb == "update" { return "capnhat" }
+    if verb == "sign" { return "ky" }
+    if verb == "themes" { return "chude" }
+    if verb == "media" { return "phuongtien" }
+    if verb == "toolchain" { return "congcu" }
+    if verb == "recovery" { return "khoiphuc" }
+    if verb == "boot" { return "khoidong" }
+    if verb == "help" { return "trogiup" }
+    if verb == "lang" { return "ngonngu" }
+    ""
+}
+
+priv fn alias_print_id(verb: str) -> str {
+    if verb == "version" { return "versi" }
+    if verb == "gaming" { return "permainan" }
+    if verb == "update" { return "perbarui" }
+    if verb == "sign" { return "tanda" }
+    if verb == "themes" { return "tema" }
+    if verb == "toolchain" { return "perkakas" }
+    if verb == "recovery" { return "pemulihan" }
+    if verb == "help" { return "bantuan" }
+    if verb == "lang" { return "bahasa" }
+    ""
+}
+
+priv fn alias_print_th(verb: str) -> str {
+    if verb == "version" { return "run" }
+    if verb == "status" { return "sathana" }
+    if verb == "gaming" { return "kem" }
+    if verb == "update" { return "prap" }
+    if verb == "sign" { return "longnam" }
+    if verb == "themes" { return "thim" }
+    if verb == "media" { return "sue" }
+    if verb == "toolchain" { return "khrueangmue" }
+    if verb == "recovery" { return "kuen" }
+    if verb == "boot" { return "but" }
+    if verb == "help" { return "chuai" }
+    if verb == "lang" { return "phasa" }
+    ""
+}

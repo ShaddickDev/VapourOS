@@ -52,6 +52,7 @@ pub struct Desk {
     pub sky_elapsed_ms: u32
     pub clock_hour: u8
     pub clock_min: u8
+    pub ai: SessionAi
 }
 
 @derive(Copy)

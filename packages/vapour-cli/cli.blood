@@ -18,6 +18,8 @@ pub const CLI_HELP: str = "vapour — VapourOS Pure Blood system CLI
   vapour toolchain [status|check|update]  check the pinned anomalyco/blood release or update through SHA-256
   vapour recovery                         show planned installed-system recovery names. The live ISO does not install that system
   vapour boot <CMD> [ARGS...]             run any vapouros-boot command (try `vapour boot help`)
+  vapour ai [ask TEXT|kind NAME]          default assistant Grok; other model kinds optional; no key and no weights
+  vapour lang [LOCALE]                    show the desk language. English is the fallback
   vapour help                             show this help"
 
 pub const RECOVERY_GUIDE: str = "VapourOS Recovery & Rollback (planned installed system; the live ISO does not install it):
@@ -99,6 +101,13 @@ pub fn route_pure(args: [str]) -> Option<str> {
         if args.len() >= 2 && args[1] == "plan" { return .Some(vapour_sign.plan_text()) }
         return .Some("${vapour_sign.SIGN_HELP}\n")
     }
+    if args[0] == "ai" {
+        return .Some(format_ai_setup(vapour_ai.finish_setup(vapour_ai.default_setup()), .En))
+    }
+    if args[0] == "lang" {
+        let loc = if args.len() >= 2 { vapour_locale.from_answer(args[1]) } else { vapour_locale.Locale.En }
+        return .Some("${vapour_locale.native_name(loc)} (${vapour_locale.locale_prefix(loc)})\n")
+    }
     if args[0] == "boot" {
         let rest: Vec<str> = []
         for i in 1..args.len() {
@@ -144,8 +153,15 @@ pub fn main() -> u8
     fails { std.sys.IoError }
 {
     provide { std.sys.Host } {
-        let args = std.os.args()
-        let out = if route_pure(args) is .Some(text) {
+        let raw = std.os.args()
+        let args = canon_args(raw)
+        let out = if args.len() == 0 || args[0] == "help" || args[0] == "--help" || args[0] == "-h" {
+            localized_help()
+        } else if args[0] == "ai" {
+            handle_ai(args)
+        } else if args[0] == "lang" {
+            handle_lang(args)
+        } else if route_pure(args) is .Some(text) {
             text
         } else if args[0] == "status" {
             format_status(probe_host())
@@ -162,7 +178,7 @@ pub fn main() -> u8
         } else if args[0] == "toolchain" {
             handle_toolchain(args)
         } else {
-            "error: unknown command `${args[0]}`\n${CLI_HELP}\n"
+            "error: unknown command `${args[0]}`\n${localized_help()}"
         }
         std.sys.Stdio.write_out(std.bytes.of_str(out))?
         if out.starts_with("error:") { 1 } else { 0 }

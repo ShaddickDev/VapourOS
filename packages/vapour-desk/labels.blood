@@ -2,6 +2,10 @@ namespace vapour_desk
 
 // Names for the session chrome. Theme ids stay on theme_spec.
 
+pub fn s(desk: Desk, key: str) -> str {
+    vapour_locale.t(desk.ai.locale, key)
+}
+
 pub fn kind_name(kind: ClientKind) -> str {
     match kind {
         .Empty => "Empty",
@@ -11,6 +15,33 @@ pub fn kind_name(kind: ClientKind) -> str {
         .Store => "Store",
         .Game => "Game",
     }
+}
+
+pub fn kind_label(desk: Desk, kind: ClientKind) -> str {
+    match kind {
+        .Empty => "Empty",
+        .Terminal => s(desk, "terminal"),
+        .Files => s(desk, "files"),
+        .Settings => s(desk, "settings"),
+        .Store => s(desk, "store"),
+        .Game => s(desk, "game"),
+    }
+}
+
+pub fn room_key(room: vapour_control.Room) -> str {
+    if room is .Desk { return "this_desk" }
+    if room is .Machine { return "machine" }
+    if room is .Boot { return "boot" }
+    if room is .Disk { return "disk" }
+    if room is .Network { return "network" }
+    if room is .Software { return "software" }
+    if room is .People { return "people" }
+    if room is .Stop { return "stop" }
+    "ai"
+}
+
+pub fn room_title(desk: Desk, room: vapour_control.Room) -> str {
+    s(desk, room_key(room))
 }
 
 pub fn mode_name(mode: vapour_policy.LayoutMode) -> str {

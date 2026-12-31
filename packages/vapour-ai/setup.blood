@@ -1,0 +1,73 @@
+namespace vapour_ai
+
+// Default assistant setup. Grok is named and selected. Other model kinds stay
+// optional. No key is stored and no weights are downloaded. The planner does
+// not call a model server.
+
+pub const DEFAULT_ASSISTANT: str = "grok"
+pub const DEFAULT_ASSISTANT_TITLE: str = "Grok"
+pub const CALLS_MODEL_SERVER: bool = false
+pub const RUNS_DEFAULT_ASSISTANT: bool = false
+
+@derive(Copy, Eq)
+pub struct AgentSetup {
+    pub setup_done: bool
+    pub assistant_on: bool
+    pub kind_set: bool
+    pub kind: ModelKind
+    pub odysseus: bool
+}
+
+pub fn default_setup() -> AgentSetup {
+    AgentSetup {
+        setup_done: false,
+        assistant_on: true,
+        kind_set: false,
+        kind: .Ollama,
+        odysseus: false,
+    }
+}
+
+pub fn finish_setup(setup: AgentSetup) -> AgentSetup {
+    AgentSetup { setup_done: true, assistant_on: true, ..setup }
+}
+
+pub fn setup_mode(setup: AgentSetup) -> u32 {
+    if !setup.setup_done || !setup.assistant_on { return MODE_NO_AI }
+    if setup.kind_set && !is_local(setup.kind) { return MODE_CLOUD_ALLOWED }
+    MODE_LOCAL_ONLY
+}
+
+pub fn choose_kind(setup: AgentSetup, kind: ModelKind) -> AgentSetup {
+    AgentSetup { kind_set: true, kind: kind, ..setup }
+}
+
+pub fn clear_kind(setup: AgentSetup) -> AgentSetup {
+    AgentSetup { kind_set: false, ..setup }
+}
+
+pub fn toggle_odysseus(setup: AgentSetup) -> AgentSetup {
+    AgentSetup { odysseus: !setup.odysseus, ..setup }
+}
+
+pub fn kind_from_id(id: u8) -> ModelKind {
+    let all = all_kinds()
+    if id.to_u64() >= all.len() { return .Ollama }
+    all[id.to_u64()]
+}
+
+pub fn setup_sentence(setup: AgentSetup) -> str {
+    let agent = if setup.assistant_on { DEFAULT_ASSISTANT_TITLE } else { "no assistant" }
+    let kind = if setup.kind_set { kind_name(setup.kind) } else { "no model kind" }
+    let helper = if setup.odysseus { ODYSSEUS_NAME } else { "odysseus off" }
+    let ready = if setup.setup_done { "ready" } else { "first use" }
+    "${ready} · ${agent} · ${kind} · ${helper} · no key · no weights"
+}
+
+pub fn unrun_call(setup: AgentSetup) -> str {
+    if setup.kind_set {
+        let named = easy_setup(setup.kind)
+        return "grok invocation and ${kind_name(setup.kind)} completion at ${named.endpoint} still cannot run from this package"
+    }
+    "grok invocation still cannot run from this package. A model completion request also stays unrun until a kind is chosen"
+}
