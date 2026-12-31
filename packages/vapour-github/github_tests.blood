@@ -1,0 +1,32 @@
+namespace vapour_github
+
+test "github planner refuses unsigned, mismatched, and automatic upload" {
+    assert !SHIPS_TOKEN && !AUTO_UPLOAD && !STORES_TOKEN && !IMPLEMENTS_TLS
+    assert login_ok("octocat") && login_ok("A-1")
+    assert !login_ok("") && !login_ok("-bad") && !login_ok("bad-") && !login_ok("has space")
+    assert repo_ok("octocat/hello") && repo_ok("Org-1/my.repo")
+    assert !repo_ok("octocat") && !repo_ok("a/b/c") && !repo_ok("../x/y")
+    assert path_verdict("work") == .Ok && path_verdict("/home/vapour/notes") == .Ok
+    assert path_verdict("") == .Empty && path_verdict("../secret") == .Traversal
+    assert path_verdict("/tmp/hosts.yml") == .SecretName
+    assert logins_match("OctoCat", "octocat") && !logins_match("octocat", "hubot")
+    assert !world_readable(384) && world_readable(420)
+
+    assert upload_verdict(UploadAsk { signed_in: true, signed_login: "octocat", confirmed: "octocat", path: "work", repo: "octocat/notes", confirm: false, world_token: false, secret_in_folder: false }) is .NoConfirm
+    assert upload_verdict(UploadAsk { signed_in: false, signed_login: "", confirmed: "octocat", path: "work", repo: "octocat/notes", confirm: true, world_token: false, secret_in_folder: false }) is .NoAccount
+    assert upload_verdict(UploadAsk { signed_in: true, signed_login: "octocat", confirmed: "hubot", path: "work", repo: "octocat/notes", confirm: true, world_token: false, secret_in_folder: false }) is .AccountMismatch
+    assert upload_verdict(UploadAsk { signed_in: true, signed_login: "octocat", confirmed: "octocat", path: "../x", repo: "octocat/notes", confirm: true, world_token: false, secret_in_folder: false }) is .BadPath
+    assert upload_verdict(UploadAsk { signed_in: true, signed_login: "octocat", confirmed: "octocat", path: "work", repo: "nope", confirm: true, world_token: false, secret_in_folder: false }) is .BadRepo
+    assert upload_verdict(UploadAsk { signed_in: true, signed_login: "octocat", confirmed: "", path: "work", repo: "octocat/notes", confirm: true, world_token: false, secret_in_folder: false }) is .BadLogin
+    assert upload_verdict(UploadAsk { signed_in: true, signed_login: "octocat", confirmed: "octocat", path: "work", repo: "octocat/notes", confirm: true, world_token: true, secret_in_folder: false }) is .WorldReadableToken
+    assert upload_verdict(UploadAsk { signed_in: true, signed_login: "octocat", confirmed: "octocat", path: "work", repo: "octocat/notes", confirm: true, world_token: false, secret_in_folder: true }) is .SecretFile
+    assert upload_verdict(UploadAsk { signed_in: true, signed_login: "octocat", confirmed: "octocat", path: "work", repo: "octocat/notes", confirm: true, world_token: false, secret_in_folder: false }) is .Ok
+
+    assert verdict_text(.NoAccount).contains("no GitHub account is signed in")
+    assert verdict_text(.AccountMismatch).contains("not the one you confirmed")
+    assert GITHUB_HELP.contains("vapour github login") && GITHUB_HELP.contains("--as LOGIN --confirm")
+    assert GITHUB_HELP.contains("ships no GitHub token") && GITHUB_HELP.contains("never runs unless the person asks")
+    assert menu_text().contains("vapour github login") && menu_text().contains("Control Sign in")
+    assert login_plan_text().contains(LOGIN_PLAN) && login_plan_text().contains("host credential store")
+    assert control_sentence().contains("gh auth login") && control_sentence().contains("Upload waits")
+}

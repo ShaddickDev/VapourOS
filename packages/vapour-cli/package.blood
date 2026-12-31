@@ -9,6 +9,7 @@ Package {
         Dep { name: "vapour_usb", source: .Path { path: "../vapour-usb" } },
         Dep { name: "vapour_sign", source: .Path { path: "../vapour-sign" } },
         Dep { name: "vapour_ai", source: .Path { path: "../vapour-ai" } },
-        Dep { name: "vapour_locale", source: .Path { path: "../vapour-locale" } }
+        Dep { name: "vapour_locale", source: .Path { path: "../vapour-locale" } },
+        Dep { name: "vapour_github", source: .Path { path: "../vapour-github" } }
     ]
 }

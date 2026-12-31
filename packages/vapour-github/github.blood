@@ -1,0 +1,159 @@
+namespace vapour_github
+
+// GitHub sign-in and upload plan. Blood names the host commands and the refusals.
+// It starts no process, stores no token, and uploads nothing.
+
+pub const SHIPS_TOKEN: bool = false
+pub const AUTO_UPLOAD: bool = false
+pub const STORES_TOKEN: bool = false
+pub const IMPLEMENTS_TLS: bool = false
+pub const GH_BIN: str = "gh"
+pub const GIT_BIN: str = "git"
+pub const HOSTS_FILE: str = "hosts.yml"
+
+pub const GITHUB_HELP: str = "vapour github — sign in with your own GitHub account, then upload when you ask
+  vapour github login                     start host gh auth login (no shared token)
+  vapour github sign-in                   same as login
+  vapour github menu                      show sign-in and upload actions
+  vapour github status                    show the signed-in account from the host credential store
+  vapour github export DIR                write session and theme files the person can upload
+  vapour github upload PATH OWNER/REPO --as LOGIN --confirm
+                                          push the chosen folder after the signed-in account matches LOGIN
+  vapour github login --plan              print the host sign-in command without starting it
+  vapour github upload ... --plan         plan the upload and still refuse a missing account
+  The ISO ships no GitHub token. gh and git keep the credential in the host store.
+  Upload never runs unless the person asks. Blood does not implement TLS."
+
+pub const LOGIN_PLAN: str = "gh auth login --hostname github.com --git-protocol https"
+
+@derive(Copy, Eq, Show)
+pub enum PathVerdict {
+    Ok,
+    Empty,
+    Traversal,
+    SecretName,
+}
+
+@derive(Copy, Eq, Show)
+pub enum UploadVerdict {
+    Ok,
+    NoConfirm,
+    NoAccount,
+    AccountMismatch,
+    BadPath,
+    BadRepo,
+    BadLogin,
+    SecretFile,
+    WorldReadableToken,
+    Auto,
+}
+
+priv fn is_login_byte(b: u8) -> bool {
+    (b >= 48 && b <= 57) || (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 45
+}
+
+priv fn is_repo_byte(b: u8) -> bool {
+    is_login_byte(b) || b == 46 || b == 95
+}
+
+pub fn login_ok(login: str) -> bool {
+    if login.len() == 0 || login.len() > 39 { return false }
+    if login.byte(0) == 45 || login.byte(login.len() - 1) == 45 { return false }
+    for i in 0..login.len() {
+        if !is_login_byte(login.byte(i)) { return false }
+    }
+    true
+}
+
+pub fn repo_ok(repo: str) -> bool {
+    if repo.len() < 3 || repo.contains("..") || repo.contains(" ") { return false }
+    let parts = repo.split("/")
+    if parts.len() != 2 { return false }
+    let owner = parts[0]
+    let name = parts[1]
+    if !login_ok(owner) || name.len() == 0 || name.len() > 100 { return false }
+    for i in 0..name.len() {
+        if !is_repo_byte(name.byte(i)) { return false }
+    }
+    true
+}
+
+pub fn path_verdict(path: str) -> PathVerdict {
+    if path.len() == 0 { return .Empty }
+    if path.contains("..") { return .Traversal }
+    if secret_name(path) { return .SecretName }
+    .Ok
+}
+
+pub fn secret_name(path: str) -> bool {
+    path.ends_with("/hosts.yml") || path.ends_with("hosts.yml")
+        || path.ends_with("/.git-credentials") || path.ends_with(".git-credentials")
+        || path.ends_with("/.netrc") || path.ends_with(".netrc")
+        || path.ends_with("/id_rsa") || path.ends_with("/id_ed25519")
+}
+
+pub fn logins_match(signed: str, confirmed: str) -> bool {
+    std.text.ascii_lower_str(signed) == std.text.ascii_lower_str(confirmed)
+}
+
+pub fn world_readable(mode: u16) -> bool {
+    (mode & 4) != 0
+}
+
+@derive(Eq)
+pub struct UploadAsk {
+    pub signed_in: bool
+    pub signed_login: str
+    pub confirmed: str
+    pub path: str
+    pub repo: str
+    pub confirm: bool
+    pub world_token: bool
+    pub secret_in_folder: bool
+}
+
+pub fn upload_verdict(ask: UploadAsk) -> UploadVerdict {
+    if !ask.confirm { return .NoConfirm }
+    if !login_ok(ask.confirmed) { return .BadLogin }
+    if path_verdict(ask.path) != .Ok { return .BadPath }
+    if !repo_ok(ask.repo) { return .BadRepo }
+    if !ask.signed_in || ask.signed_login.len() == 0 { return .NoAccount }
+    if !logins_match(ask.signed_login, ask.confirmed) { return .AccountMismatch }
+    if ask.world_token { return .WorldReadableToken }
+    if ask.secret_in_folder { return .SecretFile }
+    .Ok
+}
+
+pub fn verdict_text(v: UploadVerdict) -> str {
+    if v is .NoConfirm { return "error: vapour github upload PATH OWNER/REPO --as LOGIN --confirm\n" }
+    if v is .NoAccount { return "error: no GitHub account is signed in. Run `vapour github login` first\n" }
+    if v is .AccountMismatch { return "error: signed-in GitHub account is not the one you confirmed with --as\n" }
+    if v is .BadPath { return "error: upload path is empty, walks up with .., or names a secret file\n" }
+    if v is .BadRepo { return "error: repository must be OWNER/REPO that the signed-in account can write\n" }
+    if v is .BadLogin { return "error: --as LOGIN must be the GitHub account you confirmed\n" }
+    if v is .SecretFile { return "error: chosen folder contains a credential file; it was not uploaded\n" }
+    if v is .WorldReadableToken { return "error: host GitHub credential file is world-readable; upload refused\n" }
+    if v is .Auto { return "error: upload does not run automatically\n" }
+    "ok"
+}
+
+pub fn menu_text() -> str {
+    "VapourOS GitHub menu (your account only; nothing uploads until you ask)
+  1. Sign in     vapour github login
+     Starts host `gh auth login`. The ISO ships no shared token.
+  2. Status      vapour github status
+  3. Export      vapour github export DIR
+     Writes session and theme files. Does not upload.
+  4. Upload      vapour github upload PATH OWNER/REPO --as LOGIN --confirm
+     Refuses when no account is signed in, or when LOGIN is not the signed-in account.
+  Control Sign in starts the same host login in a foot terminal.
+"
+}
+
+pub fn control_sentence() -> str {
+    "Sign in starts host gh auth login. Upload waits until you ask. The token stays in the host store."
+}
+
+pub fn login_plan_text() -> str {
+    "plan: ${LOGIN_PLAN}\n  then: gh auth setup-git\n  token: host credential store only; VapourOS ships none\n"
+}

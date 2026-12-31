@@ -44,6 +44,7 @@ Pinned toolchain: [blood-0.0.28-linux-x86_64.tar.gz](https://github.com/anomalyc
 - [Boot and EAC](docs/boot-and-eac.md)
 - [Recovery](docs/recovery.md)
 - [Security](docs/security-plan.md)
+- [GitHub sign-in](docs/github-signin.md)
 - [Substrate ledger](docs/substrate-ledger.md)
 - Source: `git clone https://github.com/ShaddickDev/VapourOS.git` · [Tangled](https://tangled.org/shaddickdev.tngl.sh/VapourOS)
 

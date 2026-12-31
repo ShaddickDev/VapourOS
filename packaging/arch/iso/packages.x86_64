@@ -13,6 +13,8 @@ base
 btrfs-progs
 cryptsetup
 curl
+git
+gh
 dosfstools
 efibootmgr
 fontconfig

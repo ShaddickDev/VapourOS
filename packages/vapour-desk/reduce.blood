@@ -90,6 +90,8 @@ pub enum Msg {
     WriterPick { id: u8 }
     MediaSourcePick { id: u8 }
     StageMedia
+    GitHubSignIn
+    GitHubUpload
     RunBind { index: u8 }
     LocalePick { id: u8 }
     FinishSetup
@@ -187,6 +189,8 @@ pub fn reduce(desk: Desk, msg: Msg) -> Desk {
         .WriterPick(id) => pick_writer(desk, id),
         .MediaSourcePick(id) => pick_media_source(desk, id),
         .StageMedia => stage_media(desk),
+        .GitHubSignIn => desk,
+        .GitHubUpload => desk,
         .RunBind(index) => run_bind(desk, index),
         .LocalePick(id) => pick_locale(desk, id),
         .FinishSetup => finish_first_use(desk),

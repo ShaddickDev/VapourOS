@@ -13,6 +13,7 @@ pub const CLI_HELP: str = "vapour — VapourOS Pure Blood system CLI
   vapour update [--dry-run|--force|...]   run Pure Blood vapourised online system update & provisioning
   vapour usb [list|flash ISO DEV --confirm] list removable disks or flash through vapour-usb-helper
   vapour sign [plan|status|keys|uki|kernel|file|modules|enroll|verify] owner MOK signing. This tree does not compile linux-vapour. Not Fortnite/EAC ready
+  vapour github [login|status|export|upload|menu] sign in with your GitHub account and upload only when you ask
   vapour themes [export <name> [gtk|qt]]  list living themes or export GTK4/Qt6 color tokens
   vapour media [plan|download|build-local] download or build the Arch BIOS+UEFI live ISO (does not install to disk)
   vapour toolchain [status|check|update]  check the pinned anomalyco/blood release or update through SHA-256
@@ -108,6 +109,13 @@ pub fn route_pure(args: [str]) -> Option<str> {
         let loc = if args.len() >= 2 { vapour_locale.from_answer(args[1]) } else { vapour_locale.Locale.En }
         return .Some("${vapour_locale.native_name(loc)} (${vapour_locale.locale_prefix(loc)})\n")
     }
+    if args[0] == "github" && (args.len() == 1 || args[1] == "help" || args[1] == "--help" || args[1] == "menu") {
+        if args.len() >= 2 && args[1] == "menu" { return .Some(vapour_github.menu_text()) }
+        return .Some("${vapour_github.GITHUB_HELP}\n")
+    }
+    if args[0] == "github" && args.len() >= 3 && (args[1] == "login" || args[1] == "sign-in" || args[1] == "signin") && args[2] == "--plan" {
+        return .Some(vapour_github.login_plan_text())
+    }
     if args[0] == "boot" {
         let rest: Vec<str> = []
         for i in 1..args.len() {
@@ -173,6 +181,8 @@ pub fn main() -> u8
             handle_usb(args)
         } else if args[0] == "sign" {
             handle_sign(args)
+        } else if args[0] == "github" {
+            handle_github(args)
         } else if args[0] == "media" {
             handle_media(args)
         } else if args[0] == "toolchain" {

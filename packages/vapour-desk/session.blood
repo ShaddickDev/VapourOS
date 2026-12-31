@@ -115,7 +115,9 @@ fn draw(desk: Desk, mut v: ui.View<Msg>) {
     }
 }
 
-fn on(mut desk: Desk, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+fn on(mut desk: Desk, move msg: Msg, mut cmds: ui.Cmds<Msg>)
+    needs { std.sys.Process }
+{
     if msg is .Quit {
         cmds.quit()
         return
@@ -127,6 +129,12 @@ fn on(mut desk: Desk, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
     if msg is .SuiteBack && desk.cover {
         desk = Desk { cover: false, ..desk }
         return
+    }
+    if msg is .GitHubSignIn {
+        let _started = start_github_login()
+    }
+    if msg is .GitHubUpload {
+        let _started = start_github_upload_term()
     }
     desk = reduce(desk, msg)
 }
