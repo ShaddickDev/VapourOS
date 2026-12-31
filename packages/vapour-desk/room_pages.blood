@@ -77,7 +77,7 @@ priv fn paint_stop(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleI
         v.button_styled("stop-h", "Halt", if chosen && verb is .Halt { hot } else { chip }, .StopPick(1))
         v.button_styled("stop-r", "Reboot", if !chosen || verb is .Reboot { hot } else { chip }, .StopPick(2))
     }
-    v.text("stop-n", "Unmount comes first. kexec is not asked. The machine is not rebooted.", ink)
+    v.text("stop-n", "Power off and halt play the shutdown cinematic. Reboot plays the restart cinematic.", ink)
 }
 
 pub fn paint_other_room(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {

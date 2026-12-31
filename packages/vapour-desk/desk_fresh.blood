@@ -1,0 +1,55 @@
+namespace vapour_desk
+
+// Fresh session. The boot cinematic starts with the window.
+
+pub fn session_mode() -> vapour_display.DisplayMode {
+    vapour_display.DisplayMode { width: 2560, height: 1440, refresh_mhz: 280000, width_mm: 597, height_mm: 336 }
+}
+
+pub fn session_popover() -> StageDisplay {
+    StageDisplay {
+        output: vapour_display.auto_configure(session_mode(), 0, 0),
+        text_size_percent: 100,
+        rollback_remaining_s: 0,
+    }
+}
+
+pub fn fresh() -> Desk {
+    let pop = session_popover()
+    let card = vapour_lang.default_card()
+    Desk {
+        clients: fresh_clients(),
+        count: 0,
+        next_id: 1,
+        focus_id: 0,
+        workspace: 1,
+        mode: card.layout,
+        gap_px: card.gap_px,
+        master_permille: 550,
+        theme: vapour_render.THEME_STARDUST,
+        power: .Balanced,
+        panel: .Look,
+        centre: false,
+        scratch_open: false,
+        bar: !(card.bar is .Hidden),
+        bar_style: card.bar,
+        bar_edge: card.edge,
+        border_px: card.border_px,
+        radius_px: card.radius_px,
+        gaming: false,
+        on_battery: false,
+        media: false,
+        idle_seconds: 0,
+        battery_percent: 100,
+        committed: pop,
+        staged: pop,
+        display_pending: false,
+        suite: vapour_control.fresh_suite(),
+        wish: fresh_wish(),
+        look: blank_look(),
+        cine: CINE_BOOT,
+        cine_frame: 0,
+        cine_at: 0,
+        cover: false,
+    }
+}

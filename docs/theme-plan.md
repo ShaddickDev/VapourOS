@@ -1,6 +1,6 @@
 # VapourOS Theme Plan (Pure Blood · OKLCH / AgX)
 
-One living scene from boot to desktop, defined in [`packages/vapour-render/themes.blood`](../packages/vapour-render/themes.blood) and rendered across the compositor and shell. Session lock is not implemented. Idle uses the screensaver planner. Lock stays a later plan.
+One living scene from boot to desktop, defined in [`packages/vapour-render/themes.blood`](../packages/vapour-render/themes.blood) and rendered across the compositor and shell. The session window draws the shipped plates and the boot, shutdown, and restart cinematics. Super+L covers the session with the plate. A PIN is not checked.
 
 ## 1. Canonical Theme Naming
 

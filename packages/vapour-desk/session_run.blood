@@ -1,0 +1,94 @@
+namespace vapour_desk
+
+// Custom runner so the session can upload theme images. ui.app.run cannot.
+
+priv fn shell_main(mut sh: ui.app.Shell<ui.app.Main, Msg>) {
+    sh.window(ui.app.MAIN, "VapourOS", 1280.0, 800.0)
+}
+
+priv fn draw_main(id: ui.app.Main, desk: Desk, mut v: ui.View<Msg>) {
+    let _ = id
+    draw(desk, mut v)
+}
+
+priv fn fill_window(mut desk: Desk, mut r: ui.app.Runner<ui.app.Main, Msg>)
+    needs { std.sys.Fs, ui.WindowHost }
+{
+    if desk.look.ready || !r.is_open(ui.app.MAIN) { return }
+    let leased = r.take_slot(0)
+    if move leased is .Some(lw) {
+        defer r.restore_slot(0, move lw)
+        desk.look = upload_look(mut lw.sh)
+    }
+    if desk.cine != CINE_NONE && desk.cine_at == 0 {
+        desk.cine_at = r.now_ns()
+    }
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost, std.sys.Host } {
+        run_session()
+    }
+}
+
+fn run_session() -> u8
+    needs { ui.WindowHost, std.sys.Fs }
+{
+    let r = ui.app.Runner.open<ui.app.Main, Msg>()
+    defer r.close()
+    let desk = fresh()
+    let opened = false
+    let clean = true
+    defer { if !clean { r.abort_turn() } }
+
+    while !r.should_exit() {
+        clean = false
+        r.sh.clear()
+        shell_main(mut r.sh)
+        r.reconcile_windows()
+        if !opened {
+            if !r.is_open(ui.app.MAIN) { clean = true; return 2 }
+            opened = true
+        }
+        fill_window(mut desk, mut r)
+        let before = desk.cine_frame
+        let cine_was = desk.cine
+        desk = tick_cine(desk, r.now_ns())
+        if desk.cine_frame != before || desk.cine != cine_was { r.invalidate_all() }
+        let pump = r.begin_pre_shell()
+        loop {
+            match move pump {
+                .Done => {
+                    if r.is_post_route() { break }
+                    if r.check_quit_after_step() { clean = true; return 0 }
+                    let qp = r.maybe_queue_quit()
+                    if !(qp is .Done) {
+                        pump = move qp
+                        continue
+                    }
+                    r.reconcile_wakes()
+                    r.begin_post_route()
+                    pump = r.poll_and_begin_route()
+                }
+                .Draw { slot } => {
+                    let leased = r.take_slot(slot)
+                    if move leased is .Some(lw) {
+                        defer r.restore_slot(slot, move lw)
+                        draw_main(lw.id, desk, mut lw.session.scene.draft)
+                    }
+                    pump = r.after_draw()
+                }
+                .On { slot, msg } => {
+                    let sink = r.begin_on_any(slot)
+                    on(mut desk, move msg, mut sink)
+                    pump = r.end_on_any(slot, move sink)
+                }
+                .ShellChange { .. } => {
+                    pump = .Done
+                }
+            }
+        }
+        clean = true
+    }
+    0
+}
