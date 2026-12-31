@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="434" viewBox="0 0 400 434" role="img" aria-label="VapourOS commit heatmap, December 2026">
+<rect width="400" height="434" rx="12" fill="#120e12"/>
+<text x="20" y="32" fill="#f3e6ea" font-family="ui-sans-serif,system-ui,sans-serif" font-size="18" font-weight="600">Commit heatmap</text>
+<text x="20" y="54" fill="#b9a8ae" font-family="ui-sans-serif,system-ui,sans-serif" font-size="12">main · 82 commits · 28–31 Dec 2026</text>
+<text x="50.0" y="68" text-anchor="middle" fill="#b9a8ae" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">Sun</text>
+<text x="100.0" y="68" text-anchor="middle" fill="#b9a8ae" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">Mon</text>
+<text x="150.0" y="68" text-anchor="middle" fill="#b9a8ae" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">Tue</text>
+<text x="200.0" y="68" text-anchor="middle" fill="#b9a8ae" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">Wed</text>
+<text x="250.0" y="68" text-anchor="middle" fill="#b9a8ae" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">Thu</text>
+<text x="300.0" y="68" text-anchor="middle" fill="#b9a8ae" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">Fri</text>
+<text x="350.0" y="68" text-anchor="middle" fill="#b9a8ae" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">Sat</text>
+<rect x="28" y="78" width="44" height="44" rx="6" fill="#1a1418"/>
+<rect x="78" y="78" width="44" height="44" rx="6" fill="#1a1418"/>
+<rect x="128" y="78" width="44" height="44" rx="6" fill="#2a1c22"><title>2026-12-01: 0 commits</title></rect>
+<text x="136" y="94" fill="#8d7a80" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">1</text>
+<rect x="178" y="78" width="44" height="44" rx="6" fill="#2a1c22"><title>2026-12-02: 0 commits</title></rect>
+<text x="186" y="94" fill="#8d7a80" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">2</text>
+<rect x="228" y="78" width="44" height="44" rx="6" fill="#2a1c22"><title>2026-12-03: 0 commits</title></rect>
+<text x="236" y="94" fill="#8d7a80" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">3</text>
+<rect x="278" y="78" width="44" height="44" rx="6" fill="#2a1c22"><title>2026-12-04: 0 commits</title></rect>
+<text x="286" y="94" fill="#8d7a80" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">4</text>
+<rect x="328" y="78" width="44" height="44" rx="6" fill="#2a1c22"><title>2026-12-05: 0 commits</title></rect>
+<text x="336" y="94" fill="#8d7a80" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">5</text>
+<rect x="28" y="128" width="44" height="44" rx="6" fill="#2a1c22"><title>2026-12-06: 0 commits</title></rect>
+<text x="36" y="144" fill="#8d7a80" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">6</text>
+<rect x="78" y="128" width="44" height="44" rx="6" fill="#2a1c22"><title>2026-12-07: 0 commits</title></rect>
+<text x="86" y="144" fill="#8d7a80" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">7</text>
+<rect x="128" y="128" width="44" height="44" rx="6" fill="#2a1c22"><title>2026-12-08: 0 commits</title></rect>
+<text x="136" y="144" fill="#8d7a80" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">8</text>
+<rect x="178" y="128" width="44" height="44" rx="6" fill="#2a1c22"><title>2026-12-09: 0 commits</title></rect>
+<text x="186" y="144" fill="#8d7a80" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">9</text>
+<rect x="228" y="128" width="44" height="44" rx="6" fill="#2a1c22"><title>2026-12-10: 0 commits</title></rect>
+<text x="236" y="144" fill="#8d7a80" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">10</text>
+<rect x="278" y="128" width="44" height="44" rx="6" fill="#2a1c22"><title>2026-12-11: 0 commits</title></rect>
+<text x="286" y="144" fill="#8d7a80" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">11</text>
+<rect x="328" y="128" width="44" height="44" rx="6" fill="#2a1c22"><title>2026-12-12: 0 commits</title></rect>
+<text x="336" y="144" fill="#8d7a80" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">12</text>
+<rect x="28" y="178" width="44" height="44" rx="6" fill="#2a1c22"><title>2026-12-13: 0 commits</title></rect>
+<text x="36" y="194" fill="#8d7a80" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">13</text>
+<rect x="78" y="178" width="44" height="44" rx="6" fill="#2a1c22"><title>2026-12-14: 0 commits</title></rect>
+<text x="86" y="194" fill="#8d7a80" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">14</text>
+<rect x="128" y="178" width="44" height="44" rx="6" fill="#2a1c22"><title>2026-12-15: 0 commits</title></rect>
+<text x="136" y="194" fill="#8d7a80" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">15</text>
+<rect x="178" y="178" width="44" height="44" rx="6" fill="#2a1c22"><title>2026-12-16: 0 commits</title></rect>
+<text x="186" y="194" fill="#8d7a80" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">16</text>
+<rect x="228" y="178" width="44" height="44" rx="6" fill="#2a1c22"><title>2026-12-17: 0 commits</title></rect>
+<text x="236" y="194" fill="#8d7a80" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">17</text>
+<rect x="278" y="178" width="44" height="44" rx="6" fill="#2a1c22"><title>2026-12-18: 0 commits</title></rect>
+<text x="286" y="194" fill="#8d7a80" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">18</text>
+<rect x="328" y="178" width="44" height="44" rx="6" fill="#2a1c22"><title>2026-12-19: 0 commits</title></rect>
+<text x="336" y="194" fill="#8d7a80" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">19</text>
+<rect x="28" y="228" width="44" height="44" rx="6" fill="#2a1c22"><title>2026-12-20: 0 commits</title></rect>
+<text x="36" y="244" fill="#8d7a80" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">20</text>
+<rect x="78" y="228" width="44" height="44" rx="6" fill="#2a1c22"><title>2026-12-21: 0 commits</title></rect>
+<text x="86" y="244" fill="#8d7a80" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">21</text>
+<rect x="128" y="228" width="44" height="44" rx="6" fill="#2a1c22"><title>2026-12-22: 0 commits</title></rect>
+<text x="136" y="244" fill="#8d7a80" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">22</text>
+<rect x="178" y="228" width="44" height="44" rx="6" fill="#2a1c22"><title>2026-12-23: 0 commits</title></rect>
+<text x="186" y="244" fill="#8d7a80" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">23</text>
+<rect x="228" y="228" width="44" height="44" rx="6" fill="#2a1c22"><title>2026-12-24: 0 commits</title></rect>
+<text x="236" y="244" fill="#8d7a80" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">24</text>
+<rect x="278" y="228" width="44" height="44" rx="6" fill="#2a1c22"><title>2026-12-25: 0 commits</title></rect>
+<text x="286" y="244" fill="#8d7a80" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">25</text>
+<rect x="328" y="228" width="44" height="44" rx="6" fill="#2a1c22"><title>2026-12-26: 0 commits</title></rect>
+<text x="336" y="244" fill="#8d7a80" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">26</text>
+<rect x="28" y="278" width="44" height="44" rx="6" fill="#2a1c22"><title>2026-12-27: 0 commits</title></rect>
+<text x="36" y="294" fill="#8d7a80" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">27</text>
+<rect x="78" y="278" width="44" height="44" rx="6" fill="#9c2433"><title>2026-12-28: 18 commits</title></rect>
+<text x="86" y="294" fill="#fff4f6" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">28</text>
+<text x="100.0" y="310" text-anchor="middle" fill="#fff4f6" font-family="ui-sans-serif,system-ui,sans-serif" font-size="13" font-weight="600">18</text>
+<rect x="128" y="278" width="44" height="44" rx="6" fill="#9c2433"><title>2026-12-29: 14 commits</title></rect>
+<text x="136" y="294" fill="#fff4f6" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">29</text>
+<text x="150.0" y="310" text-anchor="middle" fill="#fff4f6" font-family="ui-sans-serif,system-ui,sans-serif" font-size="13" font-weight="600">14</text>
+<rect x="178" y="278" width="44" height="44" rx="6" fill="#ff8b96"><title>2026-12-30: 44 commits</title></rect>
+<text x="186" y="294" fill="#2a1014" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">30</text>
+<text x="200.0" y="310" text-anchor="middle" fill="#2a1014" font-family="ui-sans-serif,system-ui,sans-serif" font-size="13" font-weight="600">44</text>
+<rect x="228" y="278" width="44" height="44" rx="6" fill="#6b2a38"><title>2026-12-31: 6 commits</title></rect>
+<text x="236" y="294" fill="#f6e8eb" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">31</text>
+<text x="250.0" y="310" text-anchor="middle" fill="#f6e8eb" font-family="ui-sans-serif,system-ui,sans-serif" font-size="13" font-weight="600">6</text>
+<rect x="278" y="278" width="44" height="44" rx="6" fill="#1a1418"/>
+<rect x="328" y="278" width="44" height="44" rx="6" fill="#1a1418"/>
+<rect x="28" y="328" width="44" height="44" rx="6" fill="#1a1418"/>
+<rect x="78" y="328" width="44" height="44" rx="6" fill="#1a1418"/>
+<rect x="128" y="328" width="44" height="44" rx="6" fill="#1a1418"/>
+<rect x="178" y="328" width="44" height="44" rx="6" fill="#1a1418"/>
+<rect x="228" y="328" width="44" height="44" rx="6" fill="#1a1418"/>
+<rect x="278" y="328" width="44" height="44" rx="6" fill="#1a1418"/>
+<rect x="328" y="328" width="44" height="44" rx="6" fill="#1a1418"/>
+<text x="20" y="400" fill="#b9a8ae" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">Less</text>
+<rect x="52" y="386" width="16" height="16" rx="3" fill="#2a1c22"/>
+<rect x="74" y="386" width="16" height="16" rx="3" fill="#6b2a38"/>
+<rect x="96" y="386" width="16" height="16" rx="3" fill="#9c2433"/>
+<rect x="118" y="386" width="16" height="16" rx="3" fill="#d43a4a"/>
+<rect x="140" y="386" width="16" height="16" rx="3" fill="#ff8b96"/>
+<text x="168" y="400" fill="#b9a8ae" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">More</text>
+<text x="20" y="422" fill="#8d7a80" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11">Numbers are commits per day, from git log on main.</text>
+</svg>
