@@ -10,6 +10,10 @@ pub const DYNAMIC_END: str = "<!-- VAPOUR:DYNAMIC:END -->"
 pub const DOWNLOADS_START: str = "<!-- VAPOUR:DOWNLOADS:START -->"
 pub const DOWNLOADS_END: str = "<!-- VAPOUR:DOWNLOADS:END -->"
 
+/// Published GitHub release. The workspace ISO name can move ahead of this.
+pub const PUBLISHED_VERSION: str = "0.1.1"
+pub const PUBLISHED_ISO: str = "vapouros-0.1.1-x86_64.iso"
+
 /// Live stats collected from one workspace package on disk.
 pub struct PackageMetrics {
     pub dir: str
@@ -51,9 +55,10 @@ pub fn render_downloads_block(toolchain: str, sha256: str) -> str {
     let url = "https://github.com/anomalyco/blood/releases/download/v${toolchain}/blood-${toolchain}-linux-x86_64.tar.gz"
     let latest = "https://github.com/ShaddickDev/VapourOS/releases/latest"
     let dl = "${latest}/download"
-    let iso = vapour_usb.LINUX_DOWNLOAD
-    let out = "Latest published release: [v${vapour_usb.RELEASE_VERSION}](${latest}).\n\n"
-    out.push("1. Download [${iso}](${dl}/${iso}) — Arch Linux `x86_64`, BIOS + UEFI, about 903 MiB.\n")
+    let iso = PUBLISHED_ISO
+    let out = "Latest published release: [v${PUBLISHED_VERSION}](${latest}).\n\n"
+    out.push("This tree is workspace `v${vapour_usb.RELEASE_VERSION}`. No GitHub release or tag for `${vapour_usb.RELEASE_VERSION}` exists yet, so the download below is the published `v${PUBLISHED_VERSION}` ISO.\n\n")
+    out.push("1. Download [${iso}](${dl}/${iso}) — Arch Linux `x86_64`, BIOS + UEFI, about 971 MiB.\n")
     out.push("2. Download [SHA256SUMS.txt](${dl}/SHA256SUMS.txt) into the same folder and run `sha256sum -c SHA256SUMS.txt --ignore-missing`.\n")
     out.push("3. Boot the ISO in a VM (UEFI, 2 GiB RAM) or a spare machine. The live image does not install to disk.\n\n")
     out.push("```sh\n")

@@ -12,10 +12,11 @@ test "fuzzy matcher and dynamic README release splice work deterministically" {
     let block = render_dynamic_block(vapour_usb.RELEASE_VERSION, "0.0.29", metrics)
     assert block.contains("**1 packages**") && block.contains("**5 `.blood` files**") && block.contains("**200 lines**")
     let downloads = render_downloads_block("0.0.29", "abc")
-    assert downloads.contains("https://github.com/ShaddickDev/VapourOS/releases/latest/download/${vapour_usb.LINUX_DOWNLOAD}")
+    assert downloads.contains("https://github.com/ShaddickDev/VapourOS/releases/latest/download/${PUBLISHED_ISO}")
     assert downloads.contains("https://github.com/ShaddickDev/VapourOS/releases/latest/download/SHA256SUMS.txt")
     assert !downloads.contains("vapour-media-installer-x86_64")
-    assert downloads.contains("[v${vapour_usb.RELEASE_VERSION}]") && !downloads.contains("pending") && !downloads.contains("| Artifact")
+    assert !downloads.contains(vapour_usb.LINUX_DOWNLOAD)
+    assert downloads.contains("[v${PUBLISHED_VERSION}]") && downloads.contains("workspace `v${vapour_usb.RELEASE_VERSION}`") && !downloads.contains("pending") && !downloads.contains("| Artifact")
 
     let doc = "# Title\n${DYNAMIC_START}\nold\n${DYNAMIC_END}\nFooter\n"
     let spliced = splice_dynamic_section(doc, block)?
