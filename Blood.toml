@@ -1,11 +1,11 @@
 [workspace]
 name = "vapouros"
 target = "arch-linux-x86_64"
-toolchain = "0.0.28"
+toolchain = "0.0.29"
 channel = "latest"
 upstream = "anomalyco/blood"
-tarball = "blood-0.0.28-linux-x86_64.tar.gz"
-sha256_linux_x86_64 = "6722f48ec0407017595c0539682077132385607710f1657e3766884a6483365b"
+tarball = "blood-0.0.29-linux-x86_64.tar.gz"
+sha256_linux_x86_64 = "9b79537d6096747979ea1d63d92a14aacd4a041ab8e1b4c6e8e74329ab421083"
 manifest = "workspace.blood"
 members = [
   "packages/vapour-boot",

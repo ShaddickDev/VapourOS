@@ -53,5 +53,5 @@ Workspace {
         "packages/vapour-github",
         "packages/applets-wasm"
     ]
-    toolchain: "0.0.28"
+    toolchain: "0.0.29"
 }

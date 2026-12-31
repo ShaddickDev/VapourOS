@@ -49,18 +49,18 @@ test "vapour CLI routes version, themes, boot commands and status formatting cle
     assert vapour_update.version_newer("0.1.2", vapour_update.TREE_VERSION)
     assert UPDATE_HELP.contains("vapour update stage") && INSTALL_HELP.contains("--confirm")
 
-    let ver = parse_latest_version("{\"tag_name\": \"v0.0.28\", \"draft\": false}")
-    assert ver == "0.0.28"
+    let ver = parse_latest_version("{\"tag_name\": \"v0.0.29\", \"draft\": false}")
+    assert ver == "0.0.29"
     let sha = parse_sha256_for_asset(
-        "6722f48ec0407017595c0539682077132385607710f1657e3766884a6483365b  blood-0.0.28-linux-x86_64.tar.gz\n",
-        "blood-0.0.28-linux-x86_64.tar.gz",
+        "9b79537d6096747979ea1d63d92a14aacd4a041ab8e1b4c6e8e74329ab421083  blood-0.0.29-linux-x86_64.tar.gz\n",
+        "blood-0.0.29-linux-x86_64.tar.gz",
     )
-    assert sha == "6722f48ec0407017595c0539682077132385607710f1657e3766884a6483365b"
-    let updated_toml = rewrite_blood_toml("toolchain = \"0.0.25\"\ntarball = \"old\"\nsha256_linux_x86_64 = \"old\"\n", "0.0.28", sha)
-    assert toml_field(updated_toml, "toolchain") == "0.0.28"
+    assert sha == "9b79537d6096747979ea1d63d92a14aacd4a041ab8e1b4c6e8e74329ab421083"
+    let updated_toml = rewrite_blood_toml("toolchain = \"0.0.25\"\ntarball = \"old\"\nsha256_linux_x86_64 = \"old\"\n", "0.0.29", sha)
+    assert toml_field(updated_toml, "toolchain") == "0.0.29"
     assert toml_field(updated_toml, "sha256_linux_x86_64") == sha
-    let updated_ws = rewrite_workspace_blood("Workspace {\n    toolchain: \"0.0.25\"\n}\n", "0.0.28")
-    assert updated_ws.contains("toolchain: \"0.0.28\"")
+    let updated_ws = rewrite_workspace_blood("Workspace {\n    toolchain: \"0.0.25\"\n}\n", "0.0.29")
+    assert updated_ws.contains("toolchain: \"0.0.29\"")
 
     let gtk_opt = route_pure(["themes", "export", "stardust", "gtk"])
     let .Some(gtk_out) = gtk_opt else { assert false; return }
