@@ -121,7 +121,7 @@ pub enum Msg {
     FlyoutNext
     FlyoutPick
     FlyoutSlot { n: u8 }
-    FilesPick { at: u8 }
+    FilesPick { at: u8 }, ToggleAscii, PickAscii { on: bool }
 }
 
 pub fn reduce(desk: Desk, msg: Msg) -> Desk {
@@ -244,6 +244,6 @@ pub fn reduce(desk: Desk, msg: Msg) -> Desk {
         .FlyoutPrev => flyout_delta(desk, -1),
         .FlyoutNext => flyout_delta(desk, 1),
         .FlyoutPick => flyout_pick(desk),
-        .FlyoutSlot(n) => flyout_slot(desk, n), .FilesPick(at) => Desk { files_at: at, ..desk },
+        .FlyoutSlot(n) => flyout_slot(desk, n), .FilesPick(at) => Desk { files_at: at, ..desk }, .ToggleAscii => toggle_ascii(desk), .PickAscii(on) => if desk.ascii_on == on { desk } else { toggle_ascii(desk) },
     }
 }

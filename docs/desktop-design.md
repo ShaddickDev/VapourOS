@@ -23,7 +23,7 @@ The bar mark is the simplified spiral cut: one pale arm and one Blood-red arm of
 
 The bar keeps the digits `1` through `5` and the clock `HH:MM`. The calendar is seven circles with the current day filled, then the day number. Language is a circle. Wi-Fi is a filled circle when a network is listed, a hollow circle when none is listed, and a dotted circle before the probe. Bluetooth is a filled diamond when powered, a hollow diamond when an adapter is idle, a triangle when no adapter is present, and a hollow diamond before the probe. Display is a rectangle, filled while a change is waiting. Control center is a grid. Volume is a triangle when sound is ready, a cross when muted, and a dot when no volume tool is present. The AI tracker is a hollow diamond before setup or while the assistant is off, a filled diamond while the assistant is open, and a bullseye diamond when it is ready and closed. Weather is a sun when a reading exists, and a hollow circle when none exists. Power is a bar when balanced, a down triangle for saver, and an up triangle for performance. Clicking volume, or Super+M, toggles mute when `wpctl`, `pactl`, or `amixer` is present. Super+T still opens the theme flyout.
 
-The six theme names are Tadpole, Cliffs, Ultra deep, Mosslight, Stardust, and Lily Water. Tadpole, Cliffs, and Ultra deep keep the NASA plates on the slugs `mosslight`, `stardust`, and `lilywater`. Mosslight uses `moss`, Stardust uses `starlight`, and Lily Water uses `lily`. Those three sit beside the NASA skies. They do not take the NASA slugs, and they do not replace the NASA plates. Super+T opens a thin flyout for the six listed themes.
+The six theme names are Tadpole, Cliffs, Ultra deep, Mosslight, Stardust, and Lily Water. Tadpole, Cliffs, and Ultra deep keep the NASA plates on the slugs `mosslight`, `stardust`, and `lilywater`. Mosslight uses `moss`, Stardust uses `starlight`, and Lily Water uses `lily`. Those three sit beside the NASA skies. They do not take the NASA slugs, and they do not replace the NASA plates. Super+T opens a thin flyout for the six listed themes. Super+A redraws the current plate as ASCII characters. The bar stays the only always-on chrome.
 
 ## Keyboard
 
@@ -34,6 +34,7 @@ The shell has no designated Menu, Close, or Close menu buttons.
 - Super+Q closes the focused application after that window has focus. vpr-wc does not close the shell.
 - The Control chord opens and closes Control. The bar Control item does the same.
 - Super+T opens the theme flyout.
+- Super+A toggles the ASCII character wall of the current theme plate.
 - Super+M toggles mute when a volume tool is present.
 - Super+B cycles the bar face. Super+G, Super+K, Super+W, and Super+D choose Glyphs, Clock, Spaces, and Status.
 

@@ -16,7 +16,7 @@ pub const CLI_HELP: str = "vapour — VapourOS Pure Blood system CLI
   vapour usb [list|flash ISO DEV --confirm] list removable disks or flash through vapour-usb-helper
   vapour sign [plan|status|secure-boot|shim|boot|keys|uki|kernel|file|modules|enroll|verify] owner MOK, signed systemd-boot, and signed kernel. Not Fortnite/EAC ready
   vapour github [login|status|export|upload|menu] sign in with your GitHub account and upload only when you ask
-  vapour themes [export <name> [gtk|qt]]  list living themes or export GTK4/Qt6 color tokens
+  vapour themes [export <name> [gtk|qt]]  list living themes, ASCII wall note, or export GTK4/Qt6 tokens
   vapour media [plan|download|build-local] download or build the Arch BIOS+UEFI live ISO (does not install to disk)
   vapour toolchain [status|check|update]  check the pinned anomalyco/blood release or update through SHA-256
   vapour recovery                         show planned installed-system recovery names. The live ISO does not install that system
@@ -70,6 +70,7 @@ pub fn format_themes() -> str {
         let mode = if spec.is_dark { "dark" } else { "light" }
         out.push("  ${name}  (${mode}, ${aa})\n")
     }
+    out.push("ASCII character wall: Super+A redraws the active plate. The six themes stay.\n")
     out
 }
 

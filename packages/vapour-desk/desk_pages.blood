@@ -25,6 +25,10 @@ priv fn paint_look(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleI
     v.text("look-v", "Motion uses slow NASA plate drift and crossfade. No procedural shader.", ink)
     v.text("look-wm", "Compositor ${vapour_comp.COMPOSITOR_NAME} · manager ${vapour_comp.MANAGER_NAME}", ink)
     paint_plates(desk, chip, hot, ink, mut v)
+    v.row("ascii", ui.Box { gap: GAP_CHIP }) { mut v =>
+        v.button_styled("wall-plate", "Plate", if desk.ascii_on { chip } else { hot }, .PickAscii(false))
+        v.button_styled("wall-ascii", "ASCII", if desk.ascii_on { hot } else { chip }, .PickAscii(true))
+    }
     v.row("modes", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("m-d", "Dwindle", if desk.mode is .Dwindle { hot } else { chip }, .ModeDwindle)
         v.button_styled("m-m", "Master", if desk.mode is .MasterStack { hot } else { chip }, .ModeMaster)
@@ -195,7 +199,7 @@ priv fn paint_session(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.Sty
             i = i + 1
         }
     }
-    v.text("keys", "Letters search while Control is open. Esc steps back. Super+Q closes the focused window.", ink)
+    v.text("keys", "Letters search while Control is open. Esc steps back. Super+Q closes the focused window. Super+A draws the theme plate as ASCII.", ink)
 }
 
 priv fn paint_about(ink: ui.StyleId, mut v: ui.View<Msg>) {
@@ -203,7 +207,7 @@ priv fn paint_about(ink: ui.StyleId, mut v: ui.View<Msg>) {
     v.text("a2", "Terminal launches foot. Layout and workspaces go to the compositor.", ink)
     v.text("a3", "Lock covers the session. A PIN uses host crypt or the account authenticator.", ink)
     v.text("a4", "Stop calls systemctl after the shutdown cinematic.", ink)
-    v.text("a5", "The desktop, wallpaper, and Look page draw the shipped theme plate.", ink)
+    v.text("a5", "The desktop, wallpaper, and Look page draw the shipped theme plate. Super+A redraws that plate as ASCII characters.", ink)
     v.text("a5b", "The bar is Solid, Glass, Slim, or Hidden, on the top or the bottom. Look also chooses which items stay on it. A tiled window is inset by the border.", ink)
     v.text("a6", "The picker lists Tadpole, Cliffs, Ultra deep, Mosslight, Stardust, and Lily Water. Heartbeat stays a credit theme.", ink)
 }

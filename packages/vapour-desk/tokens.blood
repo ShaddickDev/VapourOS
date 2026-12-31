@@ -18,6 +18,7 @@ pub const NASA_RAISE_B: u8 = 22
 
 pub const FONT_BAR: f32 = 12.0
 pub const FONT_BODY: f32 = 13.0
+pub const FONT_ASCII: f32 = 10.0
 pub const RADIUS_BAR: f32 = 4.0
 pub const RADIUS_CHIP: f32 = 8.0
 pub const RADIUS_PANEL: f32 = 12.0

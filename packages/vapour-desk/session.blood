@@ -93,6 +93,7 @@ priv fn bind_keys(desk: Desk, mut v: ui.View<Msg>) {
     v.key(.Escape, ui.Mods {}, .SuiteBack)
     v.key(.Space, ui.Mods { ctrl: true }, .ToggleMenu)
     v.key(.Char('t'), ui.Mods { ctrl: true }, .ToggleFlyout)
+    v.key(.Char('a'), ui.Mods { ctrl: true }, .ToggleAscii)
     v.key(.Char('b'), ui.Mods { ctrl: true }, .CycleBarFace)
     v.key(.Char('g'), ui.Mods { ctrl: true }, .BarFace(0))
     v.key(.Char('k'), ui.Mods { ctrl: true }, .BarFace(1))

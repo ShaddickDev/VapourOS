@@ -1,0 +1,41 @@
+namespace vapour_desk
+
+test "Super ASCII toggles the character wall and keeps the six listed themes" {
+    let desk = end_cine(fresh())
+    assert !desk.ascii_on && !desk.ascii.ready
+    let on = reduce(desk, .ToggleAscii)
+    assert on.ascii_on && on.theme == vapour_render.THEME_MOSSLIGHT
+    assert flyout_title(on.theme) == "Tadpole"
+    let cliffs = set_theme(on, vapour_render.THEME_STARDUST)
+    assert cliffs.ascii_on && cliffs.theme == vapour_render.THEME_STARDUST
+    let moss = set_theme(cliffs, vapour_render.THEME_MOSS)
+    assert moss.theme == vapour_render.THEME_MOSS && flyout_title(moss.theme) == "Mosslight"
+    let star = set_theme(moss, vapour_render.THEME_STARLIGHT)
+    assert star.theme == vapour_render.THEME_STARLIGHT && flyout_title(star.theme) == "Stardust"
+    let lily = set_theme(star, vapour_render.THEME_LILY)
+    assert lily.theme == vapour_render.THEME_LILY && flyout_title(lily.theme) == "Lily Water"
+    let ultra = set_theme(lily, vapour_render.THEME_LILYWATER)
+    assert ultra.theme == vapour_render.THEME_LILYWATER && flyout_title(ultra.theme) == "Ultra deep"
+    let off = reduce(ultra, .ToggleAscii)
+    assert !off.ascii_on && off.theme == vapour_render.THEME_LILYWATER
+    let locked = reduce(Desk { cine: CINE_BOOT, ..desk }, .ToggleAscii)
+    assert !locked.ascii_on
+}
+
+test "each listed theme plate fills an ASCII character grid" {
+    provide { std.sys.Host } {
+        let i: u32 = 0
+        while i < vapour_render.PICKER_COUNT {
+            let theme = vapour_render.picker_theme(i)
+            let desk = fill_ascii(Desk { ascii_on: true, theme: theme, cine: CINE_NONE, ..fresh() })
+            assert desk.ascii.ready && desk.ascii.theme == theme
+            assert desk.ascii.cols == 160 && desk.ascii.rows == 57
+            let line = ascii_row(desk, 0)
+            assert line.len() == 160
+            assert line.contains(" ") || line.contains(".") || line.contains("@") || line.contains("|") || line.contains("-")
+            i = i + 1
+        }
+        let plate = fill_ascii(fresh())
+        assert !plate.ascii.ready
+    }
+}
