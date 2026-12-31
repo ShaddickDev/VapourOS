@@ -4,6 +4,7 @@ namespace vapour_sign_helper
 // Polkit starts this binary. Planner package `vapour-sign` keeps SIGNS_FILES false.
 
 pub const HELPER_HELP: str = "vapour-sign-helper — Polkit owner MOK helper
+  vapour-sign-helper shim --confirm
   vapour-sign-helper keys --confirm
   vapour-sign-helper sign PATH --confirm
   vapour-sign-helper modules DIR --confirm
@@ -25,6 +26,10 @@ pub fn modules_usage_ok(args: [str]) -> bool {
 
 pub fn enroll_usage_ok(args: [str]) -> bool {
     args.len() >= 2 && args[0] == "enroll" && args[1] == "--confirm"
+}
+
+pub fn shim_usage_ok(args: [str]) -> bool {
+    args.len() >= 2 && args[0] == "shim" && args[1] == "--confirm"
 }
 
 pub fn verify_usage_ok(args: [str]) -> bool {
@@ -71,6 +76,14 @@ pub fn run_enroll() -> str
     enroll_mok()
 }
 
+pub fn run_shim() -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let denied = require_root()
+    if denied.len() > 0 { return denied }
+    stage_shim()
+}
+
 pub fn main() -> u8
     fails { std.sys.IoError }
 {
@@ -78,6 +91,8 @@ pub fn main() -> u8
         let args = std.os.args()
         let out = if args.len() == 0 || args[0] == "help" || args[0] == "--help" {
             "${HELPER_HELP}\n"
+        } else if shim_usage_ok(args) {
+            run_shim()
         } else if keys_usage_ok(args) {
             run_keys()
         } else if sign_usage_ok(args) {

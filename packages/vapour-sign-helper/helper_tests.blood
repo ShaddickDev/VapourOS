@@ -1,6 +1,8 @@
 namespace vapour_sign_helper
 
 test "sign helper requires confirm and refuses EAC or foreign targets" {
+    assert shim_usage_ok(["shim", "--confirm"])
+    assert !shim_usage_ok(["shim"])
     assert keys_usage_ok(["keys", "--confirm"])
     assert !keys_usage_ok(["keys"])
     assert sign_usage_ok(["sign", vapour_sign.OWN_UKI, "--confirm"])

@@ -18,8 +18,12 @@ pub fn run_ok(program: str, argv: Vec<str>) -> bool
 {
     let base = std.sys.command(program)
     let cmd = std.sys.Command { args: argv.clone(), ..base }
-    let out_opt: Option<std.sys.Output> = try std.sys.Process.run(cmd)
-    out_opt is .Some(_)
+    let out_opt: Option<std.sys.Output> = try std.sys.Process.run_status(cmd)
+    let .Some(out) = out_opt else { return false }
+    match out.status {
+        .Code { code } => code == 0,
+        _ => false,
+    }
 }
 
 pub fn run_live(program: str, argv: Vec<str>) -> bool

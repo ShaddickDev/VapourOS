@@ -13,6 +13,7 @@ pub struct GamingProbe {
     pub max_map_count_ok: bool
     pub ntsync_present: bool
     pub uefi_booted: bool
+    pub secure_boot_enabled: bool
     pub tpm2_present: bool
     pub scx_installed: bool
     pub steam_installed: bool
@@ -40,8 +41,21 @@ priv fn parse_u64_prefix(s: str) -> u64 {
     acc
 }
 
+priv fn secure_boot_on() -> bool
+    needs { std.sys.Process }
+{
+    let base = std.sys.command("mokutil")
+    let cmd = std.sys.Command { args: ["--sb-state"], ..base }
+    let out_opt: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+    let .Some(out) = out_opt else { return false }
+    let state = out.stdout
+    state.contains("SecureBoot enabled")
+        || state.contains("SecureBootEnabled")
+        || state.contains("Secure Boot enabled")
+}
+
 pub fn probe_gaming() -> GamingProbe
-    needs { std.sys.Fs }
+    needs { std.sys.Fs, std.sys.Process }
 {
     let kernel = read_file_trimmed("/proc/sys/kernel/osrelease")
     let cmdline = read_file_trimmed("/proc/cmdline")
@@ -60,6 +74,7 @@ pub fn probe_gaming() -> GamingProbe
         max_map_count_ok: map_val >= 1048576,
         ntsync_present: std.sys.Fs.exists("/dev/ntsync") ?? false,
         uefi_booted: std.sys.Fs.exists("/sys/firmware/efi") ?? false,
+        secure_boot_enabled: secure_boot_on(),
         tpm2_present: std.sys.Fs.exists("/dev/tpmrm0") ?? false,
         scx_installed: std.sys.Fs.exists("/usr/bin/scx_lavd") ?? false,
         steam_installed: std.sys.Fs.exists("/usr/bin/steam") ?? false,
@@ -74,19 +89,22 @@ priv fn yn(v: bool) -> str {
 
 pub fn format_gaming_probe(p: GamingProbe) -> str {
     let kernel_ready = p.lockdown_integrity && p.bpf_lsm_active && p.max_map_count_ok && p.cmdline_eac_ok
-    let verdict = if kernel_ready && p.uefi_booted && p.tpm2_present && p.iommu_groups > 0 {
+    let verdict = if kernel_ready && p.uefi_booted && p.secure_boot_enabled && p.tpm2_present && p.iommu_groups > 0 {
         "PROBES-OK (host probes look complete; Fortnite has not been run from this tree)"
     } else if kernel_ready {
-        "KERNEL-PROBES (enable UEFI Secure Boot + TPM 2.0 + IOMMU; Fortnite has not been run)"
+        "KERNEL-PROBES (enable firmware Secure Boot + TPM 2.0 + IOMMU; recognised EAC kernel still required)"
     } else {
         "NEEDS-TUNING (run `sudo vapour update`; the live image boots stock Arch linux)"
     }
-    "VapourOS host kernel and cmdline probes (not an EAC-ready verdict):\n  verdict:      ${verdict}\n  kernel:       ${p.kernel_release}\n  lockdown:     ${yn(p.lockdown_integrity)} (integrity)\n  bpf-lsm:      ${yn(p.bpf_lsm_active)}\n  eac-cmdline:  ${yn(p.cmdline_eac_ok)}\n  iommu-groups: ${p.iommu_groups}\n  uefi / tpm2:  ${yn(p.uefi_booted)} / ${yn(p.tpm2_present)}\n  max_map_cnt:  ${yn(p.max_map_count_ok)} (>= 2147483642 recommended)\n  ntsync:       ${yn(p.ntsync_present)} (/dev/ntsync)\n  scx_lavd:     ${yn(p.scx_installed)} | gamemode: ${yn(p.gamemode_installed)} | steam: ${yn(p.steam_installed)}\n  vapourised:   ${yn(p.provisioned)} (/var/lib/vapour/provisioned.state)\n  note:         Fortnite has not been run from this tree. The live kernel is stock Arch linux. Epic still requires well-known Secure Boot keys and linux-cachyos-eac\n"
+    "VapourOS host kernel and cmdline probes (not an EAC-ready verdict):\n  verdict:      ${verdict}\n  kernel:       ${p.kernel_release}\n  lockdown:     ${yn(p.lockdown_integrity)} (integrity)\n  bpf-lsm:      ${yn(p.bpf_lsm_active)}\n  eac-cmdline:  ${yn(p.cmdline_eac_ok)}\n  iommu-groups: ${p.iommu_groups}\n  uefi / sb / tpm: ${yn(p.uefi_booted)} / ${yn(p.secure_boot_enabled)} / ${yn(p.tpm2_present)}\n  max_map_cnt:  ${yn(p.max_map_count_ok)} (>= 2147483642 recommended)\n  ntsync:       ${yn(p.ntsync_present)} (/dev/ntsync)\n  scx_lavd:     ${yn(p.scx_installed)} | gamemode: ${yn(p.gamemode_installed)} | steam: ${yn(p.steam_installed)}\n  vapourised:   ${yn(p.provisioned)} (/var/lib/vapour/provisioned.state)\n  note:         Fortnite has not been run from this tree. The live kernel is stock Arch linux. Epic still requires well-known Secure Boot keys and linux-cachyos-eac\n"
 }
 
 pub fn handle_gaming(args: [str]) -> str
     needs { std.sys.Env, std.sys.Fs, std.sys.Process }
 {
+    if args.len() >= 2 && args[1] == "eac-plan" {
+        return vapour_boot.recognised_eac_plan()
+    }
     if args.len() >= 2 && args[1] == "setup" {
         return handle_update(["update", "--once", "--force", "--profile", "gaming"])
     }
