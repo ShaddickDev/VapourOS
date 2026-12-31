@@ -12,10 +12,11 @@ pub struct ToolkitColors {
     pub accent_fg: str
 }
 
-priv fn nasa_toolkit() -> ToolkitColors {
+/// NASA near-black glass and dust-amber, shared by Tadpole, Cliffs, and Ultra deep.
+fn nasa_toolkit() -> ToolkitColors {
     ToolkitColors {
         bg: "#08090c",
-        surface: "#101218",
+        surface: "#101116",
         fg: "#e4e6eb",
         accent: "#c49458",
         accent_fg: "#08090c",

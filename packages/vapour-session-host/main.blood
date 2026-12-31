@@ -4,7 +4,7 @@ namespace vapour_session_host
 
 pub const SESSION_HELP: str = "vapour-session — VapourOS live session host
   vapour-session foot                         launch foot
-  vapour-session wc workspace|layout|gap|master|lock|unlock|close [ARG]
+  vapour-session wc workspace|layout|gap|master|bar|edge|lock|unlock|close [ARG]
   vapour-session lock                         ask vapourwc to cover the session
   vapour-session set-pin                      read a PIN from stdin and store it with host crypt
   vapour-session check-pin                    read a PIN or password from stdin

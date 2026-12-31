@@ -9,10 +9,13 @@ Blood does not generate keys or compute signatures. Arch OpenSSL, `sbsigntool`, 
 ## What you need
 
 ```sh
-sudo pacman -S --needed openssl sbsigntool mokutil zstd
+sudo pacman -S --needed openssl sbsigntool mokutil zstd shim
+vapour sign shim --confirm
 ```
 
-Install a Microsoft-signed `shim` (commonly the AUR `shim-signed` package) at `/efi/EFI/VapourOS/shimx64.efi`. Firmware that trusts Microsoft can then start shim, and shim can start a UKI signed by your enrolled MOK.
+`vapour sign shim --confirm` copies a **Microsoft-signed** `shimx64.efi` from Arch `shim` or AUR `shim-signed` to `/efi/EFI/VapourOS/shimx64.efi` and checks it with `sbverify`. Blood does not sign shim. A self-signed shim does not boot on default Secure Boot firmware until you enroll your own key separately.
+
+Firmware that trusts Microsoft can then start shim, and shim can start a UKI signed by your enrolled MOK.
 
 This tree does not compile `linux-vapour`. Build or install that kernel separately, then point `packaging/arch/vapour.preset` `default_kver` at `/boot/vmlinuz-linux-vapour` before `mkinitcpio -p vapour`.
 

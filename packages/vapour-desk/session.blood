@@ -81,6 +81,7 @@ priv fn bind_keys(desk: Desk, mut v: ui.View<Msg>) {
         v.key(.Right, ui.Mods {}, .FocusNext)
         v.key(.Up, ui.Mods {}, .RoomPrev)
         v.key(.Down, ui.Mods {}, .RoomNext)
+        v.key(.Enter, ui.Mods {}, .RoomOpen)
         letter(mut v, '1', .Workspace(1))
         letter(mut v, '2', .Workspace(2))
         letter(mut v, '3', .Workspace(3))

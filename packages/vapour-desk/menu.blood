@@ -33,7 +33,10 @@ pub fn close_menu(desk: Desk) -> Desk {
 pub fn pick_menu(desk: Desk, id: u8) -> Desk {
     if id >= vapour_control.MENU_COUNT { return desk }
     if vapour_control.menu_kind(id) is .Control {
-        return with_menu_note(Desk { menu: false, centre: true, pending_act: 0, ..desk }, "")
+        return with_menu_note(Desk {
+            menu: false, centre: true, pending_act: 0,
+            suite: vapour_control.open_room(desk.suite, .Desk), ..desk
+        }, "")
     }
     if !(vapour_control.menu_runs(id)) {
         return with_menu_note(Desk { menu: true, pending_act: 0, ..desk }, vapour_control.menu_refusal(id))

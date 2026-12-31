@@ -1,0 +1,9 @@
+namespace vapour_sign_helper
+
+test "run_ok returns false when the child exits non-zero" {
+    provide { std.sys.Host } {
+        assert !run_ok("false", [])
+        assert run_ok("true", [])
+        assert !run_ok("ls", ["/this-path-does-not-exist-7127ef0"])
+    }
+}

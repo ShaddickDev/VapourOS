@@ -1,0 +1,17 @@
+namespace vapour_sign
+
+// Microsoft-signed shim paths for the owner UKI chain. Blood does not sign shim.
+
+pub const SHIM_MS_CERT: str = "/usr/share/shim/MicrosoftUEFICACert.crt"
+pub const SHIM_SOURCE_ARCH: str = "/usr/share/shim/shimx64.efi"
+pub const SHIM_SOURCE_AUR: str = "/usr/share/shim-signed/shimx64.efi"
+pub const SHIM_BOOT_DIR: str = "/efi/EFI/VapourOS"
+
+/// Staging is allowed only at the VapourOS shim boot path.
+pub fn shim_dest_ok(path: str) -> bool {
+    path == SHIM_EFI
+}
+
+pub fn shim_plan_line() -> str {
+    "  vapour sign shim --confirm          stage a Microsoft-signed shim at ${SHIM_EFI}; refuses a self-signed file"
+}

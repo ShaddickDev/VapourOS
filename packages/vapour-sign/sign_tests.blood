@@ -27,6 +27,7 @@ test "owner signing plan refuses EAC artifacts and foreign paths" {
     assert sign_modules_verdict("/tmp/linux-vapour") == .ForeignPath
     let plan = plan_text()
     assert plan.contains("not Fortnite/EAC ready") && plan.contains("MokManager") && plan.contains("sbsign")
+    assert plan.contains("sign shim") && plan.contains("Microsoft-signed")
     assert plan.contains("This tree does not compile it")
     assert SIGN_HELP.contains("--confirm") && SIGN_HELP.contains("linux-cachyos-eac") && SIGN_HELP.contains("does not compile linux-vapour")
 }

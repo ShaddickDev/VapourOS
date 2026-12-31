@@ -1,0 +1,28 @@
+namespace vapour_boot
+
+// Recognised Easy Anti-Cheat boot path. Facts only; Fortnite has not been run.
+
+pub fn recognised_eac_plan() -> str {
+    "VapourOS recognised Easy Anti-Cheat boot path (Fortnite has not been run from this tree):
+  This is not the owner MOK / linux-vapour path. EAC Linux v2 wants well-known Secure Boot keys
+  and an unmodified linux-cachyos-eac chain. This tree does not package that kernel.
+
+  Live ISO today:
+    boots stock Arch linux with EAC-oriented cmdline tokens (lockdown, module.sig_enforce, IOMMU, bpf lsm)
+    does not enable firmware Secure Boot by itself
+    does not ship linux-cachyos-eac or an EAC runtime
+
+  After install (operator steps outside this tree):
+    1. Enable UEFI Secure Boot with Microsoft / well-known db keys (not an enrolled owner MOK alone)
+    2. Install unmodified linux-cachyos-eac from CachyOS and its signed boot manager
+    3. Build the EAC UKI with mkinitcpio -p vapour (preset eac -> /efi/EFI/Linux/vapour-linux-eac+3-0.efi)
+       using /etc/vapour/eac-cmdline
+    4. Confirm TPM 2.0, measured boot, signed modules, and BPF LSM (`vapour boot eac ...` facts)
+    5. Install Steam/Proton via `sudo vapour update --profile gaming` (does not install linux-cachyos-eac)
+    6. Epic must allow the Linux client; run Fortnite only after the recognised chain boots
+
+  Check host probes: `vapour gaming status`
+  Check policy gate: `vapour boot eac 1 eac well 1 1 1 1 1 1 dma 1 1`
+  Owner shim/MOK for linux-vapour stays separate: `vapour sign plan` and docs/own-key-signing.md
+"
+}

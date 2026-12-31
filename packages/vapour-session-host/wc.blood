@@ -68,6 +68,15 @@ pub fn handle_wc(args: [str]) -> str
         if send_wc("master ${args[2]}") { return "ok: master ${args[2]}\n" }
         return "error: could not write the compositor command\n"
     }
+    if op == "bar" && args.len() >= 3 {
+        if send_wc("bar ${args[2]}") { return "ok: bar ${args[2]}\n" }
+        return "error: could not write the compositor command\n"
+    }
+    if op == "edge" && args.len() >= 3 {
+        if args[2] != "top" && args[2] != "bottom" { return "error: edge is top or bottom\n" }
+        if send_wc("edge ${args[2]}") { return "ok: edge ${args[2]}\n" }
+        return "error: could not write the compositor command\n"
+    }
     if op == "lock" {
         if send_wc("lock") { return "ok: lock\n" }
         return "error: could not write the compositor command\n"

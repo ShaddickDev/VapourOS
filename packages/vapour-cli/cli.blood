@@ -9,12 +9,12 @@ pub const VERSION_LINE: str = "VapourOS 0.1.1 (anomalyco/blood v0.0.28 · Arch L
 pub const CLI_HELP: str = "vapour — VapourOS Pure Blood system CLI
   vapour version                          show release and toolchain version
   vapour status                           probe live Linux EFI, TPM 2.0, lockdown and block devices
-  vapour gaming [status|setup]            probe live lockdown, IOMMU, and cmdline facts. Fortnite has not been run. Live kernel is stock Arch linux
+  vapour gaming [status|setup|eac-plan]     host probes or recognised EAC install plan. Fortnite has not been run. Live kernel is stock Arch linux
   vapour update [check|stage|apply]       check the latest release, stage the ISO, or apply with pacman
   vapour update [--dry-run|--force|...]   run Pure Blood vapourised online system update & provisioning
   vapour install <name> --confirm         install one built-in app through pacman or Flatpak
   vapour usb [list|flash ISO DEV --confirm] list removable disks or flash through vapour-usb-helper
-  vapour sign [plan|status|keys|uki|kernel|file|modules|enroll|verify] owner MOK signing. This tree does not compile linux-vapour. Not Fortnite/EAC ready
+  vapour sign [plan|status|secure-boot|shim|keys|uki|kernel|file|modules|enroll|verify] owner MOK + Microsoft shim stage. Not Fortnite/EAC ready
   vapour github [login|status|export|upload|menu] sign in with your GitHub account and upload only when you ask
   vapour themes [export <name> [gtk|qt]]  list living themes or export GTK4/Qt6 color tokens
   vapour media [plan|download|build-local] download or build the Arch BIOS+UEFI live ISO (does not install to disk)
@@ -108,6 +108,12 @@ pub fn route_pure(args: [str]) -> Option<str> {
     if args[0] == "sign" && (args.len() == 1 || args[1] == "help" || args[1] == "--help" || args[1] == "plan") {
         if args.len() >= 2 && args[1] == "plan" { return .Some(vapour_sign.plan_text()) }
         return .Some("${vapour_sign.SIGN_HELP}\n")
+    }
+    if args[0] == "sign" && args.len() >= 2 && args[1] == "secure-boot" {
+        return .Some(vapour_sign.secure_boot_plan())
+    }
+    if args[0] == "gaming" && args.len() >= 2 && args[1] == "eac-plan" {
+        return .Some(vapour_boot.recognised_eac_plan())
     }
     if args[0] == "ai" {
         return .Some(format_ai_setup(vapour_ai.finish_setup(vapour_ai.default_setup()), .En))

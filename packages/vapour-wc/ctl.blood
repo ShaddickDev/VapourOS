@@ -164,6 +164,21 @@ pub fn apply_ctl_line(mut srv: Server, line: str)
     if text.starts_with("master ") {
         srv.wm.master_permille = parse_u32_cmd(text[7..text.len()])
         if !srv.locked { retile_and_focus(mut srv) }
+        return
+    }
+    if text.starts_with("bar ") {
+        srv.wm.bar_px = parse_u32_cmd(text[4..text.len()]).to_i32()
+        if !srv.locked { retile_and_focus(mut srv) }
+        return
+    }
+    if text == "edge top" {
+        srv.wm.bar_top = true
+        if !srv.locked { retile_and_focus(mut srv) }
+        return
+    }
+    if text == "edge bottom" {
+        srv.wm.bar_top = false
+        if !srv.locked { retile_and_focus(mut srv) }
     }
 }
 

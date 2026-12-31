@@ -1,9 +1,9 @@
 namespace vapour_wc
 
 // The first mapped client is the desk. It stays the wallpaper and bar.
-// Later windows tile below the bar and leave the desk fullscreen behind them.
+// Later windows tile beside the current bar band and leave the desk fullscreen.
 
-pub const BAR_PX: i32 = 26
+pub const BAR_PX: i32 = vapour_policy.BAR_SLIM_PX.to_i32()
 
 pub fn is_shell(wm: WmState, slot: u64) -> bool {
     wm.shell_slot >= 0 && wm.shell_slot.to_u64() == slot
@@ -19,8 +19,15 @@ pub fn shell_area(wm: WmState) -> vapour_layout.Rect {
 
 pub fn tile_area(wm: WmState) -> vapour_layout.Rect {
     let full = shell_area(wm)
-    let top = if full.h > BAR_PX + 80 { BAR_PX } else { 0 }
-    vapour_layout.Rect { x: 0, y: top, w: full.w, h: full.h - top }
+    let band = wm.bar_px
+    if band <= 0 || full.h <= band + 80 {
+        return vapour_layout.Rect { x: 0, y: 0, w: full.w, h: full.h }
+    }
+    if wm.bar_top {
+        vapour_layout.Rect { x: 0, y: band, w: full.w, h: full.h - band }
+    } else {
+        vapour_layout.Rect { x: 0, y: 0, w: full.w, h: full.h - band }
+    }
 }
 
 pub fn app_visible_count(wm: WmState) -> u32 {

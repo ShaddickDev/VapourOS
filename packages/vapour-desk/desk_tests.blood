@@ -132,6 +132,24 @@ test "session desk tiles, configures Wayland frames, and stages control-centre p
     assert reduce(fresh_desk, .RadiusNudge(true)).radius_px == 14
     let opened = reduce(fresh_desk, .ToggleMenu)
     assert opened.menu && !opened.centre
+    let menu_control = reduce(opened, .MenuPick(7))
+    assert menu_control.centre && !menu_control.menu && menu_control.suite.inside && menu_control.suite.room is .Desk
+    let ready = reduce(menu_control, .SuiteBack)
+    assert ready.centre && !ready.suite.inside
+    let entered = reduce(ready, .RoomOpen)
+    assert entered.suite.inside && entered.suite.room is .Desk
+    let searched = query_key(menu_control, 105)
+    let searched2 = query_key(searched, 110)
+    let searched3 = query_key(searched2, 115)
+    let searched4 = query_key(searched3, 116)
+    let searched5 = query_key(searched4, 97)
+    let searched6 = query_key(searched5, 108)
+    let searched7 = query_key(searched6, 108)
+    assert vapour_control.query_text(searched7.suite) == "install"
+    let hits = vapour_control.rooms_for_live("install")
+    assert hits.len() >= 2 && !(hits[0] is .Desk)
+    let stepped = reduce(searched7, .RoomNext)
+    assert stepped.suite.room == hits[0]
     let refused = reduce(opened, .MenuPick(9))
     assert refused.menu && refused.pending_act == 0 && menu_note_text(refused).contains("disk installer")
     let staged = reduce(opened, .MenuPick(0))

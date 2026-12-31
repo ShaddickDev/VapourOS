@@ -1,0 +1,46 @@
+namespace vapourised
+
+// Multilib, post-steps, and the provisioned mark. Each failure is an error.
+
+pub fn apply_multilib() -> bool
+    needs { std.sys.Fs }
+{
+    let conf_opt: Option<str> = try std.sys.Fs.read_text(PACMAN_CONF)
+    let .Some(conf) = conf_opt else { return false }
+    let updated = enable_multilib_conf(conf)
+    if updated == conf { return true }
+    let ok: Option<bool> = try { std.sys.write_text(PACMAN_CONF, updated)?; true }
+    ok ?? false
+}
+
+pub fn mark_provisioned(profile: ProvisionProfile, pkg_count: u64) -> bool
+    needs { std.sys.Fs }
+{
+    let mk: Option<bool> = try { std.sys.Fs.make_dir_all(STATE_DIR)?; true }
+    if !(mk ?? false) { return false }
+    let body = "profile=${profile_name(profile)}\npackages=${pkg_count}\nbus=${vapour_daemon.BUS_NAME}\n"
+    let wr: Option<bool> = try { std.sys.write_text(STATE_FILE, body)?; true }
+    wr ?? false
+}
+
+pub fn apply_post_steps() -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if !run_quiet("sysctl", ["--system"]) {
+        return "error: sysctl --system failed\n"
+    }
+    if !run_quiet("modprobe", ["ntsync"]) {
+        return "error: could not load ntsync\n"
+    }
+    if std.sys.Fs.exists("/usr/lib/systemd/system/scx_loader.service") ?? false {
+        if !run_quiet("systemctl", ["enable", "--now", "scx_loader.service"]) {
+            return "error: could not start scx_loader\n"
+        }
+    }
+    if std.sys.Fs.exists("/usr/bin/flatpak") ?? false {
+        if !run_quiet("flatpak", ["remote-add", "--if-not-exists", "flathub", FLATHUB_URL]) {
+            return "error: could not add the Flathub remote\n"
+        }
+    }
+    ""
+}

@@ -21,6 +21,8 @@ pub const MODULE_ROOT: str = "/usr/lib/modules"
 pub const SIGN_HELP: str = "vapour sign — owner shim / MOK signing for linux-vapour
   vapour sign plan                         show the owner-key process
   vapour sign status                       report key, kernel, UKI, and shim files
+  vapour sign secure-boot                  firmware Secure Boot plan and live/install blockers
+  vapour sign shim --confirm               stage a Microsoft-signed shim (not owner-signed)
   vapour sign keys --confirm               generate the owner MOK with Arch OpenSSL
   vapour sign uki --confirm                sign the own-signed vapour UKI with sbsign
   vapour sign kernel --confirm             sign /boot/vmlinuz-linux-vapour with sbsign
@@ -111,8 +113,9 @@ pub fn sign_modules_verdict(path: str) -> SignVerdict {
 
 pub fn plan_text() -> str {
     "VapourOS owner shim / MOK process for linux-vapour:
-  1. pacman -S --needed openssl sbsigntool mokutil zstd
-  2. Install a Microsoft-signed shim (AUR shim-signed) at ${SHIM_EFI}
+  1. pacman -S --needed openssl sbsigntool mokutil zstd shim
+  2. vapour sign shim --confirm
+     Copies a Microsoft-signed shimx64.efi to ${SHIM_EFI} and verifies it with sbverify
   3. vapour sign keys --confirm
      Arch OpenSSL writes ${MOK_KEY} (mode 600), ${MOK_CRT}, and ${MOK_CER}
   4. Build linux-vapour separately. This tree does not compile it.
