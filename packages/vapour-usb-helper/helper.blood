@@ -1,0 +1,165 @@
+namespace vapour_usb_helper
+
+// Privileged USB flash helper (`/usr/bin/vapour-usb-helper`).
+// Polkit starts this binary. It checks the target, then asks Arch `dd` to write
+// the ISO. Planner packages keep `WRITES_DISK` and `CALLS_DD` false.
+
+pub const HELPER_HELP: str = "vapour-usb-helper — Polkit USB flash helper
+  vapour-usb-helper flash ISO /dev/sdX --confirm   write a verified ISO to a removable disk
+  vapour-usb-helper help                           show this help"
+
+pub fn block_name(dev: str) -> str {
+    if !dev.starts_with("/dev/") { return "" }
+    let name = dev[5..dev.len()]
+    if name.len() == 0 || name.contains("/") || name.contains("..") { return "" }
+    name.clone()
+}
+
+pub fn iso_path_ok(path: str) -> bool {
+    path.len() > 4 && path.ends_with(".iso") && !path.contains("..")
+}
+
+pub fn flash_usage_ok(args: [str]) -> bool {
+    args.len() >= 4 && args[0] == "flash" && iso_path_ok(args[1]) && block_name(args[2]).len() > 0 && args[3] == "--confirm"
+}
+
+priv fn read_trimmed(path: str) -> str
+    needs { std.sys.Fs }
+{
+    let text: Option<str> = try std.sys.Fs.read_text(path)
+    let .Some(s) = text else { return "" }
+    s.trim()
+}
+
+priv fn parse_u64_prefix(text: str) -> u64 {
+    let n: u64 = 0
+    for i in 0..text.len() {
+        let b = text.byte(i)
+        if b < 48 || b > 57 { break }
+        n = n * 10 + (b - 48).to_u64()
+    }
+    n
+}
+
+priv fn mounts_mention(dev: str, name: str) -> bool
+    needs { std.sys.Fs }
+{
+    let text = read_trimmed("/proc/mounts")
+    text.contains("${dev} ") || text.contains("/dev/${name}")
+}
+
+priv fn is_system_disk(name: str) -> bool
+    needs { std.sys.Fs }
+{
+    let mounts = read_trimmed("/proc/mounts")
+    for line in mounts.lines() {
+        if line.starts_with("/dev/${name}") && (line.contains(" / ") || line.contains(" /boot") || line.contains(" /efi")) {
+            return true
+        }
+    }
+    false
+}
+
+priv fn file_size_bytes(path: str) -> u64
+    needs { std.sys.Process }
+{
+    let base = std.sys.command("stat")
+    let cmd = std.sys.Command { args: ["-c", "%s", path.clone()], ..base }
+    let out_opt: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+    let .Some(out) = out_opt else { return 0 }
+    parse_u64_prefix(out.stdout.trim())
+}
+
+priv fn uid_is_root() -> bool
+    needs { std.sys.Process }
+{
+    let base = std.sys.command("id")
+    let cmd = std.sys.Command { args: ["-u"], ..base }
+    let out_opt: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+    let .Some(out) = out_opt else { return false }
+    out.stdout.trim() == "0"
+}
+
+priv fn probe_candidate(name: str, dev: str) -> vapour_policy.UsbCandidate
+    needs { std.sys.Fs }
+{
+    let rem = read_trimmed("/sys/block/${name}/removable") == "1"
+    let sectors = parse_u64_prefix(read_trimmed("/sys/block/${name}/size"))
+    let serial = read_trimmed("/sys/block/${name}/device/serial")
+    let serial2 = if serial.len() == 0 { read_trimmed("/sys/block/${name}/serial") } else { serial }
+    vapour_policy.UsbCandidate {
+        removable: rem,
+        is_system_disk: is_system_disk(name),
+        has_mounted_parts: mounts_mention(dev, name),
+        size_bytes: sectors * 512,
+        has_serial: serial2.len() > 0,
+        initiated_by_agent: false,
+    }
+}
+
+priv fn run_dd(iso: str, dev: str) -> bool
+    needs { std.sys.Process }
+{
+    let base = std.sys.command("dd")
+    let cmd = std.sys.Command {
+        args: ["if=${iso}", "of=${dev}", "bs=4M", "status=progress", "oflag=sync", "conv=fsync"],
+        ..base
+    }
+    let opts = std.sys.SpawnOptions {
+        stdin: .Null, stdout: .Inherit, stderr: .Inherit,
+        own_group: false, reset_sigpipe: true, detached: false,
+    }
+    let child_opt: Option<std.sys.IoChild> = try std.sys.spawn_io(cmd, opts)
+    match move child_opt {
+        .Some(child) => {
+            let status_opt: Option<std.sys.Exit> = try std.sys.IoChild.wait(move child)
+            match status_opt {
+                .Some(st) => match st { .Code { code } => code == 0, _ => false },
+                .None => false,
+            }
+        },
+        .None => false,
+    }
+}
+
+pub fn run_flash(iso: str, dev: str) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if !uid_is_root() {
+        return "error: vapour-usb-helper must run as root through Polkit (`pkexec`)\n"
+    }
+    if !iso_path_ok(iso) || !(std.sys.Fs.exists(iso) ?? false) {
+        return "error: ISO path is missing or refused `${iso}`\n"
+    }
+    let name = block_name(dev)
+    if name.len() == 0 || !(std.sys.Fs.exists("/sys/block/${name}") ?? false) {
+        return "error: refused USB target `${dev}`\n"
+    }
+    let iso_bytes = file_size_bytes(iso)
+    let cand = probe_candidate(name, dev)
+    let verdict = vapour_policy.validate_usb_target(cand, iso_bytes)
+    if verdict != .Safe {
+        return "error: USB target refused (${verdict})\n"
+    }
+    if !run_dd(iso, dev) {
+        return "error: Arch dd failed writing ${iso} to ${dev}\n"
+    }
+    "ok: wrote ${iso} to ${dev}\n"
+}
+
+pub fn main() -> u8
+    fails { std.sys.IoError }
+{
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let out = if args.len() == 0 || args[0] == "help" || args[0] == "--help" {
+            "${HELPER_HELP}\n"
+        } else if flash_usage_ok(args) {
+            run_flash(args[1], args[2])
+        } else {
+            "error: refused flash; use `vapour-usb-helper flash ISO /dev/sdX --confirm`\n${HELPER_HELP}\n"
+        }
+        std.sys.Stdio.write_out(std.bytes.of_str(out))?
+        if out.starts_with("error:") { 1 } else { 0 }
+    }
+}

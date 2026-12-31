@@ -46,5 +46,7 @@ members = [
   "packages/vapour-lock",
   "packages/vapour-shutdown",
   "packages/vapour-daemon",
+  "packages/vapourised",
+  "packages/vapour-usb-helper",
   "packages/applets-wasm",
 ]

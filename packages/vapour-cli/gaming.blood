@@ -72,15 +72,15 @@ priv fn yn(v: bool) -> str {
 }
 
 pub fn format_gaming_probe(p: GamingProbe) -> str {
-    let kernel_ready = p.lockdown_integrity && p.bpf_lsm_active && p.max_map_count_ok
+    let kernel_ready = p.lockdown_integrity && p.bpf_lsm_active && p.max_map_count_ok && p.cmdline_eac_ok
     let verdict = if kernel_ready && p.uefi_booted && p.tpm2_present && p.iommu_groups > 0 {
-        "READY (kernel + firmware EAC prerequisites satisfied)"
+        "PROBES-OK (host probes look complete; Fortnite has not been run from this tree)"
     } else if kernel_ready {
-        "KERNEL-READY (enable UEFI Secure Boot + TPM 2.0 + IOMMU in BIOS for full EAC)"
+        "KERNEL-PROBES (enable UEFI Secure Boot + TPM 2.0 + IOMMU; Fortnite has not been run)"
     } else {
-        "NEEDS-TUNING (run `sudo vapour update` or boot default VapourOS Fortnite/EAC entry)"
+        "NEEDS-TUNING (run `sudo vapour update`; the live image boots stock Arch linux)"
     }
-    "VapourOS Fortnite / Easy Anti-Cheat Readiness:\n  verdict:      ${verdict}\n  kernel:       ${p.kernel_release}\n  lockdown:     ${yn(p.lockdown_integrity)} (integrity)\n  bpf-lsm:      ${yn(p.bpf_lsm_active)}\n  eac-cmdline:  ${yn(p.cmdline_eac_ok)}\n  iommu-groups: ${p.iommu_groups}\n  uefi / tpm2:  ${yn(p.uefi_booted)} / ${yn(p.tpm2_present)}\n  max_map_cnt:  ${yn(p.max_map_count_ok)} (>= 2147483642 recommended)\n  ntsync:       ${yn(p.ntsync_present)} (/dev/ntsync)\n  scx_lavd:     ${yn(p.scx_installed)} | gamemode: ${yn(p.gamemode_installed)} | steam: ${yn(p.steam_installed)}\n  vapourised:   ${yn(p.provisioned)} (/var/lib/vapour/provisioned.state)\n"
+    "VapourOS Fortnite / Easy Anti-Cheat host probes:\n  verdict:      ${verdict}\n  kernel:       ${p.kernel_release}\n  lockdown:     ${yn(p.lockdown_integrity)} (integrity)\n  bpf-lsm:      ${yn(p.bpf_lsm_active)}\n  eac-cmdline:  ${yn(p.cmdline_eac_ok)}\n  iommu-groups: ${p.iommu_groups}\n  uefi / tpm2:  ${yn(p.uefi_booted)} / ${yn(p.tpm2_present)}\n  max_map_cnt:  ${yn(p.max_map_count_ok)} (>= 2147483642 recommended)\n  ntsync:       ${yn(p.ntsync_present)} (/dev/ntsync)\n  scx_lavd:     ${yn(p.scx_installed)} | gamemode: ${yn(p.gamemode_installed)} | steam: ${yn(p.steam_installed)}\n  vapourised:   ${yn(p.provisioned)} (/var/lib/vapour/provisioned.state)\n  note:         Fortnite has not been run from this tree; Epic still requires well-known Secure Boot keys\n"
 }
 
 pub fn handle_update(args: [str]) -> str
@@ -112,11 +112,40 @@ pub fn handle_gaming(args: [str]) -> str
     format_gaming_probe(probe_gaming())
 }
 
-pub fn handle_usb(args: [str]) -> str
-    needs { std.sys.Fs }
+priv fn uid_text() -> str
+    needs { std.sys.Process }
 {
+    let base = std.sys.command("id")
+    let cmd = std.sys.Command { args: ["-u"], ..base }
+    let out_opt: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+    let .Some(out) = out_opt else { return "" }
+    out.stdout.trim()
+}
+
+priv fn run_usb_helper(iso: str, dev: str) -> bool
+    needs { std.sys.Process }
+{
+    let helper = "/usr/bin/vapour-usb-helper"
+    if uid_text() == "0" {
+        return run_step_live(helper, ["flash", iso.clone(), dev.clone(), "--confirm"])
+    }
+    run_step_live("pkexec", [helper, "flash", iso.clone(), dev.clone(), "--confirm"])
+}
+
+pub fn handle_usb(args: [str]) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if args.len() >= 2 && args[1] == "flash" {
+        if args.len() < 5 || args[4] != "--confirm" {
+            return "error: vapour usb flash ISO /dev/sdX --confirm\n"
+        }
+        if run_usb_helper(args[2], args[3]) {
+            return "ok: USB flash helper finished\n"
+        }
+        return "error: USB flash helper refused or failed\n"
+    }
     if args.len() >= 2 && args[1] != "list" && args[1] != "devices" {
-        return "error: unknown usb subcommand `${args[1]}` (use `vapour usb list`)\n"
+        return "error: unknown usb subcommand `${args[1]}` (use `vapour usb list` or `vapour usb flash`)\n"
     }
     let entries_opt: Option<Vec<std.sys.DirEntry>> = try std.sys.Fs.list("/sys/block")
     let .Some(entries) = entries_opt else {

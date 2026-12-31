@@ -1,0 +1,8 @@
+Package {
+    name: "vapour_usb_helper"
+    entry: "vapour_usb_helper.main"
+    caps: [.Env, .Fs, .Process, .Stdio]
+    deps: [
+        Dep { name: "vapour_policy", source: .Path { path: "../vapour-policy" } },
+    ]
+}

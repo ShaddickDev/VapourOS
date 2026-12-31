@@ -1,0 +1,15 @@
+[Unit]
+Description=Create the unprivileged VapourOS live user
+Before=getty@tty1.service systemd-user-sessions.service
+After=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=-/usr/bin/useradd -m -G wheel,video,input,seat,audio -s /bin/bash vapour
+ExecStart=-/usr/bin/passwd -l vapour
+ExecStart=-/usr/bin/mkdir -p /home/vapour
+ExecStart=-/usr/bin/chown vapour:vapour /home/vapour
+
+[Install]
+WantedBy=multi-user.target

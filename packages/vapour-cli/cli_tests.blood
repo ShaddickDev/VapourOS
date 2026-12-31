@@ -27,7 +27,7 @@ test "vapour CLI routes version, themes, boot commands and status formatting cle
     let plan = format_media_plan(false)
     let dry = format_media_plan(true)
     assert plan.contains("vapouros-0.1.0-x86_64.iso") && plan.contains("mkarchiso") && plan.contains(RELEASE_BASE_URL)
-    assert dry.contains("dry-run") && dry.contains("blood build vapour_cli.main")
+    assert dry.contains("dry-run") && dry.contains("blood build vapour_cli.main") && dry.contains("vapourised.main") && dry.contains("vapour_usb_helper.main")
     assert MEDIA_HELP.contains("vapour media download")
 
     let ver = parse_latest_version("{\"tag_name\": \"v0.0.28\", \"draft\": false}")
@@ -68,5 +68,5 @@ test "vapour CLI routes version, themes, boot commands and status formatting cle
         gamemode_installed: true,
         provisioned: true,
     })
-    assert gp.contains("READY") && gp.contains("ntsync:       ok") && gp.contains("iommu-groups: 16")
+    assert gp.contains("PROBES-OK") && gp.contains("Fortnite has not been run") && gp.contains("ntsync:       ok") && gp.contains("iommu-groups: 16")
 }

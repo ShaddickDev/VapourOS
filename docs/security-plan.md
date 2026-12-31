@@ -32,7 +32,7 @@ VapourOS divides execution into three strict trust domains:
 ## 4. Arch Bootable USB & Privilege Boundary (`vapour-policy/usb.blood`, `vapour-usb`)
 
 - **Six-Gate Target Validator (`UsbVerdict`):** Refuses unattended AI-agent calls (`UnattendedAgent`), internal drives (`InternalDisk`), active OS/root/boot/swap disks (`SystemDisk`), mounted partitions (`MountedPartitions`), drives `< 4 GiB` (`TooSmall`), and serial-less devices (`MissingSerial`).
-- **Polkit Elevation Boundary:** Destructive block-device writes run only in `vapour-usb-helper` gated by [`packaging/arch/polkit/org.vapouros.usb.policy`](../packaging/arch/polkit/org.vapouros.usb.policy) (`auth_admin_keep` active / `auth_admin` inactive).
+- **Polkit Elevation Boundary:** Destructive block-device writes run only in `/usr/bin/vapour-usb-helper` (`packages/vapour-usb-helper`) gated by [`packaging/arch/polkit/org.vapouros.usb.policy`](../packaging/arch/polkit/org.vapouros.usb.policy) (`auth_admin_keep` active / `auth_admin` inactive). The helper refuses internal, mounted, serial-less, and undersized targets, then calls Arch `dd`. `vapour media download` no longer prints a `sudo dd` recipe.
 - **Write Integrity:** 1 MiB-aligned UEFI GPT primary header (`"EFI PART"`, IEEE 802.3 CRC32) + FAT32 ESP (`BOOTX64.EFI` UKI) + full read-back verification (`verify_readback`).
 
 ## 5. Supply-Chain & Memory-Safety Gates (CI)
