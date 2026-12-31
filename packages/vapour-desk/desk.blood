@@ -55,6 +55,12 @@ pub struct Desk {
     pub sky_elapsed_ms: u32
     pub clock_hour: u8
     pub clock_min: u8
+    pub clock_wday: u8
+    pub clock_mday: u8
+    pub weather_ready: bool
+    pub volume_probed: bool
+    pub volume_ready: bool
+    pub volume_muted: bool
     pub ai: SessionAi
     pub menu: bool
     pub pending_act: u8

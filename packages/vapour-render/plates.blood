@@ -4,7 +4,7 @@ namespace vapour_render
 // and Lily Water use moss, starlight, and lily. Stormglow stays unlisted.
 
 pub const PLATE_COUNT: u32 = 7
-pub const LOGO_PX: u32 = 256
+pub const LOGO_PX: u32 = 512
 
 pub fn logo_file() -> str {
     "logo.jpg"

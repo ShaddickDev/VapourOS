@@ -4,7 +4,7 @@ One deep-space desk from boot to session, defined in [`packages/vapour-render/th
 
 ## 1. Canonical Theme Naming
 
-The shipped fresh desk uses **Tadpole galaxy** (`mosslight`): Hubble ACS plate UGC 10214 (Arp 188), release `heic0206a`. Cosmic cliffs and ultra deep field stay in the picker as alternates. Mosslight, Stardust, and Lily Water sit beside those skies. Super+T or the bar theme name opens a thin flyout. Left, Right, Enter, and 1–6 switch the six listed themes. Escape dismisses the flyout. The flyout has no close or menu button.
+The shipped fresh desk uses **Tadpole galaxy** (`mosslight`): Hubble ACS plate UGC 10214 (Arp 188), release `heic0206a`. Cosmic cliffs and ultra deep field stay in the picker as alternates. Mosslight, Stardust, and Lily Water sit beside those skies. Super+T opens a thin flyout. Left, Right, Enter, and 1–6 switch the six listed themes. Escape dismisses the flyout. The flyout has no close or menu button.
 
 ### Three NASA sky plates (shown in picker)
 | Theme | ID | Visual Archetype | Sky plate | Session motion |
@@ -24,7 +24,7 @@ The shipped fresh desk uses **Tadpole galaxy** (`mosslight`): Hubble ACS plate U
 
 The six theme names are Tadpole, Cliffs, Ultra deep, Mosslight, Stardust, and Lily Water. The three NASA plates stay on `mosslight`, `stardust`, and `lilywater`. Mosslight, Stardust, and Lily Water sit beside those skies. They do not reuse the NASA slugs and they do not replace the NASA plates.
 
-NASA chrome uses near-black ink and one restrained accent from the NASA palette (`H≈42°` dust amber), with a ≥50% bar scrim over busy nebula plates. Mosslight uses forest green, Stardust uses violet chrome, and Lily Water is the light desk. The default bar is the 26 px Slim strip. The bar mark is the 256×256 JPEG at `packages/vapour-render/logo.jpg`. Keyboard bar faces are Glyphs, Clock, Spaces, and Status. The bar shows workspace numbers 1 through 5.
+NASA chrome uses near-black ink and one restrained accent from the NASA palette (`H≈42°` dust amber), with a ≥50% bar scrim over busy nebula plates. Mosslight uses forest green, Stardust uses violet chrome, and Lily Water is the light desk. The default bar is the 26 px Slim strip. The bar mark is the 512×512 JPEG at `packages/vapour-render/logo.jpg`. Keyboard bar faces are Glyphs, Clock, Spaces, and Status. The bar shows workspace numbers 1 through 5.
 
 ### Credit Theme (`listed_in_picker = false`)
 Heartbeat stays out of the picker. Oxide was the Rust credit theme, and Rust is not a language of this tree.

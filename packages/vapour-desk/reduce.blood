@@ -1,5 +1,4 @@
 namespace vapour_desk
-
 // One message updates the desk. Quit is handled by the window loop.
 
 @derive(Copy, Eq)
@@ -117,6 +116,7 @@ pub enum Msg {
     BtPower
     NotifyPost
     NotifyDismiss
+    ToggleMute
     ToggleFlyout
     FlyoutPrev
     FlyoutNext
@@ -239,6 +239,7 @@ pub fn reduce(desk: Desk, msg: Msg) -> Desk {
         .BtPower => desk,
         .NotifyPost => notify_post(desk),
         .NotifyDismiss => notify_dismiss(desk),
+        .ToggleMute => toggle_mute(desk),
         .ToggleFlyout => toggle_flyout(desk),
         .FlyoutPrev => flyout_delta(desk, -1),
         .FlyoutNext => flyout_delta(desk, 1),

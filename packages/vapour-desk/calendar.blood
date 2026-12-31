@@ -1,0 +1,59 @@
+namespace vapour_desk
+
+// Calendar day and weekday from UTC unix seconds. 1970-01-01 was a Thursday.
+
+pub fn weekday_utc(unix_s: u64) -> u8 {
+    let days = unix_s / 86400
+    ((days + 4) % 7).to_u8()
+}
+
+pub fn month_day_utc(unix_s: u64) -> u8 {
+    let days = unix_s / 86400
+    let year: u64 = 1970
+    let left = days
+    while left >= year_days(year) {
+        left = left - year_days(year)
+        year = year + 1
+    }
+    let month: u64 = 1
+    while left >= month_days(year, month) {
+        left = left - month_days(year, month)
+        month = month + 1
+    }
+    (left + 1).to_u8()
+}
+
+pub fn weekday_name(day: u8) -> str {
+    if day == 0 { return "Sun" }
+    if day == 1 { return "Mon" }
+    if day == 2 { return "Tue" }
+    if day == 3 { return "Wed" }
+    if day == 4 { return "Thu" }
+    if day == 5 { return "Fri" }
+    "Sat"
+}
+
+pub fn format_calendar(wday: u8, mday: u8) -> str {
+    let day = if mday == 0 { 1 } else { mday }
+    "${weekday_name(wday)} ${day}"
+}
+
+priv fn year_days(year: u64) -> u64 {
+    if is_leap(year) { return 366 }
+    365
+}
+
+priv fn month_days(year: u64, month: u64) -> u64 {
+    if month == 2 {
+        if is_leap(year) { return 29 }
+        return 28
+    }
+    if month == 4 || month == 6 || month == 9 || month == 11 { return 30 }
+    31
+}
+
+priv fn is_leap(year: u64) -> bool {
+    if year % 400 == 0 { return true }
+    if year % 100 == 0 { return false }
+    year % 4 == 0
+}

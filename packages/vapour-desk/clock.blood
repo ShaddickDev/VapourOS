@@ -14,12 +14,12 @@ pub fn clock_parts_from_ns(now_ns: u64) -> (u8, u8) {
     clock_parts_utc(now_ns / 1000000000)
 }
 
-pub fn clock_parts_wall() -> (u8, u8)
+pub fn clock_unix_wall() -> u64
     needs { std.sys.Clock }
 {
     let wall = std.time.wall_ns()
-    if wall <= 0 { return (0, 0) }
-    clock_parts_utc((wall / 1000000000).to_u64())
+    if wall <= 0 { return 0 }
+    (wall / 1000000000).to_u64()
 }
 
 pub fn format_clock(hour: u8, min: u8) -> str {
