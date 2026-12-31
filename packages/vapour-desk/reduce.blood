@@ -67,6 +67,7 @@ pub enum Msg {
     OpenRoom { id: u8 }
     RoomPrev
     RoomNext
+    RoomOpen
     Origin { id: u8 }
     StageApp
     DnsPick { id: u8 }
@@ -184,6 +185,7 @@ pub fn reduce(desk: Desk, msg: Msg) -> Desk {
         .OpenRoom(id) => open_suite_room(desk, id),
         .RoomPrev => step_suite_room(desk, -1),
         .RoomNext => step_suite_room(desk, 1),
+        .RoomOpen => open_selected_room(desk),
         .Origin(id) => pick_origin(desk, id),
         .StageApp => stage_app(desk),
         .DnsPick(id) => pick_dns(desk, id),

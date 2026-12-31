@@ -56,6 +56,14 @@ test "the preset and the iso profile share the image plan names" {
         assert std.sys.Fs.exists("packaging/arch/iso/airootfs/etc/systemd/system/multi-user.target.wants/vapour-display-boot.service") ?? false
         assert std.sys.Fs.exists("packaging/arch/iso/airootfs/etc/systemd/system/multi-user.target.wants/iwd.service") ?? false
         assert std.sys.Fs.exists("packaging/arch/iso/airootfs/etc/systemd/system/multi-user.target.wants/systemd-networkd.service") ?? false
+        let github_iso = std.sys.Fs.read_text(".github/workflows/iso-release.yml")?
+        let tangled_iso = std.sys.Fs.read_text(".tangled/workflows/release.yml")?
+        let container = std.sys.Fs.read_text("packages/vapour-cli/media.blood")?
+        let host = std.sys.Fs.read_text("packages/vapour-cli/media_host.blood")?
+        assert github_iso.contains("packages/vapour-render/logo.jpg") && github_iso.contains("usr/share/vapour/logo.jpg")
+        assert tangled_iso.contains("packages/vapour-render/logo.jpg") && tangled_iso.contains("usr/share/vapour/logo.jpg")
+        assert container.contains("packages/vapour-render/logo.jpg") && container.contains("usr/share/vapour/logo.jpg")
+        assert host.contains("packages/vapour-render/logo.jpg") && host.contains("usr/share/vapour/logo.jpg")
         assert vapour_install.live_medium_ready()
         let loader = std.sys.Fs.read_text("packaging/arch/iso/efiboot/loader/loader.conf")?
         assert loader.contains("default vapour.conf")

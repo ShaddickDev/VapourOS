@@ -42,7 +42,7 @@ priv fn run_live(program: str, argv: [str]) -> bool
     }
 }
 
-priv fn run_quiet(program: str, argv: [str]) -> bool
+pub fn run_quiet(program: str, argv: [str]) -> bool
     needs { std.sys.Process }
 {
     let base = std.sys.command(program)
@@ -115,27 +115,6 @@ pub fn wait_for_internet(max_attempts: u32) -> bool
     false
 }
 
-priv fn apply_multilib() -> bool
-    needs { std.sys.Fs }
-{
-    let conf_opt: Option<str> = try std.sys.Fs.read_text(PACMAN_CONF)
-    let .Some(conf) = conf_opt else { return false }
-    let updated = enable_multilib_conf(conf)
-    if updated == conf { return true }
-    let ok: Option<bool> = try { std.sys.write_text(PACMAN_CONF, updated)?; true }
-    ok ?? false
-}
-
-priv fn mark_provisioned(profile: ProvisionProfile, pkg_count: u64) -> bool
-    needs { std.sys.Fs }
-{
-    let mk: Option<bool> = try { std.sys.Fs.make_dir_all(STATE_DIR)?; true }
-    if !(mk ?? false) { return false }
-    let body = "profile=${profile_name(profile)}\npackages=${pkg_count}\nbus=${vapour_daemon.BUS_NAME}\n"
-    let wr: Option<bool> = try { std.sys.write_text(STATE_FILE, body)?; true }
-    wr ?? false
-}
-
 priv fn format_status() -> str
     needs { std.sys.Fs, std.sys.Process }
 {
@@ -180,23 +159,19 @@ pub fn run_provision(opts: ProvisionOpts) -> str
         return "error: internet not reachable; connect to Wi-Fi/Ethernet and run `vapour update`\n"
     }
 
-    let _ml = apply_multilib()
+    if !apply_multilib() {
+        return "error: could not enable [multilib] in ${PACMAN_CONF}\n"
+    }
     let pacman_args: Vec<str> = ["-Syu", "--noconfirm", "--needed"]
     for p in pkgs { pacman_args.push(p.clone()) }
     if !run_live("pacman", pacman_args) {
         return "error: pacman system update / gaming package installation failed\n"
     }
-
-    // Apply gaming sysctl, ntsync module, scx_lavd scheduler, and Flathub
-    let _sc = run_quiet("sysctl", ["--system"])
-    let _nt = run_quiet("modprobe", ["ntsync"])
-    if std.sys.Fs.exists("/usr/lib/systemd/system/scx_loader.service") ?? false {
-        let _sx = run_quiet("systemctl", ["enable", "--now", "scx_loader.service"])
+    let post = apply_post_steps()
+    if post.len() > 0 { return post }
+    if !mark_provisioned(opts.profile, pkgs.len()) {
+        return "error: could not write ${STATE_FILE}\n"
     }
-    if std.sys.Fs.exists("/usr/bin/flatpak") ?? false {
-        let _fp = run_quiet("flatpak", ["remote-add", "--if-not-exists", "flathub", FLATHUB_URL])
-    }
-    let _mk = mark_provisioned(opts.profile, pkgs.len())
     "ok: vapourised completed system update & ${profile_name(opts.profile)} provisioning (${pkgs.len()} packages)\n"
 }
 

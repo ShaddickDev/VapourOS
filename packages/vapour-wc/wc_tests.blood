@@ -20,6 +20,21 @@ test "wm manages 32 slots, tiling modes, workspaces, focus, fullscreen, and hotk
     assert pl.len() == 2 && pl[0].visible && pl[1].visible
     assert pl[0].rect.w == 1920 && pl[0].rect.h == 1080 && wm.shell_slot == 0
     assert pl[1].rect.y >= BAR_PX && pl[1].rect.w < 1920 && pl[1].rect.h > 0
+    assert wm.bar_px == BAR_PX && wm.bar_top
+    wm.bar_px = vapour_policy.BAR_GLASS_PX.to_i32()
+    let glass = compute_placements(wm)
+    assert glass[1].rect.y >= vapour_policy.BAR_GLASS_PX.to_i32()
+    wm.bar_px = vapour_policy.BAR_SOLID_PX.to_i32()
+    let solid = compute_placements(wm)
+    assert solid[1].rect.y >= vapour_policy.BAR_SOLID_PX.to_i32()
+    wm.bar_px = 0
+    let hidden = compute_placements(wm)
+    assert hidden[1].rect.y < BAR_PX && hidden[1].rect.h > glass[1].rect.h
+    wm.bar_px = BAR_PX
+    wm.bar_top = false
+    let bottom = compute_placements(wm)
+    assert bottom[1].rect.y < BAR_PX && tile_area(wm).y == 0 && tile_area(wm).h == 1080 - BAR_PX
+    wm.bar_top = true
 
     set_fullscreen(mut wm, s1, true)
     let pl_fs = compute_placements(wm)
