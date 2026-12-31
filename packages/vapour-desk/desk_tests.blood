@@ -93,7 +93,7 @@ test "session desk tiles, configures Wayland frames, and stages control-centre p
     let bare = Desk { bar: false, ..one }
     assert tile_rect(bare, 0, 1).h > tile_rect(one, 0, 1).h
 
-    assert fresh_desk.bar && fresh_desk.bar_style is .Glass && fresh_desk.bar_edge is .Top
+    assert fresh_desk.bar && fresh_desk.bar_style is .Slim && fresh_desk.bar_edge is .Top
     assert fresh_desk.bar_items == BAR_ITEMS_ALL
     assert fresh_desk.border_px == 2 && fresh_desk.radius_px == 12 && fresh_desk.gap_px == 12
     let wide = reduce(fresh_desk, .GapPick(3))
@@ -112,7 +112,7 @@ test "session desk tiles, configures Wayland frames, and stages control-centre p
     let hidden = reduce(one, .BarPick(3))
     assert !hidden.bar && tile_rect(hidden, 0, 1).h == tile_rect(bare, 0, 1).h
     let back = reduce(hidden, .ToggleBar)
-    assert back.bar && back.bar_style is .Solid
+    assert back.bar && back.bar_style is .Slim
     let kept = reduce(glass, .ToggleBar)
     assert !kept.bar && kept.bar_style is .Glass
     assert reduce(kept, .ToggleBar).bar_style is .Glass

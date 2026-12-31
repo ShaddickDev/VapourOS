@@ -2,6 +2,8 @@ namespace vapour_desk
 
 test "Look toggles bar items, style, and edge on the same desk" {
     let desk = fresh()
+    assert desk.bar && desk.bar_style is .Slim
+    assert vapour_policy.BAR_SLIM_PX == 26 && vapour_policy.BAR_GLASS_PX == 28 && vapour_policy.BAR_SOLID_PX == 32
     assert desk.bar_items == BAR_ITEMS_ALL && bar_item_count(desk.bar_items) == 5
     assert bar_item_on(desk.bar_items, BAR_ITEM_MARK) && bar_item_on(desk.bar_items, BAR_ITEM_CONTROL)
     let no_spaces = reduce(desk, .BarItem(1))

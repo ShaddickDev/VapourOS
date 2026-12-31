@@ -1,10 +1,10 @@
 # VapourOS Control Plan
 
-One Ctrl+Space sheet. Nine rooms. One search line. The sheet plans and explains. Arch performs the effect.
+One Ctrl+Space panel. Nine rooms. One search line. The panel plans and explains. Arch performs the effect.
 
-Super+Space, or the bar Menu button, opens a system-wide menu. Check, stage, apply, install, and ISO download call `/usr/bin/vapour`. Control sheet and Terminal stay on the menu. Lock and Power off call `/usr/bin/vapour-session`. Disk install stays unfinished and does not run.
+Super+Space opens a system-wide menu. Check, stage, apply, install, and ISO download call `/usr/bin/vapour`. Control and Terminal stay on the menu. Lock and Power off call `/usr/bin/vapour-session`. Disk install stays unfinished and does not run. Escape closes the menu.
 
-The paints stay the four picker themes. Radius 12, frost 14, glass Surface. The sheet is 640px wide and the full height of the session canvas. Heartbeat stays out of the picker. Theme id 4 stays unused.
+The paints stay the listed picker themes. This branch still paints Tadpole, Cliffs, and Ultra deep. The intended set is Tadpole, Cliffs, Ultra deep, Mosslight, Stardust, and Lily Water. The NASA plates stay. Radius 12, frost 14, glass Surface. Control is a 680×420 two-pane panel over the wallpaper: search, a room list, the open room, and one status sentence. Heartbeat stays out of the picker. Theme id 4 stays unused. The bar label stays Control. See `docs/desktop-design.md`.
 
 ## Rooms
 
@@ -22,9 +22,9 @@ The paints stay the four picker themes. Radius 12, frost 14, glass Surface. The 
 
 This desk keeps Look, Display, Power, Gaming, Session, About, Keys, Motion, and Radios. Display still stages for 15 seconds, then Keep or Revert. Power still reads `vapour-policy` and does not write sysctl. Heartbeat still refuses to replace Stardust.
 
-Look sets the gap to none (0), tight (8), room (12), or wide (24), and can still step by four pixels. The clamp stays 0 through 64. The bar is Solid (48), Glass (40), Slim (28), or Hidden, on the top or the bottom edge. Look also turns the mark, workspaces, layout, clock, and Control items on or off. The visible bar follows those choices on the next frame. Border steps by one pixel up to 8. Radius steps by two up to 24. A tiled window is inset by the border. A fullscreen window, including the only window on a workspace, keeps the tile. Glass is the sheet surface. It does not sample the wallpaper. The session still does not take the DRM seat. The same values are a session card in `vapour-lang`: `compositor vapourwc` and `manager vapourwm`. A card that names another compositor is refused.
+Look sets the gap to none (0), tight (8), room (12), or wide (24), and can still step by four pixels. The clamp stays 0 through 64. The bar is Solid (32), Glass (28), Slim (26), or Hidden, on the top or the bottom edge. The fresh desk uses Slim. Look also turns the mark, workspaces, layout, clock, and Control items on or off. The visible bar follows those choices on the next frame. Border steps by one pixel up to 8. Radius steps by two up to 24. A tiled window is inset by the border. A fullscreen window, including the only window on a workspace, keeps the tile. Glass is the sheet surface. It does not sample the wallpaper. The session still does not take the DRM seat. The same values are a session card in `vapour-lang`: `compositor vapourwc` and `manager vapourwm`. A card that names another compositor is refused.
 
-Escape steps back one level: a room, then the sheet. Letters append to the search line while the sheet is open. Backspace removes one letter. The line is key-fed text. It is not a new text field.
+Escape steps back one level: a room, then the panel. Letters append to the search line while the panel is open. Backspace removes one letter. The line is key-fed text. It is not a new text field. Up and Down move the room selection.
 
 ## Search
 

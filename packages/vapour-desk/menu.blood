@@ -1,6 +1,6 @@
 namespace vapour_desk
 
-// System-wide menu. Super+Space or the bar Menu button opens it.
+// System-wide menu. Super+Space opens it. Escape closes it.
 // Desk stays copyable, so the status line lives in a 192-byte buffer.
 
 pub fn menu_note_text(desk: Desk) -> str {
@@ -60,7 +60,6 @@ pub fn paint_menu(desk: Desk, mut v: ui.View<Msg>) {
         if note.len() > 0 {
             v.text("menu-note", note, ink)
         }
-        v.button_styled("menu-close", "Close", hot, .CloseMenu)
-        v.text("menu-left", "Disk install stays unfinished. Lock and Power off call vapour-session.", ink)
+        v.text("menu-left", "Escape closes. Disk install stays unfinished. Lock and Power off call vapour-session.", ink)
     }
 }

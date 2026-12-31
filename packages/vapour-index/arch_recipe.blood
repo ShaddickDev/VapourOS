@@ -86,6 +86,7 @@ pub fn render_pkgbuild(blood_ver: str, blood_sha256: str) -> str {
       install -d "$${pkgdir}/usr/share/vapour/plates" "$${pkgdir}/usr/share/vapour/cinematics"
       cp -a "$${startdir}/../../packages/vapour-render/plates/." "$${pkgdir}/usr/share/vapour/plates/"
       cp -a "$${startdir}/../../packages/vapour-render/cinematics/." "$${pkgdir}/usr/share/vapour/cinematics/"
+      install -Dm644 "$${startdir}/../../packages/vapour-render/logo.jpg" "$${pkgdir}/usr/share/vapour/logo.jpg"
       install -Dm644 /dev/stdin "$${pkgdir}/usr/share/wayland-sessions/vapouros.desktop" <<'SESSION'
     [Desktop Entry]
     Name=VapourOS

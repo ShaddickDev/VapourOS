@@ -13,7 +13,7 @@ pub const SHADER_GIB: u64 = 1024 * 1024 * 1024
 pub const SHADER_DEFAULT: u64 = 12 * SHADER_GIB
 pub const SHADER_MAX: u64 = 32 * SHADER_GIB
 
-pub const DEFAULT_TEXT: str = "seat host\ncompositor vapourwc\nmanager vapourwm\ngap room\nbar solid\nedge top\nborder 2\nradius 12\nlayout dwindle\nproton valve\nanticheat no\nshader 12G\ngpu amd\nsched auto\nnice off\nntsync on\ndisk linux\nagent none\nvoice off\n"
+pub const DEFAULT_TEXT: str = "seat host\ncompositor vapourwc\nmanager vapourwm\ngap room\nbar slim\nedge top\nborder 2\nradius 12\nlayout dwindle\nproton valve\nanticheat no\nshader 12G\ngpu amd\nsched auto\nnice off\nntsync on\ndisk linux\nagent none\nvoice off\n"
 
 @derive(Copy, Eq)
 pub enum Seat { Host, Drm }
@@ -86,7 +86,7 @@ pub fn default_card() -> SessionCard {
         compositor: .VapourWc,
         manager: .VapourWm,
         gap_px: vapour_policy.GAP_ROOM,
-        bar: .Solid,
+        bar: .Slim,
         edge: .Top,
         border_px: 2,
         radius_px: 12,

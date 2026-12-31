@@ -18,4 +18,5 @@ test "picker skies have NASA plates; storm is not listed" {
     assert plate_credit(THEME_MOSSLIGHT).contains("UGC 10214") && plate_credit(THEME_MOSSLIGHT).contains("heic0206a")
     assert theme_on(THEME_HEARTBEAT, .Installer) == THEME_MOSSLIGHT
     assert PLATE_COUNT == 4
+    assert logo_file() == "logo.jpg" && LOGO_PX == 256
 }

@@ -146,7 +146,6 @@ priv fn paint_session(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.Sty
         v.button_styled("a-g", s(desk, "game"), chip, .OpenGame)
     }
     v.row("sess", ui.Box { gap: 4.0 }) { mut v =>
-        v.button_styled("s-c", s(desk, "close"), chip, .CloseFocus)
         v.button_styled("s-p", s(desk, "scratch"), chip, .ToggleScratch)
         let bar_label = if desk.bar { s(desk, "hide_bar") } else { s(desk, "show_bar") }
         v.button_styled("s-b", bar_label, chip, .ToggleBar)
@@ -189,7 +188,7 @@ priv fn paint_session(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.Sty
             i = i + 1
         }
     }
-    v.text("keys", "Letters search while Control is open. Esc steps back.", ink)
+    v.text("keys", "Letters search while Control is open. Esc steps back. Super+Q closes the focused window.", ink)
 }
 
 priv fn paint_about(ink: ui.StyleId, mut v: ui.View<Msg>) {

@@ -11,7 +11,7 @@ test "session card names vapourwc and vapourwm and refuses unsafe gaming mixes" 
     assert check(home) is .Ready
     assert home.seat is .Host && home.compositor is .VapourWc && home.manager is .VapourWm
     assert home.gap_px == vapour_policy.GAP_ROOM && home.border_px == 2 && home.radius_px == 12
-    assert home.bar is .Solid && home.edge is .Top && home.layout is .Dwindle
+    assert home.bar is .Slim && home.edge is .Top && home.layout is .Dwindle
     assert home.proton is .Valve && proton_for(home) is .Valve && home.ntsync && home.voice is .Off
     assert home.shader_bytes == SHADER_DEFAULT && shader_env(home.gpu) == "MESA_SHADER_CACHE_MAX_SIZE"
     assert ntsync_off_switch(home).len() == 0

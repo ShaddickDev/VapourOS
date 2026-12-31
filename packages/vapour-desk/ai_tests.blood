@@ -26,4 +26,7 @@ test "first use names Grok, other kinds stay optional, and ask stays unrun" {
     assert control.centre && !control.ai.assistant_open
     let first_control = reduce(fresh_desk, .RunBind(0))
     assert first_control.centre && !first_control.ai.setup.setup_done
+    assert first_control.suite.inside && first_control.suite.room is .Desk
+    let next_room = reduce(first_control, .RoomNext)
+    assert next_room.suite.room is .Machine
 }
