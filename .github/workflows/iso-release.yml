@@ -94,17 +94,10 @@ jobs:
           Type=Application
           DesktopNames=VapourOS
           SESSION
-          cp packaging/arch/iso/airootfs/usr/bin/vapour /out/vapour
-          cp packaging/arch/iso/airootfs/usr/bin/vapour /out/vapour-media-installer-x86_64
-          cp packaging/arch/iso/airootfs/usr/bin/vapourised /out/vapourised
-          cp packaging/arch/iso/airootfs/usr/bin/vapourwc /out/vapourwc
-          cp packaging/arch/iso/airootfs/usr/bin/vapour-desk /out/vapour-desk
-          cp packaging/arch/iso/airootfs/usr/bin/vapour-usb-helper /out/vapour-usb-helper
-          cp packaging/arch/iso/airootfs/usr/bin/vapour-sign-helper /out/vapour-sign-helper
           cp /source/.tangled/ci/pacman.conf packaging/arch/iso/pacman.conf
           mkarchiso -v -w /tmp/archiso-work -o /out packaging/arch/iso
           cd /out
-          sha256sum vapouros-0.1.0-x86_64.iso vapour-media-installer-x86_64 vapour vapourised vapourwc vapour-desk vapour-usb-helper vapour-sign-helper > SHA256SUMS.txt
+          sha256sum vapouros-0.1.0-x86_64.iso > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
           test -s /out/vapouros-0.1.0-x86_64.iso
           ls -lh /out
@@ -134,18 +127,12 @@ jobs:
             cd release-out
             sha256sum -c SHA256SUMS.txt
           )
+          iso_sha=$(awk '/[[:space:]]vapouros-0\.1\.0-x86_64\.iso$/ { print $1; exit }' release-out/SHA256SUMS.txt)
+          test -n "${iso_sha}"
           {
-            echo "VapourOS ${tag}"
-            echo
-            echo "Arch Linux x86_64 BIOS + UEFI live image (syslinux + systemd-boot, stock Arch linux, Pure Blood vapourwc + vapour-desk). Fortnite has not been run from this tree. linux-vapour, session lock, and the disk installer are unfinished. Run sudo vapour update after boot to provision gaming packages."
-            echo
-            echo "ISO media tool (any Linux x86_64; does not install to disk): https://github.com/ShaddickDev/VapourOS/releases/download/${tag}/vapour-media-installer-x86_64"
-            echo "Direct ISO download: https://github.com/ShaddickDev/VapourOS/releases/download/${tag}/vapouros-0.1.0-x86_64.iso"
-            echo
-            echo "The same image is the download on Linux and on Windows."
-            echo "Source: https://tangled.org/shaddickdev.tngl.sh/VapourOS"
-            echo
-            cat release-out/SHA256SUMS.txt
+            echo "VapourOS ${tag} is an Arch Linux x86_64 live ISO (BIOS + UEFI)."
+            echo "Download: https://github.com/ShaddickDev/VapourOS/releases/download/${tag}/vapouros-0.1.0-x86_64.iso"
+            echo "SHA-256: ${iso_sha}"
           } > "${RUNNER_TEMP}/notes.md"
           if ! gh release view "${tag}" >/dev/null 2>&1; then
             if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
@@ -158,15 +145,14 @@ jobs:
           fi
           gh release upload "${tag}" \
             release-out/vapouros-0.1.0-x86_64.iso \
-            release-out/vapour-media-installer-x86_64 \
             release-out/SHA256SUMS.txt \
-            release-out/vapour \
-            release-out/vapourised \
-            release-out/vapourwc \
-            release-out/vapour-desk \
-            release-out/vapour-usb-helper \
-            release-out/vapour-sign-helper \
             --clobber
+          gh release view "${tag}" --json assets --jq '.assets[].name' | while read -r asset; do
+            case "${asset}" in
+              vapouros-0.1.0-x86_64.iso|SHA256SUMS.txt) ;;
+              *) gh release delete-asset "${tag}" "${asset}" --yes ;;
+            esac
+          done
           {
             echo "### ${tag}"
             echo

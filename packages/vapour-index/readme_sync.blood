@@ -60,12 +60,6 @@ pub fn render_downloads_block(toolchain: str, sha256: str) -> str {
     out.push("curl -fL -o SHA256SUMS.txt ${dl}/SHA256SUMS.txt\n")
     out.push("sha256sum -c SHA256SUMS.txt --ignore-missing\n")
     out.push("```\n\n")
-    out.push("Or fetch the ISO with the media tool on any Linux `x86_64` host. It does not install to disk.\n\n")
-    out.push("```sh\n")
-    out.push("curl -fL -o vapour-media-installer-x86_64 ${dl}/vapour-media-installer-x86_64\n")
-    out.push("chmod +x vapour-media-installer-x86_64\n")
-    out.push("./vapour-media-installer-x86_64 media download\n")
-    out.push("```\n\n")
     out.push("Linux and Windows download the same ISO. This tree ships no Windows USB writer. After boot, flash a stick with `vapour usb flash ISO /dev/sdX --confirm`.\n\n")
     out.push("Pinned toolchain: [blood-${toolchain}-linux-x86_64.tar.gz](${url}) · SHA-256 `${sha256}`.\n")
     out
