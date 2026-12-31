@@ -1,0 +1,22 @@
+namespace vapour_session_host
+
+test "session host plans foot, compositor commands, shutdown verbs, and lock policy" {
+    assert layout_token("Master") == "MasterStack"
+    assert layout_token("nope") == ""
+    assert parse_workspace("3") == 3 && parse_workspace("0") == 0
+    assert verb_of("poweroff") is .Some(_) && verb_of("reboot") is .Some(_)
+    assert systemctl_verb(.Poweroff) == "poweroff" && systemctl_verb(.Reboot) == "reboot"
+    assert !vapour_shutdown.CALLS_REBOOT
+    assert !vapour_shutdown.asks_kexec(.Poweroff) && vapour_shutdown.writes_handoff(.Reboot)
+    assert !HASHES_IN_BLOOD && !vapour_lock.HASHES_SECRET
+    assert pin_ok("correcthorse") && !pin_ok("1234")
+    assert profile_token("saver") == "power-saver"
+    assert dns_servers(.Quad9).len() == 2
+    assert parse_u32("40") == 40
+    provide { Crypt } {
+        let hash = host_crypt("correcthorse", "$$6$$vapourtestsalt01")
+        assert hash.len() > 8
+        assert hash_matches("correcthorse", hash)
+        assert !hash_matches("wrong-pin-value", hash)
+    }
+}

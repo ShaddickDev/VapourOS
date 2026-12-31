@@ -123,6 +123,9 @@ pub fn build_live_binaries(bin_dir: str) -> str
     if !build_release("vapour_display_host.main", "${bin_dir}/vapour-display", false) {
         return "error: step 2 failed (`blood build vapour_display_host.main --release`).\n"
     }
+    if !build_release("vapour_session_host.main", "${bin_dir}/vapour-session", false) {
+        return "error: step 2 failed (`blood build vapour_session_host.main --release`).\n"
+    }
     if !build_release("vapour_wc.main", "${bin_dir}/vapourwc", true) {
         return "error: step 2 failed (`blood build vapour_wc.main --release --export-rt`).\n"
     }

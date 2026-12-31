@@ -223,7 +223,7 @@ pub fn run_bind(desk: Desk, index: u8) -> Desk {
     match row.action {
         .Control => toggle_centre_sheet(desk),
         .Lock => toggle_cover(desk),
-        .Terminal => open_client(desk, .Terminal),
+        .Terminal => desk,
         .Close => close_focused(desk),
         .FocusNext => focus_delta(desk, 1),
         .FocusPrev => focus_delta(desk, -1),

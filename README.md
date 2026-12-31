@@ -1,6 +1,6 @@
 # VapourOS
 
-Pure Blood desktop preview for Arch Linux `x86_64`. First-party code is `anomalyco/blood`. The live ISO boots stock Arch `linux` into a Wayland session (`vapourwc` + `vapour-desk`). First use sets the language and opens Grok. Other agents stay optional. Try it in a VM first. There is no disk installer, no session lock, and no shipped `linux-vapour`. Fortnite has not been run from this tree.
+Pure Blood desktop preview for Arch Linux `x86_64`. First-party code is `anomalyco/blood`. The live ISO boots stock Arch `linux` into a Wayland session (`vapourwc` + `vapour-desk`). First use sets the language and opens Grok. Other agents stay optional. Try it in a VM first. There is no disk installer and no shipped `linux-vapour`. Session lock uses a PIN. Fortnite has not been run from this tree.
 
 ## Download
 

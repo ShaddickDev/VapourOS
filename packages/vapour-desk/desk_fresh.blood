@@ -61,5 +61,6 @@ pub fn fresh() -> Desk {
         pending_act: 0,
         menu_note: [0; 192],
         menu_note_len: 0,
+        pending_stop: 0,
     }
 }

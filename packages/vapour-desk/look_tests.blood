@@ -5,7 +5,7 @@ test "the session starts on the boot cinematic and Stop plays shutdown or restar
     assert desk.cine == CINE_BOOT && desk.cine_frame == 0 && !desk.look.ready
     assert cine_count(CINE_BOOT) == 4 && cine_count(CINE_SHUT) == 3
     let shut = reduce(desk, .StopPick(0))
-    assert shut.cine == CINE_SHUT && shut.suite.stop_chosen
+    assert shut.cine == CINE_SHUT && shut.suite.stop_chosen && shut.pending_stop == 1
     let shut_done = tick_cine(tick_cine(tick_cine(Desk { cine_at: 1, cine_frame: 2, ..shut }, 1 + CINE_HOLD_NS), 1 + CINE_HOLD_NS), 1 + CINE_HOLD_NS)
     assert shut_done.cine == CINE_NONE
     let rest = reduce(desk, .StopPick(2))

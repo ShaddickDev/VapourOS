@@ -61,6 +61,6 @@ pub fn paint_menu(desk: Desk, mut v: ui.View<Msg>) {
             v.text("menu-note", note, ink)
         }
         v.button_styled("menu-close", "Close", hot, .CloseMenu)
-        v.text("menu-left", "Disk install, lock PIN, and power-off stay unfinished.", ink)
+        v.text("menu-left", "Disk install stays unfinished. Lock and Power off call vapour-session.", ink)
     }
 }

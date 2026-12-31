@@ -6,7 +6,7 @@ pub fn query_key(desk: Desk, ch: u32) -> Desk {
     if desk.menu { return desk }
     if desk.ai.assistant_open { return Desk { ai: type_prompt(desk.ai, ch), ..desk } }
     if desk.centre { return Desk { suite: vapour_control.type_query(desk.suite, ch), ..desk } }
-    if ch == 110 { return open_client(desk, .Terminal) }
+    if ch == 110 { return desk }
     if ch == 113 { return close_focused(desk) }
     desk
 }
@@ -56,7 +56,7 @@ pub fn pick_stop(desk: Desk, id: u8) -> Desk {
 }
 
 pub fn start_stop_cine(desk: Desk, id: u8) -> Desk {
-    start_cine(desk, if id == 2 { CINE_REST } else { CINE_SHUT })
+    Desk { pending_stop: id + 1, ..start_cine(desk, if id == 2 { CINE_REST } else { CINE_SHUT }) }
 }
 
 pub fn desk_home_line(desk: Desk) -> str {

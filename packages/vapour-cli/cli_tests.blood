@@ -27,7 +27,7 @@ test "vapour CLI routes version, themes, boot commands and status formatting cle
     let plan = format_media_plan(false)
     let dry = format_media_plan(true)
     assert plan.contains(vapour_usb.LINUX_DOWNLOAD) && plan.contains("mkarchiso") && plan.contains(RELEASE_BASE_URL)
-    assert dry.contains("dry-run") && dry.contains("blood build vapour_cli.main") && dry.contains("vapourised.main") && dry.contains("vapour_usb_helper.main") && dry.contains("vapour_sign_helper.main") && dry.contains("vapour_net_host.main") && dry.contains("vapour_display_host.main")
+    assert dry.contains("dry-run") && dry.contains("blood build vapour_cli.main") && dry.contains("vapourised.main") && dry.contains("vapour_usb_helper.main") && dry.contains("vapour_sign_helper.main") && dry.contains("vapour_net_host.main") && dry.contains("vapour_display_host.main") && dry.contains("vapour_session_host.main")
     assert MEDIA_HELP.contains("vapour media download")
     assert CLI_HELP.contains("vapour update [check|stage|apply]") && CLI_HELP.contains("vapour install")
     assert install_name_ok("foot") && install_name_ok("firefox") && !install_name_ok("../pacman")

@@ -1,0 +1,96 @@
+namespace vapour_session_host
+
+// Control wishes that can change this host: backlight, power profile, DNS.
+
+pub fn apply_brightness(percent_text: str) -> str
+    needs { std.sys.Fs }
+{
+    let pct = parse_u32(percent_text)
+    if pct > 100 { return "error: brightness is 0 to 100\n" }
+    let listed: Option<Vec<std.sys.DirEntry>> = try std.sys.Fs.list("/sys/class/backlight")
+    let .Some(entries) = listed else { return "ok: no backlight device on this host\n" }
+    if entries.len() == 0 { return "ok: no backlight device on this host\n" }
+    let wrote: u32 = 0
+    for e in entries {
+        let base = "/sys/class/backlight/${e.name}"
+        let max_txt: Option<str> = try std.sys.Fs.read_text("${base}/max_brightness")
+        let .Some(max_s) = max_txt else { continue }
+        let maxv = parse_u32(max_s.trim())
+        if maxv == 0 { continue }
+        let value = (maxv * pct) / 100
+        let ok: Option<bool> = try { std.sys.write_text("${base}/brightness", "${value}\n")?; true }
+        if ok ?? false { wrote = wrote + 1 }
+    }
+    if wrote == 0 { return "ok: backlight present but not writable\n" }
+    "ok: brightness ${pct} on ${wrote} device(s)\n"
+}
+
+pub fn profile_token(name: str) -> str {
+    if name == "saver" || name == "power-saver" { return "power-saver" }
+    if name == "performance" { return "performance" }
+    "balanced"
+}
+
+pub fn apply_power_profile(name: str) -> str
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process }
+{
+    let token = profile_token(name)
+    if dry_run() { return "ok: dry-run power profile ${token}\n" }
+    if std.sys.Fs.exists("/usr/bin/powerprofilesctl") ?? false {
+        if run_ok("powerprofilesctl", ["set", token.clone()]) { return "ok: powerprofilesctl ${token}\n" }
+    }
+    if std.sys.Fs.exists("/sys/firmware/acpi/platform_profile") ?? false {
+        let mapped = if token == "power-saver" { "low-power" } else if token == "performance" { "performance" } else { "balanced" }
+        let ok: Option<bool> = try { std.sys.write_text("/sys/firmware/acpi/platform_profile", "${mapped}\n")?; true }
+        if ok ?? false { return "ok: platform_profile ${mapped}\n" }
+    }
+    "ok: no power-profile writer on this host; session value kept\n"
+}
+
+pub fn dns_servers(service: vapour_net.DnsService) -> Vec<str> {
+    match service {
+        .Quad9 => ["9.9.9.9", "149.112.112.112"],
+        .Cloudflare => ["1.1.1.1", "1.0.0.1"],
+        .Mullvad => ["194.242.2.2", "194.242.2.3"],
+        .Off | .Own => [],
+    }
+}
+
+pub fn dns_from_id(id: u8) -> vapour_net.DnsService {
+    if id == 1 { return .Cloudflare }
+    if id == 2 { return .Mullvad }
+    .Quad9
+}
+
+pub fn apply_dns(id: u8) -> str
+    needs { std.sys.Env, std.sys.Process }
+{
+    let service = dns_from_id(id)
+    let servers = dns_servers(service)
+    if servers.len() == 0 { return "error: DNS service has no servers\n" }
+    if dry_run() { return "ok: dry-run DNS ${servers[0]}\n" }
+    let link = std.sys.Env.var("VAPOUR_DNS_LINK")
+    let iface = if link is .Some(n) && n.len() > 0 { n } else { "vapour0" }
+    if run_ok("resolvectl", dns_argv(iface, servers)) { return "ok: resolvectl DNS\n" }
+    let sudo_argv: Vec<str> = ["-n", "resolvectl"]
+    let direct = dns_argv(iface, servers)
+    for a in direct { sudo_argv.push(a.clone()) }
+    if run_ok("sudo", sudo_argv) { return "ok: resolvectl DNS via sudo\n" }
+    "error: resolvectl did not apply DNS\n"
+}
+
+priv fn dns_argv(iface: str, servers: Vec<str>) -> Vec<str> {
+    let argv: Vec<str> = ["dns", iface.clone()]
+    for s in servers { argv.push(s.clone()) }
+    argv
+}
+
+pub fn parse_u32(text: str) -> u32 {
+    let n: u32 = 0
+    for i in 0..text.len() {
+        let b = text.byte(i)
+        if b < 48 || b > 57 { break }
+        n = n * 10 + (b - 48).to_u32()
+    }
+    n
+}

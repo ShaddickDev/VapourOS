@@ -1,0 +1,209 @@
+namespace vapour_wc
+
+// Desk and lock commands. vapourwc owns real windows. Files carry the wishes.
+
+pub fn ctl_dir() -> str
+    needs { std.sys.Env, std.sys.Process }
+{
+    let xdg = std.sys.Env.var("XDG_RUNTIME_DIR")
+    if xdg is .Some(dir) && dir.len() > 0 { return "${dir}/vapour" }
+    let base = std.sys.command("id")
+    let cmd = std.sys.Command { args: ["-u"], ..base }
+    let out_opt: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+    let uid = if out_opt is .Some(out) { out.stdout.trim() } else { "0" }
+    "/tmp/vapour-${uid}"
+}
+
+pub fn parse_u32_cmd(s: str) -> u32 {
+    let acc: u32 = 0
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if b < 48 || b > 57 { return acc }
+        acc = acc * 10 + (b - 48).to_u32()
+    }
+    acc
+}
+
+pub fn layout_from_token(name: str) -> Option<vapour_policy.LayoutMode> {
+    if name == "Dwindle" { return .Some(vapour_policy.LayoutMode.Dwindle) }
+    if name == "MasterStack" { return .Some(vapour_policy.LayoutMode.MasterStack) }
+    if name == "Scrolling" { return .Some(vapour_policy.LayoutMode.Scrolling) }
+    if name == "Monocle" { return .Some(vapour_policy.LayoutMode.Monocle) }
+    if name == "Float" { return .Some(vapour_policy.LayoutMode.Float) }
+    .None
+}
+
+pub fn spawn_detached_prog(program: str, argv: Vec<str>)
+    needs { std.sys.Process }
+{
+    let base = std.sys.command(program)
+    let cmd = std.sys.Command { args: argv.clone(), ..base }
+    let opts = std.sys.SpawnOptions {
+        stdin: .Null, stdout: .Inherit, stderr: .Inherit,
+        own_group: true, reset_sigpipe: true, detached: true,
+    }
+    let child_opt: Option<std.sys.IoChild> = try std.sys.spawn_io(cmd, opts)
+    match move child_opt {
+        .Some(child) => {
+            let dr = std.sys.IoChild.detach(move child)
+            match move dr {
+                .Ok(_) => {},
+                .Err(e) => {
+                    let std.sys.IoDetachError { child: ch, error: _ } = move e
+                    std.sys.IoChild.abort(move ch)
+                },
+            }
+        },
+        .None => {},
+    }
+}
+
+pub fn desk_bin() -> str
+    needs { std.sys.Fs }
+{
+    if std.sys.Fs.exists("/usr/bin/vapour-desk") ?? false { "/usr/bin/vapour-desk" } else { "vapour-desk" }
+}
+
+pub fn begin_lock(mut srv: Server)
+    needs { Wlr, std.sys.Fs, std.sys.Process }
+{
+    if srv.locked { return }
+    srv.locked = true
+    srv.lock_slot = -1
+    hide_session_windows(srv)
+    spawn_detached_prog(desk_bin(), ["lock"])
+}
+
+pub fn arm_ctl_timer(mut srv: Server, box_id: u64)
+    needs { Wl, Sys }
+{
+    let timer_cb = Sys.dlsym(0, c"vapourwc_on_ctl_timer")
+    if timer_cb == 0 { return }
+    let timer = Wl.event_loop_add_timer(srv.event_loop, timer_cb, box_id)
+    if timer == 0 { return }
+    srv.ctl_timer = timer
+    let _tu = Wl.event_source_timer_update(timer, 80)
+}
+
+pub fn hide_session_windows(srv: Server)
+    needs { Wlr }
+{
+    for i in 0..MAX_WINDOWS {
+        let w = srv.wm.windows[i]
+        if w.active && w.scene_tree_ptr != 0 {
+            let keep = srv.locked && srv.lock_slot == i.to_i32()
+            Wlr.scene_node_set_enabled(w.scene_tree_ptr, keep)
+        }
+    }
+    Wlr.seat_keyboard_clear_focus(srv.seat)
+}
+
+pub fn finish_unlock(mut srv: Server)
+    needs { Wlr }
+{
+    srv.locked = false
+    if srv.lock_rect != 0 { Wlr.scene_node_set_enabled(srv.lock_rect, false) }
+    if srv.lock_slot >= 0 && srv.lock_slot.to_u64() < MAX_WINDOWS {
+        let w = srv.wm.windows[srv.lock_slot.to_u64()]
+        if w.active && w.toplevel_ptr != 0 { Wlr.xdg_toplevel_send_close(w.toplevel_ptr) }
+    }
+    srv.lock_slot = -1
+    retile_and_focus(mut srv)
+}
+
+pub fn note_lock_window(mut srv: Server, slot: i32)
+    needs { Wlr }
+{
+    if !srv.locked || slot < 0 { return }
+    if srv.lock_slot < 0 { srv.lock_slot = slot }
+    if srv.lock_rect != 0 { Wlr.scene_node_raise_to_top(srv.lock_rect) }
+    let w = srv.wm.windows[slot.to_u64()]
+    if w.scene_tree_ptr != 0 {
+        Wlr.scene_node_set_enabled(w.scene_tree_ptr, true)
+        Wlr.scene_node_raise_to_top(w.scene_tree_ptr)
+        Wlr.scene_node_set_position(w.scene_tree_ptr, 0, 0)
+    }
+    if w.toplevel_ptr != 0 {
+        let _s = Wlr.xdg_toplevel_set_size(w.toplevel_ptr, srv.wm.output_w, srv.wm.output_h)
+        let _a = Wlr.xdg_toplevel_set_activated(w.toplevel_ptr, true)
+        let _f = Wlr.xdg_toplevel_set_fullscreen(w.toplevel_ptr, true)
+    }
+}
+
+pub fn apply_ctl_line(mut srv: Server, line: str)
+    needs { Wlr, Sys, std.sys.Fs, std.sys.Process }
+{
+    let text = line.trim()
+    if text.len() == 0 { return }
+    if text == "lock" { begin_lock(mut srv); return }
+    if text == "unlock" { finish_unlock(mut srv); return }
+    if text == "close" {
+        if srv.wm.focused_slot >= 0 && srv.wm.focused_slot.to_u64() < MAX_WINDOWS {
+            let fw = srv.wm.windows[srv.wm.focused_slot.to_u64()]
+            if fw.active && fw.toplevel_ptr != 0 { Wlr.xdg_toplevel_send_close(fw.toplevel_ptr) }
+        }
+        return
+    }
+    if text.starts_with("workspace ") {
+        let ws = parse_u32_cmd(text[10..text.len()]).to_u8()
+        switch_workspace(mut srv.wm, ws)
+        if !srv.locked { retile_and_focus(mut srv) }
+        return
+    }
+    if text.starts_with("layout ") {
+        let .Some(mode) = layout_from_token(text[7..text.len()]) else { return }
+        srv.wm.mode = mode
+        if !srv.locked { retile_and_focus(mut srv) }
+        return
+    }
+    if text.starts_with("gap ") {
+        srv.wm.gap_px = parse_u32_cmd(text[4..text.len()])
+        if !srv.locked { retile_and_focus(mut srv) }
+        return
+    }
+    if text.starts_with("master ") {
+        srv.wm.master_permille = parse_u32_cmd(text[7..text.len()])
+        if !srv.locked { retile_and_focus(mut srv) }
+    }
+}
+
+pub fn poll_ctl(mut srv: Server)
+    needs { Wlr, Sys, std.sys.Env, std.sys.Fs, std.sys.Process }
+{
+    let dir = ctl_dir()
+    let made: Option<bool> = try { std.sys.Fs.make_dir_all(dir)?; true }
+    let _ = made
+    let path = "${dir}/wc.cmd"
+    if !(std.sys.Fs.exists(path) ?? false) { return }
+    let text: Option<str> = try std.sys.Fs.read_text(path)
+    let removed: Option<bool> = try { std.sys.Fs.remove(path)?; true }
+    let _ = removed
+    let .Some(body) = text else { return }
+    for line in body.lines() {
+        apply_ctl_line(mut srv, line)
+    }
+    let layout = match srv.wm.mode {
+        .Dwindle => "Dwindle",
+        .MasterStack => "MasterStack",
+        .Scrolling => "Scrolling",
+        .Monocle => "Monocle",
+        .Float => "Float",
+    }
+    let locked = if srv.locked { "1" } else { "0" }
+    let wrote: Option<bool> = try { std.sys.write_text("${dir}/wc.state", "workspace ${srv.wm.workspace}\nlayout ${layout}\ngap ${srv.wm.gap_px}\nlocked ${locked}\n")?; true }
+    let _ = wrote
+}
+
+@export("vapourwc_on_ctl_timer")
+pub fn on_ctl_timer(box_id: u64) -> i32 {
+    provide { std.sys.Host, std.Unsafe, Wl, Wlr, Sys } {
+        let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
+            poll_ctl(mut srv)
+            if srv.ctl_timer != 0 {
+                let _tu = Wl.event_source_timer_update(srv.ctl_timer, 80)
+            }
+            true
+        }
+    }
+    0
+}

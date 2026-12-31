@@ -45,6 +45,7 @@ pub fn render_pkgbuild(blood_ver: str, blood_sha256: str) -> str {
       BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_CPU=generic "$${blood_bin}" build vapour_sign_helper.main --release -o "$${srcdir}/vapour-sign-helper"
       BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_CPU=generic "$${blood_bin}" build vapour_net_host.main --release -o "$${srcdir}/vapour-net"
       BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_CPU=generic "$${blood_bin}" build vapour_display_host.main --release -o "$${srcdir}/vapour-display"
+      BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_CPU=generic "$${blood_bin}" build vapour_session_host.main --release -o "$${srcdir}/vapour-session"
     }
     
     check() {
@@ -65,6 +66,7 @@ pub fn render_pkgbuild(blood_ver: str, blood_sha256: str) -> str {
       install -Dm755 "$${srcdir}/vapour-sign-helper" "$${pkgdir}/usr/bin/vapour-sign-helper"
       install -Dm755 "$${srcdir}/vapour-net" "$${pkgdir}/usr/bin/vapour-net"
       install -Dm755 "$${srcdir}/vapour-display" "$${pkgdir}/usr/bin/vapour-display"
+      install -Dm755 "$${srcdir}/vapour-session" "$${pkgdir}/usr/bin/vapour-session"
       cp -a "$${srcdir}/wgpu/lib/libwgpu_native.so"* "$${pkgdir}/usr/lib/" 2>/dev/null || {
         install -d "$${pkgdir}/usr/lib"
         cp -a "$${srcdir}/wgpu/lib/libwgpu_native.so"* "$${pkgdir}/usr/lib/"
@@ -117,6 +119,7 @@ pub const ISO_PROFILE: str = """
       ["/usr/bin/vapour-sign-helper"]="0:0:755"
       ["/usr/bin/vapour-net"]="0:0:755"
       ["/usr/bin/vapour-display"]="0:0:755"
+      ["/usr/bin/vapour-session"]="0:0:755"
       ["/usr/lib/libwgpu_native.so"]="0:0:755"
       ["/etc/vapour/eac-cmdline"]="0:0:644"
       ["/etc/sudoers.d/vapour-live"]="0:0:440"

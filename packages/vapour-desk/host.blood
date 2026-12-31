@@ -1,7 +1,7 @@
 namespace vapour_desk
 
-// Menu clicks call the Blood CLI. The session still does not write a disk,
-// check a lock PIN, or power the machine off.
+// Menu clicks call the Blood CLI. Lock and power-off call /usr/bin/vapour-session.
+// The session still does not write a disk.
 
 priv fn vapour_bin() -> str
     needs { std.sys.Fs }
@@ -78,6 +78,14 @@ priv fn with_root(id: u8, move argv: Vec<str>) -> (str, Vec<str>)
 pub fn run_menu_id(id: u8) -> str
     needs { std.sys.Fs, std.sys.Process }
 {
+    if id == 10 {
+        request_lock()
+        return "started lock"
+    }
+    if id == 11 {
+        apply_stop_now(0)
+        return "started power off"
+    }
     if !(vapour_control.menu_runs(id)) {
         return vapour_control.menu_refusal(id)
     }
@@ -85,7 +93,7 @@ pub fn run_menu_id(id: u8) -> str
         return "Control sheet"
     }
     if vapour_control.menu_kind(id) is .Terminal {
-        if spawn_detached("foot", []) { return "started foot" }
+        if spawn_session_terminal() { return "started foot" }
         return "error: foot did not start. Super+Return is the compositor terminal bind."
     }
     let argv = cli_argv(id)
@@ -102,8 +110,9 @@ pub fn run_menu_id(id: u8) -> str
 }
 
 pub fn spawn_session_terminal() -> bool
-    needs { std.sys.Process }
+    needs { std.sys.Fs, std.sys.Process }
 {
+    if invoke_session(["foot"]) { return true }
     spawn_detached("foot", [])
 }
 

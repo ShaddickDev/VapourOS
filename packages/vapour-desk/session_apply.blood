@@ -1,0 +1,143 @@
+namespace vapour_desk
+
+// Desk clicks reach /usr/bin/vapour-session. vapourwc still owns real windows.
+
+pub fn session_bin() -> str
+    needs { std.sys.Fs }
+{
+    if std.sys.Fs.exists("/usr/bin/vapour-session") ?? false { "/usr/bin/vapour-session" } else { "vapour-session" }
+}
+
+pub fn invoke_session(argv: Vec<str>) -> bool
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let base = std.sys.command(session_bin())
+    let cmd = std.sys.Command { args: argv.clone(), ..base }
+    let out_opt: Option<std.sys.Output> = try std.sys.Process.run_status(cmd)
+    let .Some(out) = out_opt else { return false }
+    match out.status {
+        .Code { code } => code == 0,
+        _ => false,
+    }
+}
+
+pub fn launch_terminal()
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let _ = invoke_session(["foot"])
+}
+
+pub fn tell_workspace(n: u8)
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let _ = invoke_session(["wc", "workspace", "${n}"])
+}
+
+pub fn layout_token(mode: vapour_policy.LayoutMode) -> str {
+    match mode {
+        .Dwindle => "Dwindle",
+        .MasterStack => "MasterStack",
+        .Scrolling => "Scrolling",
+        .Monocle => "Monocle",
+        .Float => "Float",
+    }
+}
+
+pub fn tell_layout(desk: Desk)
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let _ = invoke_session(["wc", "layout", layout_token(desk.mode)])
+    let _ = invoke_session(["wc", "gap", "${desk.gap_px}"])
+    let _ = invoke_session(["wc", "master", "${desk.master_permille}"])
+}
+
+pub fn request_lock()
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let _ = invoke_session(["lock"])
+}
+
+pub fn request_unlock()
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let _ = invoke_session(["unlock"])
+}
+
+pub fn request_close()
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let _ = invoke_session(["wc", "close"])
+}
+
+pub fn apply_brightness_now(desk: Desk)
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let _ = invoke_session(["brightness", "${desk.committed.output.brightness_percent}"])
+    let display = if std.sys.Fs.exists("/usr/bin/vapour-display") ?? false { "/usr/bin/vapour-display" } else { "vapour-display" }
+    let base = std.sys.command(display)
+    let cmd = std.sys.Command { args: ["keep", "--confirm"], ..base }
+    let ran: Option<std.sys.Output> = try std.sys.Process.run_status(cmd)
+    let _ = ran
+}
+
+pub fn apply_power_now(desk: Desk)
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let name = match desk.power {
+        .Saver => "saver",
+        .Balanced => "balanced",
+        .Performance => "performance",
+    }
+    let _ = invoke_session(["power-profile", name])
+}
+
+pub fn apply_dns_now(desk: Desk)
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let id = if desk.suite.net.kept is .Cloudflare { "1" } else if desk.suite.net.kept is .Mullvad { "2" } else { "0" }
+    let _ = invoke_session(["dns", id])
+}
+
+pub fn stop_verb(id: u8) -> str {
+    if id == 1 { return "halt" }
+    if id == 2 { return "reboot" }
+    "poweroff"
+}
+
+pub fn apply_stop_now(id: u8)
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let _ = invoke_session([stop_verb(id)])
+}
+
+pub fn apply_host(desk: Desk, msg: Msg)
+    needs { std.sys.Fs, std.sys.Process }
+{
+    match msg {
+        .Query(ch) => { if ch == 110 { launch_terminal() } },
+        .RunBind(index) => apply_bind_host(desk, index),
+        .Workspace(n) => tell_workspace(n),
+        .CycleLayout | .ModeDwindle | .ModeMaster | .ModeScroll | .ModeMonocle | .ModeFloat | .PresetDesktop | .PresetGaming | .PresetBalanced => tell_layout(desk),
+        .GapDown | .GapUp | .GapPick(_) | .MasterDown | .MasterUp => tell_layout(desk),
+        .CloseFocus => request_close(),
+        .KeepDisplay => apply_brightness_now(desk),
+        .PowerSaver | .PowerBalanced | .PowerPerformance | .ApplyGovernor => apply_power_now(desk),
+        .KeepDns => apply_dns_now(desk),
+        _ => {},
+    }
+}
+
+priv fn apply_bind_host(desk: Desk, index: u8)
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if index >= 16 { return }
+    let row = desk.wish.binds.rows[index.to_u64()]
+    match row.action {
+        .Terminal => launch_terminal(),
+        .Lock => request_lock(),
+        .Close => request_close(),
+        .CycleLayout => tell_layout(desk),
+        .Workspace => tell_workspace(row.workspace),
+        .Control | .FocusNext | .FocusPrev => {},
+    }
+}

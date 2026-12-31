@@ -1,0 +1,98 @@
+namespace vapour_session_host
+
+// Host libcrypt stores and checks the session PIN. Blood crypto is not used.
+
+extern service Crypt {
+    fn crypt(key: std.ffi.CStr, salt: std.ffi.CStr) -> Option<std.ffi.CStr> = "crypt"
+}
+
+pub const HASHES_IN_BLOOD: bool = false
+
+pub fn lock_dir() -> str
+    needs { std.sys.Env }
+{
+    let home = std.sys.Env.var("HOME")
+    if home is .Some(h) && h.len() > 0 { return "${h}/.config/vapour" }
+    "/tmp/vapour-lock"
+}
+
+pub fn hash_path() -> str
+    needs { std.sys.Env }
+{
+    "${lock_dir()}/session.lock"
+}
+
+pub fn tries_path() -> str
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process }
+{
+    let dir = ensure_runtime()
+    if dir.len() == 0 { return "/tmp/vapour-lock-tries" }
+    "${dir}/lock.tries"
+}
+
+priv fn crypt_alphabet(b: u8) -> u8 {
+    let table = "./0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+    table.byte((b % 64).to_u64())
+}
+
+pub fn random_salt() -> str
+    needs { std.sys.Fs }
+{
+    let fd_opt: Option<std.os.Fd> = try std.sys.Fs.open("/dev/urandom", .Read)
+    let .Some(fd) = fd_opt else { return "$$6$$vapourlive000001" }
+    let buf = std.bytes.Bytes.with_capacity(16)
+    let _n: Option<u64> = try std.sys.Fs.read_some(fd, mut buf)
+    std.sys.Fs.close_quiet(move fd)
+    let salt = std.bytes.Bytes.new()
+    salt.push_byte(36)
+    salt.push_byte(54)
+    salt.push_byte(36)
+    let i: u64 = 0
+    while i < 16 {
+        let b = if i < buf.len() { buf.byte(i) } else { i.to_u8() }
+        salt.push_byte(crypt_alphabet(b))
+        i = i + 1
+    }
+    salt.to_str() ?? "$$6$$vapourlive000001"
+}
+
+pub fn host_crypt(secret: str, salt: str) -> str
+    needs { Crypt }
+{
+    provide { std.mem.Arena } {
+        let key_opt: Option<std.ffi.CStr> = try std.ffi.CStr.from_str(secret)
+        let salt_opt: Option<std.ffi.CStr> = try std.ffi.CStr.from_str(salt)
+        let .Some(key) = key_opt else { return "" }
+        let .Some(salt_c) = salt_opt else { return "" }
+        let hashed = Crypt.crypt(key, salt_c)
+        let .Some(out) = hashed else { return "" }
+        (out.to_str() ?? "").clone()
+    }
+}
+
+pub fn stored_hash() -> str
+    needs { std.sys.Env, std.sys.Fs }
+{
+    let text: Option<str> = try std.sys.Fs.read_text(hash_path())
+    let .Some(s) = text else { return "" }
+    s.trim()
+}
+
+pub fn save_hash(hash: str) -> bool
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process }
+{
+    let dir = lock_dir()
+    let made: Option<bool> = try { std.sys.Fs.make_dir_all(dir)?; true }
+    if !(made ?? false) { return false }
+    let wrote: Option<bool> = try { std.sys.write_text(hash_path(), "${hash}\n")?; true }
+    if !(wrote ?? false) { return false }
+    let _ = run_ok("chmod", ["600", hash_path()])
+    true
+}
+
+pub fn hash_matches(secret: str, stored: str) -> bool
+    needs { Crypt }
+{
+    if stored.len() < 4 { return false }
+    host_crypt(secret, stored) == stored
+}

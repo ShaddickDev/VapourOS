@@ -1,0 +1,23 @@
+namespace vapour_session_host
+
+// Launch foot on the session Wayland display.
+
+pub fn foot_bin() -> str
+    needs { std.sys.Env, std.sys.Fs }
+{
+    let named = std.sys.Env.var("VAPOUR_SESSION_FOOT")
+    if named is .Some(p) && p.len() > 0 { return p }
+    which_bin("/usr/bin/foot", "foot")
+}
+
+pub fn launch_foot() -> str
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process }
+{
+    let bin = foot_bin()
+    if dry_run() { return "ok: dry-run spawn ${bin}\n" }
+    if spawn_detached(bin, []) {
+        let _ = send_wc("spawned-foot")
+        return "ok: launched ${bin}\n"
+    }
+    "error: could not launch ${bin}\n"
+}

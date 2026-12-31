@@ -42,6 +42,9 @@ test "wm manages 32 slots, tiling modes, workspaces, focus, fullscreen, and hotk
     assert visible_count(wm) == 0 && wm.focused_slot == -1
 
     assert resolve_keybind(WLR_MOD_LOGO, XKB_KEY_RETURN) is .SpawnTerminal
+    assert resolve_keybind(WLR_MOD_LOGO, XKB_KEY_L) is .LockSession
+    assert layout_from_token("MasterStack") is .Some(_)
+    assert parse_u32_cmd("12") == 12
     assert resolve_keybind(WLR_MOD_LOGO, XKB_KEY_F) is .ToggleFullscreen
     assert resolve_keybind(WLR_MOD_LOGO, XKB_KEY_Q) is .CloseFocused
     assert resolve_keybind(WLR_MOD_LOGO, XKB_KEY_TAB) is .CycleLayout
