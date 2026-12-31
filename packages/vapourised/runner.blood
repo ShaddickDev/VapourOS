@@ -1,9 +1,7 @@
 namespace vapourised
 
-// Native Pure Blood `/usr/bin/vapourised` online provisioning & system update daemon.
-// Waits for internet connectivity on first boot (via `vapourised.service`), enables
-// `[multilib]`, runs `pacman -Syu`, installs hardware-matched GPU + Steam/Proton/EAC
-// gaming stack + desktop extras, applies Fortnite/EAC sysctl & ntsync, and records state.
+// Native Pure Blood `/usr/bin/vapourised` online provisioning and system update daemon.
+// Installs Steam/Proton/Wine packages. Does not install an EAC-recognised kernel.
 
 pub const DAEMON_HELP: str = "vapourised — VapourOS Pure Blood Online Provisioning & System Update Daemon
   vapourised --on-connect [--profile gaming]   wait for internet, update system & provision once
@@ -142,7 +140,7 @@ priv fn format_status() -> str
     needs { std.sys.Fs, std.sys.Process }
 {
     let done = std.sys.Fs.exists(STATE_FILE) ?? false
-    let state_txt = if done { "provisioned (${STATE_FILE})" } else { "pending (will run on internet connect)" }
+    let state_txt = if done { "provisioned (${STATE_FILE})" } else { "pending (run sudo vapour update; live image does not enable vapourised.service)" }
     let gpus = detect_gpus()
     let gpu_s = ""
     for g in gpus {
@@ -189,7 +187,7 @@ pub fn run_provision(opts: ProvisionOpts) -> str
         return "error: pacman system update / gaming package installation failed\n"
     }
 
-    // Apply Fortnite/EAC gaming sysctl, ntsync module, scx_lavd scheduler, and Flathub
+    // Apply gaming sysctl, ntsync module, scx_lavd scheduler, and Flathub
     let _sc = run_quiet("sysctl", ["--system"])
     let _nt = run_quiet("modprobe", ["ntsync"])
     if std.sys.Fs.exists("/usr/lib/systemd/system/scx_loader.service") ?? false {
@@ -214,23 +212,16 @@ pub fn main() -> u8
         let show_status = false
         let show_help = args.len() == 0
         let bad_arg = ""
-
         let i: u64 = 0
         while i < args.len() {
             let a = args[i]
-            if a == "--help" || a == "-h" || a == "help" {
-                show_help = true
-            } else if a == "--status" || a == "status" {
-                show_status = true
-            } else if a == "--dry-run" {
-                dry_run = true
-            } else if a == "--force" {
-                force = true
-            } else if a == "--on-connect" || a == "--wait-net" {
-                wait_net = true
-            } else if a == "--once" {
-                wait_net = false
-            } else if a == "--profile" && i + 1 < args.len() {
+            if a == "--help" || a == "-h" || a == "help" { show_help = true }
+            else if a == "--status" || a == "status" { show_status = true }
+            else if a == "--dry-run" { dry_run = true }
+            else if a == "--force" { force = true }
+            else if a == "--on-connect" || a == "--wait-net" { wait_net = true }
+            else if a == "--once" { wait_net = false }
+            else if a == "--profile" && i + 1 < args.len() {
                 i = i + 1
                 let .Some(p) = parse_profile(args[i]) else {
                     bad_arg = "error: unknown profile `${args[i]}` (use minimal|desktop|gaming|full)\n"
@@ -243,16 +234,10 @@ pub fn main() -> u8
             }
             i = i + 1
         }
-
-        let out = if bad_arg.len() > 0 {
-            bad_arg
-        } else if show_help {
-            "${DAEMON_HELP}\n"
-        } else if show_status {
-            format_status()
-        } else {
-            run_provision(ProvisionOpts { profile: profile, dry_run: dry_run, force: force, wait_net: wait_net })
-        }
+        let out = if bad_arg.len() > 0 { bad_arg }
+        else if show_help { "${DAEMON_HELP}\n" }
+        else if show_status { format_status() }
+        else { run_provision(ProvisionOpts { profile: profile, dry_run: dry_run, force: force, wait_net: wait_net }) }
         std.sys.Stdio.write_out(std.bytes.of_str(out))?
         if out.starts_with("error:") { 1 } else { 0 }
     }

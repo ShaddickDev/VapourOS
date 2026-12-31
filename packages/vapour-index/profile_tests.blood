@@ -68,6 +68,7 @@ test "the preset and the iso profile share the image plan names" {
         assert preset_sign.contains("vapour sign uki --confirm") && preset_sign.contains("not Fortnite/EAC ready")
         let motd = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/motd")?
         assert motd.contains("Fortnite has not been run") && !motd.contains("Fortnite/EAC kernel ready")
+        assert motd.contains("vapourised` is present and not enabled") && motd.contains("Session lock and the disk installer are unfinished")
         let pkgbuild = render_pkgbuild(ver, sha)
         assert pkgbuild.contains("pkgname=vapouros-blood")
         assert pkgbuild.contains("_bloodver=${ver}")

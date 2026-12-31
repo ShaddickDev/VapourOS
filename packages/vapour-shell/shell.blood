@@ -2,7 +2,8 @@ namespace vapour_shell
 
 // Shell state machine: bar, dock, Ctrl+Space Control Centre, telemetry-first
 // Display Manager popover (brightness, text size, fractional scale, resolution,
-// refresh rate, interactive layout canvas), lock screen and Settings.
+// refresh rate, interactive layout canvas), a lock overlay flag, and Settings.
+// Session lock is not implemented. The overlay is planner state only.
 
 pub const OVERLAY_NONE: u32 = 0
 pub const OVERLAY_CONTROL_CENTRE: u32 = 1

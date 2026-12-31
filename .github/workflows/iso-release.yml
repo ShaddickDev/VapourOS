@@ -133,9 +133,9 @@ jobs:
           {
             echo "VapourOS ${tag}"
             echo
-            echo "Arch Linux x86_64 slim (<1 GB) BIOS + UEFI live image (syslinux + systemd-boot, stock Arch linux, Pure Blood vapourwc + vapour-desk). Fortnite has not been run from this tree. Run sudo vapour update after boot to provision gaming packages."
+            echo "Arch Linux x86_64 BIOS + UEFI live image (syslinux + systemd-boot, stock Arch linux, Pure Blood vapourwc + vapour-desk). Fortnite has not been run from this tree. linux-vapour, session lock, and the disk installer are unfinished. Run sudo vapour update after boot to provision gaming packages."
             echo
-            echo "Media Installer (any Linux x86_64): https://github.com/ShaddickDev/VapourOS/releases/download/${tag}/vapour-media-installer-x86_64"
+            echo "ISO media tool (any Linux x86_64; does not install to disk): https://github.com/ShaddickDev/VapourOS/releases/download/${tag}/vapour-media-installer-x86_64"
             echo "Direct ISO download: https://github.com/ShaddickDev/VapourOS/releases/download/${tag}/vapouros-0.1.0-x86_64.iso"
             echo
             echo "The same image is the download on Linux and on Windows."

@@ -6,14 +6,14 @@ VapourOS boots through its own Pure Blood boot manager logic in [`packages/vapou
 
 | Boot Path | Entry Pattern | Trust Chain | Purpose |
 | --- | --- | --- | --- |
-| **`OwnSigned`** | `vapour-linux+3-0.efi` | VapourOS-signed UKI | Daily desktop, custom kernel tuning, Btrfs snapshot boot (`snapshot-*.efi`) |
+| **`OwnSigned`** | `vapour-linux+3-0.efi` | Planned own-signed UKI name | Names an installed UKI this tree does not build. Live ISO boots stock Arch `linux` |
 | **`EacRecognised`** | `vapour-linux-eac+3-0.efi` | Unmodified `linux-cachyos-eac` and its signed boot manager | Easy Anti-Cheat titles. This tree does not build that kernel |
 
 `vapour-kernel` is the image contract those paths use. `choose` returns `linux-vapour` or `linux-cachyos-eac`. `own_spec` records 1000 Hz, preempt, ntsync, BORE, lockdown integrity, forced module signatures, BPF in `lsm=`, IOMMU passthrough off, and no kexec or hibernation. `COMMON_CMDLINE` is the disk builder's common start line. That spec is not a compiled kernel. `vapour-stage` opens its theme loop from `BootHandoff.theme_id`, so the splash and the background are one scene and Plymouth is not involved.
-| **Fallback** | `linux-lts+3-0.efi` | Pinned LTS kernel | Automatic recovery when primary entry reaches `0` tries left |
+| **Fallback** | `linux-lts+3-0.efi` | Planned LTS UKI name | Planner name only. This tree does not build that UKI. Live ISO has no `linux-lts` |
 
-- **LUKS2 PIN Unlock — No Login Greeter (`luks_pin.blood`):** Unlocking the encrypted LUKS2 root volume once at boot with a 6–16 digit PIN (rejecting repeated/sequential PINs, exponential backoff `2s → 16s`, escalating to the 32-char recovery key after 5 failures) sets `BootHandoff.skip_greeter = true` and hands straight into the user's `vapour-comp` desktop session with zero secondary display manager or greeter screen. (Argon2id/AES-XTS runs exclusively in Arch `cryptsetup` / kernel `dm-crypt`.)
-- **Boot Counting (`BootCounter`):** Every entry starts at `+3-0`. `vapouros-boot` decrements `tries_left` before launch, renews tries to `3` on healthy desktop start, and automatically falls back to `linux-lts` if an update fails three times.
+- **LUKS2 PIN policy (`luks_pin.blood`):** The planner accepts a 6–16 digit PIN, rejects weak patterns, backs off, and escalates to the 32-char recovery key after 5 failures. This tree has no disk installer and does not unlock an installed LUKS root. Argon2id/AES-XTS would run in Arch `cryptsetup` / kernel `dm-crypt`.
+- **Boot Counting (`BootCounter`):** The planner starts entries at `+3-0`, decrements `tries_left`, and names `linux-lts` as the fallback. This tree does not write that UKI. The live ISO has no automatic `linux-lts` fallback.
 - **Flicker-Free Handoff (`BootHandoff` v2):** Writes a 60-byte CRC32-protected framebuffer handoff record so the boot splash dissolves seamlessly into `vapour-comp`. `decode_handoff_v2` accepts a record only when the length, CRC32, magic and version all match.
 - **Entry names:** `name.efi`, `name+LEFT.efi` and `name+LEFT-DONE.efi`. A spent entry (`LEFT` = 0) is skipped. On the own-signed path the order is newest kernel, then snapshot, then `linux-lts`. On the recognised path only an `-eac` kernel is chosen. Version order treats digit runs as numbers (`7.10` after `7.9`) and puts `-rc` before its release.
 - **Windows chain:** `chain eac` returns `\EFI\Microsoft\Boot\bootmgfw.efi`. The own-signed path refuses the chain, so Secure Boot is not switched off to reach Windows.

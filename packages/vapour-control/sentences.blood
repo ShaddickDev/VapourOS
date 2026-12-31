@@ -5,7 +5,7 @@ namespace vapour_control
 pub fn boot_sentence(known: bool, status: vapour_boot.EacStatus) -> str {
     if !known { return "not checked" }
     let name = vapour_boot.eac_name(status)
-    if status is .Ready { return "EAC ${name}" }
+    if status is .Ready { return "EAC ${name} · facts only; Fortnite has not been run" }
     "EAC refused · ${name}"
 }
 
@@ -15,7 +15,7 @@ pub fn enrol_sentence(verdict: vapour_boot.EnrolVerdict) -> str {
     if verdict is .NeedsSetupMode { return "Enrolment needs setup mode" }
     if verdict is .NotConfirmed { return "Enrolment not confirmed · BitLocker" }
     if verdict is .Outdated { return "Enrolment outdated" }
-    "Enrolment ready"
+    "Enrolment ready · facts only; no EFI variable is written"
 }
 
 pub fn machine_sentence(known: bool, chassis: vapour_hwmatch.ChassisFacts, cpu: vapour_hwmatch.CpuFacts, disk_kind: u32) -> str {
@@ -41,7 +41,7 @@ pub fn firewall_sentence(settings: vapour_fw.Settings) -> str {
 }
 
 pub fn people_sentence(wrong: u32) -> str {
-    if wrong == 0 { return "lock clear" }
+    if wrong == 0 { return "PIN tries clear" }
     if wrong < vapour_lock.WITHOUT_WAIT {
         let left = vapour_lock.WITHOUT_WAIT - wrong
         return "${left} free tries"
@@ -61,8 +61,8 @@ pub fn software_sentence(verdict: vapour_apps.OriginVerdict, staged_generation: 
     if verdict is .Outdated || (verdict is .Ready && staged_generation != generation) {
         return "The catalogue changed. Stage again."
     }
-    if !(verdict is .Ready) || executed { return "installer · nothing staged" }
-    "installer · one plan staged"
+    if !(verdict is .Ready) || executed { return "package plan · nothing staged" }
+    "package plan · one plan staged"
 }
 
 pub fn staged_line(mark: StagedMark) -> str {

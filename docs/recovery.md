@@ -1,26 +1,26 @@
 # VapourOS First Boot, Recovery & Rollback
 
-VapourOS treats boot failures, forgotten PINs, and bad updates as first-class recovery flows — never dead ends.
+These steps describe a planned installed encrypted system. The live ISO does not install that system, enroll a LUKS PIN, skip a greeter, or write a `linux-lts` UKI.
 
 ## 1. First Boot & Your LUKS2 PIN
-- On first boot, VapourOS unlocks your encrypted root volume directly into the desktop session (no extra greeter) using a **6-digit LUKS2 PIN** (`vapour-boot`).
-- Weak patterns (repeated digits like `111111`, sequential runs like `123456`, common PINs) are rejected before enrollment (`vapour boot pin <PIN>`).
-- **Save your 32-character hex recovery key** somewhere offline during setup (`vapour boot recovery <KEY>`).
+- `vapour-boot` plans LUKS2 PIN policy: a 6-digit PIN, rejection of weak patterns, and a 32-character hex recovery key (`vapour boot pin <PIN>`, `vapour boot recovery <KEY>`).
+- The live ISO does not unlock an installed root, skip a greeter, or enroll that PIN.
+- Save a recovery key offline only after an installer exists that actually writes the encrypted root.
 
 ## 2. Automatic 3-Try Boot Fallback
-- Every installed UKI carries a `+LEFT-DONE` boot counter (`vapour-linux+3-0.efi`).
-- Each boot attempt decrements `LEFT`. After a healthy desktop start, tries renew back to `3`.
-- If a kernel update fails to boot 3 times (`+0-3`), `vapouros-boot` automatically skips the spent entry and boots the **`linux-lts`** fallback UKI (`/efi/EFI/Linux/linux-lts+3-0.efi`).
+- `vapour-boot` names counted UKI files (`vapour-linux+3-0.efi`) and a fallback name `linux-lts+3-0.efi`.
+- This tree does not build those UKIs. The shipped preset still wraps stock Arch `linux` if someone runs `mkinitcpio -p vapour`.
+- Live fallback is Safe Mode / Nomodeset on the same stock Arch `linux` kernel.
 
-## 3. When VapourOS Cannot Start
-1. **Pick the fallback kernel:** Hold `Space` at UEFI boot to open the `systemd-boot` menu and select **`linux-lts`**.
-2. **Unlock with your recovery key:** After too many wrong PIN tries, VapourOS transitions to the 32-hex recovery prompt without wiping your disk.
-3. **Roll back Btrfs root (`@`):** VapourOS keeps your `@home` untouched and preserves the newest 5 automatic `@` snapshots (`vapour-snap`). Switch `@` atomically to the last known-good snapshot and reboot.
+## 3. When The Live Image Cannot Start The Desktop
+1. **Use the live Safe Mode entry:** Hold `Space` at UEFI boot, or pick the BIOS nomodeset entry. Both boot stock Arch `linux` with `nomodeset`.
+2. **Installed `linux-lts`:** that name is a package `vapourised` can install. This tree does not write `/efi/EFI/Linux/linux-lts+3-0.efi`.
+3. **Btrfs rollback names:** `vapour-snap` plans keeping `@home` and the newest 5 `@` snapshots. Nothing in this tree switches an installed `@` root.
 
 ## 4. Quick CLI Diagnostics
 ```sh
 vapour status                     # Live EFI, TPM 2.0, lockdown & block probe
 vapour recovery                   # Print this recovery & rollback checklist
-vapour boot order                 # Inspect UKI priority order
+vapour boot order                 # Inspect planned UKI priority order
 vapour themes export stardust gtk # Export GTK4/Qt6 theme tokens
 ```

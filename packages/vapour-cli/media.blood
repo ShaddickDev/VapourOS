@@ -1,14 +1,15 @@
 namespace vapour_cli
 
-// Media installer CLI helper (`vapour media ...`):
+// Live ISO media CLI helper (`vapour media ...`):
 // Lets the user either download the prebuilt Arch Linux ISO or automatically
 // build `vapouros-0.1.0-x86_64.iso` locally — natively via Arch `mkarchiso` OR
 // inside a pinned Arch Linux Docker/Podman container on any Linux host.
+// This path does not install VapourOS to a disk.
 
 pub const RELEASE_BASE_URL: str = "https://github.com/ShaddickDev/VapourOS/releases/latest/download"
 pub const ARCH_CONTAINER: str = "docker.io/library/archlinux:base-devel-20261220.0.641360@sha256:754e5935939a70ad97ee24578ecab61bd0d04575d9d6ad0a4063bda57c825d36"
 
-pub const MEDIA_HELP: str = "vapour media — VapourOS bootable media installer
+pub const MEDIA_HELP: str = "vapour media — VapourOS live ISO download and build tool. Does not install to disk
   vapour media plan                       show download vs. local build plan
   vapour media download [dir]             download official BIOS+UEFI ISO and verify SHA-256
   vapour media build-local                build Arch BIOS+UEFI ISO locally (auto-uses Docker/Podman if no mkarchiso)
@@ -22,7 +23,7 @@ pub fn format_media_plan(dry_run: bool) -> str {
     let prof = vapour_usb.ISO_PROFILE_DIR
     let work = vapour_usb.ISO_WORK_DIR
     let out = vapour_usb.ISO_OUT_DIR
-    "VapourOS media installer (${mode}):\n  option 1 (download):    ${RELEASE_BASE_URL}/${iso}  (`vapour media download`)\n  option 2 (build-local): automatic Arch Linux x86_64 BIOS+UEFI ISO build\n    1. blood run vapour_index.main\n    2. blood build vapour_cli.main + vapourised.main + vapour_usb_helper.main + vapour_sign_helper.main + vapour_wc.main + vapour_desk.main --release -> ${prof}/airootfs/usr/bin/\n    3. stage wgpu, preset, EAC cmdline, polkit, vapouros.desktop\n    4. mkarchiso -v -w ${work} -o ${out} ${prof}  (or automatic Docker/Podman fallback)\n  option 3 (container):   ${ARCH_CONTAINER}\n"
+    "VapourOS live ISO media tool (${mode}). Does not install to disk.\n  option 1 (download):    ${RELEASE_BASE_URL}/${iso}  (`vapour media download`)\n  option 2 (build-local): automatic Arch Linux x86_64 BIOS+UEFI ISO build\n    1. blood run vapour_index.main\n    2. blood build vapour_cli.main + vapourised.main + vapour_usb_helper.main + vapour_sign_helper.main + vapour_wc.main + vapour_desk.main --release -> ${prof}/airootfs/usr/bin/\n    3. stage wgpu, preset, EAC cmdline, polkit, vapouros.desktop\n    4. mkarchiso -v -w ${work} -o ${out} ${prof}  (or automatic Docker/Podman fallback)\n  option 3 (container):   ${ARCH_CONTAINER}\n"
 }
 
 pub fn run_step(program: str, argv: Vec<str>) -> Option<str>

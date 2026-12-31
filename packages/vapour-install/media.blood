@@ -1,6 +1,6 @@
 namespace vapour_install
 
-// Slim <1 GB live image package list. Arch installs these into the live ISO;
+// Slim live image package list. Arch installs these into the live ISO;
 // heavy desktop/gaming/GPU/LTS packages are provisioned online by `/usr/bin/vapourised`.
 // This package does not run mkarchiso or write a disk.
 

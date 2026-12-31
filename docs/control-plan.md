@@ -11,10 +11,10 @@ The paints stay the four picker themes. Radius 12, frost 14, glass Surface. The 
 | This desk | Theme, layout, display, power, gaming preset, session |
 | Machine | Laptop or desktop, CPU vendor, disk class |
 | Boot | First EAC failure, enrolment verdict |
-| Disk | Install layout, five snapshot slots |
+| Disk | Install-layout planner; the disk is not written. Five snapshot slots |
 | Network | Strict or local, DNS over TLS, kill switch |
 | Software | One installer plan, and where an admitted update lands |
-| People | Free lock tries, or the wait, and the clipboard refusal |
+| People | PIN-try lockout waits, or the wait, and the clipboard refusal. This is not a session lock |
 | Stop | Power off, halt, or reboot, with unmount first |
 
 This desk keeps Look, Display, Power, Gaming, Session, About, Keys, and Motion. Display still stages for 15 seconds, then Keep or Revert. Power still reads `vapour-policy` and does not write sysctl. Heartbeat still refuses to replace Stardust.
@@ -52,7 +52,7 @@ Boot answers from caller-supplied facts. The first EAC failure wins. `WRITES_EFI
 
 Stop names Power off, Halt, or Reboot. Unmount is first. `asks_kexec` is false for every verb. `CALLS_REBOOT` stays false. The sheet does not reboot the machine.
 
-People says "lock clear" when the wrong count is zero. A clipboard secret is refused before it is read. `READS_SECRET_BYTES` and `STORES_KEYS` stay false.
+People says "PIN tries clear" when the wrong count is zero. A clipboard secret is refused before it is read. `READS_SECRET_BYTES` and `STORES_KEYS` stay false.
 
 An admitted update lands on `@update`.
 

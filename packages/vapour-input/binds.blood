@@ -162,7 +162,7 @@ pub fn chord_label(chord: Chord) -> str {
 pub fn action_name(action: BindAction) -> str {
     match action {
         .Control => "Control",
-        .Lock => "Lock",
+        .Lock => "Lock later",
         .Terminal => "Terminal",
         .Close => "Close",
         .FocusNext => "Focus next",
