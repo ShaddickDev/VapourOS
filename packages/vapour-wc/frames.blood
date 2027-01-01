@@ -4,9 +4,9 @@ namespace vapour_wc
 
 pub const FRAME_PX: i32 = 2
 
-pub fn frame_color(focused: bool) -> RgbaF32 {
-    if focused { return RgbaF32 { r: 0.769, g: 0.580, b: 0.345, a: 1.0 } }
-    RgbaF32 { r: 0.220, g: 0.227, b: 0.243, a: 1.0 }
+pub fn frame_color(srv: Server, focused: bool) -> RgbaF32 {
+    if focused { return srv.border_active }
+    srv.border_idle
 }
 
 pub fn empty_borders() -> [u64; 32] {
@@ -21,6 +21,25 @@ pub fn hide_frames(mut srv: Server)
     }
 }
 
+pub fn frame_shown(wm: WmState, slot: u64) -> bool {
+    if slot >= MAX_WINDOWS { return false }
+    let w = wm.windows[slot]
+    w.active && w.mapped && !w.minimized && w.workspace == wm.workspace && !w.fullscreen && !is_shell(wm, slot) && !is_unmanaged(wm, slot)
+}
+
+pub fn follow_frame(mut srv: Server, slot: u64, now: AnimRect)
+    needs { Wlr }
+{
+    if slot >= MAX_WINDOWS || srv.borders[slot] == 0 { return }
+    if !now.live || !frame_shown(srv.wm, slot) {
+        Wlr.scene_node_set_enabled(srv.borders[slot], false)
+        return
+    }
+    Wlr.scene_rect_set_size(srv.borders[slot], now.w + FRAME_PX * 2, now.h + FRAME_PX * 2)
+    Wlr.scene_node_set_position(srv.borders[slot], now.x - FRAME_PX, now.y - FRAME_PX)
+    Wlr.scene_node_set_enabled(srv.borders[slot], true)
+}
+
 pub fn sync_frames(mut srv: Server)
     needs { Wlr }
 {
@@ -28,10 +47,10 @@ pub fn sync_frames(mut srv: Server)
     if srv.locked || srv.frame_tree == 0 { return }
     let placements = compute_placements(srv.wm)
     for pl in placements {
-        if is_shell(srv.wm, pl.slot) || is_unmanaged(srv.wm, pl.slot) { continue }
+        if !frame_shown(srv.wm, pl.slot) { continue }
         if !pl.visible || pl.rect.w <= FRAME_PX * 2 || pl.rect.h <= FRAME_PX * 2 { continue }
         let focused = srv.wm.focused_slot == pl.slot.to_i32()
-        let color = frame_color(focused)
+        let color = frame_color(srv, focused)
         let border = srv.borders[pl.slot]
         if border == 0 {
             srv.borders[pl.slot] = Wlr.scene_rect_create(srv.frame_tree, pl.rect.w, pl.rect.h, color)
