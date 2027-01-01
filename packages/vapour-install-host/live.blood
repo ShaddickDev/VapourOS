@@ -42,11 +42,15 @@ priv fn live_home(user: str) -> str {
 priv fn vulkan_icd() -> str
     needs { std.sys.Fs }
 {
-    if std.sys.Fs.exists("/usr/share/vulkan/icd.d/lvp_icd.json") ?? false {
-        return "/usr/share/vulkan/icd.d/lvp_icd.json"
-    }
+    if std.sys.Fs.exists("/usr/share/vulkan/icd.d/intel_icd.json") ?? false { return "" }
+    if std.sys.Fs.exists("/usr/share/vulkan/icd.d/intel_hasvk_icd.json") ?? false { return "" }
+    if std.sys.Fs.exists("/usr/share/vulkan/icd.d/radeon_icd.json") ?? false { return "" }
+    if std.sys.Fs.exists("/usr/share/vulkan/icd.d/nouveau_icd.json") ?? false { return "" }
     if std.sys.Fs.exists("/usr/share/vulkan/icd.d/virtio_icd.json") ?? false {
         return "/usr/share/vulkan/icd.d/virtio_icd.json"
+    }
+    if std.sys.Fs.exists("/usr/share/vulkan/icd.d/lvp_icd.json") ?? false {
+        return "/usr/share/vulkan/icd.d/lvp_icd.json"
     }
     ""
 }
