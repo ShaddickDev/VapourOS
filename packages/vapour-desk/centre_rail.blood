@@ -1,0 +1,85 @@
+namespace vapour_desk
+
+// Compact Control rail and the Home landing. Search still filters the nine rooms.
+
+priv fn rail_group(room: vapour_control.Room) -> u8 {
+    if room is .Desk || room is .Machine { return 0 }
+    if room is .Network || room is .Software { return 1 }
+    if room is .People || room is .Stop || room is .Ai { return 2 }
+    3
+}
+
+priv fn rail_group_name(group: u8) -> str {
+    if group == 0 { return "Desk" }
+    if group == 1 { return "Connect" }
+    if group == 2 { return "Session" }
+    "Install"
+}
+
+priv fn rail_has_group(rooms: Vec<vapour_control.Room>, group: u8) -> bool {
+    let i: u64 = 0
+    while i < rooms.len() {
+        if rail_group(rooms[i]) == group { return true }
+        i = i + 1
+    }
+    false
+}
+
+pub fn paint_centre_rail(desk: Desk, quiet: ui.StyleId, mut v: ui.View<Msg>) {
+    let rooms = vapour_control.rooms_for_live(vapour_control.query_text(desk.suite))
+    if rooms.len() == 0 {
+        v.text("centre-none", "No rooms match.", quiet)
+        return
+    }
+    let group: u8 = 0
+    while group < 4 {
+        if rail_has_group(rooms, group) {
+            v.text("rail-g-${group}", rail_group_name(group), quiet)
+            let i: u64 = 0
+            while i < rooms.len() {
+                let room = rooms[i]
+                if rail_group(room) == group {
+                    paint_rail_room(desk, room, i, mut v)
+                }
+                i = i + 1
+            }
+        }
+        group = group + 1
+    }
+}
+
+priv fn paint_rail_room(desk: Desk, room: vapour_control.Room, i: u64, mut v: ui.View<Msg>) {
+    let label = room_title(desk, room)
+    let tag = if room is .Boot || room is .Disk { " · install" } else { "" }
+    let style = centre_rail_chip_style(mut v, desk.theme, room == desk.suite.room)
+    v.button_styled("room-${i}", "${label}${tag}", style, .OpenRoom(room_number(room)))
+}
+
+pub fn paint_centre_home(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, quiet: ui.StyleId, title: ui.StyleId, mut v: ui.View<Msg>) {
+    v.text("centre-home", "Home", title)
+    v.text("centre-sum", centre_session_line(desk), ink)
+    v.text("centre-pow", centre_power_line(desk), quiet)
+    v.text("centre-net", "${wifi_line(desk.radios)} · ${ethernet_line(desk.radios)}", quiet)
+    v.text("centre-hint", "Up and Down choose a room. Enter opens it. Escape closes.", quiet)
+    v.row("centre-short", ui.Box { gap: GAP_CHIP }) { mut v =>
+        paint_home_jump(desk, .Desk, chip, hot, mut v)
+        paint_home_jump(desk, .Network, chip, hot, mut v)
+        paint_home_jump(desk, .Software, chip, hot, mut v)
+        paint_home_jump(desk, .Ai, chip, hot, mut v)
+    }
+}
+
+priv fn paint_home_jump(desk: Desk, room: vapour_control.Room, chip: ui.StyleId, hot: ui.StyleId, mut v: ui.View<Msg>) {
+    let style = if room == desk.suite.room { hot } else { chip }
+    v.button_styled("home-${room_number(room)}", room_title(desk, room), style, .OpenRoom(room_number(room)))
+}
+
+priv fn centre_session_line(desk: Desk) -> str {
+    let cal = format_calendar(desk.clock_wday, desk.clock_mday, desk.clock_month)
+    "${cal} · ${desk_home_line(desk)} · ${display_header(desk.staged.output)}"
+}
+
+priv fn centre_power_line(desk: Desk) -> str {
+    let bar = if desk.bar { vapour_policy.bar_name(desk.bar_style) } else { "Hidden" }
+    "${power_name(desk.power)} · battery ${desk.battery_percent}% · bar ${bar} · ${bar_face_name(desk.bar_face)}"
+}
