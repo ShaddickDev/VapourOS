@@ -6,13 +6,13 @@ namespace vapour_index
 /// Renders `packaging/arch/PKGBUILD` dynamically from the active `Blood.toml` toolchain pin.
 pub fn render_pkgbuild(blood_ver: str, blood_sha256: str) -> str {
     """
-    # Maintainer: VapourOS <https://tangled.org/shaddickdev.tngl.sh/VapourOS>
+    # Maintainer: VapourOS <https://github.com/ShaddickDev/VapourOS>
     pkgname=vapouros-blood
     pkgver=0.1.2
     pkgrel=1
     pkgdesc="VapourOS desktop workspace (Arch Linux x86_64)"
     arch=('x86_64')
-    url="https://tangled.org/shaddickdev.tngl.sh/VapourOS"
+    url="https://github.com/ShaddickDev/VapourOS"
     license=('MIT')
     depends=('glibc' 'mesa' 'pipewire' 'wireplumber' 'systemd' 'dbus-broker' 'dbus-broker-units' 'polkit' 'wayland' 'wlroots0.20' 'xorg-xwayland' 'foot' 'libxcb' 'libxkbcommon' 'fontconfig' 'freetype2' 'harfbuzz' 'ttf-dejavu' 'ttf-jetbrains-mono' 'vulkan-icd-loader')
     optdepends=('cage: fallback Wayland kiosk compositor' 'vulkan-intel: Intel GPU Vulkan' 'vulkan-radeon: AMD GPU Vulkan' 'vulkan-nouveau: NVIDIA Vulkan' 'shim: Microsoft-signed shimx64.efi for `vapour sign shim`' 'openssl: owner MOK generation' 'sbsigntools: UKI signing and verification' 'mokutil: owner MOK enrollment' 'zstd: compressed kernel module signing' 'github-cli: GitHub sign-in and upload from the person account' 'git: push a chosen folder after GitHub sign-in')
@@ -110,7 +110,7 @@ pub const ISO_PROFILE: str = """
     # VapourOS slim live image. Arch builds it. Installed first boot provisions online.
     iso_name="vapouros"
     iso_label="VAPOUROS"
-    iso_publisher="VapourOS <https://tangled.org/shaddickdev.tngl.sh/VapourOS>"
+    iso_publisher="VapourOS <https://github.com/ShaddickDev/VapourOS>"
     iso_application="VapourOS"
     iso_version="0.1.2"
     install_dir="arch"
