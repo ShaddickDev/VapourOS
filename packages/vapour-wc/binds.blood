@@ -1,14 +1,15 @@
 namespace vapour_wc
 
 // Super chords for vpr-wc. The shipped table owns compositor actions.
-// Super+Space stays Forward so the desk menu can open. Scrolling pans.
+// Super+Space focuses the desk and stays forwarded so the menu can open.
+// Scrolling pans.
 
 pub fn resolve_keybind(mods: u32, sym: u32) -> WmAction {
     let super_held = (mods & WLR_MOD_LOGO) != 0
     let alt_held = (mods & WLR_MOD_ALT) != 0
     let shift_held = (mods & WLR_MOD_SHIFT) != 0
     if !super_held && !alt_held { return .Forward }
-    if super_held && fold_key(sym) == XKB_KEY_SPACE { return .Forward }
+    if super_held && fold_key(sym) == XKB_KEY_SPACE { return .OpenMenu }
     if (fold_key(sym) == XKB_KEY_Q) && (super_held || (alt_held && shift_held)) { return .CloseFocused }
     let table_hit = match_wc_bind(mods, sym)
     if !(table_hit is .Forward) { return table_hit }
@@ -29,7 +30,7 @@ pub fn follow_scroll(mut wm: WmState) {
     }
     let apps = app_visible_count(wm)
     if apps == 0 { wm.scroll_x = 0; return }
-    let area = tile_area(wm)
+    let area = tile_work(wm)
     let policy = vapour_policy.normalise_tiling(vapour_policy.TilingPolicy {
         mode: wm.mode, gap_px: wm.gap_px, master_permille: wm.master_permille,
     })
