@@ -37,6 +37,8 @@ test "design tokens, Control ready selection, Files overlay, and provision copy"
     assert theme_title(vapour_render.THEME_LILY) == "Lily Water"
     assert MENU_W == 280.0 && MENU_H == CENTRE_H
     assert PAD_BAR_X == 14.0 && MARK_PX == 16.0 && GLYPH_CELL == 18.0
+    assert GAP_BAR_ITEM == 2.0 && GAP_BAR_MOD == 4.0 && GAP_BAR_CLOCK == 8.0 && GAP_BAR_GROUP == 10.0
+    assert bar_pad_y(26.0) == 4.0 && bar_pad_y(28.0) == 5.0 && bar_pad_y(32.0) == 7.0
     assert FACE_BAR_SANS == 16 && FACE_BAR_MONO == 17
     assert bar_sans_face(desk) == ui.FACE_REGULAR && bar_mono_face(desk) == ui.FACE_MONO
     assert desk.bar_face == BAR_FACE_CLOCK
