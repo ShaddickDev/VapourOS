@@ -1,0 +1,23 @@
+# VapourOS Rice — Starship shell prompt
+add_newline = false
+format = "$directory$git_branch$git_status$rust$character"
+
+[directory]
+style = "bold #c49458"
+truncation_length = 3
+truncation_symbol = "…/"
+
+[git_branch]
+symbol = " "
+style = "bold #7fd49b"
+
+[git_status]
+style = "#e06c75"
+
+[rust]
+symbol = " "
+style = "#b092ff"
+
+[character]
+success_symbol = "[❯](bold #c49458)"
+error_symbol = "[❯](bold #e06c75)"

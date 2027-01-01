@@ -1,0 +1,23 @@
+# VapourOS Arch Building Block 10: Graphics, Vulkan, VA-API, Wayland & Greeter
+mesa
+vulkan-icd-loader
+vulkan-intel
+vulkan-radeon
+vulkan-nouveau
+vulkan-mesa-layers
+libva-mesa-driver
+libva-intel-driver
+intel-media-driver
+wayland
+wayland-protocols
+wlroots0.20
+xorg-xwayland
+libdrm
+libglvnd
+libinput
+libxkbcommon
+libxcb
+pixman
+seatd
+greetd
+cage

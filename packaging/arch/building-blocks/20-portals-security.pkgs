@@ -1,0 +1,20 @@
+# VapourOS Arch Building Block 20: Desktop Portals, Auth, Firewall, MAC & Secure Boot
+xdg-desktop-portal
+xdg-desktop-portal-wlr
+xdg-desktop-portal-gtk
+xdg-user-dirs
+xdg-utils
+polkit
+polkit-gnome
+gnome-keyring
+dbus-broker
+dbus-broker-units
+nftables
+apparmor
+sbsigntools
+mokutil
+sbctl
+openssh
+gnupg
+openssl
+ca-certificates

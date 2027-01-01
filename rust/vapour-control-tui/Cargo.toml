@@ -1,0 +1,15 @@
+[package]
+name = "vapour-control-tui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "vapour-cc"
+path = "src/main.rs"
+
+[dependencies]
+vapour-core = { path = "../vapour-core" }
+ratatui.workspace = true
+crossterm.workspace = true
+clap.workspace = true

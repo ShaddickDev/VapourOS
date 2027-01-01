@@ -1,0 +1,38 @@
+name: Rust, Ship & Independent Installer Verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  rust-and-bootstrap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify install.sh syntax and dry-run
+        run: |
+          bash -n install.sh
+          bash install.sh --dry-run --no-tui --profile gaming --theme stardust --compositor vapourwc
+      - name: Test and build Rust workspace (vapour-core, vapour-installer, vapour-cc)
+        run: |
+          cargo test --manifest-path rust/Cargo.toml --workspace
+          cargo build --manifest-path rust/Cargo.toml --release
+          ./rust/target/release/vapour-installer --plan --mode overlay --profile full --theme stardust
+          ./rust/target/release/vapour-installer --plan --mode disk --profile gaming --theme moss
+          ./rust/target/release/vapour-cc doctor
+          ./rust/target/release/vapour-cc inventory
+
+  ship-rice:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Ship vapour-rice engine in Arch Linux container
+        run: |
+          curl -fsSL -o /tmp/ship.tar.gz "https://ship-lang.dev/downloads/ship-linux-amd64-d40d58327e9147a00cec00679f66063b.tar.gz"
+          echo "d40d58327e9147a00cec00679f66063b32f6285ab03c14c022a9130bd5dc0d70  /tmp/ship.tar.gz" | sha256sum -c -
+          mkdir -p /tmp/ship && tar -xzf /tmp/ship.tar.gz -C /tmp/ship
+          docker run --rm -v /tmp/ship:/opt/ship:ro -v "$PWD/ship/vapour-rice:/work" -w /work \
+            docker.io/library/archlinux:base-devel-20261220.0.641360@sha256:754e5935939a70ad97ee24578ecab61bd0d04575d9d6ad0a4063bda57c825d36 \
+            bash -c 'export PATH="/opt/ship:$PATH" && ship check apps/vapour-rice -t @live && ship test apps/vapour-rice -t @live --mode=interpreted'

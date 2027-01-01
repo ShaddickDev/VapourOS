@@ -1,0 +1,16 @@
+# VapourOS Arch Building Block 30: PipeWire Audio, Bluetooth & Networking
+pipewire
+pipewire-alsa
+pipewire-pulse
+pipewire-jack
+wireplumber
+pavucontrol
+playerctl
+pamixer
+bluez
+bluez-utils
+networkmanager
+iwd
+wireless-regdb
+avahi
+nss-mdns

@@ -1,0 +1,11 @@
+# VapourOS Arch Building Block 60 (Optional): Gaming, Proton & Scheduler Stack
+# Requires [multilib] enabled in /etc/pacman.conf for lib32-* packages.
+steam
+gamemode
+lib32-gamemode
+mangohud
+lib32-mangohud
+gamescope
+scx-scheds
+wine-staging
+lutris

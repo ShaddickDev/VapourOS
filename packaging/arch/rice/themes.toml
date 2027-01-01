@@ -1,0 +1,101 @@
+# Canonical VapourOS Rice Theme Catalog
+# Mirrors packages/vapour-render/themes.blood & toolkit_theme.blood.
+# Consumed by vapour-installer (Rust), vapour-cc (Rust), vapour-rice (Ship), and install.sh.
+
+[themes.stardust]
+id = 0
+title = "Stardust"
+mode = "dark"
+listed = true
+bg = "#08090c"
+surface = "#101116"
+fg = "#e4e6eb"
+accent = "#c49458"
+accent_fg = "#08090c"
+border_focused = "#c49458"
+border_unfocused = "#252834"
+plate = "/usr/share/vapour/plates/stardust.jpg"
+
+[themes.mosslight]
+id = 1
+title = "Mosslight"
+mode = "dark"
+listed = true
+bg = "#08090c"
+surface = "#101116"
+fg = "#e4e6eb"
+accent = "#c49458"
+accent_fg = "#08090c"
+border_focused = "#c49458"
+border_unfocused = "#252834"
+plate = "/usr/share/vapour/plates/mosslight.jpg"
+
+[themes.lilywater]
+id = 2
+title = "Lily Water"
+mode = "dark"
+listed = true
+bg = "#08090c"
+surface = "#101116"
+fg = "#e4e6eb"
+accent = "#c49458"
+accent_fg = "#08090c"
+border_focused = "#c49458"
+border_unfocused = "#252834"
+plate = "/usr/share/vapour/plates/lilywater.jpg"
+
+[themes.moss]
+id = 6
+title = "Moss"
+mode = "dark"
+listed = true
+bg = "#101712"
+surface = "#18221b"
+fg = "#e6efe8"
+accent = "#7fd49b"
+accent_fg = "#0c140e"
+border_focused = "#7fd49b"
+border_unfocused = "#27382c"
+plate = "/usr/share/vapour/plates/moss.jpg"
+
+[themes.starlight]
+id = 7
+title = "Starlight"
+mode = "dark"
+listed = true
+bg = "#161228"
+surface = "#241e3e"
+fg = "#ece8f8"
+accent = "#b092ff"
+accent_fg = "#120e1c"
+border_focused = "#b092ff"
+border_unfocused = "#372e5c"
+plate = "/usr/share/vapour/plates/starlight.jpg"
+
+[themes.lily]
+id = 8
+title = "Lily"
+mode = "light"
+listed = true
+bg = "#f3f6f4"
+surface = "#e6ede9"
+fg = "#1d2a24"
+accent = "#3d7a68"
+accent_fg = "#f7faf8"
+border_focused = "#3d7a68"
+border_unfocused = "#c8d6ce"
+plate = "/usr/share/vapour/plates/lily.jpg"
+
+[themes.stormglow]
+id = 3
+title = "Stormglow"
+mode = "dark"
+listed = false
+bg = "#121318"
+surface = "#1b1d25"
+fg = "#eceef4"
+accent = "#e8a849"
+accent_fg = "#14110b"
+border_focused = "#e8a849"
+border_unfocused = "#2d303d"
+plate = "/usr/share/vapour/plates/stormglow.jpg"

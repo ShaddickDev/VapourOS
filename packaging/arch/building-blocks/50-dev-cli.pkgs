@@ -1,0 +1,22 @@
+# VapourOS Arch Building Block 50: CLI, Shell & Developer Essentials
+git
+github-cli
+curl
+wget
+jq
+ripgrep
+fd
+fzf
+bat
+eza
+btop
+fastfetch
+tmux
+neovim
+starship
+zsh
+unzip
+p7zip
+man-db
+man-pages
+flatpak

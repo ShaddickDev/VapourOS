@@ -1,0 +1,5 @@
+# VapourOS Arch Building Block 70 (Optional): Noctalia Shell & Multi-Compositor Support
+# Installed alongside VapourOS's native Blood compositor (vapourwc) when selected.
+noctalia
+niri
+hyprland

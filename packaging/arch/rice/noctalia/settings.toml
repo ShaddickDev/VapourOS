@@ -1,0 +1,79 @@
+# VapourOS Noctalia Shell standard configuration
+# Live-reloaded by Noctalia and synced by vapour-cc / vapour-rice.
+
+[general]
+profile = "vapouros"
+theme = "stardust"
+font_family = "JetBrainsMono Nerd Font"
+font_size = 11
+animations = true
+animation_ms = 180
+wallpaper_color_sync = true
+wallpaper_path = "/usr/share/vapour/plates/stardust.jpg"
+
+[colors]
+background = "#08090c"
+surface = "#101116"
+foreground = "#e4e6eb"
+accent = "#c49458"
+accent_foreground = "#08090c"
+border = "#252834"
+urgent = "#e06c75"
+
+[bar]
+enabled = true
+position = "top"
+height = 34
+floating = true
+margin_x = 12
+margin_y = 8
+radius = 12
+opacity = 0.88
+left = ["logo", "workspaces", "active_window"]
+center = ["clock", "media"]
+right = ["tray", "network", "bluetooth", "audio", "battery", "control_center"]
+
+[dock]
+enabled = false
+position = "bottom"
+auto_hide = true
+icon_size = 38
+
+[launcher]
+command = "fuzzel"
+show_icons = true
+fuzzy_match = true
+terminal = "foot"
+
+[control_center]
+enabled = true
+shortcut = "Ctrl+Space"
+quick_toggles = ["wifi", "bluetooth", "audio", "night_light", "dnd", "gaming_mode", "power_profile"]
+show_media = true
+show_brightness = true
+show_volume = true
+show_snapshots = true
+show_reboot_uefi = true
+
+[notifications]
+enabled = true
+position = "top-right"
+timeout_ms = 4500
+max_visible = 5
+
+[osd]
+enabled = true
+volume = true
+brightness = true
+caps_lock = true
+
+[lock_screen]
+enabled = true
+blur = true
+show_clock = true
+shortcut = "Super+L"
+
+[clipboard]
+enabled = true
+history_limit = 100
+backend = "cliphist"

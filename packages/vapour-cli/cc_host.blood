@@ -1,0 +1,68 @@
+namespace vapour_cli
+
+// Host bridge from the Blood `/usr/bin/vapour` CLI to the independent Rust
+// Omarchy/Ryoku 2 TUI installer (`vapour-installer`) and the Omarchy + Noctalia
+// + Ryoku 2 standard Control Centre (`vapour-cc`).
+
+priv fn locate_companion(installed_path: str, local_path: str) -> Option<str>
+    needs { std.sys.Fs }
+{
+    if std.sys.Fs.exists(installed_path) ?? false {
+        return .Some(installed_path.clone())
+    }
+    if std.sys.Fs.exists(local_path) ?? false {
+        return .Some(local_path.clone())
+    }
+    .None
+}
+
+priv fn run_companion(bin: str, move args: Vec<str>) -> str
+    needs { std.sys.Process }
+{
+    let base = std.sys.command(bin)
+    let cmd = std.sys.Command { args: move args, ..base }
+    let res: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+    let .Some(out) = res else {
+        return "error: failed to run `${bin}`\n"
+    }
+    let ok = match out.status {
+        .Code { code } => code == 0,
+        _ => false,
+    }
+    if !ok {
+        return "error: `${bin}` failed\n${out.stderr}${out.stdout}"
+    }
+    out.stdout
+}
+
+/// Dispatches `vapour cc [doctor|inventory|apply-theme <slug>|noctalia-sync]` and `vapour doctor`.
+pub fn handle_cc(args: [str]) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let .Some(bin) = locate_companion("/usr/bin/vapour-cc", "rust/target/release/vapour-cc") else {
+        return "error: `vapour-cc` not found (build with `cargo build --manifest-path rust/Cargo.toml --release`)\n"
+    }
+    let sub: Vec<str> = []
+    if args[0] == "doctor" {
+        sub.push("doctor")
+    } else {
+        for i in 1..args.len() {
+            sub.push(args[i].clone())
+        }
+    }
+    run_companion(bin, move sub)
+}
+
+/// Dispatches `vapour installer [--plan|--dry-run|--mode ...|--profile ...|--theme ...]`.
+pub fn handle_installer(args: [str]) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let .Some(bin) = locate_companion("/usr/bin/vapour-installer", "rust/target/release/vapour-installer") else {
+        return "error: `vapour-installer` not found (build with `cargo build --manifest-path rust/Cargo.toml --release`)\n"
+    }
+    let sub: Vec<str> = []
+    for i in 1..args.len() {
+        sub.push(args[i].clone())
+    }
+    run_companion(bin, move sub)
+}
