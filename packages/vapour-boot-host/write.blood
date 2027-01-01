@@ -1,0 +1,79 @@
+namespace vapour_boot_host
+
+// Write the vapouros-boot contract and the loader entries that firmware starts.
+// This binary is not a UEFI PE boot manager. bootctl and syslinux still install
+// the Arch loaders. Disk writes stay in vapour-install.
+
+pub fn root_ok(root: str) -> bool {
+    if root.len() == 0 || root.contains("..") { return false }
+    root.starts_with("/")
+}
+
+priv fn write_text(path: str, text: str) -> bool
+    needs { std.sys.Fs }
+{
+    let wrote: Option<bool> = try { std.sys.write_text(path, text)?; true }
+    wrote ?? false
+}
+
+priv fn ensure_dir(path: str) -> bool
+    needs { std.sys.Fs }
+{
+    let ok: Option<bool> = try {
+        std.sys.Fs.make_dir_all(path)?
+        true
+    }
+    ok ?? false
+}
+
+pub fn write_contract(root: str) -> str
+    needs { std.sys.Fs }
+{
+    if !root_ok(root) { return "error: refused root `${root}`\n" }
+    if !ensure_dir("${root}/etc/vapour") {
+        return "error: could not create ${root}/etc/vapour\n"
+    }
+    if !write_text("${root}${vapour_boot.CONTRACT_PATH}", vapour_boot.contract_text()) {
+        return "error: could not write ${root}${vapour_boot.CONTRACT_PATH}\n"
+    }
+    ""
+}
+
+pub fn write_installed(root: str, root_uuid: str, luks_uuid: str, encrypt: bool) -> str
+    needs { std.sys.Fs }
+{
+    if root_uuid.len() == 0 { return "error: root UUID is missing\n" }
+    if encrypt && luks_uuid.len() == 0 { return "error: LUKS UUID is missing\n" }
+    let contract = write_contract(root)
+    if contract.len() > 0 { return contract }
+    if !ensure_dir("${root}/boot/loader/entries") {
+        return "error: could not create the systemd-boot loader directory\n"
+    }
+    if !write_text("${root}/boot/loader/loader.conf", vapour_boot.installed_loader_conf()) {
+        return "error: could not write loader.conf\n"
+    }
+    let entry = vapour_boot.installed_uefi_entry(root_uuid, luks_uuid, encrypt)
+    if !write_text("${root}/boot/loader/entries/vapour.conf", entry) {
+        return "error: could not write the VapourOS boot entry\n"
+    }
+    if !ensure_dir("${root}/boot/syslinux") {
+        return "error: could not create the syslinux directory\n"
+    }
+    let cfg = vapour_boot.installed_syslinux_cfg(root_uuid, luks_uuid, encrypt)
+    if !write_text("${root}/boot/syslinux/syslinux.cfg", cfg) {
+        return "error: could not write syslinux.cfg\n"
+    }
+    "ok: wrote vapouros-boot contract and boot entries under ${root}\n"
+}
+
+pub fn status_text(root: str) -> str
+    needs { std.sys.Fs }
+{
+    if !root_ok(root) { return "error: refused root `${root}`\n" }
+    let path = "${root}${vapour_boot.CONTRACT_PATH}"
+    let text: Option<str> = try std.sys.Fs.read_text(path)
+    let .Some(body) = text else {
+        return "error: ${path} is missing. linux-vapour is not built. Live and installed boots use stock Arch linux through systemd-boot or syslinux.\n"
+    }
+    "vapouros-boot status (${path}):\n${body}"
+}

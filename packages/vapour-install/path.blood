@@ -70,15 +70,15 @@ pub fn destructive_warning(dev: str) -> str {
 }
 
 pub fn installed_loader_conf() -> str {
-    "default vapour.conf\ntimeout 3\nconsole-mode keep\neditor no\n"
+    vapour_boot.installed_loader_conf()
 }
 
 pub fn installed_boot_entry(root_uuid: str) -> str {
-    "title VapourOS\nlinux /vmlinuz-linux\ninitrd /initramfs-linux.img\noptions root=UUID=${root_uuid} rw lockdown=integrity module.sig_enforce=1 iommu.passthrough=0 intel_iommu=on amd_iommu=on lsm=landlock,lockdown,yama,integrity,apparmor,bpf console=tty0\n"
+    vapour_boot.installed_uefi_entry(root_uuid, "", false)
 }
 
 pub fn installed_syslinux_cfg(root_uuid: str) -> str {
-    "DEFAULT vapour\nPROMPT 0\nTIMEOUT 30\nLABEL vapour\n    LINUX /vmlinuz-linux\n    INITRD /initramfs-linux.img\n    APPEND root=UUID=${root_uuid} rw lockdown=integrity module.sig_enforce=1 iommu.passthrough=0 intel_iommu=on amd_iommu=on lsm=landlock,lockdown,yama,integrity,apparmor,bpf console=tty0\n"
+    vapour_boot.installed_syslinux_cfg(root_uuid, "", false)
 }
 
 pub fn installed_mkinitcpio() -> str {
@@ -88,5 +88,5 @@ pub fn installed_mkinitcpio() -> str {
 pub fn install_plan_text(dev: str, hostname: str, user: str) -> str {
     let efi = part_path(dev, 1)
     let root = part_path(dev, 2)
-    "VapourOS disk install plan (writes nothing):\n  disk:      ${dev}\n  efi:       ${efi}  FAT32 2 GiB at /boot\n  root:      ${root}  btrfs\n  hostname:  ${hostname}\n  user:      ${user}\n  boot:      systemd-boot on UEFI, syslinux on BIOS\n  confirm:   type the disk path, then ${WIPE_WORD}\n"
+    "VapourOS disk install plan (writes nothing):\n  disk:      ${dev}\n  efi:       ${efi}  FAT32 2 GiB at /boot\n  root:      ${root}  btrfs\n  hostname:  ${hostname}\n  user:      ${user}\n  boot:      vapouros-boot contract; systemd-boot on UEFI, syslinux on BIOS; stock Arch linux\n  confirm:   type the disk path, then ${WIPE_WORD}\n"
 }

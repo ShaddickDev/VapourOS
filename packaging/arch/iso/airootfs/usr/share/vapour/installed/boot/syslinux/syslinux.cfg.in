@@ -2,6 +2,7 @@ DEFAULT vapour
 PROMPT 0
 TIMEOUT 30
 LABEL vapour
+    MENU LABEL VapourOS vapouros-boot
     LINUX /vmlinuz-linux
     INITRD /initramfs-linux.img
     APPEND root=UUID=@ROOT_UUID@ rw lockdown=integrity module.sig_enforce=1 iommu.passthrough=0 intel_iommu=on amd_iommu=on lsm=landlock,lockdown,yama,integrity,apparmor,bpf console=tty0

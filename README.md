@@ -17,7 +17,16 @@ The bar has four faces: Glyphs, Clock, Spaces, and Status. Super+B cycles them. 
 
 ## Languages
 
-- **Blood** (`anomalyco/blood` `v0.0.29`): the main language of VapourOS, including the `vapourised` daemon (`/usr/bin/vapourised`), the vpr-wc compositor (`vapour-wc`, `/usr/bin/vapourwc`), and the GUI clients (`vapour-desk`). Other languages are allowed and are used where the component uses them, such as nftables, systemd units, boot loader config, bash login profiles, PKGBUILD text, AppArmor profiles, and polkit policy XML.
+Blood is the main language of VapourOS programs. Other languages are used where the component uses them. This tree currently ships:
+
+- **Blood** (`anomalyco/blood` `v0.0.29`): VapourOS programs, including the `vapourised` daemon (`/usr/bin/vapourised`), the vpr-wc compositor (`vapour-wc`, `/usr/bin/vapourwc`), and the GUI clients (`vapour-desk`).
+- **bash**: live login profiles in `packaging/arch/iso/airootfs/etc/skel/.bash_profile` and `packaging/arch/iso/airootfs/root/.bash_profile`.
+- **systemd units**: live services and drop-ins under `packaging/arch/iso/airootfs/`.
+- **nftables**: host firewall rules in `packaging/arch/iso/airootfs/etc/nftables.conf`.
+- **AppArmor**: the live image enables `apparmor.service`. Kernel command lines include `apparmor` in `lsm=`.
+- **polkit XML**: `packaging/arch/polkit/org.vapouros.usb.policy` and `org.vapouros.sign.policy`.
+- **boot loader config**: systemd-boot entries under `packaging/arch/iso/efiboot/loader/` and BIOS `packaging/arch/iso/syslinux/syslinux.cfg`.
+- **PKGBUILD text**: the Arch package recipe written to `packaging/arch/PKGBUILD` by `blood run vapour_index.main`.
 
 ## Download
 
@@ -51,7 +60,7 @@ Pinned toolchain: [blood-0.0.29-linux-x86_64.tar.gz](https://github.com/anomalyc
 ## Look
 
 <p align="center">
-  <img src="docs/look/stardust.png" alt="Earlier session capture with the older bar and Control sheet" width="880">
+  <img src="docs/look/desktop.png" alt="Current session: Clock bar with workspaces 1–5 over the Tadpole plate, glass Control centre open with search, rooms, and This desk" width="880">
 </p>
 
 ## Links
@@ -69,7 +78,7 @@ Pinned toolchain: [blood-0.0.29-linux-x86_64.tar.gz](https://github.com/anomalyc
 - [GitHub sign-in](docs/github-signin.md)
 - [Substrate ledger](docs/substrate-ledger.md)
 - [License](LICENSE)
-- Source: `git clone https://github.com/ShaddickDev/VapourOS.git` · [Tangled](https://tangled.org/shaddickdev.tngl.sh/VapourOS)
+- Source: `git clone https://github.com/ShaddickDev/VapourOS.git`
 
 ## Build
 
@@ -92,6 +101,6 @@ BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test --guard
 VapourOS is released under the [MIT License](LICENSE).
 
 <!-- VAPOUR:DYNAMIC:START -->
-> Workspace `v0.1.2` · `anomalyco/blood` `v0.0.29` · **53 packages** · **473 `.blood` files** · **34097 lines** · **Blood is the main language of the VapourOS programs; other languages are used where the component uses them**
+> Workspace `v0.1.2` · `anomalyco/blood` `v0.0.29` · **54 packages** · **481 `.blood` files** · **34528 lines** · **Blood is the main language of the VapourOS programs; other languages are used where the component uses them**
 
 <!-- VAPOUR:DYNAMIC:END -->

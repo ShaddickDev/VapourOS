@@ -1,12 +1,25 @@
 namespace vapour_install_host
 
-// Install systemd-boot on UEFI, or syslinux on BIOS. Blood copies the native
-// loader files. Arch bootctl, syslinux, and efibootmgr write the firmware files.
+// Install systemd-boot on UEFI, or syslinux on BIOS. Blood writes the
+// vapouros-boot contract and copies the native loader files. Arch bootctl,
+// syslinux, and efibootmgr write the firmware files. linux-vapour is not built.
 
 priv fn uefi_live() -> bool
     needs { std.sys.Fs }
 {
     std.sys.Fs.exists("/sys/firmware/efi") ?? false
+}
+
+priv fn write_contract(target: str) -> str
+    needs { std.sys.Fs }
+{
+    if !ensure_dir("${target}/etc/vapour") {
+        return "error: could not create the vapouros-boot directory\n"
+    }
+    if !write_text("${target}${vapour_boot.CONTRACT_PATH}", vapour_boot.contract_text()) {
+        return "error: could not write the vapouros-boot contract\n"
+    }
+    ""
 }
 
 priv fn install_uefi(target_disk: TargetDisk, uuid: str) -> str
@@ -69,6 +82,8 @@ pub fn install_bootloader(target_disk: TargetDisk, uuid: str) -> str
 {
     if uuid.len() == 0 { return "error: root UUID is missing\n" }
     if target_disk.encrypt && target_disk.luks_uuid.len() == 0 { return "error: LUKS UUID is missing\n" }
+    let contract = write_contract(vapour_install.TARGET_ROOT)
+    if contract.len() > 0 { return contract }
     if uefi_live() { return install_uefi(target_disk, uuid) }
     install_bios(target_disk, uuid)
 }
@@ -76,6 +91,5 @@ pub fn install_bootloader(target_disk: TargetDisk, uuid: str) -> str
 pub fn firmware_text() -> str
     needs { std.sys.Fs }
 {
-    if uefi_live() { return "Firmware: UEFI. Bootloader: systemd-boot.\n" }
-    "Firmware: BIOS. Bootloader: syslinux.\n"
+    vapour_boot.firmware_line(uefi_live())
 }
