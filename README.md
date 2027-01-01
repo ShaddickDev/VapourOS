@@ -92,6 +92,6 @@ BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test --guard
 VapourOS is released under the [MIT License](LICENSE).
 
 <!-- VAPOUR:DYNAMIC:START -->
-> Workspace `v0.1.2` · `anomalyco/blood` `v0.0.29` · **53 packages** · **450 `.blood` files** · **32379 lines** · **0 lines of Rust/C/Python/JS**
+> Workspace `v0.1.2` · `anomalyco/blood` `v0.0.29` · **53 packages** · **451 `.blood` files** · **32453 lines** · **0 lines of Rust/C/Python/JS**
 
 <!-- VAPOUR:DYNAMIC:END -->
