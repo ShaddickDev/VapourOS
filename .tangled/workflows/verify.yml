@@ -15,10 +15,7 @@ steps:
   - name: extension-and-nix-ban
     command: >-
       test -z "$(find . -not -path './.git/*' \(
-      -name '*.rs' -o -name 'Cargo.toml' -o -name '*.c' -o -name '*.cpp'
-      -o -name '*.h' -o -name '*.py' -o -name '*.js' -o -name '*.ts'
-      -o -name '*.qml' -o -name '*.glsl' -o -name '*.hlsl'
-      -o -name 'flake.nix' -o -name 'flake.lock' -o -name '.blood'
+      -name 'flake.nix' -o -name 'flake.lock' -o -name '.blood'
       \) -print -quit)"
   - name: container
     command: >-

@@ -10,7 +10,7 @@ pub fn render_pkgbuild(blood_ver: str, blood_sha256: str) -> str {
     pkgname=vapouros-blood
     pkgver=0.1.2
     pkgrel=1
-    pkgdesc="VapourOS Pure Blood desktop workspace (Arch Linux x86_64)"
+    pkgdesc="VapourOS desktop workspace (Arch Linux x86_64)"
     arch=('x86_64')
     url="https://tangled.org/shaddickdev.tngl.sh/VapourOS"
     license=('MIT')
@@ -92,7 +92,7 @@ pub fn render_pkgbuild(blood_ver: str, blood_sha256: str) -> str {
       install -Dm644 /dev/stdin "$${pkgdir}/usr/share/wayland-sessions/vapouros.desktop" <<'SESSION'
     [Desktop Entry]
     Name=VapourOS
-    Comment=VapourOS Pure Blood Wayland Compositor & Session
+    Comment=VapourOS Wayland Compositor & Session
     Exec=/usr/bin/vapourwc -- /usr/bin/vapour-desk
     Type=Application
     DesktopNames=VapourOS

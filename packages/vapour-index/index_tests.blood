@@ -11,6 +11,8 @@ test "fuzzy matcher and dynamic README release splice work deterministically" {
     ]
     let block = render_dynamic_block(vapour_usb.RELEASE_VERSION, "0.0.29", metrics)
     assert block.contains("**1 packages**") && block.contains("**5 `.blood` files**") && block.contains("**200 lines**")
+    assert block.contains("Blood is the main language of the VapourOS programs") && block.contains("other languages are used where the component uses them")
+    assert !block.contains("0 lines of Rust/C/Python/JS")
     let downloads = render_downloads_block("0.0.29", "abc")
     assert downloads.contains("https://github.com/ShaddickDev/VapourOS/releases/latest/download/${PUBLISHED_ISO}")
     assert downloads.contains("https://github.com/ShaddickDev/VapourOS/releases/latest/download/SHA256SUMS.txt")

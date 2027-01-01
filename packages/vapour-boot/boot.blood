@@ -1,6 +1,6 @@
 namespace vapour_boot
 
-// Native Pure Blood `vapouros-boot` manager:
+// Native Blood `vapouros-boot` manager:
 // - Dual boot path: OwnSigned (`linux-vapour` UKI) and EacRecognised (unmodified upstream-signed path)
 // - Systemd-style boot counting (`name+LEFT-DONE.efi`), automatic fallback on 0 tries left
 // - 60-byte flicker-free BootHandoff v2 binary encoder with IEEE 802.3 CRC32

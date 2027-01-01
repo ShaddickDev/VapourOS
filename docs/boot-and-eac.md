@@ -1,6 +1,6 @@
 # `vapouros-boot` and the Easy Anti-Cheat check
 
-VapourOS boots through its own Pure Blood boot manager logic in [`packages/vapour-boot/`](../packages/vapour-boot/boot.blood) (`vapouros-boot`).
+VapourOS boots through its own Blood boot manager logic in [`packages/vapour-boot/`](../packages/vapour-boot/boot.blood) (`vapouros-boot`).
 
 ## 1. Dual Boot Paths (`BootPath`)
 

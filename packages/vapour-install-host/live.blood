@@ -175,7 +175,7 @@ pub fn open_live() -> str
     if ready.len() > 0 { return ready }
     let env_args = session_env(user, uid)
     start_notify(user, env_args)
-    say("Launching VapourOS Pure Blood Wayland Compositor (vapourwc + vapour-desk)...\n")
+    say("Launching VapourOS Wayland Compositor (vapourwc + vapour-desk)...\n")
     let args = env_args.clone()
     args.push(LIVE_COMPOSITOR.clone())
     args.push("--")

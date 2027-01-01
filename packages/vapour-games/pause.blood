@@ -1,7 +1,7 @@
 namespace vapour_games
 
 // Background App Pause & Memory Tiering (MTS) policy for gaming and low-RAM pressure.
-// Pure Blood (`caps: []`): plans cgroup freeze and reclaim hints without sending signals.
+// Blood (`caps: []`): plans cgroup freeze and reclaim hints without sending signals.
 
 pub const FREEZE_IDLE_DESKTOP_S: u64 = 300
 pub const WARM_IDLE_DESKTOP_S: u64 = 60

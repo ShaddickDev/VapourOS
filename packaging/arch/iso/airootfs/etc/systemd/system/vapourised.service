@@ -1,5 +1,5 @@
 [Unit]
-Description=VapourOS Online Provisioning & Gaming Setup Daemon (Pure Blood vapourised)
+Description=VapourOS Online Provisioning & Gaming Setup Daemon (vapourised)
 Documentation=https://tangled.org/shaddickdev.tngl.sh/VapourOS
 After=network-online.target systemd-resolved.service systemd-timesyncd.service
 Wants=network-online.target
