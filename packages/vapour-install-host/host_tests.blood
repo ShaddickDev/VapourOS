@@ -10,6 +10,13 @@ priv fn sample_row() -> DiskRow {
 test "the host installer refuses a missing wipe word and names whole disks" {
     assert INSTALL_HELP.contains("--confirm WIPE") && INSTALL_HELP.contains("writes nothing")
     assert INSTALL_HELP.contains("--layout") && INSTALL_HELP.contains("--encrypt") && INSTALL_HELP.contains("INSTALL")
+    assert INSTALL_HELP.contains("live environment") && INSTALL_HELP.contains("--plan")
+    assert INSTALL_HELP.contains("do not start the desktop")
+    assert CHOICE_TEXT.contains("Install VapourOS to disk") && CHOICE_TEXT.contains("Open the live environment")
+    assert parse_choice("1") == CHOICE_INSTALL && parse_choice("2") == CHOICE_LIVE
+    assert parse_choice("install") == CHOICE_INSTALL && parse_choice("live") == CHOICE_LIVE
+    assert parse_choice("disk") == ""
+    assert LIVE_COMPOSITOR == "/usr/bin/vapourwc" && LIVE_DESK == "/usr/bin/vapour-desk"
     assert vapour_install.whole_disk_ok("/dev/vda")
     assert !vapour_install.wipe_word_ok("yes")
     assert disk_verdict(sample_row(), true) is .Ok

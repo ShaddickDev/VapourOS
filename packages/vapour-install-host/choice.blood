@@ -1,0 +1,34 @@
+namespace vapour_install_host
+
+// First installer screen. Disk questions wait until Install is chosen.
+// Opening the live environment returns here when that session exits.
+
+pub const CHOICE_INSTALL: str = "install"
+pub const CHOICE_LIVE: str = "live"
+pub const CHOICE_TEXT: str = "VapourOS installer\n  1  Install VapourOS to disk\n  2  Open the live environment\nNothing is written until you confirm a disk.\n"
+
+pub fn parse_choice(raw: str) -> str {
+    let text = raw.trim()
+    if text == "1" || text == "install" || text == "Install" || text == "INSTALL" { return CHOICE_INSTALL.clone() }
+    if text == "2" || text == "live" || text == "Live" || text == "LIVE" { return CHOICE_LIVE.clone() }
+    ""
+}
+
+pub fn welcome() -> str
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio }
+{
+    while true {
+        say(CHOICE_TEXT)
+        let pick = parse_choice(ask("Choice [1/2]: "))
+        if pick == CHOICE_INSTALL {
+            let result = guided()
+            if result.len() > 0 { say(result) }
+        } else if pick == CHOICE_LIVE {
+            let result = open_live()
+            if result.len() > 0 { say(result) }
+        } else {
+            say("Type 1 to install VapourOS to disk, or 2 to open the live environment.\n")
+        }
+    }
+    ""
+}

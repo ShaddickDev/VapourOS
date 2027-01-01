@@ -60,7 +60,7 @@ pub fn render_downloads_block(toolchain: str, sha256: str) -> str {
     out.push("This tree is workspace `v${vapour_usb.RELEASE_VERSION}`. No GitHub release or tag for `${vapour_usb.RELEASE_VERSION}` exists yet, so the download below is the published `v${PUBLISHED_VERSION}` ISO.\n\n")
     out.push("1. Download [${iso}](${dl}/${iso}) — Arch Linux `x86_64`, BIOS + UEFI, about 971 MiB.\n")
     out.push("2. Download [SHA256SUMS.txt](${dl}/SHA256SUMS.txt) into the same folder and run `sha256sum -c SHA256SUMS.txt --ignore-missing`.\n")
-    out.push("3. Boot the ISO in a VM (UEFI, 2 GiB RAM, 32 GiB disk) or a spare machine. From the live session run `sudo vapour-install` to install to disk. A whole-disk wipe happens only after you confirm the disk and type WIPE. A free-space install keeps existing partitions and needs INSTALL.\n\n")
+    out.push("3. Boot the ISO in a VM (UEFI, 2 GiB RAM, 32 GiB disk) or a spare machine. Boot opens the installer. Choose Install VapourOS to disk, or Open the live environment. A whole-disk wipe happens only after you confirm the disk and type WIPE. A free-space install keeps existing partitions and needs INSTALL.\n\n")
     out.push("```sh\n")
     out.push("curl -fL -o ${iso} ${dl}/${iso}\n")
     out.push("curl -fL -o SHA256SUMS.txt ${dl}/SHA256SUMS.txt\n")

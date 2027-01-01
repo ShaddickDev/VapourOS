@@ -1,19 +1,22 @@
 namespace vapour_install_host
 
-// `/usr/bin/vapour-install` — guided text installer for the live session.
+// `/usr/bin/vapour-install` — installer that opens first on the live ISO.
 // A whole disk is wiped only after the person confirms that disk and types WIPE.
 // A free-space install keeps existing partitions and needs INSTALL.
+// --plan and the unattended flags skip the choice and do not start the desktop.
 
 pub const INSTALL_HELP: str = "vapour-install — install VapourOS from the live image onto a disk
-  vapour-install                         guided prompts: keyboard, locale, timezone, network, hostname, user, password, disk, layout, encryption, bootloader, wipe confirm
+  vapour-install                         choose install or the live environment, then guided prompts
   vapour-install --plan                  list disks and the planned layout; writes nothing
   vapour-install --disk /dev/vdX --hostname NAME --user NAME --password-stdin --confirm WIPE
   vapour-install ... --keymap us --locale C.UTF-8 --timezone UTC --layout whole|free
   vapour-install ... --encrypt           LUKS passphrase is the second stdin line
   vapour-install help                    show this help
+Boot opens this installer. The live environment is opened from the installer.
 The live ISO stays a live image until this program writes a confirmed disk.
 A missing confirmation leaves the disk untouched. Whole-disk wipe needs WIPE.
-Free-space install needs INSTALL and does not erase existing partitions."
+Free-space install needs INSTALL and does not erase existing partitions.
+--plan and the unattended flags do not start the desktop."
 
 priv fn unattended(args: [str]) -> str
     needs { std.sys.Fs, std.sys.Process, std.sys.Stdio }
@@ -42,7 +45,7 @@ pub fn main() -> u8
     provide { std.sys.Host } {
         let args = std.os.args()
         let out = if args.len() == 0 {
-            guided()
+            welcome()
         } else if args[0] == "help" || args[0] == "--help" || args[0] == "-h" {
             "${INSTALL_HELP}\n"
         } else if args[0] == "--plan" || args[0] == "plan" {
