@@ -78,6 +78,8 @@ pub struct Desk {
     pub files_path_len: u8
     pub files_names: [u8; 576]
     pub provision: u8
+    pub ascii_on: bool
+    pub ascii: AsciiWall
 }
 
 @derive(Copy)

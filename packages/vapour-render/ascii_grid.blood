@@ -1,0 +1,84 @@
+namespace vapour_render
+
+// Downsamples an RGBA8 plate onto the ASCII cell grid, then writes glyphs.
+
+priv fn ascii_px(pixels: [u8], w: u32, h: u32, x: u32, y: u32) -> (u32, u32, u32) {
+    if w == 0 || h == 0 { return (0, 0, 0) }
+    let sx = if x >= w { w - 1 } else { x }
+    let sy = if y >= h { h - 1 } else { y }
+    let i = (sy.to_u64() * w.to_u64() + sx.to_u64()) * 4
+    if i + 2 >= pixels.len() { return (0, 0, 0) }
+    (pixels[i].to_u32(), pixels[i + 1].to_u32(), pixels[i + 2].to_u32())
+}
+
+priv fn ascii_sample(pixels: [u8], w: u32, h: u32, fit: Cover, cols: u32, rows: u32, col: u32, row: u32) -> u32 {
+    if cols == 0 || rows == 0 || fit.src_w == 0 || fit.src_h == 0 { return 0 }
+    let x = fit.src_x + ((col * fit.src_w) + (fit.src_w / (cols * 2))) / cols
+    let y = fit.src_y + ((row * fit.src_h) + (fit.src_h / (rows * 2))) / rows
+    let (r, g, b) = ascii_px(pixels, w, h, x, y)
+    ascii_luma(r, g, b)
+}
+
+priv fn ascii_cell_at(luma: [u32], cols: u32, rows: u32, col: i32, row: i32) -> u32 {
+    if cols == 0 || rows == 0 { return 0 }
+    let cx = if col < 0 { 0 } else if col >= cols.to_i32() { cols - 1 } else { col.to_u32() }
+    let cy = if row < 0 { 0 } else if row >= rows.to_i32() { rows - 1 } else { row.to_u32() }
+    let i = cy.to_u64() * cols.to_u64() + cx.to_u64()
+    if i >= luma.len() { 0 } else { luma[i] }
+}
+
+/// Writes one glyph per cell. Returns false when the plate or the cell buffer is unusable.
+pub fn ascii_fill_cells(pixels: [u8], w: u32, h: u32, theme_id: u32, cols: u32, rows: u32, mut cells: [u8]) -> bool {
+    if w == 0 || h == 0 || cols == 0 || rows == 0 { return false }
+    if cols > ASCII_MAX_COLS || rows > ASCII_MAX_ROWS { return false }
+    let need = cols.to_u64() * rows.to_u64()
+    if cells.len() < need || pixels.len() < w.to_u64() * h.to_u64() * 4 { return false }
+    let fit = cover_fit(w, h, cols * ASCII_CELL_W, rows * ASCII_CELL_H)
+    provide { Arena } {
+        let luma: [u32] = std.slice.new(need, 0)
+        let lo: u32 = 255
+        let hi: u32 = 0
+        let row: u32 = 0
+        while row < rows {
+            let col: u32 = 0
+            while col < cols {
+                let y = ascii_sample(pixels, w, h, fit, cols, rows, col, row)
+                luma[row.to_u64() * cols.to_u64() + col.to_u64()] = y
+                if y < lo { lo = y }
+                if y > hi { hi = y }
+                col = col + 1
+            }
+            row = row + 1
+        }
+        let r: u32 = 0
+        while r < rows {
+            let c: u32 = 0
+            while c < cols {
+                let here = ascii_cell_at(luma, cols, rows, c.to_i32(), r.to_i32())
+                let dx = ascii_cell_at(luma, cols, rows, c.to_i32() + 1, r.to_i32()).to_i32() - ascii_cell_at(luma, cols, rows, c.to_i32() - 1, r.to_i32()).to_i32()
+                let dy = ascii_cell_at(luma, cols, rows, c.to_i32(), r.to_i32() + 1).to_i32() - ascii_cell_at(luma, cols, rows, c.to_i32(), r.to_i32() - 1).to_i32()
+                let edge = ascii_edge_glyph(dx, dy)
+                let glyph = if edge != 0 { edge } else { ascii_glyph_for(theme_id, here, lo, hi) }
+                cells[r.to_u64() * cols.to_u64() + c.to_u64()] = glyph
+                c = c + 1
+            }
+            r = r + 1
+        }
+    }
+    true
+}
+
+pub fn ascii_row_text(cells: [u8], cols: u32, row: u32) -> str {
+    let out = ""
+    if cols == 0 { return out }
+    let start = row.to_u64() * cols.to_u64()
+    let i: u64 = 0
+    while i < cols.to_u64() {
+        let at = start + i
+        let g = if at < cells.len() { cells[at] } else { 32 }
+        let .Some(ch) = std.text.Char.check(g.to_u32()) else { i = i + 1; continue }
+        out.push_char(ch)
+        i = i + 1
+    }
+    out
+}

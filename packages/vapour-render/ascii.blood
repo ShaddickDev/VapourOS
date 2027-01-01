@@ -1,0 +1,88 @@
+namespace vapour_render
+
+// Character ramps and cell math for ASCII theme surfaces. Plates stay the
+// source pictures. This file only maps luminance and edges onto glyphs.
+
+pub const ASCII_CELL_W: u32 = 8
+pub const ASCII_CELL_H: u32 = 14
+pub const ASCII_MAX_COLS: u32 = 160
+pub const ASCII_MAX_ROWS: u32 = 64
+pub const ASCII_CELLS: u32 = 10240
+pub const ASCII_EDGE_MIN: u32 = 28
+
+pub const ASCII_RAMP: str = " .:-=+*#%@"
+
+/// Rec. 601 luma in 0..=255.
+pub fn ascii_luma(r: u32, g: u32, b: u32) -> u32
+    ensures { r => r <= 255 }
+{
+    let y = (r * 299 + g * 587 + b * 114) / 1000
+    if y > 255 { 255 } else { y }
+}
+
+/// Stretches `luma` from `[lo, hi]` onto 0..=255 so dark NASA plates keep shade.
+pub fn ascii_stretch(luma: u32, lo: u32, hi: u32) -> u32
+    ensures { r => r <= 255 }
+{
+    let y = if luma > 255 { 255 } else { luma }
+    if hi <= lo { return y }
+    let floor = if lo > 255 { 255 } else { lo }
+    let ceil = if hi > 255 { 255 } else { hi }
+    if y <= floor { return 0 }
+    if y >= ceil { return 255 }
+    ((y - floor) * 255) / (ceil - floor)
+}
+
+/// Light desks invert so pale water stays sparse and dark ink stays dense.
+pub fn ascii_tone(theme_id: u32, luma: u32) -> u32 {
+    let y = if luma > 255 { 255 } else { luma }
+    if theme_spec(theme_id).is_dark { y } else { 255 - y }
+}
+
+pub fn ascii_ramp_glyph(step: u32) -> u8 {
+    let i = if step >= ASCII_RAMP.len().to_u32() { ASCII_RAMP.len().to_u32() - 1 } else { step }
+    ASCII_RAMP.byte(i.to_u64())
+}
+
+pub fn ascii_glyph_for(theme_id: u32, luma: u32, lo: u32, hi: u32) -> u8 {
+    let toned = ascii_tone(theme_id, ascii_stretch(luma, lo, hi))
+    let last = ASCII_RAMP.len().to_u32() - 1
+    ascii_ramp_glyph((toned * last) / 255)
+}
+
+/// Picks `|`, `-`, `/`, or `\` when the local gradient is strong. 0 means none.
+pub fn ascii_edge_glyph(dx: i32, dy: i32) -> u8 {
+    let ax = dx.abs().to_u32()
+    let ay = dy.abs().to_u32()
+    if ax + ay < ASCII_EDGE_MIN { return 0 }
+    if ax > ay * 2 { return 124 }
+    if ay > ax * 2 { return 45 }
+    if (dx >= 0) == (dy >= 0) { return 92 }
+    47
+}
+
+pub fn ascii_grid(out_w: u32, out_h: u32) -> (u32, u32) {
+    let w = if out_w == 0 { 1280 } else { out_w }
+    let h = if out_h == 0 { 800 } else { out_h }
+    let cols = std.num.clamp((w / ASCII_CELL_W).to_u64(), 8, ASCII_MAX_COLS.to_u64()).to_u32()
+    let rows = std.num.clamp((h / ASCII_CELL_H).to_u64(), 8, ASCII_MAX_ROWS.to_u64()).to_u32()
+    (cols, rows)
+}
+
+/// Theme ink for the character wall. Slot 0 is canvas, slot 1 is glyph ink.
+pub fn ascii_ink(theme_id: u32, slot: u8) -> (u8, u8, u8) {
+    if theme_id == THEME_MOSS {
+        if slot == 1 { return (127, 212, 155) }
+        return (16, 23, 18)
+    }
+    if theme_id == THEME_STARLIGHT {
+        if slot == 1 { return (176, 146, 255) }
+        return (22, 18, 40)
+    }
+    if theme_id == THEME_LILY {
+        if slot == 1 { return (29, 42, 36) }
+        return (243, 246, 244)
+    }
+    if slot == 1 { return (228, 230, 235) }
+    (8, 9, 12)
+}

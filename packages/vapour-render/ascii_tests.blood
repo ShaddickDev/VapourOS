@@ -1,0 +1,57 @@
+namespace vapour_render
+
+test "ASCII ramps, stretch, edges, and theme ink stay on the six listed plates" {
+    assert ascii_luma(0, 0, 0) == 0 && ascii_luma(255, 255, 255) == 255
+    assert ascii_stretch(10, 10, 40) == 0 && ascii_stretch(40, 10, 40) == 255
+    assert ascii_stretch(25, 10, 40) > 0 && ascii_stretch(25, 10, 40) < 255
+    assert ascii_tone(THEME_MOSSLIGHT, 20) == 20 && ascii_tone(THEME_LILY, 20) == 235
+    assert ascii_ramp_glyph(0) == 32 && ascii_ramp_glyph(9) == 64
+    assert ascii_glyph_for(THEME_STARDUST, 0, 0, 255) == 32
+    assert ascii_glyph_for(THEME_STARDUST, 255, 0, 255) == 64
+    assert ascii_glyph_for(THEME_LILY, 255, 0, 255) == 32
+    assert ascii_edge_glyph(0, 0) == 0
+    assert ascii_edge_glyph(80, 4) == 124
+    assert ascii_edge_glyph(4, 80) == 45
+    assert ascii_edge_glyph(40, 40) == 92
+    assert ascii_edge_glyph(40, -40) == 47
+    let (cols, rows) = ascii_grid(1280, 800)
+    assert cols == 160 && rows == 57
+    let (wide, tall) = ascii_grid(4000, 2000)
+    assert wide == ASCII_MAX_COLS && tall == ASCII_MAX_ROWS
+    let (nr, ng, nb) = ascii_ink(THEME_MOSSLIGHT, 1)
+    assert nr == 228 && ng == 230 && nb == 235
+    let (mr, mg, mb) = ascii_ink(THEME_MOSS, 1)
+    assert mr == 127 && mg == 212 && mb == 155
+    let (lr, _, _) = ascii_ink(THEME_LILY, 0)
+    let (li, _, _) = ascii_ink(THEME_LILY, 1)
+    assert lr > li
+    assert picker_theme(0) == THEME_MOSSLIGHT && picker_theme(1) == THEME_STARDUST
+    assert picker_theme(2) == THEME_LILYWATER && picker_theme(3) == THEME_MOSS
+    assert picker_theme(4) == THEME_STARLIGHT && picker_theme(5) == THEME_LILY
+}
+
+test "a synthetic RGBA plate becomes a character grid" {
+    let pixels: Vec<u8> = [
+        0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+        0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+        20, 20, 20, 255, 20, 20, 20, 255, 240, 240, 240, 255, 240, 240, 240, 255,
+        20, 20, 20, 255, 20, 20, 20, 255, 240, 240, 240, 255, 240, 240, 240, 255,
+    ]
+    provide { Arena } {
+        let cells: [u8] = std.slice.new(4, 32)
+        assert ascii_fill_cells(pixels, 4, 4, THEME_MOSSLIGHT, 2, 2, mut cells)
+        let line = ascii_row_text(cells, 2, 0)
+        assert line.len() == 2
+        let lily: [u8] = std.slice.new(4, 32)
+        assert ascii_fill_cells(pixels, 4, 4, THEME_LILY, 2, 2, mut lily)
+        assert lily[0] != 0 && lily[1] != 0
+        let seen_dark = cells[0] == 32 || cells[0] == 46 || cells[0] == 124 || cells[0] == 45
+        let seen_mark = cells[1] != 32 || cells[3] != 32
+        assert seen_dark && seen_mark
+    }
+    let empty: [u8] = []
+    provide { Arena } {
+        let cells: [u8] = std.slice.new(4, 0)
+        assert !ascii_fill_cells(empty, 0, 0, THEME_MOSSLIGHT, 2, 2, mut cells)
+    }
+}

@@ -6,6 +6,7 @@ test "vapour CLI routes version, themes, boot commands and status formatting cle
     let .Some(themes) = themes_opt else { assert false; return }
     assert themes.contains("stardust") && themes.contains("mosslight") && themes.contains("lilywater") && themes.contains("WCAG-AA")
     assert themes.contains("moss") && themes.contains("starlight") && themes.contains("lily")
+    assert themes.contains("ASCII") && themes.contains("Super+A")
     assert !themes.contains("heartbeat") && !themes.contains("stormglow")
     let tadpole = route_pure(["themes", "export", "mosslight", "gtk"])
     let .Some(tadpole_css) = tadpole else { assert false; return }

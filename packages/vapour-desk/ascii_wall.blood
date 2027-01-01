@@ -1,0 +1,55 @@
+namespace vapour_desk
+
+// Desk cache for the ASCII character wall. Super+A toggles it. Themes stay the six plates.
+
+@derive(Copy)
+pub struct AsciiWall {
+    pub ready: bool
+    pub theme: u32
+    pub cols: u16
+    pub rows: u16
+    pub cells: [u8; 10240]
+}
+
+pub fn blank_ascii() -> AsciiWall {
+    AsciiWall { ready: false, theme: 0, cols: 0, rows: 0, cells: [32; 10240] }
+}
+
+pub fn toggle_ascii(desk: Desk) -> Desk {
+    if desk.cine != CINE_NONE || desk.cover { return desk }
+    Desk { ascii_on: !desk.ascii_on, centre: false, flyout: false, menu: false, ..desk }
+}
+
+pub fn ascii_needs_fill(desk: Desk) -> bool {
+    desk.ascii_on && (!desk.ascii.ready || desk.ascii.theme != desk.theme)
+}
+
+pub fn fill_ascii(desk: Desk) -> Desk
+    needs { std.sys.Fs }
+{
+    if !desk.ascii_on { return desk }
+    let (w, h, pixels) = decode_art(vapour_render.plate_file(desk.theme))
+    if w == 0 || h == 0 || pixels.len() == 0 { return Desk { ascii: blank_ascii(), ..desk } }
+    let (cols, rows) = vapour_render.ascii_grid(1280, 800)
+    let wall = blank_ascii()
+    provide { Arena } {
+        let cells: [u8] = std.slice.new(vapour_render.ASCII_CELLS.to_u64(), 32)
+        if !vapour_render.ascii_fill_cells(pixels, w, h, desk.theme, cols, rows, mut cells) {
+            return Desk { ascii: blank_ascii(), ..desk }
+        }
+        let i: u64 = 0
+        while i < cols.to_u64() * rows.to_u64() {
+            wall.cells[i] = cells[i]
+            i = i + 1
+        }
+    }
+    Desk {
+        ascii: AsciiWall { ready: true, theme: desk.theme, cols: cols.to_u16(), rows: rows.to_u16(), cells: wall.cells },
+        ..desk
+    }
+}
+
+pub fn ascii_row(desk: Desk, row: u32) -> str {
+    if !desk.ascii.ready || row >= desk.ascii.rows.to_u32() { return "" }
+    vapour_render.ascii_row_text(desk.ascii.cells, desk.ascii.cols.to_u32(), row)
+}

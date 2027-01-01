@@ -3,6 +3,10 @@ namespace vapour_desk
 // NASA sky wall, plate picker, and Look thumbnails.
 
 pub fn paint_wall(desk: Desk, mut v: ui.View<Msg>) {
+    if desk.ascii_on && desk.ascii.ready && desk.cine == CINE_NONE && !plate_covers(desk) {
+        paint_ascii_wall(desk, mut v)
+        return
+    }
     let plate = plate_id(desk.look, desk.theme)
     let id = if plate_covers(desk) && desk.cine == CINE_NONE { plate } else { wall_id(desk) }
     let shown = if id.is_none() { plate } else { id }

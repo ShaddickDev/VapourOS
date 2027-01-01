@@ -1,0 +1,26 @@
+namespace vapour_desk
+
+// Draws the cached character wall. The photographic plate stays the fallback.
+
+pub fn paint_ascii_wall(desk: Desk, mut v: ui.View<Msg>) {
+    if !desk.ascii.ready { return }
+    let (cr, cg, cb) = vapour_render.ascii_ink(desk.theme, 0)
+    let (ir, ig, ib) = vapour_render.ascii_ink(desk.theme, 1)
+    let canvas = v.style(ui.Style {
+        clip_children: true,
+        bg: .Some(ui.Color.srgb(cr, cg, cb, 1.0)),
+        color: .Some(ui.Color.srgb(ir, ig, ib, 1.0)),
+        font: ui.Font.sized(FONT_ASCII, 1),
+    })
+    v.col("ascii-wall", ui.Box { w: .Fill, h: .Fill, gap: 0.0, style: canvas }) { mut v =>
+        let ink = v.style(ui.Style {
+            color: .Some(ui.Color.srgb(ir, ig, ib, 1.0)),
+            font: ui.Font.sized(FONT_ASCII, 1),
+        })
+        let row: u32 = 0
+        while row < desk.ascii.rows.to_u32() {
+            v.text("ascii-${row}", ascii_row(desk, row), ink)
+            row = row + 1
+        }
+    }
+}

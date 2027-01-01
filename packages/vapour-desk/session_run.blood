@@ -61,6 +61,10 @@ fn run_session() -> u8
             opened = true
         }
         fill_window(mut desk, mut r)
+        if ascii_needs_fill(desk) {
+            desk = fill_ascii(desk)
+            r.invalidate_all()
+        }
         let _plan = plan_session(desk)
         let now_ns = r.now_ns()
         let before = desk.cine_frame

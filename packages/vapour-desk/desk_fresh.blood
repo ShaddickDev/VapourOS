@@ -80,5 +80,7 @@ pub fn fresh() -> Desk {
         files_path_len: 0,
         files_names: [0; 576],
         provision: PROVISION_PENDING,
+        ascii_on: false,
+        ascii: blank_ascii(),
     }
 }
