@@ -1,0 +1,75 @@
+namespace vapour_desk
+
+// Session and About module pages. Apps, language, and the session facts.
+
+pub fn paint_session(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+    paint_page_head("sess", s(desk, "session"), session_now(desk), ink, mut v)
+    paint_group_head("sess-apps", "Apps", "", ink, mut v)
+    v.row("apps", ui.Box { gap: GAP_CHIP }) { mut v =>
+        v.button_styled("a-ai", s(desk, "assistant"), hot, .ToggleAssistant)
+        v.button_styled("a-t", s(desk, "terminal"), chip, .OpenTerminal)
+        v.button_styled("a-l", "Lock", chip, .RunBind(1))
+        v.button_styled("a-f", s(desk, "files"), chip, .OpenFiles)
+        v.button_styled("a-s", s(desk, "settings"), chip, .OpenSettings)
+        v.button_styled("a-o", s(desk, "store"), chip, .OpenStore)
+        v.button_styled("a-g", s(desk, "game"), chip, .OpenGame)
+    }
+    paint_group_head("sess-desk", "Desk", "", ink, mut v)
+    v.row("sess", ui.Box { gap: GAP_CHIP }) { mut v =>
+        v.button_styled("s-p", s(desk, "scratch"), chip, .ToggleScratch)
+        let bar_label = if desk.bar { s(desk, "hide_bar") } else { s(desk, "show_bar") }
+        v.button_styled("s-b", bar_label, chip, .ToggleBar)
+    }
+    v.text("sess-esc", "Super+Q closes the focused window. Escape steps back.", ink)
+    paint_group_head("sess-lang", s(desk, "language"), vapour_locale.native_name(desk.ai.locale), ink, mut v)
+    v.row("lang-a", ui.Box { gap: GAP_CHIP }) { mut v =>
+        let i: u8 = 0
+        while i < 7 {
+            let loc = vapour_locale.locale_from_id(i)
+            let style = if desk.ai.locale == loc { hot } else { chip }
+            v.button_styled("sess-loc-${i}", vapour_locale.native_name(loc), style, .LocalePick(i))
+            i = i + 1
+        }
+    }
+    v.row("lang-b", ui.Box { gap: GAP_CHIP }) { mut v =>
+        let i: u8 = 7
+        while i < 14 {
+            let loc = vapour_locale.locale_from_id(i)
+            let style = if desk.ai.locale == loc { hot } else { chip }
+            v.button_styled("sess-loc-${i}", vapour_locale.native_name(loc), style, .LocalePick(i))
+            i = i + 1
+        }
+    }
+    v.row("lang-c", ui.Box { gap: GAP_CHIP }) { mut v =>
+        let i: u8 = 14
+        while i < 21 {
+            let loc = vapour_locale.locale_from_id(i)
+            let style = if desk.ai.locale == loc { hot } else { chip }
+            v.button_styled("sess-loc-${i}", vapour_locale.native_name(loc), style, .LocalePick(i))
+            i = i + 1
+        }
+    }
+    v.row("lang-d", ui.Box { gap: GAP_CHIP }) { mut v =>
+        let i: u8 = 21
+        while i < 28 {
+            let loc = vapour_locale.locale_from_id(i)
+            let style = if desk.ai.locale == loc { hot } else { chip }
+            v.button_styled("sess-loc-${i}", vapour_locale.native_name(loc), style, .LocalePick(i))
+            i = i + 1
+        }
+    }
+    v.text("keys", "Letters search while Control is open. Esc steps back. Super+Q closes the focused window. Super+A draws the theme plate as ASCII.", ink)
+}
+
+pub fn paint_about(desk: Desk, ink: ui.StyleId, mut v: ui.View<Msg>) {
+    paint_page_head("about", s(desk, "about"), about_now(), ink, mut v)
+    paint_group_head("about-session", "Session", "This window is the VapourOS session on vapourwc.", ink, mut v)
+    v.text("a2", "Terminal launches foot. Layout and workspaces go to the compositor.", ink)
+    v.text("a3", "Lock covers the session. A PIN uses host crypt or the account authenticator.", ink)
+    v.text("a4", "Stop calls systemctl after the shutdown cinematic.", ink)
+    paint_group_head("about-look", "Look", "The desktop, wallpaper, and Look page draw the shipped theme plate.", ink, mut v)
+    v.text("a5", "Super+A redraws that plate as ASCII characters.", ink)
+    v.text("a5b", "The bar is Solid, Glass, Slim, or Hidden, on the top or the bottom. Look also chooses which items stay on it. A tiled window is inset by the border.", ink)
+    paint_group_head("about-themes", "Themes", "Tadpole, Cliffs, Ultra deep, Mosslight, Stardust, and Lily Water.", ink, mut v)
+    v.text("a6", "Heartbeat stays a credit theme.", ink)
+}

@@ -1,0 +1,62 @@
+namespace vapour_desk
+
+// Shared heading for This desk module pages. Title, then the current value.
+
+pub fn paint_page_head(id: str, title: str, value: str, ink: ui.StyleId, mut v: ui.View<Msg>) {
+    v.text("${id}-h", title, ink)
+    v.text("${id}-now", value, ink)
+}
+
+pub fn paint_group_head(id: str, title: str, value: str, ink: ui.StyleId, mut v: ui.View<Msg>) {
+    v.text("${id}-g", title, ink)
+    if value.len() > 0 {
+        v.text("${id}-c", value, ink)
+    }
+}
+
+pub fn look_now(desk: Desk) -> str {
+    let spec = vapour_render.theme_spec(desk.theme)
+    let dark = if spec.is_dark { "dark" } else { "light" }
+    "${theme_title(desk.theme)} · ${dark} · scrim ${spec.scrim_percent}%"
+}
+
+pub fn display_now(desk: Desk) -> str {
+    let pending = if desk.display_pending { "try ${desk.staged.rollback_remaining_s}s" } else { "kept" }
+    "Brightness ${desk.staged.output.brightness_percent}% · text ${desk.staged.text_size_percent}% · scale ${desk.staged.output.scale_percent}% · ${pending}"
+}
+
+pub fn power_now(desk: Desk) -> str {
+    "Profile ${power_name(desk.power)} · governor ${power_name(governor_profile(desk))} · OLED ${oled_name(oled_now(desk))}"
+}
+
+pub fn gaming_now(desk: Desk) -> str {
+    "Now ${mode_name(desk.mode)} · gap ${desk.gap_px} · ${power_name(desk.power)}"
+}
+
+pub fn session_now(desk: Desk) -> str {
+    let bar = if desk.bar { "bar on" } else { "bar off" }
+    let scratch = if desk.scratch_open { "scratch open" } else { "scratch closed" }
+    "${vapour_locale.native_name(desk.ai.locale)} · ${bar} · ${scratch}"
+}
+
+pub fn about_now() -> str {
+    "VapourOS session on vapourwc"
+}
+
+pub fn keys_now(desk: Desk) -> str {
+    let i = desk.wish.bind_index.to_u64()
+    if i >= vapour_input.BIND_COUNT { return "No bind selected" }
+    vapour_input.bind_label(desk.wish.binds.rows[i])
+}
+
+pub fn motion_now(desk: Desk) -> str {
+    let i = desk.wish.motion_index.to_u64()
+    if i >= 6 { return "No motion selected" }
+    let row = desk.wish.motions[i]
+    let shown = vapour_render.effective_duration(row)
+    "${vapour_render.motion_name(row.motion)} · ${shown} ms · ${vapour_render.easing_name(row.easing)}"
+}
+
+pub fn radios_now(desk: Desk) -> str {
+    "${wifi_line(desk.radios)} · ${bluetooth_line(desk.radios)}"
+}
