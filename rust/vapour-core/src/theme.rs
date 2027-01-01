@@ -305,9 +305,15 @@ pub fn apply_theme_to_config_dir(
         (config_dir.join("gtk-3.0/gtk.css"), render_gtk_css(theme)),
         (config_dir.join("gtk-4.0/gtk.css"), render_gtk_css(theme)),
         (config_dir.join("kdeglobals"), render_kdeglobals(theme)),
-        (config_dir.join("fuzzel/fuzzel.ini"), render_fuzzel_ini(theme)),
+        (
+            config_dir.join("fuzzel/fuzzel.ini"),
+            render_fuzzel_ini(theme),
+        ),
         (config_dir.join("mako/config"), render_mako_config(theme)),
-        (config_dir.join("starship.toml"), render_starship_toml(theme)),
+        (
+            config_dir.join("starship.toml"),
+            render_starship_toml(theme),
+        ),
     ];
     let mut written = Vec::with_capacity(files.len());
     for (path, content) in files {

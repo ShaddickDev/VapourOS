@@ -1,34 +1,72 @@
 <p align="center">
-  <img src="packages/vapour-render/logo-readme-512.png" alt="VapourOS mark: silver-gray layered phoenix wings with blood-red tips" width="128" height="128">
+  <img src="packages/vapour-render/logo-readme-512.png" alt="VapourOS mark: silver-gray layered phoenix wings with blood-red tips" width="120" height="120">
 </p>
 
-# VapourOS
+<h1 align="center">VapourOS</h1>
 
-**Desktop preview for Arch Linux `x86_64`. Blood is the main language.**
+<p align="center">
+  <strong>Opinionated Arch Linux <code>x86_64</code> desktop &amp; independent installer — built with Blood, Rust, and Ship.</strong>
+</p>
 
-[![Language: Blood](https://img.shields.io/badge/language-Blood-cf1020?style=flat-square)](#languages)
-[![Platform: Arch Linux x86_64](https://img.shields.io/badge/platform-Arch%20Linux%20x86__64-1793d1?style=flat-square)](#build)
-[![Latest release](https://img.shields.io/github/v/release/ShaddickDev/VapourOS?label=release&style=flat-square)](https://github.com/ShaddickDev/VapourOS/releases/latest)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
+<p align="center">
+  <a href="#architecture"><img src="https://img.shields.io/badge/Blood-v0.0.29-cf1020?style=flat-square" alt="Blood"></a>
+  <a href="#architecture"><img src="https://img.shields.io/badge/Rust-TUI%20Installer%20%26%20CC-e46c2a?style=flat-square" alt="Rust"></a>
+  <a href="#architecture"><img src="https://img.shields.io/badge/Ship-Rice%20Engine-3b82f6?style=flat-square" alt="Ship"></a>
+  <a href="#install"><img src="https://img.shields.io/badge/Arch%20Linux-x86__64-1793d1?style=flat-square" alt="Arch Linux"></a>
+  <a href="https://github.com/ShaddickDev/VapourOS/releases/latest"><img src="https://img.shields.io/github/v/release/ShaddickDev/VapourOS?label=release&style=flat-square" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2ea043?style=flat-square" alt="MIT License"></a>
+</p>
 
-This tree is workspace `2.0.0`. The published download is `2.0.0`. Blood is the main language of the VapourOS programs. Other languages are used where the component uses them. The session compositor is vpr-wc (`/usr/bin/vapourwc`), with `vapour-desk` on top. First use sets the language and opens Grok. Other agents stay optional. Try a VM first. Boot opens the installer. Choose Install VapourOS to disk, or Open the live environment. The installer asks keyboard, locale, timezone, network when needed, user, and password, shows a summary, then asks disk, layout, and optional encryption, and installs after you confirm. After install, tty1 starts the desktop and online setup finishes there. From a live shell, `sudo vapour-install` starts the same installer. There is no shipped `linux-vapour`. Session lock uses Super+L and a PIN. Fortnite has not been run from this tree.
+<p align="center">
+  <img src="docs/look/desktop.png" alt="VapourOS Lily Water desktop session with top bar and glass Control Centre" width="880">
+</p>
 
-The bar has four faces: Glyphs, Clock, Spaces, and Status. Super+B cycles them. Marks on the strip are shapes. Super+T opens the theme flyout for Cliffs, Tadpole, Ultra deep, Mosslight, Stardust, and Lily Water. Ctrl+Space opens the control center. vpr-wc can start XWayland when an X11 client connects and maps those surfaces. A live X11 session has not been booted from this tree.
+---
 
-## Languages
+## Install
 
-Blood is the main language of VapourOS programs. Other languages are used where the component uses them. This tree currently ships:
+Install directly onto any existing **Arch Linux / CachyOS** machine (Omarchy / Ryoku 2 overlay — no live-to-disk `rsync` required) with automatic Snapper pre-snapshot and config backup:
 
-- **Blood** (`anomalyco/blood` `v0.0.29`): VapourOS programs, including the `vapourised` daemon (`/usr/bin/vapourised`), the vpr-wc compositor (`vapour-wc`, `/usr/bin/vapourwc`), and the GUI clients (`vapour-desk`).
-- **bash**: live login profiles in `packaging/arch/iso/airootfs/etc/skel/.bash_profile` and `packaging/arch/iso/airootfs/root/.bash_profile`.
-- **systemd units**: live services and drop-ins under `packaging/arch/iso/airootfs/`.
-- **nftables**: host firewall rules in `packaging/arch/iso/airootfs/etc/nftables.conf`.
-- **AppArmor**: the live image enables `apparmor.service`. Kernel command lines include `apparmor` in `lsm=`.
-- **polkit XML**: `packaging/arch/polkit/org.vapouros.usb.policy` and `org.vapouros.sign.policy`.
-- **boot loader config**: systemd-boot entries under `packaging/arch/iso/efiboot/loader/` and BIOS `packaging/arch/iso/syslinux/syslinux.cfg`.
-- **PKGBUILD text**: the Arch package recipe written to `packaging/arch/PKGBUILD` by `blood run vapour_index.main`.
+```sh
+curl -fsSL https://raw.githubusercontent.com/ShaddickDev/VapourOS/main/install.sh | bash
+```
 
-## Download
+Preview first, pick a profile/theme, or roll back user configs anytime:
+
+```sh
+bash install.sh --dry-run --profile gaming --theme moss --compositor vapourwc
+bash install.sh --uninstall
+```
+
+Or run the standalone interactive TUI installer (`vapour-installer`) for **Arch Overlay**, **Fresh Disk (`pacstrap` + Btrfs + LUKS2 + Limine)**, or **Dual-Boot Alongside**:
+
+```sh
+vapour installer --plan --mode disk --profile full --theme stardust
+```
+
+---
+
+## Highlights
+
+- **Independent Installer (`vapour-installer`):** Omarchy / Ryoku 2 style `ratatui` TUI with live VapourOS theme preview, `pacstrap` + Btrfs (`@`, `@home`, `@snapshots`, `@log`, `@pkg`), optional LUKS2, and Limine / `systemd-boot`.
+- **150 Verified Arch Building Blocks (`packaging/arch/building-blocks/`):** Live-verified against Arch `core`/`extra`/`multilib` — full firmware, AMD/Intel/NVIDIA Vulkan, PipeWire (ALSA/Pulse/JACK), BlueZ, NetworkManager + `iwd`, XDG portals, `nftables`, AppArmor, Btrfs Snapper, Wayland tools, and optional Gaming + Noctalia/Niri/Hyprland.
+- **Control Centre (`vapour-cc` · `Ctrl+Space`):** Built to the **Omarchy + Noctalia + Ryoku 2** standard — live `pacman`/AUR/Flatpak inventory with exact-name removal guardrails, live-saved Noctalia Shell TOML toggles, zero-config-file VapourOS rice syncing, Rashin machine dossier, Snapper rollbacks, and `vapour doctor`.
+- **VapourOS Rice & Compositor:** Native Blood Wayland compositor (`vapourwc` on `wlroots-0.20` with on-demand XWayland), `vapour-desk`, four bar faces (`Super+B`), and synced themes (**Stardust, Mosslight, Lily Water, Moss, Starlight, Lily, Stormglow**) across `foot`, GTK3/4, Qt, `fuzzel`, `mako`, `starship`, Noctalia, and Hyprland/Niri.
+
+---
+
+## Architecture
+
+| Layer | Language | Role |
+|---|---|---|
+| **Core OS & Compositor** | **Blood** (`v0.0.29`) | `vapour` CLI, `vapourwc` compositor, `vapour-desk`, `vapour-render`, `vapourised`, `vapouros-boot`, `vapour-sign`, `vapour-github`, pure `caps: []` planners |
+| **Installer & Control Centre** | **Rust** (`rust/`) | `vapour-core`, `vapour-installer` (Omarchy/Ryoku 2 TUI), `vapour-cc` (Omarchy/Noctalia/Ryoku 2 Control Centre) |
+| **Rice Manifest Engine** | **Ship** (`ship/vapour-rice/`) | Canonical VapourOS palette & compositor validator |
+| **Arch Packaging & Config** | **Arch / Shell / TOML** | `install.sh`, `packaging/arch/building-blocks/*.pkgs`, `packaging/arch/rice/*`, `PKGBUILD`, systemd, `nftables`, AppArmor, polkit |
+
+---
+
+## Release ISO
 
 <!-- VAPOUR:DOWNLOADS:START -->
 Latest published release: [v2.0.0](https://github.com/ShaddickDev/VapourOS/releases/tag/v2.0.0).
@@ -54,54 +92,30 @@ Pinned toolchain: [blood-0.0.29-linux-x86_64.tar.gz](https://github.com/anomalyc
 
 <!-- VAPOUR:DOWNLOADS:END -->
 
-## Activity
+---
 
-<p align="center">
-  <img src="docs/commit-heatmap.svg" alt="Commit heatmap for VapourOS main, December 2026" width="400">
-</p>
-
-## Look
-
-<p align="center">
-  <img src="docs/look/desktop.png" alt="Current session: Clock bar with workspaces 1–5 over the Lily Water plate, glass Control centre open on Home with search and the current rooms" width="880">
-</p>
-
-## Links
-
-- [Latest release](https://github.com/ShaddickDev/VapourOS/releases/latest)
-- [Progress](docs/progress.md)
-- [Scope](SCOPE.md)
-- [Desktop design](docs/desktop-design.md)
-- [Themes](docs/theme-plan.md)
-- [Control](docs/control-plan.md)
-- [Boot and EAC](docs/boot-and-eac.md)
-- [Install](docs/install.md)
-- [Recovery](docs/recovery.md)
-- [Security](docs/security-plan.md)
-- [GitHub sign-in](docs/github-signin.md)
-- [Substrate ledger](docs/substrate-ledger.md)
-- [License](LICENSE)
-- Source: `git clone https://github.com/ShaddickDev/VapourOS.git`
-
-## Build
-
-Arch Linux `x86_64` only. Tangled CI runs `blood check`, `lint`, `test`, `test --guard`, and README sync.
+## Build & Verify
 
 ```sh
+# Blood workspace (Arch Linux x86_64)
+BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood check && blood lint && blood test && blood test --guard
 BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood run vapour_index.main
-cd packaging/arch && makepkg -si
 
-vapour media build-local
+# Rust installer & Control Centre
+cargo test --manifest-path rust/Cargo.toml --workspace
+cargo build --manifest-path rust/Cargo.toml --release
 
-BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood check
-BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood lint
-BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test
-BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test --guard
+# Ship rice engine (Arch Linux / glibc 2.44+)
+cd ship/vapour-rice && ship check apps/vapour-rice -t @live && ship test apps/vapour-rice -t @live --mode=interpreted
 ```
 
-## License
+## Docs & Activity
 
-VapourOS is released under the [MIT License](LICENSE).
+[Independent Installer](docs/independent-installer.md) · [Progress](docs/progress.md) · [Scope](SCOPE.md) · [Themes](docs/theme-plan.md) · [Control](docs/control-plan.md) · [Boot & EAC](docs/boot-and-eac.md) · [Recovery](docs/recovery.md) · [Security](docs/security-plan.md) · [MIT License](LICENSE)
+
+<p align="center">
+  <img src="docs/commit-heatmap.svg" alt="Commit heatmap for VapourOS main" width="380">
+</p>
 
 <!-- VAPOUR:DYNAMIC:START -->
 > Workspace `v2.0.0` · `anomalyco/blood` `v0.0.29` · **54 packages** · **482 `.blood` files** · **34631 lines** · **Blood is the main language of the VapourOS programs; other languages are used where the component uses them**

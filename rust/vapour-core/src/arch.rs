@@ -32,12 +32,34 @@ pub const BUILDING_BLOCKS: &[BuildingBlock] = &[
         description: "Arch base, linux, full linux-firmware, ucode, Btrfs, Snapper, zram, LUKS",
         required: true,
         packages: &[
-            "base", "base-devel", "linux", "linux-headers", "linux-firmware",
-            "linux-firmware-qlogic", "linux-firmware-liquidio", "sof-firmware",
-            "alsa-firmware", "alsa-ucm-conf", "amd-ucode", "intel-ucode",
-            "btrfs-progs", "snapper", "snap-pac", "zram-generator", "mkinitcpio",
-            "efibootmgr", "dosfstools", "cryptsetup", "tpm2-tss", "pacman-contrib",
-            "reflector", "sudo", "kbd", "rsync", "zstd",
+            "base",
+            "base-devel",
+            "linux",
+            "linux-headers",
+            "linux-firmware",
+            "linux-firmware-qlogic",
+            "linux-firmware-liquidio",
+            "sof-firmware",
+            "alsa-firmware",
+            "alsa-ucm-conf",
+            "amd-ucode",
+            "intel-ucode",
+            "btrfs-progs",
+            "snapper",
+            "snap-pac",
+            "zram-generator",
+            "mkinitcpio",
+            "efibootmgr",
+            "limine",
+            "dosfstools",
+            "cryptsetup",
+            "tpm2-tss",
+            "pacman-contrib",
+            "reflector",
+            "sudo",
+            "kbd",
+            "rsync",
+            "zstd",
         ],
     },
     BuildingBlock {
@@ -47,24 +69,57 @@ pub const BUILDING_BLOCKS: &[BuildingBlock] = &[
         description: "Mesa, Intel/AMD/NVIDIA Vulkan ICDs, wlroots0.20, XWayland, greetd, cage",
         required: true,
         packages: &[
-            "mesa", "vulkan-icd-loader", "vulkan-intel", "vulkan-radeon",
-            "vulkan-nouveau", "vulkan-mesa-layers", "libva-mesa-driver",
-            "libva-intel-driver", "intel-media-driver", "wayland", "wayland-protocols",
-            "wlroots0.20", "xorg-xwayland", "libdrm", "libglvnd", "libinput",
-            "libxkbcommon", "libxcb", "pixman", "seatd", "greetd", "cage",
+            "mesa",
+            "vulkan-icd-loader",
+            "vulkan-intel",
+            "vulkan-radeon",
+            "vulkan-nouveau",
+            "vulkan-mesa-layers",
+            "libva-utils",
+            "libva-intel-driver",
+            "intel-media-driver",
+            "wayland",
+            "wayland-protocols",
+            "wlroots0.20",
+            "xorg-xwayland",
+            "libdrm",
+            "libglvnd",
+            "libinput",
+            "libxkbcommon",
+            "libxcb",
+            "pixman",
+            "seatd",
+            "greetd",
+            "cage",
         ],
     },
     BuildingBlock {
         kind: BuildingBlockKind::PortalsSecurity,
         id: "20-portals-security",
         title: "Portals, Polkit, Firewall & AppArmor",
-        description: "XDG portals, polkit-gnome, gnome-keyring, dbus-broker, nftables, AppArmor, sbctl",
+        description:
+            "XDG portals, polkit-gnome, gnome-keyring, dbus-broker, nftables, AppArmor, sbctl",
         required: true,
         packages: &[
-            "xdg-desktop-portal", "xdg-desktop-portal-wlr", "xdg-desktop-portal-gtk",
-            "xdg-user-dirs", "xdg-utils", "polkit", "polkit-gnome", "gnome-keyring",
-            "dbus-broker", "dbus-broker-units", "nftables", "apparmor", "sbsigntools",
-            "mokutil", "sbctl", "openssh", "gnupg", "openssl", "ca-certificates",
+            "xdg-desktop-portal",
+            "xdg-desktop-portal-wlr",
+            "xdg-desktop-portal-gtk",
+            "xdg-user-dirs",
+            "xdg-utils",
+            "polkit",
+            "polkit-gnome",
+            "gnome-keyring",
+            "dbus-broker",
+            "dbus-broker-units",
+            "nftables",
+            "apparmor",
+            "sbsigntools",
+            "mokutil",
+            "sbctl",
+            "openssh",
+            "gnupg",
+            "openssl",
+            "ca-certificates",
         ],
     },
     BuildingBlock {
@@ -74,47 +129,114 @@ pub const BUILDING_BLOCKS: &[BuildingBlock] = &[
         description: "PipeWire (ALSA/Pulse/JACK), WirePlumber, BlueZ, NetworkManager, iwd, Avahi",
         required: true,
         packages: &[
-            "pipewire", "pipewire-alsa", "pipewire-pulse", "pipewire-jack",
-            "wireplumber", "pavucontrol", "playerctl", "pamixer", "bluez",
-            "bluez-utils", "networkmanager", "iwd", "wireless-regdb", "avahi", "nss-mdns",
+            "pipewire",
+            "pipewire-alsa",
+            "pipewire-pulse",
+            "pipewire-jack",
+            "wireplumber",
+            "pavucontrol",
+            "playerctl",
+            "pamixer",
+            "bluez",
+            "bluez-utils",
+            "networkmanager",
+            "iwd",
+            "wireless-regdb",
+            "avahi",
+            "nss-mdns",
         ],
     },
     BuildingBlock {
         kind: BuildingBlockKind::DesktopRice,
         id: "40-desktop-rice",
         title: "Wayland Desktop Utils, Toolkits & Fonts",
-        description: "foot, fuzzel, mako, cliphist, grim/slurp, swaylock, thunar, yazi, Qt/GTK, Nerd Fonts",
+        description:
+            "foot, fuzzel, mako, cliphist, grim/slurp, swaylock, thunar, yazi, Qt/GTK, Nerd Fonts",
         required: true,
         packages: &[
-            "foot", "wl-clipboard", "cliphist", "grim", "slurp", "swappy", "mako",
-            "swayidle", "swaylock", "brightnessctl", "ddcutil", "kanshi", "wlr-randr",
-            "udiskie", "gvfs", "thunar", "yazi", "fuzzel", "qt5-wayland", "qt6-wayland",
-            "qt5ct", "qt6ct", "kvantum", "nwg-look", "papirus-icon-theme",
-            "ttf-jetbrains-mono-nerd", "ttf-jetbrains-mono", "ttf-dejavu",
-            "noto-fonts", "noto-fonts-emoji", "fontconfig", "freetype2", "harfbuzz",
+            "foot",
+            "wl-clipboard",
+            "cliphist",
+            "grim",
+            "slurp",
+            "swappy",
+            "mako",
+            "swayidle",
+            "swaylock",
+            "brightnessctl",
+            "ddcutil",
+            "kanshi",
+            "wlr-randr",
+            "udiskie",
+            "gvfs",
+            "thunar",
+            "yazi",
+            "fuzzel",
+            "qt5-wayland",
+            "qt6-wayland",
+            "qt5ct",
+            "qt6ct",
+            "kvantum",
+            "nwg-look",
+            "papirus-icon-theme",
+            "ttf-jetbrains-mono-nerd",
+            "ttf-jetbrains-mono",
+            "ttf-dejavu",
+            "noto-fonts",
+            "noto-fonts-emoji",
+            "fontconfig",
+            "freetype2",
+            "harfbuzz",
         ],
     },
     BuildingBlock {
         kind: BuildingBlockKind::DevCli,
         id: "50-dev-cli",
         title: "CLI, Shell & Developer Essentials",
-        description: "git, gh, ripgrep, fd, fzf, bat, eza, btop, fastfetch, neovim, starship, zsh, flatpak",
+        description:
+            "git, gh, ripgrep, fd, fzf, bat, eza, btop, fastfetch, neovim, starship, zsh, flatpak",
         required: false,
         packages: &[
-            "git", "github-cli", "curl", "wget", "jq", "ripgrep", "fd", "fzf",
-            "bat", "eza", "btop", "fastfetch", "tmux", "neovim", "starship", "zsh",
-            "unzip", "p7zip", "man-db", "man-pages", "flatpak",
+            "git",
+            "github-cli",
+            "curl",
+            "wget",
+            "jq",
+            "ripgrep",
+            "fd",
+            "fzf",
+            "bat",
+            "eza",
+            "btop",
+            "fastfetch",
+            "tmux",
+            "neovim",
+            "starship",
+            "zsh",
+            "unzip",
+            "7zip",
+            "man-db",
+            "man-pages",
+            "flatpak",
         ],
     },
     BuildingBlock {
         kind: BuildingBlockKind::GamingOptional,
         id: "60-gaming-optional",
         title: "Gaming, Proton, GameMode & scx-scheds",
-        description: "Steam, GameMode, MangoHud, Gamescope, scx-scheds, Wine, Lutris (needs multilib)",
+        description:
+            "Steam, GameMode, MangoHud, Gamescope, scx-scheds, Wine, Lutris (needs multilib)",
         required: false,
         packages: &[
-            "steam", "gamemode", "lib32-gamemode", "mangohud", "lib32-mangohud",
-            "gamescope", "scx-scheds", "wine-staging", "lutris",
+            "steam",
+            "gamemode",
+            "lib32-gamemode",
+            "mangohud",
+            "lib32-mangohud",
+            "gamescope",
+            "scx-scheds",
+            "wine-staging",
+            "lutris",
         ],
     },
     BuildingBlock {
@@ -226,15 +348,17 @@ pub fn probe_machine() -> MachineDossier {
 }
 
 fn cmd_exists(bin: &str) -> bool {
-    Command::new("sh")
-        .args(["-c", &format!("command -v {bin} >/dev/null 2>&1")])
-        .status()
-        .map(|s| s.success())
-        .unwrap_or(false)
+    let Some(paths) = std::env::var_os("PATH") else {
+        return false;
+    };
+    std::env::split_paths(&paths).any(|dir| dir.join(bin).is_file())
 }
 
 pub fn run_doctor(dossier: &MachineDossier) -> Vec<DoctorCheck> {
     let map_ok = dossier.max_map_count.parse::<u64>().unwrap_or(0) >= 1_048_576;
+    let has_pipewire = cmd_exists("pipewire");
+    let has_snapper = cmd_exists("snapper");
+    let has_vapour = cmd_exists("vapour");
     vec![
         DoctorCheck {
             name: "Arch Linux Base",
@@ -248,7 +372,12 @@ pub fn run_doctor(dossier: &MachineDossier) -> Vec<DoctorCheck> {
         DoctorCheck {
             name: "UEFI Firmware",
             ok: dossier.uefi,
-            detail: if dossier.uefi { "EFI variables mounted" } else { "BIOS / container mode" }.into(),
+            detail: if dossier.uefi {
+                "EFI variables mounted"
+            } else {
+                "BIOS / container mode"
+            }
+            .into(),
         },
         DoctorCheck {
             name: "GPU & Vulkan",
@@ -263,22 +392,42 @@ pub fn run_doctor(dossier: &MachineDossier) -> Vec<DoctorCheck> {
         DoctorCheck {
             name: "Kernel /dev/ntsync",
             ok: dossier.ntsync_present,
-            detail: if dossier.ntsync_present { "available" } else { "not loaded (modprobe ntsync)" }.into(),
+            detail: if dossier.ntsync_present {
+                "available"
+            } else {
+                "not loaded (modprobe ntsync)"
+            }
+            .into(),
         },
         DoctorCheck {
             name: "PipeWire Audio",
-            ok: cmd_exists("pipewire"),
-            detail: if cmd_exists("pipewire") { "pipewire installed" } else { "missing (install 30-audio-net-bt)" }.into(),
+            ok: has_pipewire,
+            detail: if has_pipewire {
+                "pipewire installed"
+            } else {
+                "missing (install 30-audio-net-bt)"
+            }
+            .into(),
         },
         DoctorCheck {
             name: "Btrfs Snapper",
-            ok: cmd_exists("snapper"),
-            detail: if cmd_exists("snapper") { "snapper ready for rollbacks" } else { "not installed" }.into(),
+            ok: has_snapper,
+            detail: if has_snapper {
+                "snapper ready for rollbacks"
+            } else {
+                "not installed"
+            }
+            .into(),
         },
         DoctorCheck {
             name: "VapourOS Blood CLI",
-            ok: cmd_exists("vapour"),
-            detail: if cmd_exists("vapour") { "/usr/bin/vapour present" } else { "build via PKGBUILD or blood build" }.into(),
+            ok: has_vapour,
+            detail: if has_vapour {
+                "/usr/bin/vapour present"
+            } else {
+                "build via PKGBUILD or blood build"
+            }
+            .into(),
         },
     ]
 }
@@ -309,10 +458,43 @@ mod tests {
     #[test]
     fn building_blocks_cover_full_arch_stack() {
         let total: usize = BUILDING_BLOCKS.iter().map(|b| b.packages.len()).sum();
-        assert!(total >= 140, "expected >=140 Arch building-block packages, got {total}");
-        assert!(BUILDING_BLOCKS.iter().any(|b| b.packages.contains(&"pipewire-jack")));
-        assert!(BUILDING_BLOCKS.iter().any(|b| b.packages.contains(&"snapper")));
-        assert!(BUILDING_BLOCKS.iter().any(|b| b.packages.contains(&"noctalia")));
+        assert!(
+            total >= 145,
+            "expected >=145 Arch building-block packages, got {total}"
+        );
+        assert!(BUILDING_BLOCKS
+            .iter()
+            .any(|b| b.packages.contains(&"pipewire-jack")));
+        assert!(BUILDING_BLOCKS
+            .iter()
+            .any(|b| b.packages.contains(&"snapper")));
+        assert!(BUILDING_BLOCKS
+            .iter()
+            .any(|b| b.packages.contains(&"limine")));
+        assert!(BUILDING_BLOCKS
+            .iter()
+            .any(|b| b.packages.contains(&"noctalia")));
+    }
+
+    #[test]
+    fn building_blocks_match_pkgs_manifests() {
+        let root =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packaging/arch/building-blocks");
+        for block in BUILDING_BLOCKS {
+            let path = root.join(format!("{}.pkgs", block.id));
+            let raw = fs::read_to_string(&path)
+                .unwrap_or_else(|e| panic!("missing manifest {}: {e}", path.display()));
+            let disk_pkgs: Vec<&str> = raw
+                .lines()
+                .map(|l| l.split('#').next().unwrap_or("").trim())
+                .filter(|l| !l.is_empty())
+                .collect();
+            assert_eq!(
+                disk_pkgs, block.packages,
+                "drift between {}.pkgs and arch.rs BUILDING_BLOCKS",
+                block.id
+            );
+        }
     }
 
     #[test]

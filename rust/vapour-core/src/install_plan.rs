@@ -138,32 +138,77 @@ impl InstallConfig {
         let mut steps = Vec::new();
         match self.mode {
             InstallMode::ArchOverlay => {
-                steps.push("Preflight: verify Arch Linux host, network mirrors, and user privileges".into());
-                steps.push("Safety: create pre-vapouros Snapper snapshot (if Btrfs/Snapper present)".into());
+                steps.push(
+                    "Preflight: verify Arch Linux host, network mirrors, and user privileges"
+                        .into(),
+                );
+                steps.push(
+                    "Safety: create pre-vapouros Snapper snapshot (if Btrfs/Snapper present)"
+                        .into(),
+                );
                 steps.push("Backup: archive existing ~/.config rice targets to ~/.local/state/vapour/backup-<ts>".into());
-                steps.push(format!("Arch Building Blocks: pacman -Syu --needed ({pkg_count} packages, profile={})", self.profile.slug()));
+                steps.push(format!(
+                    "Arch Building Blocks: pacman -Syu --needed ({pkg_count} packages, profile={})",
+                    self.profile.slug()
+                ));
                 steps.push(format!("VapourOS Rice: apply theme `{}` to foot, GTK3/4, Qt, fuzzel, mako, starship, Noctalia, {}", self.theme, self.compositor));
-                steps.push("Services: enable NetworkManager, bluetooth, nftables, apparmor, seatd".into());
+                steps.push(
+                    "Services: enable NetworkManager, bluetooth, nftables, apparmor, seatd".into(),
+                );
             }
             InstallMode::FreshDiskPacstrap => {
-                steps.push(format!("Preflight: verify target disk {} is unmounted and not live media", self.target_disk));
-                steps.push(format!("Partition: GPT 2 GiB FAT32 ESP + Btrfs root on {} (no live-to-disk rsync)", self.target_disk));
+                steps.push(format!(
+                    "Preflight: verify target disk {} is unmounted and not live media",
+                    self.target_disk
+                ));
+                steps.push(format!(
+                    "Partition: GPT 2 GiB FAT32 ESP + Btrfs root on {} (no live-to-disk rsync)",
+                    self.target_disk
+                ));
                 if self.luks_encrypt {
-                    steps.push("Encryption: format LUKS2 container on root partition with Argon2id".into());
+                    steps.push(
+                        "Encryption: format LUKS2 container on root partition with Argon2id".into(),
+                    );
                 }
-                steps.push("Subvolumes: create @, @home, @snapshots, @log, @pkg (mount zstd:1,noatime)".into());
+                steps.push(
+                    "Subvolumes: create @, @home, @snapshots, @log, @pkg (mount zstd:1,noatime)"
+                        .into(),
+                );
                 steps.push(format!("Pacstrap: bootstrap Arch Linux + {pkg_count} building-block packages from mirrors"));
-                steps.push(format!("System: hostname={}, user={}, locale={}, keymap={}, tz={}", self.hostname, self.username, self.locale, self.keymap, self.timezone));
-                steps.push(format!("Bootloader: install {} with Snapper rollback entries", self.bootloader.name()));
-                steps.push(format!("VapourOS Rice: deploy `{}` theme, Noctalia shell, and `{}` compositor", self.theme, self.compositor));
+                steps.push(format!(
+                    "System: hostname={}, user={}, locale={}, keymap={}, tz={}",
+                    self.hostname, self.username, self.locale, self.keymap, self.timezone
+                ));
+                steps.push(format!(
+                    "Bootloader: install {} with Snapper rollback entries",
+                    self.bootloader.name()
+                ));
+                steps.push(format!(
+                    "VapourOS Rice: deploy `{}` theme, Noctalia shell, and `{}` compositor",
+                    self.theme, self.compositor
+                ));
             }
             InstallMode::AlongsideDualBoot => {
-                steps.push(format!("Preflight: probe contiguous free space on {} (>= 24 GiB required)", self.target_disk));
+                steps.push(format!(
+                    "Preflight: probe contiguous free space on {} (>= 24 GiB required)",
+                    self.target_disk
+                ));
                 steps.push("Dual-Boot ESP: detect existing ESP headroom (>= 8 MiB -> XBOOTLDR hop; else dedicated ESP)".into());
-                steps.push("Subvolumes: create Btrfs @, @home, @snapshots, @log, @pkg in free region".into());
-                steps.push(format!("Pacstrap: install Arch Linux + {pkg_count} building-block packages"));
-                steps.push(format!("Bootloader: install {} preserving Windows / neighbour OS entries", self.bootloader.name()));
-                steps.push(format!("VapourOS Rice: deploy `{}` theme, Noctalia shell, and `{}` compositor", self.theme, self.compositor));
+                steps.push(
+                    "Subvolumes: create Btrfs @, @home, @snapshots, @log, @pkg in free region"
+                        .into(),
+                );
+                steps.push(format!(
+                    "Pacstrap: install Arch Linux + {pkg_count} building-block packages"
+                ));
+                steps.push(format!(
+                    "Bootloader: install {} preserving Windows / neighbour OS entries",
+                    self.bootloader.name()
+                ));
+                steps.push(format!(
+                    "VapourOS Rice: deploy `{}` theme, Noctalia shell, and `{}` compositor",
+                    self.theme, self.compositor
+                ));
             }
         }
         steps

@@ -5,7 +5,7 @@ vulkan-intel
 vulkan-radeon
 vulkan-nouveau
 vulkan-mesa-layers
-libva-mesa-driver
+libva-utils
 libva-intel-driver
 intel-media-driver
 wayland

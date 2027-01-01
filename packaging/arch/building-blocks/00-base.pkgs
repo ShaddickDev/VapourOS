@@ -17,6 +17,7 @@ snap-pac
 zram-generator
 mkinitcpio
 efibootmgr
+limine
 dosfstools
 cryptsetup
 tpm2-tss

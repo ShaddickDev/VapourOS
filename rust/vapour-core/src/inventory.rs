@@ -76,7 +76,10 @@ pub fn scan_inventory() -> Vec<ComponentEntry> {
         }
     }
     // 3. Flatpak apps
-    if let Ok(out) = Command::new("flatpak").args(["list", "--app", "--columns=application,version"]).output() {
+    if let Ok(out) = Command::new("flatpak")
+        .args(["list", "--app", "--columns=application,version"])
+        .output()
+    {
         if out.status.success() {
             for line in String::from_utf8_lossy(&out.stdout).lines().take(100) {
                 let mut parts = line.split('\t');
