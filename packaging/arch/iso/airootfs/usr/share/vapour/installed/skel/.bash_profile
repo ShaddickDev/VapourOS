@@ -12,10 +12,12 @@ if [ "$(tty)" = "/dev/tty1" ] && [ -z "$WAYLAND_DISPLAY" ]; then
   else
     export LD_LIBRARY_PATH="/usr/lib:$LD_LIBRARY_PATH"
   fi
-  if [ -f /usr/share/vulkan/icd.d/lvp_icd.json ]; then
-    export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json
+  if [ -f /usr/share/vulkan/icd.d/intel_icd.json ] || [ -f /usr/share/vulkan/icd.d/intel_hasvk_icd.json ] || [ -f /usr/share/vulkan/icd.d/radeon_icd.json ] || [ -f /usr/share/vulkan/icd.d/nouveau_icd.json ]; then
+    unset VK_ICD_FILENAMES
   elif [ -f /usr/share/vulkan/icd.d/virtio_icd.json ]; then
     export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/virtio_icd.json
+  elif [ -f /usr/share/vulkan/icd.d/lvp_icd.json ]; then
+    export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json
   fi
   mkdir -p "$XDG_RUNTIME_DIR"
   chmod 700 "$XDG_RUNTIME_DIR" 2>/dev/null || true
