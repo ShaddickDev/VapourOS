@@ -57,6 +57,7 @@ pub struct Desk {
     pub clock_min: u8
     pub clock_wday: u8
     pub clock_mday: u8
+    pub clock_month: u8
     pub weather_ready: bool
     pub volume_probed: bool
     pub volume_ready: bool

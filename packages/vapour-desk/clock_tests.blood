@@ -8,11 +8,12 @@ test "bar clock shows midnight" {
     assert format_clock(99, 99) == "00:00"
     let (hour, minute) = clock_parts_utc(3661)
     assert hour == 1 && minute == 1
-    assert weekday_utc(0) == 4 && month_day_utc(0) == 1
-    assert format_calendar(4, 31) == "○○○○●○○ 31"
-    assert weekday_utc(1798752600) == 4 && month_day_utc(1798752600) == 31
-    assert weekday_utc(1709164800) == 4 && month_day_utc(1709164800) == 29
-    assert weekday_utc(1709251200) == 5 && month_day_utc(1709251200) == 1
-    assert format_calendar(0, 1) == "●○○○○○○ 1" && format_calendar(6, 9) == "○○○○○○● 9"
-    assert format_calendar(4, 0) == "○○○○●○○ 1"
+    assert weekday_utc(0) == 4 && month_day_utc(0) == 1 && month_utc(0) == 1
+    assert format_calendar(4, 31, 12) == "Thu 31 Dec"
+    assert weekday_utc(1798752600) == 4 && month_day_utc(1798752600) == 31 && month_utc(1798752600) == 12
+    assert weekday_utc(1709164800) == 4 && month_day_utc(1709164800) == 29 && month_utc(1709164800) == 2
+    assert weekday_utc(1709251200) == 5 && month_day_utc(1709251200) == 1 && month_utc(1709251200) == 3
+    assert format_calendar(0, 1, 1) == "Sun 01 Jan" && format_calendar(6, 9, 3) == "Sat 09 Mar"
+    assert format_calendar(4, 0, 1) == "Thu 01 Jan"
+    assert weekday_name(4) == "Thu" && month_name(1) == "Jan"
 }

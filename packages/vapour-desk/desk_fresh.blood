@@ -59,6 +59,7 @@ pub fn fresh() -> Desk {
         clock_min: 0,
         clock_wday: 4,
         clock_mday: 1,
+        clock_month: 1,
         weather_ready: false,
         volume_probed: false,
         volume_ready: false,

@@ -43,9 +43,10 @@ test "Bar faces cycle and keep workspace numbers at 1 through 5" {
     let wrapped = reduce(status, .CycleBarFace)
     assert wrapped.bar_face == BAR_FACE_GLYPHS
     assert reduce(desk, .BarFace(9)).bar_face == BAR_FACE_CLOCK
-    assert weather_bar(desk) == "☁" && display_bar(desk) == "▭" && volume_bar(desk) == "·"
-    assert ai_bar(desk) == "✧" && language_bar(desk) == "◎" && BAR_SPACE_LAST == 5
+    assert weather_bar(desk) == "" && display_bar(desk) == "▭" && volume_bar(desk) == "·"
+    assert ai_bar(desk) == "✧" && language_bar(desk) == "en" && BAR_SPACE_LAST == 5
     assert wifi_bar(desk.radios) == "◌" && bt_bar(desk.radios) == "◇" && centre_bar() == "▦"
+    assert battery_bar(desk) == "▯" && format_calendar(desk.clock_wday, desk.clock_mday, desk.clock_month) == "Thu 01 Jan"
     let muted = reduce(desk, .ToggleMute)
     assert !muted.volume_ready && !muted.volume_muted && volume_bar(muted) == "·"
 }
