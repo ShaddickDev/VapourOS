@@ -4,12 +4,16 @@ namespace vapour_wc
 pub const MAX_WINDOWS: u64 = 32
 pub const MAX_WORKSPACES: u8 = 9
 pub const DEFAULT_GAP_PX: u32 = 12
+pub const DEFAULT_GAP_OUT_PX: u32 = 18
 pub const DEFAULT_MASTER_PERMILLE: u32 = 550
 
 pub const XKB_KEY_RETURN: u32 = 0xff0d
 pub const XKB_KEY_TAB: u32 = 0xff09
 pub const XKB_KEY_LEFT: u32 = 0xff51
+pub const XKB_KEY_UP: u32 = 0xff52
 pub const XKB_KEY_RIGHT: u32 = 0xff53
+pub const XKB_KEY_DOWN: u32 = 0xff54
+pub const XKB_KEY_SPACE: u32 = 0x0020
 pub const XKB_KEY_1: u32 = 0x0031
 pub const XKB_KEY_9: u32 = 0x0039
 pub const XKB_KEY_E: u32 = 0x0065
@@ -60,6 +64,9 @@ pub enum WmAction {
     CycleLayout
     FocusPrev
     FocusNext
+    FocusUp
+    FocusDown
+    OpenMenu
     SwitchWorkspace(u8)
     MoveToWorkspace(u8)
     FocusHome
@@ -68,6 +75,8 @@ pub enum WmAction {
     WorkspaceNext
     MoveWorkspacePrev
     MoveWorkspaceNext
+    CyclePrev
+    CycleNext
     ExitCompositor
 }
 
@@ -85,6 +94,7 @@ pub struct WmState {
     pub workspace: u8
     pub mode: vapour_policy.LayoutMode
     pub gap_px: u32
+    pub gap_out_px: u32
     pub master_permille: u32
     pub bar_px: i32
     pub bar_top: bool
@@ -95,6 +105,7 @@ pub struct WmState {
     pub zone_bottom: i32
     pub zone_left: i32
     pub zone_right: i32
+    pub last_focus: [i32; 10]
     pub windows: [LiveWindow; 32]
 }
 
@@ -112,9 +123,11 @@ pub fn fresh_wm(output_w: i32, output_h: i32) -> WmState {
     WmState {
         output_w: if output_w > 0 { output_w } else { 1280 },
         output_h: if output_h > 0 { output_h } else { 800 },
-        workspace: 1, mode: .Dwindle, gap_px: DEFAULT_GAP_PX, bar_px: BAR_PX, bar_top: true,
+        workspace: 1, mode: .Dwindle, gap_px: DEFAULT_GAP_PX, gap_out_px: DEFAULT_GAP_OUT_PX,
+        bar_px: BAR_PX, bar_top: true,
         master_permille: DEFAULT_MASTER_PERMILLE, focused_slot: -1, shell_slot: -1,
         scroll_x: 0, zone_top: 0, zone_bottom: 0, zone_left: 0, zone_right: 0,
+        last_focus: [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
         windows: [e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e],
     }
 }
@@ -160,6 +173,7 @@ pub fn map_window(mut wm: WmState, slot: i32) {
     wm.windows[idx].mapped = true
     if wm.shell_slot < 0 { wm.shell_slot = slot }
     wm.focused_slot = slot
+    note_focus(mut wm)
 }
 
 pub fn map_unfocused(mut wm: WmState, slot: i32) {
@@ -173,6 +187,7 @@ pub fn unmap_window(mut wm: WmState, slot: i32) {
     if slot < 0 || slot.to_u64() >= MAX_WINDOWS { return }
     wm.windows[slot.to_u64()].mapped = false
     if wm.focused_slot == slot { wm.focused_slot = first_visible_slot(wm) }
+    note_focus(mut wm)
 }
 
 pub fn remove_window(mut wm: WmState, slot: i32) {
@@ -180,39 +195,13 @@ pub fn remove_window(mut wm: WmState, slot: i32) {
     wm.windows[slot.to_u64()] = empty_window()
     if wm.shell_slot == slot { wm.shell_slot = -1 }
     if wm.focused_slot == slot { wm.focused_slot = first_visible_slot(wm) }
+    note_focus(mut wm)
 }
 
 pub fn set_fullscreen(mut wm: WmState, slot: i32, fs: bool) {
     if slot < 0 || slot.to_u64() >= MAX_WINDOWS { return }
     if !wm.windows[slot.to_u64()].active { return }
     wm.windows[slot.to_u64()].fullscreen = fs
-}
-
-pub fn first_visible_slot(wm: WmState) -> i32 {
-    for i in 0..MAX_WINDOWS {
-        let w = wm.windows[i]
-        if w.active && w.mapped && !w.minimized && w.workspace == wm.workspace { return i.to_i32() }
-    }
-    -1
-}
-
-priv fn visible_count(wm: WmState) -> u32 {
-    let n: u32 = 0
-    for i in 0..MAX_WINDOWS {
-        let w = wm.windows[i]
-        if w.active && w.mapped && !w.minimized && w.workspace == wm.workspace { n = n + 1 }
-    }
-    n
-}
-
-pub fn next_layout_mode(mode: vapour_policy.LayoutMode) -> vapour_policy.LayoutMode {
-    match mode {
-        .Dwindle => .MasterStack,
-        .MasterStack => .Monocle,
-        .Monocle => .Scrolling,
-        .Scrolling => .Float,
-        .Float => .Dwindle,
-    }
 }
 
 pub fn compute_placements(wm: WmState) -> Vec<WindowPlacement> { place_windows(wm) }
