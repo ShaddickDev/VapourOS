@@ -60,7 +60,7 @@ Pinned toolchain: [blood-0.0.29-linux-x86_64.tar.gz](https://github.com/anomalyc
 ## Look
 
 <p align="center">
-  <img src="docs/look/desktop.png" alt="Current session: Clock bar with workspaces 1–5 over the Tadpole plate, glass Control centre open with search, rooms, and This desk" width="880">
+  <img src="docs/look/desktop.png" alt="Current session: Clock bar with workspaces 1–5 over the Lily Water plate, glass Control centre open on Home with search and the current rooms" width="880">
 </p>
 
 ## Links
