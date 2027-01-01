@@ -66,6 +66,7 @@ test "the preset and the iso profile share the image plan names" {
         let github_iso = std.sys.Fs.read_text(".github/workflows/iso-release.yml")?
         let tangled_iso = std.sys.Fs.read_text(".tangled/workflows/release.yml")?
         let container = std.sys.Fs.read_text("packages/vapour-cli/media.blood")?
+        let build_local = std.sys.Fs.read_text("packaging/arch/iso/build-local.sh")?
         let host = std.sys.Fs.read_text("packages/vapour-cli/media_host.blood")?
         assert github_iso.contains("packages/vapour-render/logo-bar-512.png") && github_iso.contains("usr/share/vapour/logo-bar-512.png")
         assert tangled_iso.contains("packages/vapour-render/logo-bar-512.png") && tangled_iso.contains("usr/share/vapour/logo-bar-512.png")
@@ -74,12 +75,15 @@ test "the preset and the iso profile share the image plan names" {
         assert github_iso.contains("SHA256SUMS.txt names") && github_iso.contains("gh release edit")
         assert !github_iso.contains("vapouros-0.1.0-x86_64.iso") && !tangled_iso.contains("vapouros-0.1.0-x86_64.iso")
         assert !github_iso.contains("ls -1 vapouros-*.iso") && !tangled_iso.contains("ls -1 vapouros-*.iso")
-        assert container.contains("packages/vapour-render/logo-bar-512.png") && container.contains("usr/share/vapour/logo-bar-512.png")
+        assert container.contains("packaging/arch/iso/build-local.sh") && !container.contains("set -euo pipefail")
+        assert build_local.contains("packages/vapour-render/logo-bar-512.png") && build_local.contains("usr/share/vapour/logo-bar-512.png")
         assert host.contains("packages/vapour-render/logo-bar-512.png") && host.contains("usr/share/vapour/logo-bar-512.png")
         assert vapour_install.live_medium_ready()
         let loader = std.sys.Fs.read_text("packaging/arch/iso/efiboot/loader/loader.conf")?
         assert loader.contains("default vapour.conf")
         let profile = ISO_PROFILE
+        let committed_profile = std.sys.Fs.read_text("packaging/arch/iso/profiledef.sh")?
+        assert committed_profile == profile
         assert profile.starts_with("#!/usr/bin/env bash\n")
         assert profile.contains("vapouros") && profile.contains("squashfs") && profile.contains("x86_64")
         assert profile.contains("iso_version=\"${vapour_usb.RELEASE_VERSION}\"")
@@ -113,6 +117,8 @@ test "the preset and the iso profile share the image plan names" {
         assert bash_profile.contains("sudo /usr/bin/vapour-install") && bash_profile.contains("open the live environment from the installer")
         assert !bash_profile.contains("/usr/bin/vapourwc -- /usr/bin/vapour-desk")
         let pkgbuild = render_pkgbuild(ver, sha)
+        let committed_pkgbuild = std.sys.Fs.read_text("packaging/arch/PKGBUILD")?
+        assert committed_pkgbuild == pkgbuild
         assert pkgbuild.contains("pkgname=vapouros-blood")
         assert pkgbuild.contains("_bloodver=${ver}")
         assert pkgbuild.contains(sha)
