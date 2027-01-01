@@ -3,9 +3,11 @@ namespace vapour_desk
 // One session bar. Four faces, a thin strip, and workspace numbers 1 through 5.
 
 pub fn paint_bar(desk: Desk, mut v: ui.View<Msg>) {
-    let ink = bar_ink_style(mut v, desk.theme)
-    let chip = bar_chip_style(mut v, desk.theme, 3)
-    let hot = bar_chip_style(mut v, desk.theme, 2)
+    let sans = bar_sans_face(desk)
+    let ink = bar_ink_style(mut v, desk.theme, sans)
+    let clock = bar_ink_style(mut v, desk.theme, bar_mono_face(desk))
+    let chip = bar_chip_style(mut v, desk.theme, 3, sans)
+    let hot = bar_chip_style(mut v, desk.theme, 2, sans)
     let px = vapour_policy.bar_height(desk.bar_style).to_f32()
     let look = if desk.bar_style is .Glass {
         bar_scrim_style(mut v, desk.theme)
@@ -23,11 +25,11 @@ pub fn paint_bar(desk: Desk, mut v: ui.View<Msg>) {
         if desk.bar_face == BAR_FACE_GLYPHS {
             paint_bar_glyphs(desk, chip, hot, ink, mut v)
         } else if desk.bar_face == BAR_FACE_SPACES {
-            paint_bar_focused(desk, chip, hot, ink, mut v)
+            paint_bar_focused(desk, chip, hot, ink, clock, mut v)
         } else if desk.bar_face == BAR_FACE_STATUS {
-            paint_bar_status(desk, chip, hot, ink, mut v)
+            paint_bar_status(desk, chip, hot, ink, clock, mut v)
         } else {
-            paint_bar_clock(desk, chip, hot, ink, mut v)
+            paint_bar_clock(desk, chip, hot, ink, clock, mut v)
         }
     }
 }
@@ -36,6 +38,10 @@ pub fn paint_bar_mark(desk: Desk, ink: ui.StyleId, mut v: ui.View<Msg>) {
     let _ = ink
     if desk.look.mark.is_none() { return }
     v.image("mark", ui.Size { w: MARK_PX, h: MARK_PX }, desk.look.mark)
+}
+
+pub fn paint_bar_glyph(key: str, label: str, style: ui.StyleId, move msg: Msg, mut v: ui.View<Msg>) {
+    v.button_box(key, label, .Fixed(GLYPH_CELL), .Fixed(GLYPH_CELL), style, move msg)
 }
 
 pub fn paint_stage(desk: Desk, mut v: ui.View<Msg>) {

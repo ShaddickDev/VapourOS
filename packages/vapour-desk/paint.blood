@@ -70,14 +70,16 @@ pub fn chip_style(mut v: ui.View<Msg>, theme: u32, slot: u8) -> ui.StyleId {
     })
 }
 
-pub fn bar_ink_style(mut v: ui.View<Msg>, theme: u32) -> ui.StyleId {
+pub fn bar_ink_style(mut v: ui.View<Msg>, theme: u32, face: u8) -> ui.StyleId {
     v.style(ui.Style {
         color: .Some(paint_color(theme, 1)),
-        font: ui.Font.sized(FONT_BAR, 0),
+        font: ui.Font.aligned(FONT_BAR, face, ui.TextAlign.Center),
+        text_trim: ui.TextTrim.Cap,
+        text_align: .Some(ui.TextAlign.Center),
     })
 }
 
-pub fn bar_chip_style(mut v: ui.View<Msg>, theme: u32, slot: u8) -> ui.StyleId {
+pub fn bar_chip_style(mut v: ui.View<Msg>, theme: u32, slot: u8, face: u8) -> ui.StyleId {
     let ink = if slot == 2 { paint_color(theme, 2) } else { paint_color(theme, 1) }
     let (cr, cg, cb) = paint_rgb(theme, 0)
     let clear = ui.Color.srgb(cr, cg, cb, 0.0)
@@ -90,8 +92,10 @@ pub fn bar_chip_style(mut v: ui.View<Msg>, theme: u32, slot: u8) -> ui.StyleId {
         pressed_bg: .Some(paint_color(theme, 3)),
         radius: RADIUS_BAR,
         glass: .Flat,
-        font: ui.Font.sized(FONT_BAR, 0),
-        pad: ui.Insets { left: 4.0, top: 0.0, right: 4.0, bottom: 0.0 },
+        font: ui.Font.aligned(FONT_BAR, face, ui.TextAlign.Center),
+        text_trim: ui.TextTrim.Cap,
+        text_align: .Some(ui.TextAlign.Center),
+        pad: ui.Insets.zero(),
         border: edge,
     })
 }
@@ -130,6 +134,25 @@ pub fn bar_scrim_style(mut v: ui.View<Msg>, theme: u32) -> ui.StyleId {
         color: .Some(paint_color(theme, 1)),
         frost: FROST_BAR,
         glass: .Surface,
+    })
+}
+
+pub fn flyout_chip_style(mut v: ui.View<Msg>, theme: u32, slot: u8) -> ui.StyleId {
+    let ink = if slot == 2 { paint_color(theme, 2) } else { paint_color(theme, 1) }
+    let (cr, cg, cb) = paint_rgb(theme, 0)
+    let clear = ui.Color.srgb(cr, cg, cb, 0.0)
+    let fill = if slot == 2 { paint_color(theme, 3) } else { clear }
+    let edge: Option<ui.Color> = if slot == 2 { .Some(paint_color(theme, 2)) } else { .None }
+    v.style(ui.Style {
+        bg: .Some(fill),
+        color: .Some(ink),
+        hover_bg: .Some(paint_color(theme, 3)),
+        pressed_bg: .Some(paint_color(theme, 3)),
+        radius: RADIUS_BAR,
+        glass: .Flat,
+        font: ui.Font.sized(FONT_BAR, ui.FACE_REGULAR),
+        pad: ui.Insets { left: 10.0, top: 3.0, right: 10.0, bottom: 3.0 },
+        border: edge,
     })
 }
 

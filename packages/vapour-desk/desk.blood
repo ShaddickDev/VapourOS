@@ -80,6 +80,9 @@ pub struct Desk {
     pub provision: u8
     pub ascii_on: bool
     pub ascii: AsciiWall
+    pub bar_sans: u8
+    pub bar_mono: u8
+    pub bar_fonts_ready: bool
 }
 
 @derive(Copy)

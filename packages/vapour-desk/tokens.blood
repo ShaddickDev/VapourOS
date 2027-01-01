@@ -27,6 +27,7 @@ pub const PAD_PANEL: f32 = 12.0
 pub const PAD_BAR_X: f32 = 14.0
 pub const PAD_BAR_Y: f32 = 2.0
 pub const MARK_PX: f32 = 16.0
+pub const GLYPH_CELL: f32 = 18.0
 pub const CENTRE_W: f32 = 680.0
 pub const CENTRE_H: f32 = 420.0
 pub const CENTRE_ROOMS_W: f32 = 180.0
