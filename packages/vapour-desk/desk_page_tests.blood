@@ -1,0 +1,26 @@
+namespace vapour_desk
+
+test "This desk module pages name the current Look, Display, Power, and session values" {
+    let desk = fresh()
+    assert look_now(desk).contains("Tadpole")
+    assert look_now(desk).contains("scrim")
+    assert display_now(desk).contains("kept")
+    assert display_header(desk.staged.output).contains("Session")
+    let staged = reduce(desk, .BrightUp)
+    assert staged.display_pending && display_now(staged).contains("try")
+    let kept = reduce(staged, .KeepDisplay)
+    assert !kept.display_pending && display_now(kept).contains("kept")
+    assert power_now(desk).contains("Balanced")
+    assert gaming_now(desk).contains("Dwindle")
+    assert session_now(desk).contains("bar on")
+    assert about_now() == "VapourOS session on vapourwc"
+    assert keys_now(desk).len() > 0
+    assert motion_now(desk).contains("ms")
+    assert radios_now(desk).contains("Wi-Fi")
+    assert s(desk, "look") == "Look" && s(desk, "display") == "Display"
+    assert s(desk, "keep") == "Keep" && s(desk, "revert") == "Revert" && s(desk, "stage") == "Stage"
+    let lily = set_theme(desk, vapour_render.THEME_LILYWATER)
+    assert look_now(lily).contains("Ultra deep")
+    let hidden = reduce(desk, .BarPick(3))
+    assert session_now(hidden).contains("bar off")
+}
