@@ -4,7 +4,7 @@ namespace vapour_desk
 
 pub fn weather_bar(desk: Desk) -> str {
     if desk.weather_ready { return "☀" }
-    "☁"
+    ""
 }
 
 pub fn display_bar(desk: Desk) -> str {
@@ -31,8 +31,7 @@ pub fn power_bar(desk: Desk) -> str {
 }
 
 pub fn language_bar(desk: Desk) -> str {
-    let _ = desk
-    "◎"
+    vapour_locale.locale_prefix(desk.ai.locale)
 }
 
 pub fn wifi_bar(radio: RadioDesk) -> str {
@@ -50,6 +49,16 @@ pub fn bt_bar(radio: RadioDesk) -> str {
 
 pub fn centre_bar() -> str {
     "▦"
+}
+
+pub fn battery_bar(desk: Desk) -> str {
+    if !desk.on_battery { return "▯" }
+    if desk.battery_percent <= 20 { return "▱" }
+    "▮"
+}
+
+pub fn space_bar(ws: u8) -> str {
+    "${ws}"
 }
 
 pub fn wifi_quiet(radio: RadioDesk) -> bool {
@@ -70,6 +79,10 @@ pub fn ai_quiet(desk: Desk) -> bool {
 
 pub fn weather_quiet(desk: Desk) -> bool {
     !desk.weather_ready
+}
+
+pub fn battery_quiet(desk: Desk) -> bool {
+    !desk.on_battery
 }
 
 pub fn probe_volume(desk: Desk) -> Desk

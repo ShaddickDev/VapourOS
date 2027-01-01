@@ -1,11 +1,12 @@
 namespace vapour_desk
 
-test "right-side glyphs follow radio, display, volume, and assistant state" {
+test "right-side glyphs follow radio, display, volume, battery, and assistant state" {
     let desk = fresh()
     assert radio_bar_wifi(desk.radios) == "~" && radio_bar_bt(desk.radios) == "*"
-    assert display_bar(desk) == "▭" && volume_bar(desk) == "·" && weather_bar(desk) == "☁"
-    assert ai_bar(desk) == "✧" && language_bar(desk) == "◎" && power_bar(desk) == "▬"
+    assert display_bar(desk) == "▭" && volume_bar(desk) == "·" && weather_bar(desk) == ""
+    assert ai_bar(desk) == "✧" && language_bar(desk) == "en" && power_bar(desk) == "▬"
     assert wifi_bar(desk.radios) == "◌" && bt_bar(desk.radios) == "◇" && centre_bar() == "▦"
+    assert battery_bar(desk) == "▯" && space_bar(1) == "1" && space_bar(5) == "5"
     let wifi = RadioDesk { probed: true, wifi_count: 0, ..desk.radios }
     let wifi_on = RadioDesk { probed: true, wifi_count: 1, ..desk.radios }
     assert radio_bar_wifi(wifi) == "~." && radio_bar_wifi(wifi_on) == "~"
@@ -26,19 +27,24 @@ test "right-side glyphs follow radio, display, volume, and assistant state" {
     let weather = Desk { weather_ready: true, ..desk }
     assert weather_bar(weather) == "☀"
     let german = reduce(desk, .LocalePick(1))
-    assert language_bar(german) == "◎" && vapour_locale.locale_prefix(german.ai.locale) == "de"
+    assert language_bar(german) == "de" && vapour_locale.locale_prefix(german.ai.locale) == "de"
     let saver = Desk { power: .Saver, ..desk }
     let fast = Desk { power: .Performance, ..desk }
     assert power_bar(saver) == "▽" && power_bar(fast) == "△"
+    let battery = Desk { on_battery: true, battery_percent: 84, ..desk }
+    let low = Desk { on_battery: true, battery_percent: 15, ..desk }
+    assert battery_bar(battery) == "▮" && battery_bar(low) == "▱"
 }
 
 test "bar module clicks open the matching desk surface" {
     let desk = fresh()
-    assert panel_id(.Display) == 1 && panel_id(.Session) == 4 && panel_id(.Radios) == 8
+    assert panel_id(.Display) == 1 && panel_id(.Power) == 2 && panel_id(.Session) == 4 && panel_id(.Radios) == 8
     let radios = reduce(desk, .Panel(8))
     assert radios.centre && radios.panel is .Radios
     let display = reduce(desk, .Panel(1))
     assert display.centre && display.panel is .Display
+    let power = reduce(desk, .Panel(2))
+    assert power.centre && power.panel is .Power
     let session = reduce(desk, .Panel(4))
     assert session.centre && session.panel is .Session
     let centre = reduce(desk, .ToggleCentre)
@@ -56,6 +62,8 @@ test "bar module clicks open the matching desk surface" {
     assert ai_bar(off) == "✧"
     let shot = desk_for_snapshot("bar-clock", desk)
     assert shot.bar_face == BAR_FACE_CLOCK && ai_bar(shot) == "✦" && !shot.ai.assistant_open
+    assert format_calendar(shot.clock_wday, shot.clock_mday, shot.clock_month) == "Thu 01 Jan"
+    assert format_clock(shot.clock_hour, shot.clock_min) == "14:32"
     assert desk_for_snapshot("bar-glyphs", desk).bar_face == BAR_FACE_GLYPHS
     assert desk_for_snapshot("bar-spaces", desk).bar_face == BAR_FACE_SPACES
     assert desk_for_snapshot("bar-status", desk).bar_face == BAR_FACE_STATUS

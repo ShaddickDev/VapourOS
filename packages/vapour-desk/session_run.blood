@@ -90,18 +90,20 @@ fn run_session() -> u8
         let sky_before = desk.sky_elapsed_ms
         let clock_was_hour = desk.clock_hour
         let clock_was_min = desk.clock_min
+        let clock_was_mday = desk.clock_mday
         let unix_s = clock_unix_wall()
         let (ch, cm) = clock_parts_utc(unix_s)
         let wday = weekday_utc(unix_s)
         let mday = month_day_utc(unix_s)
-        desk = Desk { sky_elapsed_ms: elapsed_ms, clock_hour: ch, clock_min: cm, clock_wday: wday, clock_mday: mday, ..desk }
+        let month = month_utc(unix_s)
+        desk = Desk { sky_elapsed_ms: elapsed_ms, clock_hour: ch, clock_min: cm, clock_wday: wday, clock_mday: mday, clock_month: month, ..desk }
         let tray_was = desk.radios.tray
         desk = sync_tray(desk)
         if !desk.radios.probed { desk = probe_radios(desk) }
         if !desk.volume_probed { desk = probe_volume(desk) }
         if desk.centre { desk = probe_provision(desk) }
         let sky_anim = sky_hz(desk) > 0
-        let clock_moved = desk.clock_hour != clock_was_hour || desk.clock_min != clock_was_min
+        let clock_moved = desk.clock_hour != clock_was_hour || desk.clock_min != clock_was_min || desk.clock_mday != clock_was_mday
         if desk.cine_frame != before || desk.cine != cine_was || (sky_anim && desk.sky_elapsed_ms != sky_before) || desk.radios.tray != tray_was || clock_moved {
             r.invalidate_all()
         }

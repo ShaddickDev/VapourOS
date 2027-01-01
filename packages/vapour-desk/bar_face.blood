@@ -31,7 +31,7 @@ pub fn paint_bar_spaces(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, mut v: ui
         for n in 1..6 {
             let ws = n.to_u8()
             let style = if ws == desk.workspace { hot } else { chip }
-            paint_bar_glyph("ws-${n}", "${n}", style, .Workspace(ws), mut v)
+            paint_bar_glyph("ws-${n}", space_bar(ws), style, .Workspace(ws), mut v)
         }
     }
 }
@@ -92,13 +92,14 @@ priv fn paint_bar_mid(desk: Desk, ink: ui.StyleId, quiet_ink: ui.StyleId, clock:
 priv fn paint_bar_center(desk: Desk, ink: ui.StyleId, quiet_ink: ui.StyleId, clock: ui.StyleId, mut v: ui.View<Msg>) {
     if !bar_item_on(desk.bar_items, BAR_ITEM_CLOCK) { return }
     let weather = weather_bar(desk)
-    let wx = if weather_quiet(desk) { quiet_ink } else { ink }
     v.row("bar-clock", ui.Box { w: .Hug, gap: GAP_BAR_CLOCK, align: .Center }) { mut v =>
-        v.text("cal", format_calendar(desk.clock_wday, desk.clock_mday), ink)
-        v.text("wx-l", weather, wx)
+        v.text("cal", format_calendar(desk.clock_wday, desk.clock_mday, desk.clock_month), ink)
+        if !weather_quiet(desk) {
+            v.text("wx", weather, ink)
+        }
         v.text("clock", format_clock(desk.clock_hour, desk.clock_min), clock)
-        v.text("wx-r", weather, wx)
     }
+    let _ = quiet_ink
 }
 
 priv fn paint_bar_language(desk: Desk, mark: ui.StyleId, mut v: ui.View<Msg>) {
@@ -119,6 +120,8 @@ priv fn paint_bar_modules(desk: Desk, mark: ui.StyleId, quiet: ui.StyleId, hot: 
         }
         let volume = if desk.volume_muted { hot } else if volume_quiet(desk) { quiet } else { mark }
         paint_bar_glyph("volume", volume_bar(desk), volume, .ToggleMute, mut v)
+        let battery = if desk.on_battery && desk.battery_percent <= 20 { hot } else if battery_quiet(desk) { quiet } else { mark }
+        paint_bar_glyph("battery", battery_bar(desk), battery, .Panel(2), mut v)
         let ai = if desk.ai.assistant_open { hot } else if ai_quiet(desk) { quiet } else { mark }
         paint_bar_glyph("ai", ai_bar(desk), ai, .ToggleAssistant, mut v)
     }

@@ -20,6 +20,9 @@ pub fn desk_for_snapshot(mode: str, desk: Desk) -> Desk {
         cine_frame: 0,
         clock_hour: 14,
         clock_min: 32,
+        clock_wday: 4,
+        clock_mday: 1,
+        clock_month: 1,
         sky_origin_ns: 5_000_000_000,
         ..desk
     })
