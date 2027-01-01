@@ -23,15 +23,16 @@ urgent = "#e87a82"
 [bar]
 enabled = true
 position = "top"
+style = "pills"
 height = 34
 floating = true
-margin_x = 12
-margin_y = 8
+margin_x = 16
+margin_y = 10
 radius = 12
-opacity = 0.88
-left = ["logo", "workspaces", "active_window"]
-center = ["clock", "media"]
-right = ["tray", "network", "bluetooth", "audio", "battery", "control_center"]
+opacity = 0.84
+left = ["logo", "workspaces"]
+center = ["clock"]
+right = ["tray", "network", "bluetooth", "audio", "battery", "power"]
 
 [dock]
 enabled = false
