@@ -83,6 +83,15 @@ pub fn apply_ctl_line(mut srv: Server, line: str)
             mode: srv.wm.mode, gap_px: parse_u32_cmd(text[4..text.len()]), master_permille: srv.wm.master_permille,
         })
         srv.wm.gap_px = tiled.gap_px
+        srv.wm.gap_out_px = outer_gap_for(tiled.gap_px)
+        if !srv.locked { retile_and_focus(mut srv) }
+        return
+    }
+    if text.starts_with("gapout ") {
+        let tiled = vapour_policy.normalise_tiling(vapour_policy.TilingPolicy {
+            mode: srv.wm.mode, gap_px: parse_u32_cmd(text[7..text.len()]), master_permille: srv.wm.master_permille,
+        })
+        srv.wm.gap_out_px = tiled.gap_px
         if !srv.locked { retile_and_focus(mut srv) }
         return
     }
@@ -142,7 +151,7 @@ pub fn write_ctl_state(srv: Server)
         .Float => "Float",
     }
     let locked = if srv.locked { "1" } else { "0" }
-    let wrote: Option<bool> = try { std.sys.write_text("${dir}/wc.state", "workspace ${srv.wm.workspace}\nlayout ${layout}\ngap ${srv.wm.gap_px}\nlocked ${locked}\n")?; true }
+    let wrote: Option<bool> = try { std.sys.write_text("${dir}/wc.state", "workspace ${srv.wm.workspace}\nlayout ${layout}\ngap ${srv.wm.gap_px}\ngapout ${srv.wm.gap_out_px}\nlocked ${locked}\n")?; true }
     let _ = wrote
 }
 
