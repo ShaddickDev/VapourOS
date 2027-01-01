@@ -3,8 +3,9 @@ namespace vapour_wc
 test "vpr-wc bind table keeps Super+Q and Super+Space and adds focus chords" {
     assert resolve_keybind(WLR_MOD_LOGO, XKB_KEY_Q) is .CloseFocused
     assert resolve_keybind(WLR_MOD_LOGO | WLR_MOD_SHIFT, XKB_KEY_Q_UPPER) is .CloseFocused
-    assert resolve_keybind(WLR_MOD_LOGO, XKB_KEY_SPACE) is .Forward
-    assert resolve_keybind(WLR_MOD_LOGO | WLR_MOD_SHIFT, XKB_KEY_SPACE) is .Forward
+    assert resolve_keybind(WLR_MOD_LOGO, XKB_KEY_SPACE) is .OpenMenu
+    assert resolve_keybind(WLR_MOD_LOGO | WLR_MOD_SHIFT, XKB_KEY_SPACE) is .OpenMenu
+    assert resolve_keybind(WLR_MOD_LOGO | 2, XKB_KEY_SPACE) is .OpenMenu
     assert resolve_keybind(WLR_MOD_LOGO, XKB_KEY_B) is .Forward
     assert resolve_keybind(WLR_MOD_LOGO, XKB_KEY_T) is .Forward
     assert resolve_keybind(WLR_MOD_LOGO, XKB_KEY_M) is .Forward
@@ -13,15 +14,18 @@ test "vpr-wc bind table keeps Super+Q and Super+Space and adds focus chords" {
     assert resolve_keybind(WLR_MOD_LOGO, XKB_KEY_PRIOR) is .WorkspacePrev
     assert resolve_keybind(WLR_MOD_LOGO, XKB_KEY_NEXT) is .WorkspaceNext
     assert resolve_keybind(WLR_MOD_LOGO | WLR_MOD_SHIFT, XKB_KEY_NEXT) is .MoveWorkspaceNext
-    assert resolve_keybind(WLR_MOD_ALT | WLR_MOD_SHIFT, XKB_KEY_TAB) is .FocusPrev
+    assert resolve_keybind(WLR_MOD_ALT | WLR_MOD_SHIFT, XKB_KEY_TAB) is .CyclePrev
     assert resolve_keybind(WLR_MOD_LOGO | WLR_MOD_SHIFT, 0x21) is .MoveToWorkspace(1)
     assert resolve_keybind(WLR_MOD_LOGO, XKB_KEY_TAB) is .CycleLayout
     assert resolve_keybind(WLR_MOD_LOGO | 2, XKB_KEY_RETURN) is .SpawnTerminal
     assert resolve_keybind(WLR_MOD_LOGO | 16, XKB_KEY_L) is .LockSession
     assert resolve_keybind(WLR_MOD_LOGO | 2, XKB_KEY_F) is .ToggleFullscreen
-    assert resolve_keybind(WLR_MOD_ALT | 2, XKB_KEY_TAB) is .FocusNext
+    assert resolve_keybind(WLR_MOD_ALT | 2, XKB_KEY_TAB) is .CycleNext
     assert resolve_keybind(WLR_MOD_LOGO | WLR_MOD_SHIFT | 2, XKB_KEY_E) is .ExitCompositor
-    assert resolve_keybind(WLR_MOD_LOGO | 2, XKB_KEY_UP) is .FocusPrev
+    assert resolve_keybind(WLR_MOD_LOGO | 2, XKB_KEY_UP) is .FocusUp
+    assert resolve_keybind(WLR_MOD_LOGO | 16, XKB_KEY_DOWN) is .FocusDown
+    assert resolve_keybind(WLR_MOD_LOGO, XKB_KEY_LEFT) is .FocusPrev
+    assert resolve_keybind(WLR_MOD_LOGO, XKB_KEY_RIGHT) is .FocusNext
     assert step_workspace(1, -1) == 9
     assert step_workspace(9, 1) == 1
     let wm = fresh_wm(1280, 800)

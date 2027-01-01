@@ -66,6 +66,10 @@ pub fn handle_wc(args: [str]) -> str
         if send_wc("gap ${args[2]}") { return "ok: gap ${args[2]}\n" }
         return "error: could not write the compositor command\n"
     }
+    if op == "gapout" && args.len() >= 3 {
+        if send_wc("gapout ${args[2]}") { return "ok: gapout ${args[2]}\n" }
+        return "error: could not write the compositor command\n"
+    }
     if op == "master" && args.len() >= 3 {
         if send_wc("master ${args[2]}") { return "ok: master ${args[2]}\n" }
         return "error: could not write the compositor command\n"
