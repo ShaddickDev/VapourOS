@@ -1,0 +1,30 @@
+namespace vapour_desk
+
+// Display module page. A staged change keeps Keep and Revert on their own row.
+
+pub fn paint_display(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+    paint_page_head("disp", s(desk, "display"), display_header(desk.staged.output), ink, mut v)
+    v.text("disp-n", display_now(desk), ink)
+    paint_group_head("disp-bright", "Brightness", "${desk.staged.output.brightness_percent}%", ink, mut v)
+    v.row("bright", ui.Box { gap: GAP_CHIP }) { mut v =>
+        v.button_styled("b-d", "Bright -", chip, .BrightDown)
+        v.button_styled("b-u", "Bright +", chip, .BrightUp)
+    }
+    paint_group_head("disp-text", "Text", "${desk.staged.text_size_percent}%", ink, mut v)
+    v.row("text", ui.Box { gap: GAP_CHIP }) { mut v =>
+        v.button_styled("t-d", "Text -", chip, .TextDown)
+        v.button_styled("t-u", "Text +", chip, .TextUp)
+    }
+    paint_group_head("disp-scale", "Scale", "${desk.staged.output.scale_percent}%", ink, mut v)
+    v.row("scale", ui.Box { gap: GAP_CHIP }) { mut v =>
+        v.button_styled("s-d", "Scale -", chip, .ScaleDown)
+        v.button_styled("s-u", "Scale +", chip, .ScaleUp)
+        v.button_styled("tick", "Tick 15s", chip, .Tick(15))
+    }
+    v.row("disp-act", ui.Box { gap: GAP_CHIP }) { mut v =>
+        v.button_styled("keep", "Keep", hot, .KeepDisplay)
+        v.button_styled("revert", "Revert", chip, .RevertDisplay)
+    }
+    v.text("disp-note", "Keep writes backlight when the host exposes it. Mode restore stays with vapour-display.", ink)
+    paint_hdr(desk, chip, hot, ink, mut v)
+}

@@ -3,20 +3,24 @@ namespace vapour_desk
 // Keys, motion, HDR, boot scene, and the media row. One accent on each page.
 
 pub fn paint_keys(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
-    let _ = hot
+    paint_page_head("keys", s(desk, "keys"), keys_now(desk), ink, mut v)
+    paint_group_head("keys-binds", "Binds", "", ink, mut v)
     let i: u64 = 0
     while i < vapour_input.BIND_COUNT {
         let row = desk.wish.binds.rows[i]
-        let mark = if desk.wish.bind_index == i.to_u8() { "› " } else { "" }
-        v.button_styled("bind-${i}", "${mark}${vapour_input.bind_label(row)}", chip, .BindPick(i.to_u8()))
+        let selected = desk.wish.bind_index == i.to_u8()
+        let mark = if selected { "› " } else { "" }
+        let style = if selected { hot } else { chip }
+        v.button_styled("bind-${i}", "${mark}${vapour_input.bind_label(row)}", style, .BindPick(i.to_u8()))
         i = i + 1
     }
     let mods = desk.wish.staged_mods
-        v.row("bind-mods", ui.Box { gap: GAP_CHIP }) { mut v =>
-        v.button_styled("mod-c", if (mods & vapour_input.MOD_CTRL) != 0 { "› Ctrl" } else { "Ctrl" }, chip, .BindMod(0))
-        v.button_styled("mod-a", if (mods & vapour_input.MOD_ALT) != 0 { "› Alt" } else { "Alt" }, chip, .BindMod(1))
-        v.button_styled("mod-s", if (mods & vapour_input.MOD_SHIFT) != 0 { "› Shift" } else { "Shift" }, chip, .BindMod(2))
-        v.button_styled("mod-u", if (mods & vapour_input.MOD_SUPER) != 0 { "› Super" } else { "Super" }, chip, .BindMod(3))
+    paint_group_head("keys-chord", "Chord", "Key ${vapour_input.key_name(desk.wish.staged_key)}", ink, mut v)
+    v.row("bind-mods", ui.Box { gap: GAP_CHIP }) { mut v =>
+        v.button_styled("mod-c", if (mods & vapour_input.MOD_CTRL) != 0 { "› Ctrl" } else { "Ctrl" }, if (mods & vapour_input.MOD_CTRL) != 0 { hot } else { chip }, .BindMod(0))
+        v.button_styled("mod-a", if (mods & vapour_input.MOD_ALT) != 0 { "› Alt" } else { "Alt" }, if (mods & vapour_input.MOD_ALT) != 0 { hot } else { chip }, .BindMod(1))
+        v.button_styled("mod-s", if (mods & vapour_input.MOD_SHIFT) != 0 { "› Shift" } else { "Shift" }, if (mods & vapour_input.MOD_SHIFT) != 0 { hot } else { chip }, .BindMod(2))
+        v.button_styled("mod-u", if (mods & vapour_input.MOD_SUPER) != 0 { "› Super" } else { "Super" }, if (mods & vapour_input.MOD_SUPER) != 0 { hot } else { chip }, .BindMod(3))
     }
     v.button_styled("bind-key", "Key ${vapour_input.key_name(desk.wish.staged_key)}", chip, .BindKey)
     v.button_styled("bind-stage", "Stage", hot, .StageBind)
@@ -24,6 +28,8 @@ pub fn paint_keys(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId
 }
 
 pub fn paint_motion(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+    paint_page_head("mot", s(desk, "motion"), motion_now(desk), ink, mut v)
+    paint_group_head("mot-list", "Named motion", "", ink, mut v)
     let i: u64 = 0
     while i < 6 {
         let row = desk.wish.motions[i]
@@ -33,6 +39,7 @@ pub fn paint_motion(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.Style
         i = i + 1
     }
     let reduced = desk.wish.motions[0].reduce_motion
+    paint_group_head("mot-edit-h", "Duration", if reduced { "Reduced" } else { "Motion" }, ink, mut v)
     v.row("mot-edit", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("mot-d", "Shorter", chip, .MotionMs(false))
         v.button_styled("mot-u", "Longer", chip, .MotionMs(true))
@@ -43,8 +50,8 @@ pub fn paint_motion(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.Style
 }
 
 pub fn paint_hdr(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
-    v.text("hdr-h", vapour_comp.hdr_sentence(desk.wish.hdr), ink)
     let hdr = desk.wish.hdr
+    paint_group_head("hdr", "HDR", vapour_comp.hdr_sentence(hdr), ink, mut v)
     let transfer = if hdr.transfer is .Hlg { "HLG" } else { "PQ" }
     v.row("hdr-row", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("hdr-on", if hdr.enabled { "HDR on" } else { "HDR off" }, if hdr.enabled { hot } else { chip }, .HdrToggle)
