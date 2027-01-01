@@ -14,19 +14,6 @@ pub fn room_number(room: vapour_control.Room) -> u8 {
     0
 }
 
-pub fn paint_room_names(desk: Desk, chip: ui.StyleId, _hot: ui.StyleId, mut v: ui.View<Msg>) {
-    let rooms = vapour_control.rooms_for_live(vapour_control.query_text(desk.suite))
-    let i: u64 = 0
-    while i < rooms.len() {
-        let room = rooms[i]
-        let label = room_title(desk, room)
-        let tag = if room is .Boot || room is .Disk { " · install only" } else { "" }
-        let style = if room == desk.suite.room { focus_chip_style(mut v, desk.theme) } else { chip }
-        v.button_styled("room-${i}", "${label}${tag}", style, .OpenRoom(room_number(room)))
-        i = i + 1
-    }
-}
-
 priv fn paint_software(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
     let origin = desk.suite.origin
     v.row("origins", ui.Box { gap: GAP_CHIP }) { mut v =>
