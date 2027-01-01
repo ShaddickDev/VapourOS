@@ -93,6 +93,10 @@ pub fn run_menu_id(id: u8) -> str
         return "Control sheet"
     }
     if vapour_control.menu_kind(id) is .Terminal {
+        if id == 9 {
+            if spawn_detached("foot", ["sudo", "/usr/bin/vapour-install"]) { return "started vapour-install" }
+            return "error: foot did not start the disk installer. Run `sudo vapour-install` in a terminal."
+        }
         if spawn_session_terminal() { return "started foot" }
         return "error: foot did not start. Super+Return is the compositor terminal bind."
     }

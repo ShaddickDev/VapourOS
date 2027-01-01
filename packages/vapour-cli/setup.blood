@@ -1,0 +1,59 @@
+namespace vapour_cli
+
+// Start the guided disk installer. App installs stay in install.blood.
+
+pub const SETUP_HELP: str = "vapour setup — install VapourOS from the live image onto a disk
+  vapour setup                 start the guided installer (`sudo vapour-install`)
+  vapour setup --plan          list disks and the planned layout; writes nothing
+  vapour setup help            show this help
+A disk is wiped only after you confirm it and type WIPE."
+
+priv fn installer_bin() -> str
+    needs { std.sys.Fs }
+{
+    if std.sys.Fs.exists("/usr/bin/vapour-install") ?? false { return "/usr/bin/vapour-install" }
+    "vapour-install"
+}
+
+priv fn run_installer(argv: Vec<str>) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let bin = installer_bin()
+    let uid = run_step("id", ["-u"])
+    let root = match uid { .Some(s) => s.trim() == "0", .None => false }
+    let program = if root { bin.clone() } else { "sudo" }
+    let args: Vec<str> = if root { [] } else { [bin.clone()] }
+    for a in argv { args.push(a.clone()) }
+    let base = std.sys.command(program)
+    let cmd = std.sys.Command { args: args.clone(), ..base }
+    let opts = std.sys.SpawnOptions {
+        stdin: .Inherit, stdout: .Inherit, stderr: .Inherit,
+        own_group: false, reset_sigpipe: true, detached: false,
+    }
+    let child_opt: Option<std.sys.IoChild> = try std.sys.spawn_io(cmd, opts)
+    match move child_opt {
+        .Some(child) => {
+            let status_opt: Option<std.sys.Exit> = try std.sys.IoChild.wait(move child)
+            match status_opt {
+                .Some(st) => match st {
+                    .Code { code } => if code == 0 { "ok: vapour-install finished\n" } else { "error: vapour-install exited ${code}\n" },
+                    _ => "error: vapour-install did not exit cleanly\n",
+                },
+                .None => "error: vapour-install did not start\n",
+            }
+        },
+        .None => "error: could not start ${bin}. The live image must ship /usr/bin/vapour-install.\n",
+    }
+}
+
+pub fn handle_setup(args: [str]) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if args.len() >= 2 && (args[1] == "help" || args[1] == "--help") {
+        return "${SETUP_HELP}\n"
+    }
+    if args.len() >= 2 && (args[1] == "--plan" || args[1] == "plan") {
+        return run_installer(["--plan"])
+    }
+    run_installer([])
+}

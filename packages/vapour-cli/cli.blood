@@ -13,6 +13,7 @@ pub const CLI_HELP: str = "vapour — VapourOS Pure Blood system CLI
   vapour update [check|stage|apply]       check the latest release, stage the ISO, or apply with pacman
   vapour update [--dry-run|--force|...]   run Pure Blood vapourised online system update & provisioning
   vapour install <name> --confirm         install one built-in app through pacman or Flatpak
+  vapour setup [--plan]                   guided disk installer from the live image; wipe needs WIPE
   vapour usb [list|flash ISO DEV --confirm] list removable disks or flash through vapour-usb-helper
   vapour sign [plan|status|secure-boot|shim|boot|keys|uki|kernel|file|modules|enroll|verify] owner MOK, signed systemd-boot, and signed kernel. Not Fortnite/EAC ready
   vapour github [login|status|export|upload|menu] sign in with your GitHub account and upload only when you ask
@@ -196,6 +197,8 @@ pub fn main() -> u8
             handle_update(args)
         } else if args[0] == "install" {
             handle_install(args)
+        } else if args[0] == "setup" {
+            handle_setup(args)
         } else if args[0] == "usb" {
             handle_usb(args)
         } else if args[0] == "sign" {

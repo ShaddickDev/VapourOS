@@ -1,0 +1,118 @@
+namespace vapour_install_host
+
+// Probe whole disks from sysfs. The live ISO, a mounted disk, and a disk under
+// 32 GiB are refused. A missing serial is allowed on a virtual disk.
+
+pub struct DiskRow {
+    pub path: str
+    pub name: str
+    pub size_bytes: u64
+    pub serial: str
+    pub mounted: u64
+    pub media: bool
+}
+
+priv fn mounts_text() -> str
+    needs { std.sys.Fs }
+{
+    read_trimmed("/proc/mounts")
+}
+
+priv fn mounted_count(name: str) -> u64
+    needs { std.sys.Fs }
+{
+    let mounts = mounts_text()
+    let n: u64 = 0
+    for line in mounts.lines() {
+        if line.starts_with("/dev/${name} ") || line.starts_with("/dev/${name}") {
+            n = n + 1
+        }
+    }
+    n
+}
+
+priv fn holds_live_media(name: str) -> bool
+    needs { std.sys.Fs }
+{
+    let mounts = mounts_text()
+    for line in mounts.lines() {
+        if !(line.starts_with("/dev/${name}") ) { continue }
+        if line.contains(" /run/archiso") || line.contains(" /bootmnt") || line.contains(" /run/archiso/bootmnt") {
+            return true
+        }
+    }
+    let removable = read_trimmed("/sys/block/${name}/removable") == "1"
+    removable && (std.sys.Fs.exists("/run/archiso") ?? false)
+}
+
+priv fn holds_running_root(name: str) -> bool
+    needs { std.sys.Fs }
+{
+    if std.sys.Fs.exists("/run/archiso") ?? false { return false }
+    let mounts = mounts_text()
+    for line in mounts.lines() {
+        if line.starts_with("/dev/${name}") && (line.contains(" / ") || line.contains(" /boot") || line.contains(" /efi")) {
+            return true
+        }
+    }
+    false
+}
+
+pub fn probe_disk(dev: str) -> Option<DiskRow>
+    needs { std.sys.Fs }
+{
+    if !vapour_install.whole_disk_ok(dev) { return .None }
+    let name = vapour_install.disk_short_name(dev)
+    if !(std.sys.Fs.exists("/sys/block/${name}") ?? false) { return .None }
+    let sectors = parse_u64_prefix(read_trimmed("/sys/block/${name}/size"))
+    let serial = read_trimmed("/sys/block/${name}/device/serial")
+    let serial2 = if serial.len() == 0 { read_trimmed("/sys/block/${name}/serial") } else { serial }
+    .Some(DiskRow {
+        path: dev.clone(),
+        name: name,
+        size_bytes: sectors * 512,
+        serial: serial2,
+        mounted: mounted_count(name),
+        media: holds_live_media(name) || holds_running_root(name),
+    })
+}
+
+pub fn disk_verdict(row: DiskRow, confirmed: bool) -> vapour_install.DiskVerdict {
+    if !vapour_install.installer_disk_ok(row.size_bytes) { return .TooSmall }
+    let serial_empty = false
+    vapour_install.check_disk(vapour_install.DiskFacts {
+        is_install_media: row.media,
+        mounted_count: row.mounted,
+        serial_empty: serial_empty,
+        sector_size: 512,
+        size_bytes: row.size_bytes,
+        confirmation_ok: confirmed,
+    })
+}
+
+pub fn list_disk_text() -> str
+    needs { std.sys.Fs }
+{
+    let entries_opt: Option<Vec<std.sys.DirEntry>> = try std.sys.Fs.list("/sys/block")
+    let .Some(entries) = entries_opt else { return "error: cannot list /sys/block\n" }
+    let out = "Disks:\n"
+    for entry in entries {
+        let path = "/dev/${entry.name}"
+        let row_opt = probe_disk(path)
+        let .Some(row) = row_opt else { continue }
+        let gib = row.size_bytes / 1073741824
+        let flag = if row.media { "  live-or-root" } else if row.mounted > 0 { "  mounted" } else if !vapour_install.installer_disk_ok(row.size_bytes) { "  too-small" } else { "" }
+        out.push("  ${row.path}  ${gib} GiB${flag}\n")
+    }
+    out
+}
+
+pub fn write_facts(before: DiskRow, now: DiskRow) -> vapour_install.WriteFacts {
+    vapour_install.WriteFacts {
+        same_path: before.path == now.path,
+        same_serial: before.serial == now.serial,
+        same_size: before.size_bytes == now.size_bytes,
+        is_install_media: now.media,
+        mounted_count: now.mounted,
+    }
+}

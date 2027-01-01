@@ -1,0 +1,22 @@
+namespace vapour_install
+
+test "disk install names refuse partitions, loops, and a missing wipe word" {
+    assert whole_disk_ok("/dev/sda") && whole_disk_ok("/dev/vda") && whole_disk_ok("/dev/nvme0n1")
+    assert whole_disk_ok("/dev/mmcblk0")
+    assert !whole_disk_ok("/dev/sda1") && !whole_disk_ok("/dev/nvme0n1p1") && !whole_disk_ok("/dev/loop0")
+    assert !whole_disk_ok("sda") && !whole_disk_ok("/dev/../sda") && !whole_disk_ok("/dev/sr0")
+    assert part_path("/dev/sda", 1) == "/dev/sda1" && part_path("/dev/sda", 2) == "/dev/sda2"
+    assert part_path("/dev/nvme0n1", 1) == "/dev/nvme0n1p1"
+    assert part_path("/dev/mmcblk0", 2) == "/dev/mmcblk0p2"
+    assert part_path("/dev/sda1", 1) == ""
+    assert wipe_word_ok("WIPE") && wipe_word_ok(" WIPE\n") && !wipe_word_ok("wipe") && !wipe_word_ok("yes")
+    assert password_ok("longenough") && !password_ok("short") && !password_ok("has:colon")
+    assert destructive_warning("/dev/vda").contains("destroys") && destructive_warning("/dev/vda").contains(WIPE_WORD)
+    let plan = install_plan_text("/dev/vda", "vapouros", "ada")
+    assert plan.contains("/dev/vda1") && plan.contains("writes nothing") && plan.contains("ada")
+    assert installed_boot_entry("abc").contains("root=UUID=abc")
+    assert installed_loader_conf().contains("vapour.conf")
+    assert installed_syslinux_cfg("abc").contains("root=UUID=abc")
+    assert installed_mkinitcpio().contains("autodetect") && !installed_mkinitcpio().contains("archiso")
+    assert TARGET_ROOT == "/mnt/vapour" && !WRITES_DISK
+}

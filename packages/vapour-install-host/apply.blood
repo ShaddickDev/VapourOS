@@ -1,0 +1,86 @@
+namespace vapour_install_host
+
+// Run the confirmed install. Recheck the disk immediately before the first write.
+
+priv fn tools_ready() -> str
+    needs { std.sys.Fs }
+{
+    if !tool_present("parted") { return "error: parted is missing\n" }
+    if !tool_present("mkfs.fat") { return "error: mkfs.fat is missing\n" }
+    if !tool_present("mkfs.btrfs") { return "error: mkfs.btrfs is missing\n" }
+    if !tool_present("arch-chroot") { return "error: arch-chroot is missing\n" }
+    if !tool_present("genfstab") { return "error: genfstab is missing\n" }
+    if !tool_present("rsync") { return "error: rsync is missing\n" }
+    if !tool_present("wipefs") { return "error: wipefs is missing\n" }
+    ""
+}
+
+priv fn identity_ready(hostname: str, user: str, password: str) -> str {
+    if !vapour_install.password_ok(password) {
+        return "error: password must be 8 to 512 characters and must not contain ':'\n"
+    }
+    let verdict = vapour_install.identity_ok(vapour_install.InstallAnswers {
+        language: "C.UTF-8",
+        keyboard: "us",
+        time_zone: "UTC",
+        full_name: user.clone(),
+        user: user.clone(),
+        computer: hostname.clone(),
+        theme: "stardust",
+        disk_name: "disk",
+        disk_confirm: "disk",
+        beside: false,
+        secret_len: password.len(),
+        secret_control: false,
+        unlock_len: password.len(),
+        unlock_control: false,
+    })
+    if verdict is .User || verdict is .Taken { return "error: user name `${user}` is refused\n" }
+    if verdict is .Computer { return "error: hostname `${hostname}` is refused\n" }
+    if !(verdict is .Ok) { return "error: hostname or user is refused\n" }
+    ""
+}
+
+pub struct InstallJob {
+    pub disk: str
+    pub hostname: str
+    pub user: str
+    pub password: str
+    pub confirmed: bool
+}
+
+pub fn apply_install(job: InstallJob) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if !uid_is_root() { return "error: vapour-install must run as root (`sudo vapour-install`)\n" }
+    let tools = tools_ready()
+    if tools.len() > 0 { return tools }
+    let who = identity_ready(job.hostname, job.user, job.password)
+    if who.len() > 0 { return who }
+    let before_opt = probe_disk(job.disk)
+    let .Some(before) = before_opt else { return "error: refused disk `${job.disk}`\n" }
+    let size_bytes = before.size_bytes
+    let verdict = disk_verdict(before, job.confirmed)
+    if !(verdict is .Ok) { return "error: disk ${job.disk} refused (${verdict})\n" }
+    let again_opt = probe_disk(job.disk)
+    let .Some(again) = again_opt else { return "error: disk ${job.disk} disappeared before the write\n" }
+    let now_opt = probe_disk(job.disk)
+    let .Some(now) = now_opt else { return "error: disk ${job.disk} disappeared before the write\n" }
+    let write = vapour_install.check_before_write(write_facts(again, now))
+    if !(write is .Ok) { return "error: disk ${job.disk} changed before the write (${write})\n" }
+    let part = partition_disk(job.disk, size_bytes)
+    if part.len() > 0 { return part }
+    let formatted = format_parts(job.disk)
+    if formatted.len() > 0 { unmount_target(); return formatted }
+    let mounted = mount_target(job.disk)
+    if mounted.len() > 0 { unmount_target(); return mounted }
+    let copied = copy_live_root()
+    if copied.len() > 0 { unmount_target(); return copied }
+    let configured = configure_system(job.hostname, job.user, job.password)
+    if configured.len() > 0 { unmount_target(); return configured }
+    let uuid = root_uuid(job.disk)
+    let boot = install_bootloader(job.disk, uuid)
+    if boot.len() > 0 { unmount_target(); return boot }
+    unmount_target()
+    "ok: installed VapourOS on ${job.disk} as ${job.user}@${job.hostname}. Reboot and remove the live media.\n"
+}

@@ -150,8 +150,8 @@ test "session desk tiles, configures Wayland frames, and stages control-centre p
     assert hits.len() >= 2 && !(hits[0] is .Desk)
     let stepped = reduce(searched7, .RoomNext)
     assert stepped.suite.room == hits[0]
-    let refused = reduce(opened, .MenuPick(9))
-    assert refused.menu && refused.pending_act == 0 && menu_note_text(refused).contains("disk installer")
+    let install_pick = reduce(opened, .MenuPick(9))
+    assert install_pick.pending_act == 10
     let staged = reduce(opened, .MenuPick(0))
     assert staged.pending_act == 1
     let locked = reduce(opened, .MenuPick(10))

@@ -1,0 +1,22 @@
+namespace vapour_install_host
+
+priv fn sample_row() -> DiskRow {
+    DiskRow {
+        path: "/dev/vda", name: "vda", size_bytes: vapour_install.INSTALLER_MIN_BYTES,
+        serial: "vm", mounted: 0, media: false,
+    }
+}
+
+test "the host installer refuses a missing wipe word and names whole disks" {
+    assert INSTALL_HELP.contains("--confirm WIPE") && INSTALL_HELP.contains("writes nothing")
+    assert vapour_install.whole_disk_ok("/dev/vda")
+    assert !vapour_install.wipe_word_ok("yes")
+    assert disk_verdict(sample_row(), true) is .Ok
+    assert disk_verdict(sample_row(), false) is .Confirmation
+    assert disk_verdict(DiskRow { media: true, ..sample_row() }, true) is .InstallMedia
+    assert disk_verdict(DiskRow { mounted: 1, ..sample_row() }, true) is .Mounted
+    assert disk_verdict(DiskRow { size_bytes: vapour_install.INSTALLER_MIN_BYTES - 1, ..sample_row() }, true) is .TooSmall
+    let same = write_facts(sample_row(), sample_row())
+    assert vapour_install.check_before_write(same) is .Ok
+    assert parse_u64_prefix("2048 sectors") == 2048
+}

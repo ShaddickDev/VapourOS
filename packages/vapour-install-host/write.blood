@@ -1,0 +1,97 @@
+namespace vapour_install_host
+
+// Partition, format, mount, and copy the live root. Nothing here runs until
+// the person has confirmed the wipe.
+
+pub fn partition_disk(dev: str, size_bytes: u64) -> str
+    needs { std.sys.Process }
+{
+    let layout = vapour_install.plan_layout(size_bytes, 512, true)
+    let efi_end = (layout.efi.last_lba + 1) * 512
+    let efi_mib = efi_end / vapour_install.MIB
+    if !run_ok("wipefs", ["-a", dev.clone()]) {
+        return "error: wipefs failed on ${dev}\n"
+    }
+    if !run_ok("parted", ["-s", dev.clone(), "mklabel", "gpt"]) {
+        return "error: parted could not write a GPT label on ${dev}\n"
+    }
+    if !run_ok("parted", ["-s", dev.clone(), "mkpart", "ESP", "fat32", "1MiB", "${efi_mib}MiB"]) {
+        return "error: parted could not create the EFI partition on ${dev}\n"
+    }
+    if !run_ok("parted", ["-s", dev.clone(), "set", "1", "esp", "on"]) {
+        return "error: parted could not mark the EFI partition on ${dev}\n"
+    }
+    if !run_ok("parted", ["-s", dev.clone(), "set", "1", "boot", "on"]) {
+        return "error: parted could not set the boot flag on ${dev}\n"
+    }
+    if !run_ok("parted", ["-s", dev.clone(), "mkpart", "vapour", "btrfs", "${efi_mib}MiB", "100%"]) {
+        return "error: parted could not create the root partition on ${dev}\n"
+    }
+    let settled = run_ok("udevadm", ["settle"])
+    if !settled { return "error: udevadm settle failed after partitioning ${dev}\n" }
+    ""
+}
+
+pub fn format_parts(dev: str) -> str
+    needs { std.sys.Process }
+{
+    let efi = vapour_install.part_path(dev, 1)
+    let root = vapour_install.part_path(dev, 2)
+    if !run_ok("mkfs.fat", ["-F32", "-n", "VAPOUR_EFI", efi.clone()]) {
+        return "error: mkfs.fat failed on ${efi}\n"
+    }
+    if !run_ok("mkfs.btrfs", ["-f", "-L", "VAPOUR_ROOT", root.clone()]) {
+        return "error: mkfs.btrfs failed on ${root}\n"
+    }
+    ""
+}
+
+pub fn mount_target(dev: str) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let efi = vapour_install.part_path(dev, 1)
+    let root = vapour_install.part_path(dev, 2)
+    let target = vapour_install.TARGET_ROOT
+    if !ensure_dir(target) { return "error: could not create ${target}\n" }
+    if !run_ok("mount", [root.clone(), target.clone()]) {
+        return "error: could not mount ${root} on ${target}\n"
+    }
+    if !ensure_dir("${target}/boot") { return "error: could not create ${target}/boot\n" }
+    if !run_ok("mount", [efi.clone(), "${target}/boot"]) {
+        return "error: could not mount ${efi} on ${target}/boot\n"
+    }
+    ""
+}
+
+pub fn copy_live_root() -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if !tool_present("rsync") {
+        return "error: rsync is missing; the live image must list rsync\n"
+    }
+    let target = vapour_install.TARGET_ROOT
+    if !run_ok("rsync", [
+        "-aHAX", "--numeric-ids", "--info=progress2",
+        "--exclude=/dev/*", "--exclude=/proc/*", "--exclude=/sys/*",
+        "--exclude=/tmp/*", "--exclude=/run/*", "--exclude=/mnt/*",
+        "--exclude=/media/*", "--exclude=/lost+found",
+        "/", "${target}/",
+    ]) {
+        return "error: rsync could not copy the live system to ${target}\n"
+    }
+    if !ensure_dir("${target}/dev") || !ensure_dir("${target}/proc") || !ensure_dir("${target}/sys") {
+        return "error: could not recreate /dev /proc /sys on the target\n"
+    }
+    if !ensure_dir("${target}/tmp") || !ensure_dir("${target}/run") {
+        return "error: could not recreate /tmp /run on the target\n"
+    }
+    ""
+}
+
+pub fn unmount_target()
+    needs { std.sys.Process }
+{
+    let target = vapour_install.TARGET_ROOT
+    if !run_ok("umount", ["${target}/boot"]) { return }
+    if !run_ok("umount", [target]) { return }
+}

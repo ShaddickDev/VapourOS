@@ -2,7 +2,7 @@
 
 One Ctrl+Space panel. Nine rooms. One search line. The panel plans and explains. Arch performs the effect.
 
-Super+Space opens a system-wide menu. Check, stage, apply, install, and ISO download call `/usr/bin/vapour`. Control and Terminal stay on the menu. Lock and Power off call `/usr/bin/vapour-session`. Disk install stays unfinished and does not run. Escape closes the menu.
+Super+Space opens a system-wide menu. Check, stage, apply, install, and ISO download call `/usr/bin/vapour`. Control and Terminal stay on the menu. Lock and Power off call `/usr/bin/vapour-session`. Install to disk opens a terminal running `sudo vapour-install`. Escape closes the menu.
 
 The paints stay the listed picker themes: Tadpole, Cliffs, Ultra deep, Mosslight, Stardust, and Lily Water. The NASA plates stay on `mosslight`, `stardust`, and `lilywater`. Radius 12, frost 14, glass Surface. Control is a 680×420 two-pane panel over the wallpaper: search, a room list, the open room, and one status sentence. Heartbeat stays out of the picker. Theme id 4 stays unused. The bar label stays Control. See `docs/desktop-design.md`.
 

@@ -1,0 +1,98 @@
+namespace vapour_install_host
+
+// `/usr/bin/vapour-install` — guided text installer for the live session.
+// A disk is wiped only after the person confirms that disk and types WIPE.
+
+pub const INSTALL_HELP: str = "vapour-install — install VapourOS from the live image onto a disk
+  vapour-install                         guided prompts: hostname, user, password, disk, wipe confirm
+  vapour-install --plan                  list disks and the planned layout; writes nothing
+  vapour-install --disk /dev/vdX --hostname NAME --user NAME --password-stdin --confirm WIPE
+  vapour-install help                    show this help
+The live ISO stays a live image until this program writes a confirmed disk.
+A missing confirmation leaves the disk untouched. LUKS is not part of this path."
+
+priv fn arg_value(args: [str], flag: str) -> str {
+    let i: u64 = 0
+    while i + 1 < args.len() {
+        if args[i] == flag { return args[i + 1].clone() }
+        i = i + 1
+    }
+    ""
+}
+
+priv fn has_flag(args: [str], flag: str) -> bool {
+    for a in args {
+        if a == flag { return true }
+    }
+    false
+}
+
+priv fn guided() -> str
+    needs { std.sys.Fs, std.sys.Process, std.sys.Stdio }
+{
+    say("VapourOS installer. This writes a disk only after you confirm.\n")
+    say(list_disk_text())
+    let hostname = ask_default("Hostname", "vapouros")
+    let user = ask_default("User name", "vapour")
+    let password = ask_secret("Password: ")
+    let again = ask_secret("Password again: ")
+    if password != again { return "error: passwords do not match\n" }
+    let disk = ask("Disk to install onto (for example /dev/vda): ")
+    let plan = vapour_install.install_plan_text(disk, hostname, user)
+    say(plan)
+    if !confirm_wipe(disk) { return "error: disk was not confirmed; nothing was written\n" }
+    let result = apply_install(InstallJob {
+        disk: disk, hostname: hostname, user: user, password: password, confirmed: true,
+    })
+    if result.starts_with("ok:") {
+        let reboot = ask("Type reboot to restart now, or press Enter to stay in the live session: ")
+        if reboot == "reboot" {
+            let started = run_ok("systemctl", ["reboot"])
+            if !started { return "${result}error: reboot failed; reboot by hand after removing the live media\n" }
+        }
+    }
+    result
+}
+
+priv fn unattended(args: [str]) -> str
+    needs { std.sys.Fs, std.sys.Process, std.sys.Stdio }
+{
+    let disk = arg_value(args, "--disk")
+    let hostname = arg_value(args, "--hostname")
+    let user = arg_value(args, "--user")
+    if disk.len() == 0 || hostname.len() == 0 || user.len() == 0 {
+        return "error: --disk, --hostname, and --user are required\n${INSTALL_HELP}\n"
+    }
+    if !has_flag(args, "--password-stdin") {
+        return "error: pass the password on stdin with --password-stdin\n"
+    }
+    let confirm = arg_value(args, "--confirm")
+    if !vapour_install.wipe_word_ok(confirm) {
+        return "error: --confirm WIPE is required; nothing was written\n"
+    }
+    let password = read_line()
+    apply_install(InstallJob {
+        disk: disk, hostname: hostname, user: user, password: password, confirmed: true,
+    })
+}
+
+pub fn main() -> u8
+    fails { std.sys.IoError }
+{
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let out = if args.len() == 0 {
+            guided()
+        } else if args[0] == "help" || args[0] == "--help" || args[0] == "-h" {
+            "${INSTALL_HELP}\n"
+        } else if args[0] == "--plan" || args[0] == "plan" {
+            "${list_disk_text()}${vapour_install.install_plan_text("/dev/vdX", "vapouros", "vapour")}"
+        } else if args[0] == "--disk" {
+            unattended(args)
+        } else {
+            "error: unknown argument `${args[0]}`\n${INSTALL_HELP}\n"
+        }
+        std.sys.Stdio.write_out(std.bytes.of_str(out))?
+        if out.starts_with("error:") { 1 } else { 0 }
+    }
+}

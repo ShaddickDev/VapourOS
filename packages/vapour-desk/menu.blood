@@ -77,6 +77,6 @@ pub fn paint_menu(desk: Desk, mut v: ui.View<Msg>) {
         if note.len() > 0 {
             v.text("menu-note", note, ink)
         }
-        v.text("menu-left", "Escape closes. Disk install stays unfinished. Lock and Power off call vapour-session.", ink)
+        v.text("menu-left", "Escape closes. Install to disk opens vapour-install. Lock and Power off call vapour-session.", ink)
     }
 }
