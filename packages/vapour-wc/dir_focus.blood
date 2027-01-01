@@ -1,0 +1,60 @@
+namespace vapour_wc
+
+// Directional focus from placed rectangles. A missing neighbour leaves focus.
+
+priv fn centre_x(rect: vapour_layout.Rect) -> i32 { rect.x + rect.w / 2 }
+
+priv fn centre_y(rect: vapour_layout.Rect) -> i32 { rect.y + rect.h / 2 }
+
+priv fn in_direction(from: vapour_layout.Rect, to: vapour_layout.Rect, dx: i32, dy: i32) -> bool {
+    if dx < 0 { return centre_x(to) < centre_x(from) }
+    if dx > 0 { return centre_x(to) > centre_x(from) }
+    if dy < 0 { return centre_y(to) < centre_y(from) }
+    if dy > 0 { return centre_y(to) > centre_y(from) }
+    false
+}
+
+priv fn dir_score(from: vapour_layout.Rect, to: vapour_layout.Rect, dx: i32, dy: i32) -> i32 {
+    let ax = centre_x(from)
+    let ay = centre_y(from)
+    let bx = centre_x(to)
+    let by = centre_y(to)
+    let primary = if dx != 0 { bx - ax } else { by - ay }
+    let secondary = if dx != 0 { by - ay } else { bx - ax }
+    let p = if primary < 0 { -primary } else { primary }
+    let s = if secondary < 0 { -secondary } else { secondary }
+    p * 2 + s
+}
+
+pub fn focus_dir(mut wm: WmState, dx: i32, dy: i32) {
+    let places = compute_placements(wm)
+    let cur = wm.focused_slot
+    let from = vapour_layout.Rect { x: 0, y: 0, w: 0, h: 0 }
+    let have = false
+    for pl in places {
+        if pl.visible && pl.slot.to_i32() == cur {
+            from = pl.rect
+            have = true
+        }
+    }
+    if !have {
+        cycle_focus(mut wm, if dx + dy < 0 { -1 } else { 1 })
+        return
+    }
+    let best = -1
+    let best_score = 2147483647
+    for pl in places {
+        if !pl.visible || pl.slot.to_i32() == cur { continue }
+        if is_shell(wm, pl.slot) && cur != wm.shell_slot { continue }
+        if !in_direction(from, pl.rect, dx, dy) { continue }
+        let score = dir_score(from, pl.rect, dx, dy)
+        if score < best_score {
+            best_score = score
+            best = pl.slot.to_i32()
+        }
+    }
+    if best >= 0 {
+        wm.focused_slot = best
+        note_focus(mut wm)
+    }
+}
