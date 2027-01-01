@@ -10,21 +10,22 @@
 
 <p align="center">
   <a href="#architecture"><img src="https://img.shields.io/badge/VapourOS-v2.0.0-cf1020?style=flat-square" alt="VapourOS"></a>
-  <a href="#architecture"><img src="https://img.shields.io/badge/Apps-vapour--installer%20%7C%20vapour--cc-e46c2a?style=flat-square" alt="VapourOS Apps"></a>
+  <a href="#themes-live--still"><img src="https://img.shields.io/badge/Themes-7%20Live%20%2B%20Still-e2b46b?style=flat-square" alt="7 Live & Still Themes"></a>
+  <a href="#control-centre-vapour-cc"><img src="https://img.shields.io/badge/Control%20Centre-vapour--cc-69c9c4?style=flat-square" alt="Control Centre"></a>
   <a href="#install"><img src="https://img.shields.io/badge/Arch%20Linux-x86__64-1793d1?style=flat-square" alt="Arch Linux"></a>
   <a href="https://github.com/ShaddickDev/VapourOS/releases/latest"><img src="https://img.shields.io/github/v/release/ShaddickDev/VapourOS?label=release&style=flat-square" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2ea043?style=flat-square" alt="MIT License"></a>
 </p>
 
 <p align="center">
-  <img src="docs/look/desktop.png" alt="VapourOS Lily Water desktop session with top bar and glass Control Centre" width="880">
+  <img src="docs/look/desktop.png" alt="VapourOS desktop session preview" width="880">
 </p>
 
 ---
 
 ## Install
 
-Install directly onto any existing **Arch Linux / CachyOS** machine (no live-to-disk `rsync` required) with automatic Snapper pre-snapshot and config backup:
+Install directly onto any existing **Arch Linux / CachyOS** machine (no live-to-disk `rsync` required) with automatic Snapper pre-snapshot, config backup, and internet region detection:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/ShaddickDev/VapourOS/main/install.sh | bash
@@ -33,11 +34,11 @@ curl -fsSL https://raw.githubusercontent.com/ShaddickDev/VapourOS/main/install.s
 Preview first, pick a profile/theme, or roll back user configs anytime:
 
 ```sh
-bash install.sh --dry-run --profile gaming --theme moss --compositor vapourwc
+bash install.sh --dry-run --profile gaming --theme lilywater --compositor vapourwc
 bash install.sh --uninstall
 ```
 
-Or run the independent **VapourOS Installer** (`vapour-installer`) for **Arch Overlay**, **Fresh Disk (`pacstrap` + Btrfs + LUKS2 + Limine)**, or **Dual-Boot Alongside**, with automatic internet region/timezone/keymap detection:
+Or launch the independent **VapourOS Installer** (`vapour-installer`) for **Arch Overlay**, **Fresh Disk (`pacstrap` + Btrfs + LUKS2 + Limine)**, or **Dual-Boot Alongside**:
 
 ```sh
 vapour installer --plan --auto-region --mode disk --profile full --theme stardust
@@ -45,12 +46,48 @@ vapour installer --plan --auto-region --mode disk --profile full --theme stardus
 
 ---
 
-## Highlights
+## Themes (Live & Still)
 
-- **Independent Installer (`vapour-installer`):** Guided `vapour-installer` with live theme preview, internet-based auto locale/timezone/keymap, `pacstrap` + Btrfs (`@`, `@home`, `@snapshots`, `@log`, `@pkg`), optional LUKS2, and Limine / `systemd-boot`.
-- **150 Verified Arch Building Blocks (`packaging/arch/building-blocks/`):** Live-verified against Arch `core`/`extra`/`multilib` — full firmware, AMD/Intel/NVIDIA Vulkan, PipeWire (ALSA/Pulse/JACK), BlueZ, NetworkManager + `iwd`, XDG portals, `nftables`, AppArmor, Btrfs Snapper, Wayland tools, and optional Gaming + Noctalia/Niri/Hyprland.
-- **Control Centre (`vapour-cc` · `Ctrl+Space`):** Standalone VapourOS Control Centre — live `pacman`/AUR/Flatpak inventory with exact-name removal guardrails, live-saved Noctalia Shell settings, zero-config-file theme syncing, Rashin machine dossier, Snapper rollbacks, auto-region, and `vapour doctor`.
-- **VapourOS Rice & Compositor:** Native Wayland compositor (`vapourwc` on `wlroots-0.20` with on-demand XWayland), `vapour-desk`, four bar faces (`Super+B`), and synced themes (**Stardust, Mosslight, Lily Water, Moss, Starlight, Lily, Stormglow**) across `foot`, GTK3/4, Qt, `fuzzel`, `mako`, `starship`, Noctalia, and Hyprland/Niri.
+All **7 themes** ship distinct high-contrast palettes, tailored 16-color ANSI sets, and paired **Still** plates + low-overhead **Live** presets (`pause_on_fullscreen = true` drops rendering to `0 Hz` during games and fullscreen video). Applying any theme syncs **11 desktop targets** (`vapour/theme`, `wallpaper.toml`, `foot`, `gtk-3.0`, `gtk-4.0`, `kdeglobals`, `fuzzel`, `mako`, `starship`, `hypr`, `niri`) plus Noctalia `settings.toml`.
+
+| Theme | Mode | Background | Accent | Alt Accent | Still Plate | Live Preset | Rate |
+|---|---|---|---|---|---|---|---|
+| **Stardust** | Dark | `#0b0d14` | `#e2b46b` | `#8aa6f8` | `stardust.jpg` | `nebula-drift` | 24 Hz |
+| **Mosslight** | Dark | `#0c1411` | `#9ad489` | `#d6c57a` | `mosslight.jpg` | `canopy-sway` | 20 Hz |
+| **Lily Water** | Dark | `#0a1418` | `#69c9c4` | `#8fb6e8` | `lilywater.jpg` | `pond-ripple` | 24 Hz |
+| **Moss** | Dark | `#0d1610` | `#6ed894` | `#b8d87e` | `moss.jpg` | `fern-breathe` | 18 Hz |
+| **Starlight** | Dark | `#120f20` | `#b79aff` | `#f0a6d4` | `starlight.jpg` | `star-parallax` | 24 Hz |
+| **Lily** | Light | `#f2f6f4` | `#2d7360` | `#4a7c9b` | `lily.jpg` | `petal-shimmer` | 15 Hz |
+| **Stormglow** | Dark | `#0f1218` | `#f0a943` | `#6ea8e5` | `stormglow.jpg` | `storm-squall` | 30 Hz |
+
+```sh
+vapour-cc apply-theme lilywater   # sync all 11 rice targets + Noctalia
+vapour-cc wallpaper live          # switch to low-overhead live mode (or: still)
+```
+
+---
+
+## Control Centre (`vapour-cc`)
+
+Launch the standalone **VapourOS Control Centre** with `vapour-cc`, `vapour cc`, or **`Ctrl+Space`**. Nine keyboard-driven rooms cover the whole machine without hand-editing dotfiles:
+
+1. **Overview & Rashin** — live kernel, GPU, memory, UEFI/TPM2, lockdown, and active rice dossier
+2. **Rice & Themes** — switch all 7 themes live and press **`m`** to toggle `still` / `live` wallpapers
+3. **Noctalia Shell** — toggle floating bar, auto-hide dock, wallpaper-color sync, OSD, lock blur, clipboard history, and Reboot-to-UEFI
+4. **Compositor & Display** — `vapourwc` (native `wlroots-0.20` + on-demand XWayland), optional Hyprland / Niri, 15 s display rollback
+5. **Inventory** — live `pacman`, AUR, Flatpak, and VapourOS modules with reverse-dependency blocking and exact-name removal guardrails
+6. **System & Radios** — PipeWire, NetworkManager + `iwd`, BlueZ, `nftables`, AppArmor, Reboot-to-UEFI
+7. **Snapshots & Rollback** — Btrfs `@`/`@home`/`@snapshots` + `snap-pac` + `install.sh --uninstall`
+8. **Gaming & Hardware** — `vm.max_map_count`, `/dev/ntsync`, Vulkan ICDs, and `vapourised` status
+9. **Doctor & AI** — health diagnostics plus Grok (default) and optional local/cloud models (no keys stored)
+
+```sh
+vapour-cc               # open the standalone Control Centre
+vapour-cc doctor        # run hardware, Vulkan, PipeWire & gaming checks
+vapour-cc inventory     # inspect pacman / AUR / Flatpak / VapourOS packages
+vapour-cc auto-region   # auto-detect locale, timezone & keyboard via HTTPS
+vapour-cc noctalia-sync # re-sync Noctalia settings.toml with active theme
+```
 
 ---
 
@@ -61,7 +98,7 @@ vapour installer --plan --auto-region --mode disk --profile full --theme stardus
 | **Core OS & Compositor** | `packages/vapour-*` | `vapour` CLI, `vapourwc` compositor, `vapour-desk`, `vapour-render`, `vapourised`, `vapouros-boot`, `vapour-sign`, `vapour-github`, pure `caps: []` planners |
 | **Installer & Control Centre** | `apps/` | `vapour-core`, `vapour-installer`, `vapour-control` (`vapour-cc`) |
 | **Rice Manifest Engine** | `ship/vapour-rice/` | Canonical VapourOS palette & compositor validator |
-| **Arch Packaging & Config** | `packaging/arch/` | `install.sh`, `building-blocks/*.pkgs`, `rice/*`, `PKGBUILD`, systemd, `nftables`, AppArmor, polkit |
+| **Arch Packaging & Config** | `packaging/arch/` | `install.sh`, `building-blocks/*.pkgs` (150 verified pkgs), `rice/*`, `PKGBUILD`, systemd, `nftables`, AppArmor, polkit |
 
 ---
 
