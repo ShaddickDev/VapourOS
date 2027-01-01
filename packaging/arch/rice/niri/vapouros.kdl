@@ -1,11 +1,11 @@
-// VapourOS Rice — Niri optional scrollable-tiling compositor drop-in
+// VapourOS Rice — Niri optional scrollable-tiling compositor drop-in (Stardust)
 layout {
     gaps 12
     center-focused-column "never"
     focus-ring {
         width 2
-        active-color "#c49458"
-        inactive-color "#252834"
+        active-color "#e2b46b"
+        inactive-color "#262d42"
     }
     border {
         off

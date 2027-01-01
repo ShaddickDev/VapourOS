@@ -1,20 +1,26 @@
 namespace vapour_render
 
-test "GTK4 and Qt6 toolkit themes render cleanly for the six listed picker themes" {
-    let ids: Vec<u32> = [THEME_MOSSLIGHT, THEME_STARDUST, THEME_LILYWATER, THEME_MOSS, THEME_STARLIGHT, THEME_LILY]
+test "GTK4, Qt6, and live/still wallpaper themes render distinctly for all 7 themes" {
+    let ids: Vec<u32> = [THEME_STARDUST, THEME_MOSSLIGHT, THEME_LILYWATER, THEME_MOSS, THEME_STARLIGHT, THEME_LILY, THEME_STORMGLOW]
     for id in ids {
         let gtk = gtk_css(id)
         let qt = qt_palette(id)
+        let wp_still = wallpaper_toml(id, "still")
+        let wp_live = wallpaper_toml(id, "live")
         assert gtk.contains("@define-color window_bg_color #")
         assert gtk.contains("@define-color accent_bg_color #")
-        assert qt.contains("[Colors:Window]") && qt.contains("[Colors:Selection]")
+        assert qt.contains("[General]") && qt.contains("[Colors:Window]") && qt.contains("[Colors:Selection]")
+        assert wp_still.contains("mode = \"still\"") && wp_still.contains(".jpg")
+        assert wp_live.contains("mode = \"live\"") && wp_live.contains("pause_on_fullscreen = true")
     }
-    assert gtk_css(THEME_MOSSLIGHT).contains("#08090c") && gtk_css(THEME_MOSSLIGHT).contains("#c49458")
-    assert gtk_css(THEME_LILYWATER).contains("#08090c") && gtk_css(THEME_LILYWATER).contains("#c49458")
-    assert gtk_css(THEME_STARDUST).contains("#08090c")
-    assert !gtk_css(THEME_MOSSLIGHT).contains("#101712") && !gtk_css(THEME_LILYWATER).contains("#f3f6f4")
-    assert gtk_css(THEME_LILY).contains("#f3f6f4") && gtk_css(THEME_LILY).contains("VapourOS GTK4 theme: lily")
-    assert gtk_css(THEME_MOSS).contains("#101712") && gtk_css(THEME_MOSS).contains("VapourOS GTK4 theme: moss")
-    assert gtk_css(THEME_STARLIGHT).contains("#161228") && gtk_css(THEME_STARLIGHT).contains("VapourOS GTK4 theme: starlight")
-    assert qt_palette(THEME_STORMGLOW).contains("#e8a849")
+    assert gtk_css(THEME_STARDUST).contains("#0b0d14") && gtk_css(THEME_STARDUST).contains("#e2b46b")
+    assert gtk_css(THEME_MOSSLIGHT).contains("#0c1411") && gtk_css(THEME_MOSSLIGHT).contains("#9ad489")
+    assert gtk_css(THEME_LILYWATER).contains("#0a1418") && gtk_css(THEME_LILYWATER).contains("#69c9c4")
+    assert gtk_css(THEME_MOSS).contains("#0d1610") && gtk_css(THEME_MOSS).contains("#6ed894")
+    assert gtk_css(THEME_STARLIGHT).contains("#120f20") && gtk_css(THEME_STARLIGHT).contains("#b79aff")
+    assert gtk_css(THEME_LILY).contains("#f2f6f4") && gtk_css(THEME_LILY).contains("#2d7360")
+    assert qt_palette(THEME_STORMGLOW).contains("#f0a943")
+    assert wallpaper_profile(THEME_STARDUST).live_preset == "nebula-drift"
+    assert wallpaper_profile(THEME_LILYWATER).live_preset == "pond-ripple"
+    assert wallpaper_profile(THEME_STORMGLOW).live_preset == "storm-squall"
 }

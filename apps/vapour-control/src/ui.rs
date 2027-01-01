@@ -187,11 +187,14 @@ fn render_themes(
                 Style::default().fg(fg)
             };
             ListItem::new(format!(
-                "  {mark} {:12}  mode={:5}  bg={}  accent={}  [Enter to sync all apps]",
+                "  {mark} {:12}  {:5}  bg={}  accent={}  live={}@{}Hz  [{}]",
                 t.title,
                 if t.is_dark { "dark" } else { "light" },
                 t.bg,
-                t.accent
+                t.accent,
+                t.live_preset,
+                t.live_hz,
+                app.wallpaper_mode.as_str()
             ))
             .style(style)
         })

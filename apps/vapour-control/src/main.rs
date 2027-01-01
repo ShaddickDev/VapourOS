@@ -15,7 +15,8 @@ use vapour_core::inventory::{
 };
 use vapour_core::noctalia::NoctaliaConfig;
 use vapour_core::theme::{
-    apply_theme_to_config_dir, read_active_theme, theme_or_default, user_config_dir, THEMES,
+    apply_theme_with_mode, read_active_theme, read_wallpaper_mode, theme_or_default,
+    user_config_dir, WallpaperMode, THEMES,
 };
 
 #[derive(Parser, Debug)]
@@ -41,6 +42,8 @@ enum Cmd {
     NoctaliaSync,
     /// Auto-detect locale, timezone, XKB layout, and console keymap via HTTPS geolocation
     AutoRegion,
+    /// Switch active wallpaper mode between still plate and low-overhead live mode
+    Wallpaper { mode: String },
 }
 
 pub const ROOMS: &[&str] = &[
@@ -60,6 +63,7 @@ pub const COMPOSITORS: &[&str] = &["vapourwc (Blood native)", "hyprland", "niri"
 pub struct CcApp {
     pub room: usize,
     pub theme_idx: usize,
+    pub wallpaper_mode: WallpaperMode,
     pub compositor_idx: usize,
     pub dossier: MachineDossier,
     pub doctor_checks: Vec<DoctorCheck>,
@@ -76,6 +80,7 @@ impl CcApp {
     fn new() -> Self {
         let cfg_dir = user_config_dir();
         let active = read_active_theme(&cfg_dir);
+        let wallpaper_mode = read_wallpaper_mode(&cfg_dir);
         let theme_idx = THEMES
             .iter()
             .position(|t| t.slug == active.slug)
@@ -88,6 +93,7 @@ impl CcApp {
         Self {
             room: 0,
             theme_idx,
+            wallpaper_mode,
             compositor_idx: 0,
             dossier,
             doctor_checks,
@@ -97,7 +103,7 @@ impl CcApp {
             cached_preview,
             remove_confirm: String::new(),
             removing: false,
-            status: "Omarchy + Noctalia + Ryoku 2 Control Centre  ·  [1-9/Tab] Room  [j/k] Select  [Enter] Apply  [q] Quit".into(),
+            status: "VapourOS Control Centre  ·  [1-9/Tab] Room  [j/k] Select  [m] Live/Still  [Enter] Apply  [q] Quit".into(),
         }
     }
 
@@ -109,12 +115,13 @@ impl CcApp {
         let pal = &THEMES[self.theme_idx];
         let dir = user_config_dir();
         self.noctalia.sync_theme(pal);
-        match apply_theme_to_config_dir(&dir, pal) {
+        match apply_theme_with_mode(&dir, pal, self.wallpaper_mode) {
             Ok(files) => {
                 let _ = self.noctalia.save(&dir);
                 self.status = format!(
-                    "Synced `{}` rice across {} configs + Noctalia in {}",
+                    "Synced `{}` ({}) across {} configs + Noctalia in {}",
                     pal.title,
+                    self.wallpaper_mode.as_str(),
                     files.len(),
                     dir.display()
                 );
@@ -229,6 +236,10 @@ impl CcApp {
                 self.noctalia.clipboard.enabled = !self.noctalia.clipboard.enabled;
                 self.save_noctalia("Toggled clipboard history");
             }
+            KeyCode::Char('m') if self.room == 1 => {
+                self.wallpaper_mode = self.wallpaper_mode.toggle();
+                self.apply_selected_theme();
+            }
             KeyCode::Char('u') if self.room == 2 => {
                 self.noctalia.control_center.show_reboot_uefi =
                     !self.noctalia.control_center.show_reboot_uefi;
@@ -298,14 +309,16 @@ fn main() {
         Some(Cmd::ApplyTheme { slug }) => {
             let pal = theme_or_default(&slug);
             let dir = user_config_dir();
-            match apply_theme_to_config_dir(&dir, pal) {
+            let mode = read_wallpaper_mode(&dir);
+            match apply_theme_with_mode(&dir, pal, mode) {
                 Ok(files) => {
                     let mut n = NoctaliaConfig::load_or_default(&dir, pal);
                     n.sync_theme(pal);
                     let _ = n.save(&dir);
                     println!(
-                        "Applied VapourOS `{}` rice ({} files + Noctalia) in {}",
+                        "Applied VapourOS `{}` rice ({}, {} files + Noctalia) in {}",
                         pal.title,
+                        mode.as_str(),
                         files.len(),
                         dir.display()
                     );
@@ -335,6 +348,21 @@ fn main() {
                 "VapourOS Auto Region (source: {})\n  country:    {}\n  locale:     {}\n  xkb_layout: {}\n  keymap:     {}\n  timezone:   {}",
                 r.source, r.country_code, r.locale, r.xkb_layout, r.keymap, r.timezone
             );
+        }
+        Some(Cmd::Wallpaper { mode }) => {
+            let dir = user_config_dir();
+            let active = read_active_theme(&dir);
+            let wp_mode = WallpaperMode::from_slug(&mode);
+            match apply_theme_with_mode(&dir, active, wp_mode) {
+                Ok(_) => println!(
+                    "VapourOS wallpaper set to `{}` for `{}` (preset={}, {} Hz, pause_on_fullscreen=true)",
+                    wp_mode.as_str(), active.title, active.live_preset, active.live_hz
+                ),
+                Err(e) => {
+                    eprintln!("error: {e}");
+                    std::process::exit(1);
+                }
+            }
         }
         None => {
             let mut app = CcApp::new();

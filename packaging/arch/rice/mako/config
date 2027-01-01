@@ -1,8 +1,8 @@
-# VapourOS Rice — mako Wayland notifications
+# VapourOS Rice — mako Wayland notifications (Stardust)
 font=JetBrainsMono Nerd Font 10
-background-color=#101116e6
-text-color=#e4e6eb
-border-color=#c49458
+background-color=#131722e6
+text-color=#e9ecf4
+border-color=#e2b46b
 border-size=2
 border-radius=12
 padding=14
@@ -13,5 +13,5 @@ layer=overlay
 anchor=top-right
 
 [urgency=high]
-border-color=#e06c75
+border-color=#e87a82
 default-timeout=0

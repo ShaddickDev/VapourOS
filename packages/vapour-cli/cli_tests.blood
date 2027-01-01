@@ -10,16 +10,16 @@ test "vapour CLI routes version, themes, boot commands and status formatting cle
     assert !themes.contains("heartbeat") && !themes.contains("stormglow")
     let tadpole = route_pure(["themes", "export", "mosslight", "gtk"])
     let .Some(tadpole_css) = tadpole else { assert false; return }
-    assert tadpole_css.contains("#08090c") && !tadpole_css.contains("#101712")
+    assert tadpole_css.contains("#0c1411") && tadpole_css.contains("#9ad489")
     let ultra = route_pure(["themes", "export", "lilywater", "gtk"])
     let .Some(ultra_css) = ultra else { assert false; return }
-    assert ultra_css.contains("#08090c") && !ultra_css.contains("#f3f6f4")
+    assert ultra_css.contains("#0a1418") && ultra_css.contains("#69c9c4")
     let moss_css = route_pure(["themes", "export", "moss", "gtk"])
     let .Some(moss_out) = moss_css else { assert false; return }
-    assert moss_out.contains("#101712") && moss_out.contains("VapourOS GTK4 theme: moss")
+    assert moss_out.contains("#0d1610") && moss_out.contains("VapourOS GTK4 theme: moss")
     let lily_css = route_pure(["themes", "export", "lily", "gtk"])
     let .Some(lily_out) = lily_css else { assert false; return }
-    assert lily_out.contains("#f3f6f4") && lily_out.contains("VapourOS GTK4 theme: lily")
+    assert lily_out.contains("#f2f6f4") && lily_out.contains("VapourOS GTK4 theme: lily")
 
     let boot_opt = route_pure(["boot", "classify", "linux-cachyos-eac+3-0.efi"])
     let .Some(boot_out) = boot_opt else { assert false; return }
@@ -68,10 +68,10 @@ test "vapour CLI routes version, themes, boot commands and status formatting cle
 
     let gtk_opt = route_pure(["themes", "export", "stardust", "gtk"])
     let .Some(gtk_out) = gtk_opt else { assert false; return }
-    assert gtk_out.contains("@define-color window_bg_color #08090c")
+    assert gtk_out.contains("@define-color window_bg_color #0b0d14")
     let qt_opt = route_pure(["themes", "export", "stormglow", "qt"])
     let .Some(qt_out) = qt_opt else { assert false; return }
-    assert qt_out.contains("[Colors:Selection]") && qt_out.contains("#e8a849")
+    assert qt_out.contains("[Colors:Selection]") && qt_out.contains("#f0a943")
     let sign_opt = route_pure(["sign", "plan"])
     let .Some(sign_out) = sign_opt else { assert false; return }
     assert sign_out.contains("not Fortnite/EAC ready") && sign_out.contains("linux-vapour") && sign_out.contains("MokManager")

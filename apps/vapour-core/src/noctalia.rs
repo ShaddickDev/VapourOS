@@ -221,7 +221,7 @@ mod tests {
         let loaded = NoctaliaConfig::load_or_default(&dir, theme_or_default("stardust"));
         assert!(loaded.dock.enabled);
         assert_eq!(loaded.general.theme, "lily");
-        assert_eq!(loaded.colors.accent, "#3d7a68");
+        assert_eq!(loaded.colors.accent, "#2d7360");
         let _ = fs::remove_dir_all(&dir);
     }
 }

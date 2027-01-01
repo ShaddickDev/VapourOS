@@ -1,5 +1,5 @@
-# VapourOS Noctalia Shell standard configuration
-# Live-reloaded by Noctalia and synced by vapour-cc / vapour-rice.
+# VapourOS Noctalia Shell standard configuration (Stardust)
+# Live-reloaded by Noctalia and synced by vapour-cc.
 
 [general]
 profile = "vapouros"
@@ -12,13 +12,13 @@ wallpaper_color_sync = true
 wallpaper_path = "/usr/share/vapour/plates/stardust.jpg"
 
 [colors]
-background = "#08090c"
-surface = "#101116"
-foreground = "#e4e6eb"
-accent = "#c49458"
-accent_foreground = "#08090c"
-border = "#252834"
-urgent = "#e06c75"
+background = "#0b0d14"
+surface = "#131722"
+foreground = "#e9ecf4"
+accent = "#e2b46b"
+accent_foreground = "#0b0d14"
+border = "#262d42"
+urgent = "#e87a82"
 
 [bar]
 enabled = true

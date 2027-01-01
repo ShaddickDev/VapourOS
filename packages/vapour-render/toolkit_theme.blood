@@ -1,7 +1,8 @@
 namespace vapour_render
 
-// Every-toolkit theming: exports deterministic GTK4/libadwaita CSS and Qt6/Kvantum
-// color palettes so third-party Arch Linux apps match the active desktop theme.
+// Canonical VapourOS rice palettes and exporters for GTK3/4, Qt6/Kvantum,
+// foot terminal, and live/still wallpaper profiles across all 7 themes:
+// Stardust, Mosslight, Lily Water, Moss, Starlight, Lily, and Stormglow.
 
 @derive(Eq)
 pub struct ToolkitColors {
@@ -12,56 +13,152 @@ pub struct ToolkitColors {
     pub accent_fg: str
 }
 
-/// NASA near-black glass and dust-amber, shared by Tadpole, Cliffs, and Ultra deep.
-fn nasa_toolkit() -> ToolkitColors {
-    ToolkitColors {
-        bg: "#08090c",
-        surface: "#101116",
-        fg: "#e4e6eb",
-        accent: "#c49458",
-        accent_fg: "#08090c",
-    }
+@derive(Eq)
+pub struct WallpaperProfile {
+    pub slug: str
+    pub still_plate: str
+    pub live_preset: str
+    pub live_hz: u32
+    pub scrim_percent: u32
+    pub pause_on_fullscreen: bool
 }
 
-/// Returns the deterministic sRGB hex palette for a VapourOS living theme.
+/// Returns the distinct, curated sRGB hex palette for each VapourOS theme.
 pub fn toolkit_colors(theme_id: u32) -> ToolkitColors {
-    if theme_id == THEME_MOSS {
+    if theme_id == THEME_MOSSLIGHT {
         return ToolkitColors {
-            bg: "#101712",
-            surface: "#18221b",
-            fg: "#e6efe8",
-            accent: "#7fd49b",
-            accent_fg: "#0c140e",
+            bg: "#0c1411",
+            surface: "#14201b",
+            fg: "#e5efe9",
+            accent: "#9ad489",
+            accent_fg: "#0a120e",
         }
     }
-    if theme_id == THEME_LILY {
+    if theme_id == THEME_LILYWATER {
         return ToolkitColors {
-            bg: "#f3f6f4",
-            surface: "#e6ede9",
-            fg: "#1d2a24",
-            accent: "#3d7a68",
-            accent_fg: "#f7faf8",
+            bg: "#0a1418",
+            surface: "#122127",
+            fg: "#e4f1f3",
+            accent: "#69c9c4",
+            accent_fg: "#081214",
+        }
+    }
+    if theme_id == THEME_MOSS {
+        return ToolkitColors {
+            bg: "#0d1610",
+            surface: "#16241b",
+            fg: "#e6f2e8",
+            accent: "#6ed894",
+            accent_fg: "#09120c",
         }
     }
     if theme_id == THEME_STARLIGHT {
         return ToolkitColors {
-            bg: "#161228",
-            surface: "#241e3e",
-            fg: "#ece8f8",
-            accent: "#b092ff",
-            accent_fg: "#120e1c",
+            bg: "#120f20",
+            surface: "#1d1833",
+            fg: "#eeeafc",
+            accent: "#b79aff",
+            accent_fg: "#100c1b",
+        }
+    }
+    if theme_id == THEME_LILY {
+        return ToolkitColors {
+            bg: "#f2f6f4",
+            surface: "#e4ece8",
+            fg: "#182520",
+            accent: "#2d7360",
+            accent_fg: "#f6faf8",
         }
     }
     if theme_id == THEME_STORMGLOW {
         return ToolkitColors {
-            bg: "#121318",
-            surface: "#1b1d25",
-            fg: "#eceef4",
-            accent: "#e8a849",
-            accent_fg: "#14110b",
+            bg: "#0f1218",
+            surface: "#191e28",
+            fg: "#eaeef6",
+            accent: "#f0a943",
+            accent_fg: "#120e08",
         }
     }
-    nasa_toolkit()
+    // Stardust (default): deep cosmic indigo & warm champagne gold
+    ToolkitColors {
+        bg: "#0b0d14",
+        surface: "#131722",
+        fg: "#e9ecf4",
+        accent: "#e2b46b",
+        accent_fg: "#0b0d14",
+    }
+}
+
+/// Returns the paired still plate and low-overhead live wallpaper profile.
+pub fn wallpaper_profile(theme_id: u32) -> WallpaperProfile {
+    if theme_id == THEME_MOSSLIGHT {
+        return WallpaperProfile {
+            slug: "mosslight",
+            still_plate: "/usr/share/vapour/plates/mosslight.jpg",
+            live_preset: "canopy-sway",
+            live_hz: 20,
+            scrim_percent: 38,
+            pause_on_fullscreen: true,
+        }
+    }
+    if theme_id == THEME_LILYWATER {
+        return WallpaperProfile {
+            slug: "lilywater",
+            still_plate: "/usr/share/vapour/plates/lilywater.jpg",
+            live_preset: "pond-ripple",
+            live_hz: 24,
+            scrim_percent: 40,
+            pause_on_fullscreen: true,
+        }
+    }
+    if theme_id == THEME_MOSS {
+        return WallpaperProfile {
+            slug: "moss",
+            still_plate: "/usr/share/vapour/plates/moss.jpg",
+            live_preset: "fern-breathe",
+            live_hz: 18,
+            scrim_percent: 36,
+            pause_on_fullscreen: true,
+        }
+    }
+    if theme_id == THEME_STARLIGHT {
+        return WallpaperProfile {
+            slug: "starlight",
+            still_plate: "/usr/share/vapour/plates/starlight.jpg",
+            live_preset: "star-parallax",
+            live_hz: 24,
+            scrim_percent: 42,
+            pause_on_fullscreen: true,
+        }
+    }
+    if theme_id == THEME_LILY {
+        return WallpaperProfile {
+            slug: "lily",
+            still_plate: "/usr/share/vapour/plates/lily.jpg",
+            live_preset: "petal-shimmer",
+            live_hz: 15,
+            scrim_percent: 35,
+            pause_on_fullscreen: true,
+        }
+    }
+    if theme_id == THEME_STORMGLOW {
+        return WallpaperProfile {
+            slug: "stormglow",
+            still_plate: "/usr/share/vapour/plates/stormglow.jpg",
+            live_preset: "storm-squall",
+            live_hz: 30,
+            scrim_percent: 45,
+            pause_on_fullscreen: true,
+        }
+    }
+    WallpaperProfile {
+        slug: "stardust",
+        still_plate: "/usr/share/vapour/plates/stardust.jpg",
+        live_preset: "nebula-drift",
+        live_hz: 24,
+        scrim_percent: 42,
+        pause_on_fullscreen: true,
+    }
 }
 
 /// Renders a GTK4 / libadwaita CSS override matching `theme_id`.
@@ -75,5 +172,12 @@ pub fn gtk_css(theme_id: u32) -> str {
 pub fn qt_palette(theme_id: u32) -> str {
     let name = theme_name(theme_id)
     let c = toolkit_colors(theme_id)
-    "# VapourOS Qt6 palette: ${name}\n[Colors:Window]\nBackgroundNormal=${c.bg}\nForegroundNormal=${c.fg}\n[Colors:View]\nBackgroundNormal=${c.surface}\nForegroundNormal=${c.fg}\n[Colors:Selection]\nBackgroundNormal=${c.accent}\nForegroundNormal=${c.accent_fg}\n"
+    "# VapourOS Qt6 palette: ${name}\n[General]\nColorScheme=VapourOS-${name}\nName=VapourOS ${name}\n[Colors:Window]\nBackgroundNormal=${c.bg}\nForegroundNormal=${c.fg}\n[Colors:View]\nBackgroundNormal=${c.surface}\nForegroundNormal=${c.fg}\n[Colors:Button]\nBackgroundNormal=${c.surface}\nForegroundNormal=${c.fg}\n[Colors:Selection]\nBackgroundNormal=${c.accent}\nForegroundNormal=${c.accent_fg}\n[Colors:Tooltip]\nBackgroundNormal=${c.surface}\nForegroundNormal=${c.fg}\n"
+}
+
+/// Renders a low-overhead live/still wallpaper configuration TOML for `theme_id`.
+pub fn wallpaper_toml(theme_id: u32, mode: str) -> str {
+    let wp = wallpaper_profile(theme_id)
+    let selected = if mode == "live" { "live" } else { "still" }
+    "# VapourOS Wallpaper Profile: ${wp.slug}\ntheme = \"${wp.slug}\"\nmode = \"${selected}\"\nstill_plate = \"${wp.still_plate}\"\nlive_preset = \"${wp.live_preset}\"\nlive_hz = ${wp.live_hz}\nscrim_percent = ${wp.scrim_percent}\npause_on_fullscreen = ${wp.pause_on_fullscreen}\n"
 }
