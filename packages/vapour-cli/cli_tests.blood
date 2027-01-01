@@ -41,8 +41,9 @@ test "vapour CLI routes version, themes, boot commands and status formatting cle
     let plan = format_media_plan(false)
     let dry = format_media_plan(true)
     assert plan.contains(vapour_usb.LINUX_DOWNLOAD) && plan.contains("mkarchiso") && plan.contains(RELEASE_BASE_URL)
-    assert dry.contains("dry-run") && dry.contains("blood build vapour_cli.main") && dry.contains("vapourised.main") && dry.contains("vapour_usb_helper.main") && dry.contains("vapour_sign_helper.main") && dry.contains("vapour_net_host.main") && dry.contains("vapour_display_host.main") && dry.contains("vapour_session_host.main") && dry.contains("vapour_notifyd.main") && dry.contains("vapour_radio_host.main") && dry.contains("vapour_install_host.main")
-    assert MEDIA_HELP.contains("vapour media download")
+    assert dry.contains("dry-run") && dry.contains("blood build vapour_cli.main") && dry.contains("vapourised.main") && dry.contains("vapour_usb_helper.main") && dry.contains("vapour_sign_helper.main") && dry.contains("vapour_net_host.main") && dry.contains("vapour_display_host.main") && dry.contains("vapour_session_host.main") && dry.contains("vapour_notifyd.main") && dry.contains("vapour_radio_host.main") && dry.contains("vapour_install_host.main") && dry.contains("vapour_boot_host.main")
+    assert MEDIA_HELP.contains("vapour media download") && MEDIA_HELP.contains("vapour-install") && MEDIA_HELP.contains("--confirm")
+    assert plan.contains("vapouros-boot") && plan.contains("vapour usb flash") && plan.contains("1610612736")
     assert CLI_HELP.contains("vapour update [check|stage|apply]") && CLI_HELP.contains("vapour install") && CLI_HELP.contains("vapour setup")
     assert install_name_ok("foot") && install_name_ok("firefox") && !install_name_ok("../pacman")
     assert vapour_update.TREE_VERSION == vapour_usb.RELEASE_VERSION
@@ -80,7 +81,7 @@ test "vapour CLI routes version, themes, boot commands and status formatting cle
 
     let rec_opt = route_pure(["recovery"])
     let .Some(rec_out) = rec_opt else { assert false; return }
-    assert rec_out.contains("linux-lts+3-0.efi") && rec_out.contains("Btrfs rollback") && rec_out.contains("live ISO does not install")
+    assert rec_out.contains("linux-lts+3-0.efi") && rec_out.contains("Btrfs rollback") && rec_out.contains("vapouros-boot")
 
     let ai_opt = route_pure(["ai"])
     let .Some(ai_out) = ai_opt else { assert false; return }

@@ -46,7 +46,7 @@ After confirmation the installer:
 - writes an installed MOTD that names `sudo` and `run0`
 - enables `vapourised.service` on the installed target only
 - rebuilds the initramfs without archiso hooks, adding the `encrypt` hook when LUKS is chosen
-- installs systemd-boot on UEFI, or syslinux on BIOS
+- writes `/etc/vapour/vapouros-boot.conf` and installs systemd-boot on UEFI, or syslinux on BIOS, using the vapouros-boot contract. Those loaders start stock Arch `linux`. `linux-vapour` is not built
 - adds a Windows systemd-boot entry when a reused EFI partition already holds `EFI/Microsoft/Boot/bootmgfw.efi`
 - offers to reboot
 

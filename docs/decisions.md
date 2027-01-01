@@ -6,7 +6,7 @@
 - **Rejected:** Mixing Rust and Blood crates across the same domain, or using `jkindrix/blood` algebraic-effect syntax.
 
 ## ADR-002: Arch Linux (`x86_64`) Only
-- **Decision:** Target Arch Linux `x86_64` exclusively via `packaging/arch/PKGBUILD`, `packaging/arch/vapour.preset` (`mkinitcpio` UKI + `systemd-boot`), `packaging/arch/polkit/org.vapouros.usb.policy`, and an Arch Linux Tangled CI workflow. The PKGBUILD and `packaging/arch/iso/profiledef.sh` files are committed. `blood run vapour_index.main` refreshes their version and toolchain pins from `vapour_index`. The local container ISO build lives in `packaging/arch/iso/build-local.sh`. The preset, the polkit policy, and the rest of the ISO profile stay in the tree. Blood does not run `makepkg` or `mkarchiso`.
+- **Decision:** Target Arch Linux `x86_64` exclusively via `packaging/arch/PKGBUILD`, `packaging/arch/vapour.preset` (`mkinitcpio` UKI + `systemd-boot`), `packaging/arch/polkit/org.vapouros.usb.policy`, and an Arch Linux Tangled CI workflow. The PKGBUILD and `packaging/arch/iso/profiledef.sh` files are committed. `blood run vapour_index.main` refreshes their version and toolchain pins from `vapour_index`. The local container ISO build lives in `packaging/arch/iso/build-local.sh`. The preset, the polkit policy, and the rest of the ISO profile stay in the tree. Blood does not run `makepkg` or `mkarchiso`. ADR-022 records that shell and other native host files are allowed.
 - **Rejected:** Nix (`flake.nix`), Debian/Ubuntu, Fedora, macOS, Windows, and non-`x86_64` shims.
 
 ## ADR-003: Telemetry-First Display Manager, `Scale120` & 15-Second Rollback

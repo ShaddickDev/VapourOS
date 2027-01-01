@@ -13,6 +13,7 @@ test "the preset and the iso profile share the image plan names" {
         assert eac.is_none()
         assert own.contains(vapour_usb.DEFAULT_UKI)
         assert fallback.contains(vapour_usb.FALLBACK_UKI)
+        assert own.contains("vapouros-boot")
         assert own.contains("linux /%INSTALL_DIR%/boot/x86_64/vmlinuz-linux\n")
         assert own.contains("initrd /%INSTALL_DIR%/boot/x86_64/initramfs-linux.img\n")
         assert own.contains("lockdown=integrity") && own.contains("module.sig_enforce=1") && own.contains("lsm=landlock,lockdown,yama,integrity,apparmor,bpf")
@@ -70,9 +71,12 @@ test "the preset and the iso profile share the image plan names" {
         let host = std.sys.Fs.read_text("packages/vapour-cli/media_host.blood")?
         assert github_iso.contains("packages/vapour-render/logo-bar-512.png") && github_iso.contains("usr/share/vapour/logo-bar-512.png")
         assert tangled_iso.contains("packages/vapour-render/logo-bar-512.png") && tangled_iso.contains("usr/share/vapour/logo-bar-512.png")
+        assert github_iso.contains("vapour_boot_host.main") && tangled_iso.contains("vapour_boot_host.main") && build_local.contains("vapour_boot_host.main") && host.contains("vapour_boot_host.main")
+        assert github_iso.contains("vapouros-boot.conf") && tangled_iso.contains("vapouros-boot.conf") && build_local.contains("vapouros-boot.conf") && host.contains("vapouros-boot.conf")
         assert github_iso.contains("vapouros-$${ISO_VER}-x86_64.iso") && github_iso.contains("vapouros-$${TREE_VER}-x86_64.iso")
         assert tangled_iso.contains("vapouros-$${ISO_VER}-x86_64.iso") && tangled_iso.contains("EXPECTED_ISO")
         assert github_iso.contains("SHA256SUMS.txt names") && github_iso.contains("gh release edit")
+        assert github_iso.contains("1610612736") && tangled_iso.contains("1610612736")
         assert !github_iso.contains("vapouros-0.1.0-x86_64.iso") && !tangled_iso.contains("vapouros-0.1.0-x86_64.iso")
         assert !github_iso.contains("ls -1 vapouros-*.iso") && !tangled_iso.contains("ls -1 vapouros-*.iso")
         assert container.contains("packaging/arch/iso/build-local.sh") && !container.contains("set -euo pipefail")
@@ -90,9 +94,9 @@ test "the preset and the iso profile share the image plan names" {
         assert profile.contains("bios.syslinux") && profile.contains("uefi.systemd-boot")
         assert profile.contains("/usr/bin/vapourised") && profile.contains("/usr/bin/vapour-usb-helper") && profile.contains("/usr/bin/vapour-sign-helper")
         assert profile.contains("/usr/bin/vapour-net") && profile.contains("/usr/bin/vapour-display") && profile.contains("/usr/bin/vapour-session")
-        assert profile.contains("/usr/bin/vapour-notify") && profile.contains("/usr/bin/vapour-radio") && profile.contains("/usr/bin/vapour-install")
+        assert profile.contains("/usr/bin/vapour-notify") && profile.contains("/usr/bin/vapour-radio") && profile.contains("/usr/bin/vapour-install") && profile.contains("/usr/bin/vapouros-boot")
         let syslinux = std.sys.Fs.read_text("packaging/arch/iso/syslinux/syslinux.cfg")?
-        assert syslinux.contains("vmlinuz-linux") && syslinux.contains("lockdown=integrity") && syslinux.contains("module.sig_enforce=1") && syslinux.contains("nomodeset")
+        assert syslinux.contains("vapouros-boot") && syslinux.contains("vmlinuz-linux") && syslinux.contains("lockdown=integrity") && syslinux.contains("module.sig_enforce=1") && syslinux.contains("nomodeset")
         assert syslinux.contains("lsm=landlock,lockdown,yama,integrity,apparmor,bpf")
         assert !syslinux.contains("Fortnite/EAC Ready")
         let blood_toml = std.sys.Fs.read_text("Blood.toml")?
@@ -101,7 +105,9 @@ test "the preset and the iso profile share the image plan names" {
         assert ver.len() > 0 && sha.len() == 64
         assert blood_toml.contains("packages/vapourised") && blood_toml.contains("packages/vapour-usb-helper") && blood_toml.contains("packages/vapour-sign-helper")
         assert blood_toml.contains("packages/vapour-net-host") && blood_toml.contains("packages/vapour-display-host") && blood_toml.contains("packages/vapour-session-host")
-        assert blood_toml.contains("packages/vapour-notify") && blood_toml.contains("packages/vapour-radio-host") && blood_toml.contains("packages/vapour-install-host")
+        assert blood_toml.contains("packages/vapour-notify") && blood_toml.contains("packages/vapour-radio-host") && blood_toml.contains("packages/vapour-install-host") && blood_toml.contains("packages/vapour-boot-host")
+        let contract = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/vapour/vapouros-boot.conf")?
+        assert contract.contains("manager=vapouros-boot") && contract.contains("linux-vapour=not-built") && contract.contains("vmlinuz-linux")
         let sign_policy = std.sys.Fs.read_text("packaging/arch/polkit/org.vapouros.sign.policy")?
         assert sign_policy.contains("/usr/bin/vapour-sign-helper")
         let preset_sign = preset

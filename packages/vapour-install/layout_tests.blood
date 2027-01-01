@@ -18,6 +18,7 @@ test "layout confirm words, LUKS names, and free-space parsing stay planners" {
     assert table_is_gpt("Partition Table: gpt\n") && table_is_gpt("disk:gpt;")
     assert installed_mkinitcpio_for(true).contains("encrypt") && !installed_mkinitcpio_for(false).contains("encrypt")
     assert installed_boot_entry_for("abc", "def", false).contains("root=UUID=abc")
+    assert installed_boot_entry_for("abc", "def", false).contains("vapouros-boot")
     assert installed_boot_entry_for("abc", "def", false).contains("lsm=landlock,lockdown,yama,integrity,apparmor,bpf")
     assert installed_boot_entry_for("abc", "def", true).contains("cryptdevice=UUID=def:vapour-root")
     assert installed_syslinux_cfg_for("abc", "def", true).contains("cryptdevice=UUID=def")

@@ -4,17 +4,19 @@ namespace vapour_cli
 // Lets the user either download the prebuilt Arch Linux ISO or automatically
 // build `vapouros-0.1.2-x86_64.iso` locally — natively via Arch `mkarchiso` OR
 // inside a pinned Arch Linux Docker/Podman container on any Linux host.
-// This path does not install VapourOS to a disk.
+// This path builds the live ISO. Boot opens vapour-install. Disk writes stay there.
 
 pub const RELEASE_BASE_URL: str = "https://github.com/ShaddickDev/VapourOS/releases/latest/download"
 pub const ARCH_CONTAINER: str = "docker.io/library/archlinux:base-devel-20261220.0.641360@sha256:754e5935939a70ad97ee24578ecab61bd0d04575d9d6ad0a4063bda57c825d36"
 
-pub const MEDIA_HELP: str = "vapour media — VapourOS live ISO download and build tool. Does not install to disk
+pub const MEDIA_HELP: str = "vapour media — VapourOS live ISO download and build tool
   vapour media plan                       show download vs. local build plan
   vapour media download [dir]             download official BIOS+UEFI ISO and verify SHA-256
   vapour media build-local                build Arch BIOS+UEFI ISO locally (auto-uses Docker/Podman if no mkarchiso)
   vapour media build-local --container    force containerized Arch build (needs only docker or podman)
-  vapour media build-local --dry-run      print the local build pipeline without running"
+  vapour media build-local --dry-run      print the local build pipeline without running
+The ISO boots the vapouros-boot contract and opens vapour-install. Disk writes stay in the installer.
+Flash a stick with vapour usb flash ISO /dev/sdX --confirm."
 
 /// Formats the pure download-vs-local-build media plan for display or dry-run.
 pub fn format_media_plan(dry_run: bool) -> str {
@@ -23,7 +25,7 @@ pub fn format_media_plan(dry_run: bool) -> str {
     let prof = vapour_usb.ISO_PROFILE_DIR
     let work = vapour_usb.ISO_WORK_DIR
     let out = vapour_usb.ISO_OUT_DIR
-    "VapourOS live ISO media tool (${mode}). Does not install to disk.\n  option 1 (download):    ${RELEASE_BASE_URL}/${iso}  (`vapour media download`)\n  option 2 (build-local): automatic Arch Linux x86_64 BIOS+UEFI ISO build\n    1. blood run vapour_index.main\n    2. blood build vapour_cli.main + vapourised.main + vapour_usb_helper.main + vapour_sign_helper.main + vapour_net_host.main + vapour_display_host.main + vapour_session_host.main + vapour_notifyd.main + vapour_radio_host.main + vapour_install_host.main + vapour_wc.main + vapour_desk.main --release -> ${prof}/airootfs/usr/bin/\n    3. stage wgpu, preset, EAC cmdline, polkit, vapouros.desktop\n    4. mkarchiso -v -w ${work} -o ${out} ${prof}  (or automatic Docker/Podman fallback)\n  option 3 (container):   ${ARCH_CONTAINER}\n"
+    "VapourOS live ISO media tool (${mode}). Boot opens vapour-install. Disk writes stay in the installer.\n  option 1 (download):    ${RELEASE_BASE_URL}/${iso}  (`vapour media download`)\n  option 2 (build-local): automatic Arch Linux x86_64 BIOS+UEFI ISO build\n    1. blood run vapour_index.main\n    2. blood build vapour_cli.main + vapourised.main + vapour_usb_helper.main + vapour_sign_helper.main + vapour_net_host.main + vapour_display_host.main + vapour_session_host.main + vapour_notifyd.main + vapour_radio_host.main + vapour_install_host.main + vapour_boot_host.main + vapour_wc.main + vapour_desk.main --release -> ${prof}/airootfs/usr/bin/\n    3. stage wgpu, preset, EAC cmdline, vapouros-boot contract, polkit, vapouros.desktop\n    4. mkarchiso -v -w ${work} -o ${out} ${prof}  (or automatic Docker/Podman fallback)\n    live boot: vapouros-boot contract, systemd-boot on UEFI, syslinux on BIOS, stock Arch linux, vapour-install on tty1\n    flash: vapour usb flash ISO /dev/sdX --confirm\n    cap: ${vapour_usb.ISO_MAX_BYTES} bytes\n  option 3 (container):   ${ARCH_CONTAINER}\n"
 }
 
 pub fn run_step(program: str, argv: Vec<str>) -> Option<str>
@@ -142,6 +144,8 @@ priv fn run_container_iso_build() -> str
     if !(std.sys.Fs.exists(iso_out) ?? false) {
         return "error: ISO build exited 0 but `${iso_out}` was not created\n"
     }
+    let cap = iso_within_cap(iso_out)
+    if cap.len() > 0 { return cap }
     "ok: local ISO built via ${rt} in ${iso_out}\n"
 }
 

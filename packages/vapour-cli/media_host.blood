@@ -68,6 +68,10 @@ pub fn stage_live_payloads(prof: str) -> str
     if !run_step_live("cp", ["packaging/arch/eac-cmdline", "${etc_dir}/eac-cmdline"]) {
         return "error: could not copy eac-cmdline\n"
     }
+    let wrote_contract: Option<bool> = try { std.sys.write_text("${etc_dir}/vapouros-boot.conf", vapour_boot.contract_text())?; true }
+    if !(wrote_contract ?? false) {
+        return "error: could not write the vapouros-boot contract\n"
+    }
     if !run_step_live("cp", ["packaging/arch/polkit/org.vapouros.usb.policy", "${polkit_dir}/org.vapouros.usb.policy"]) {
         return "error: could not copy the USB polkit policy\n"
     }
@@ -138,11 +142,29 @@ pub fn build_live_binaries(bin_dir: str) -> str
     if !build_release("vapour_install_host.main", "${bin_dir}/vapour-install", false) {
         return "error: step 2 failed (`blood build vapour_install_host.main --release`).\n"
     }
+    if !build_release("vapour_boot_host.main", "${bin_dir}/vapouros-boot", false) {
+        return "error: step 2 failed (`blood build vapour_boot_host.main --release`).\n"
+    }
     if !build_release("vapour_wc.main", "${bin_dir}/vapourwc", true) {
         return "error: step 2 failed (`blood build vapour_wc.main --release --export-rt`).\n"
     }
     if !build_release("vapour_desk.main", "${bin_dir}/vapour-desk", false) {
         return "error: step 2 failed (`blood build vapour_desk.main --release`).\n"
+    }
+    ""
+}
+
+pub fn iso_within_cap(path: str) -> str
+    needs { std.sys.Process }
+{
+    let base = std.sys.command("stat")
+    let cmd = std.sys.Command { args: ["-c", "%s", path.clone()], ..base }
+    let out_opt: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+    let .Some(out) = out_opt else { return "error: could not read the ISO size of ${path}\n" }
+    let bytes = parse_u64_prefix(out.stdout.trim())
+    if bytes == 0 { return "error: ISO `${path}` is empty\n" }
+    if bytes > vapour_usb.ISO_MAX_BYTES {
+        return "error: ISO `${path}` is ${bytes} bytes; the cap is ${vapour_usb.ISO_MAX_BYTES} bytes\n"
     }
     ""
 }
@@ -167,5 +189,8 @@ pub fn run_host_iso_build() -> str
     if !(std.sys.Fs.exists(iso_out) ?? false) {
         return "error: mkarchiso exited 0 but `${iso_out}` was not created\n"
     }
+    let cap = iso_within_cap(iso_out)
+    if cap.len() > 0 { return cap }
     "ok: local ISO built in ${iso_out}\n"
 }
+

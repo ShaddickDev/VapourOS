@@ -41,6 +41,7 @@ build() {
   BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_CPU=generic "${blood_bin}" build vapour_notifyd.main --release -o "${srcdir}/vapour-notify"
   BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_CPU=generic "${blood_bin}" build vapour_radio_host.main --release -o "${srcdir}/vapour-radio"
   BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_CPU=generic "${blood_bin}" build vapour_install_host.main --release -o "${srcdir}/vapour-install"
+  BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_CPU=generic "${blood_bin}" build vapour_boot_host.main --release -o "${srcdir}/vapouros-boot"
 }
 
 check() {
@@ -65,6 +66,8 @@ package() {
   install -Dm755 "${srcdir}/vapour-notify" "${pkgdir}/usr/bin/vapour-notify"
   install -Dm755 "${srcdir}/vapour-radio" "${pkgdir}/usr/bin/vapour-radio"
   install -Dm755 "${srcdir}/vapour-install" "${pkgdir}/usr/bin/vapour-install"
+  install -Dm755 "${srcdir}/vapouros-boot" "${pkgdir}/usr/bin/vapouros-boot"
+  install -Dm644 "${startdir}/iso/airootfs/etc/vapour/vapouros-boot.conf" "${pkgdir}/etc/vapour/vapouros-boot.conf"
   cp -a "${srcdir}/wgpu/lib/libwgpu_native.so"* "${pkgdir}/usr/lib/" 2>/dev/null || {
     install -d "${pkgdir}/usr/lib"
     cp -a "${srcdir}/wgpu/lib/libwgpu_native.so"* "${pkgdir}/usr/lib/"

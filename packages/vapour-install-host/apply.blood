@@ -13,6 +13,13 @@ priv fn tools_ready(encrypt: bool) -> str
     if !tool_present("genfstab") { return "error: genfstab is missing\n" }
     if !tool_present("rsync") { return "error: rsync is missing\n" }
     if !tool_present("wipefs") { return "error: wipefs is missing\n" }
+    if !tool_present("mkinitcpio") { return "error: mkinitcpio is missing\n" }
+    if !tool_present("blkid") { return "error: blkid is missing\n" }
+    if std.sys.Fs.exists("/sys/firmware/efi") ?? false {
+        if !tool_present("bootctl") { return "error: bootctl is missing\n" }
+    } else if !tool_present("syslinux") {
+        return "error: syslinux is missing\n"
+    }
     if encrypt {
         let luks = luks_ready()
         if luks.len() > 0 { return luks }

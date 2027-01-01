@@ -52,12 +52,14 @@ blood build vapour_session_host.main --release -o packaging/arch/iso/airootfs/us
 blood build vapour_notifyd.main --release -o packaging/arch/iso/airootfs/usr/bin/vapour-notify
 blood build vapour_radio_host.main --release -o packaging/arch/iso/airootfs/usr/bin/vapour-radio
 blood build vapour_install_host.main --release -o packaging/arch/iso/airootfs/usr/bin/vapour-install
+blood build vapour_boot_host.main --release -o packaging/arch/iso/airootfs/usr/bin/vapouros-boot
 blood build vapour_wc.main --release --export-rt -o packaging/arch/iso/airootfs/usr/bin/vapourwc
 blood build vapour_desk.main --release -o packaging/arch/iso/airootfs/usr/bin/vapour-desk
 
 cp -a /tmp/wgpu/lib/libwgpu_native.so* packaging/arch/iso/airootfs/usr/lib/
 cp packaging/arch/vapour.preset packaging/arch/iso/airootfs/etc/vapour/vapour.preset
 cp packaging/arch/eac-cmdline packaging/arch/iso/airootfs/etc/vapour/eac-cmdline
+test -f packaging/arch/iso/airootfs/etc/vapour/vapouros-boot.conf
 cp packaging/arch/polkit/org.vapouros.usb.policy packaging/arch/iso/airootfs/usr/share/polkit-1/actions/org.vapouros.usb.policy
 cp packaging/arch/polkit/org.vapouros.sign.policy packaging/arch/iso/airootfs/usr/share/polkit-1/actions/org.vapouros.sign.policy
 printf '%s\n' \

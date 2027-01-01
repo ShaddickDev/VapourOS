@@ -1,0 +1,29 @@
+namespace vapour_boot_host
+
+test "vapouros-boot refuses a missing UUID and names the unbuilt kernel" {
+    assert BOOT_HELP.contains("vapouros-boot write-installed")
+    assert BOOT_HELP.contains("linux-vapour is built")
+    assert !root_ok("mnt") && !root_ok("/mnt/../etc") && root_ok("/")
+    provide { std.sys.MemFs } {
+        let plan = dispatch(["plan"])
+        assert plan.contains("manager=vapouros-boot") && plan.contains("linux-vapour=not-built")
+        let missing = dispatch(["write-installed", "/target"])
+        assert missing.starts_with("error:")
+        let refused = dispatch(["write-live", "relative"])
+        assert refused.starts_with("error:")
+        let live = dispatch(["write-live", "/live"])
+        assert live.starts_with("ok:")
+        let status = dispatch(["status", "/live"])
+        assert status.contains("manager=vapouros-boot")
+        let installed = dispatch(["write-installed", "/target", "abc"])
+        assert installed.starts_with("ok:")
+        let entry: Option<str> = try std.sys.Fs.read_text("/target/boot/loader/entries/vapour.conf")
+        let .Some(text) = entry else { assert false; return }
+        assert text.contains("vapouros-boot") && text.contains("root=UUID=abc")
+        let locked = dispatch(["write-installed", "/locked", "abc", "def"])
+        assert locked.starts_with("ok:")
+        let crypt: Option<str> = try std.sys.Fs.read_text("/locked/boot/syslinux/syslinux.cfg")
+        let .Some(cfg) = crypt else { assert false; return }
+        assert cfg.contains("cryptdevice=UUID=def:vapour-root")
+    }
+}
