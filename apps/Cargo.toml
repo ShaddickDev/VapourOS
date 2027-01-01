@@ -3,7 +3,7 @@ resolver = "2"
 members = [
     "vapour-core",
     "vapour-installer",
-    "vapour-control-tui",
+    "vapour-control",
 ]
 
 [workspace.package]

@@ -1,6 +1,6 @@
 # Canonical VapourOS Rice Theme Catalog
 # Mirrors packages/vapour-render/themes.blood & toolkit_theme.blood.
-# Consumed by vapour-installer (Rust), vapour-cc (Rust), vapour-rice (Ship), and install.sh.
+# Consumed by vapour-installer, vapour-cc, vapour-rice, and install.sh.
 
 [themes.stardust]
 id = 0

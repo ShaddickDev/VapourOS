@@ -5,13 +5,12 @@
 <h1 align="center">VapourOS</h1>
 
 <p align="center">
-  <strong>Opinionated Arch Linux <code>x86_64</code> desktop &amp; independent installer — built with Blood, Rust, and Ship.</strong>
+  <strong>Opinionated Arch Linux <code>x86_64</code> desktop, standalone Control Centre &amp; independent installer.</strong>
 </p>
 
 <p align="center">
-  <a href="#architecture"><img src="https://img.shields.io/badge/Blood-v0.0.29-cf1020?style=flat-square" alt="Blood"></a>
-  <a href="#architecture"><img src="https://img.shields.io/badge/Rust-TUI%20Installer%20%26%20CC-e46c2a?style=flat-square" alt="Rust"></a>
-  <a href="#architecture"><img src="https://img.shields.io/badge/Ship-Rice%20Engine-3b82f6?style=flat-square" alt="Ship"></a>
+  <a href="#architecture"><img src="https://img.shields.io/badge/VapourOS-v2.0.0-cf1020?style=flat-square" alt="VapourOS"></a>
+  <a href="#architecture"><img src="https://img.shields.io/badge/Apps-vapour--installer%20%7C%20vapour--cc-e46c2a?style=flat-square" alt="VapourOS Apps"></a>
   <a href="#install"><img src="https://img.shields.io/badge/Arch%20Linux-x86__64-1793d1?style=flat-square" alt="Arch Linux"></a>
   <a href="https://github.com/ShaddickDev/VapourOS/releases/latest"><img src="https://img.shields.io/github/v/release/ShaddickDev/VapourOS?label=release&style=flat-square" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2ea043?style=flat-square" alt="MIT License"></a>
@@ -25,7 +24,7 @@
 
 ## Install
 
-Install directly onto any existing **Arch Linux / CachyOS** machine (Omarchy / Ryoku 2 overlay — no live-to-disk `rsync` required) with automatic Snapper pre-snapshot and config backup:
+Install directly onto any existing **Arch Linux / CachyOS** machine (no live-to-disk `rsync` required) with automatic Snapper pre-snapshot and config backup:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/ShaddickDev/VapourOS/main/install.sh | bash
@@ -38,31 +37,31 @@ bash install.sh --dry-run --profile gaming --theme moss --compositor vapourwc
 bash install.sh --uninstall
 ```
 
-Or run the standalone interactive TUI installer (`vapour-installer`) for **Arch Overlay**, **Fresh Disk (`pacstrap` + Btrfs + LUKS2 + Limine)**, or **Dual-Boot Alongside**:
+Or run the independent **VapourOS Installer** (`vapour-installer`) for **Arch Overlay**, **Fresh Disk (`pacstrap` + Btrfs + LUKS2 + Limine)**, or **Dual-Boot Alongside**, with automatic internet region/timezone/keymap detection:
 
 ```sh
-vapour installer --plan --mode disk --profile full --theme stardust
+vapour installer --plan --auto-region --mode disk --profile full --theme stardust
 ```
 
 ---
 
 ## Highlights
 
-- **Independent Installer (`vapour-installer`):** Omarchy / Ryoku 2 style `ratatui` TUI with live VapourOS theme preview, `pacstrap` + Btrfs (`@`, `@home`, `@snapshots`, `@log`, `@pkg`), optional LUKS2, and Limine / `systemd-boot`.
+- **Independent Installer (`vapour-installer`):** Guided `vapour-installer` with live theme preview, internet-based auto locale/timezone/keymap, `pacstrap` + Btrfs (`@`, `@home`, `@snapshots`, `@log`, `@pkg`), optional LUKS2, and Limine / `systemd-boot`.
 - **150 Verified Arch Building Blocks (`packaging/arch/building-blocks/`):** Live-verified against Arch `core`/`extra`/`multilib` — full firmware, AMD/Intel/NVIDIA Vulkan, PipeWire (ALSA/Pulse/JACK), BlueZ, NetworkManager + `iwd`, XDG portals, `nftables`, AppArmor, Btrfs Snapper, Wayland tools, and optional Gaming + Noctalia/Niri/Hyprland.
-- **Control Centre (`vapour-cc` · `Ctrl+Space`):** Built to the **Omarchy + Noctalia + Ryoku 2** standard — live `pacman`/AUR/Flatpak inventory with exact-name removal guardrails, live-saved Noctalia Shell TOML toggles, zero-config-file VapourOS rice syncing, Rashin machine dossier, Snapper rollbacks, and `vapour doctor`.
-- **VapourOS Rice & Compositor:** Native Blood Wayland compositor (`vapourwc` on `wlroots-0.20` with on-demand XWayland), `vapour-desk`, four bar faces (`Super+B`), and synced themes (**Stardust, Mosslight, Lily Water, Moss, Starlight, Lily, Stormglow**) across `foot`, GTK3/4, Qt, `fuzzel`, `mako`, `starship`, Noctalia, and Hyprland/Niri.
+- **Control Centre (`vapour-cc` · `Ctrl+Space`):** Standalone VapourOS Control Centre — live `pacman`/AUR/Flatpak inventory with exact-name removal guardrails, live-saved Noctalia Shell settings, zero-config-file theme syncing, Rashin machine dossier, Snapper rollbacks, auto-region, and `vapour doctor`.
+- **VapourOS Rice & Compositor:** Native Wayland compositor (`vapourwc` on `wlroots-0.20` with on-demand XWayland), `vapour-desk`, four bar faces (`Super+B`), and synced themes (**Stardust, Mosslight, Lily Water, Moss, Starlight, Lily, Stormglow**) across `foot`, GTK3/4, Qt, `fuzzel`, `mako`, `starship`, Noctalia, and Hyprland/Niri.
 
 ---
 
 ## Architecture
 
-| Layer | Language | Role |
+| Component | Path | Role |
 |---|---|---|
-| **Core OS & Compositor** | **Blood** (`v0.0.29`) | `vapour` CLI, `vapourwc` compositor, `vapour-desk`, `vapour-render`, `vapourised`, `vapouros-boot`, `vapour-sign`, `vapour-github`, pure `caps: []` planners |
-| **Installer & Control Centre** | **Rust** (`rust/`) | `vapour-core`, `vapour-installer` (Omarchy/Ryoku 2 TUI), `vapour-cc` (Omarchy/Noctalia/Ryoku 2 Control Centre) |
-| **Rice Manifest Engine** | **Ship** (`ship/vapour-rice/`) | Canonical VapourOS palette & compositor validator |
-| **Arch Packaging & Config** | **Arch / Shell / TOML** | `install.sh`, `packaging/arch/building-blocks/*.pkgs`, `packaging/arch/rice/*`, `PKGBUILD`, systemd, `nftables`, AppArmor, polkit |
+| **Core OS & Compositor** | `packages/vapour-*` | `vapour` CLI, `vapourwc` compositor, `vapour-desk`, `vapour-render`, `vapourised`, `vapouros-boot`, `vapour-sign`, `vapour-github`, pure `caps: []` planners |
+| **Installer & Control Centre** | `apps/` | `vapour-core`, `vapour-installer`, `vapour-control` (`vapour-cc`) |
+| **Rice Manifest Engine** | `ship/vapour-rice/` | Canonical VapourOS palette & compositor validator |
+| **Arch Packaging & Config** | `packaging/arch/` | `install.sh`, `building-blocks/*.pkgs`, `rice/*`, `PKGBUILD`, systemd, `nftables`, AppArmor, polkit |
 
 ---
 
@@ -97,15 +96,15 @@ Pinned toolchain: [blood-0.0.29-linux-x86_64.tar.gz](https://github.com/anomalyc
 ## Build & Verify
 
 ```sh
-# Blood workspace (Arch Linux x86_64)
+# VapourOS core workspace (Arch Linux x86_64)
 BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood check && blood lint && blood test && blood test --guard
 BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood run vapour_index.main
 
-# Rust installer & Control Centre
-cargo test --manifest-path rust/Cargo.toml --workspace
-cargo build --manifest-path rust/Cargo.toml --release
+# VapourOS installer & Control Centre
+cargo test --manifest-path apps/Cargo.toml --workspace
+cargo build --manifest-path apps/Cargo.toml --release
 
-# Ship rice engine (Arch Linux / glibc 2.44+)
+# VapourOS rice engine (Arch Linux / glibc 2.44+)
 cd ship/vapour-rice && ship check apps/vapour-rice -t @live && ship test apps/vapour-rice -t @live --mode=interpreted
 ```
 
@@ -118,6 +117,6 @@ cd ship/vapour-rice && ship check apps/vapour-rice -t @live && ship test apps/va
 </p>
 
 <!-- VAPOUR:DYNAMIC:START -->
-> Workspace `v2.0.0` · `anomalyco/blood` `v0.0.29` · **54 packages** · **482 `.blood` files** · **34627 lines** · **Blood is the main language of the VapourOS programs; other languages are used where the component uses them**
+> Workspace `v2.0.0` · `anomalyco/blood` `v0.0.29` · **54 packages** · **482 `.blood` files** · **34626 lines** · **Blood is the main language of the VapourOS programs; other languages are used where the component uses them**
 
 <!-- VAPOUR:DYNAMIC:END -->

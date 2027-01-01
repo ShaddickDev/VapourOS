@@ -7,7 +7,7 @@ VapourOS moves away from a live-to-disk squashfs `rsync` copier toward an **inde
 | Layer | Language | Components |
 |---|---|---|
 | **Core OS Control Plane & Compositor** | **Blood** (`v0.0.29`) | `vapour` CLI, `vapourwc` (wlroots 0.20 Wayland compositor), `vapour-desk` (wgpu shell), `vapour-render` (OKLCH/WCAG-AA themes), `vapourised` (gaming provisioner), `vapour-boot`, `vapour-sign`, `vapour-github`, pure `caps: []` planners |
-| **Independent Installer & Control Centre** | **Rust** (`rust/`) | `vapour-core`, `vapour-installer` (Omarchy/Ryoku 2 `ratatui` TUI), `vapour-cc` (Omarchy + Noctalia + Ryoku 2 Control Centre) |
+| **Installer & Control Centre** | `apps/` | `vapour-core`, `vapour-installer` (independent installer), `vapour-control` (`vapour-cc` Control Centre) |
 | **Rice Manifest & Theme Validator** | **Ship** (`ship-lang.dev`, `ship/vapour-rice/`) | Canonical theme palette & compositor manifest validator (`ship check` / `ship test`) |
 | **Native Arch Packaging & Bootstrap** | **Arch / Shell / TOML** | `install.sh`, `packaging/arch/building-blocks/*.pkgs`, `packaging/arch/rice/*`, `PKGBUILD` |
 

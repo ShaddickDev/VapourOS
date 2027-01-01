@@ -24,8 +24,8 @@ pub const CLI_HELP: str = "vapour — VapourOS system CLI
   vapour boot <CMD> [ARGS...]             run any vapouros-boot command (try `vapour boot help`)
   vapour ai [ask TEXT|kind NAME]          default assistant Grok; other model kinds optional; no key and no weights
   vapour lang [LOCALE]                    show the desk language. English is the fallback
-  vapour cc [doctor|inventory|apply-theme|noctalia-sync] open the Omarchy/Noctalia/Ryoku 2 Control Centre
-  vapour installer [--plan|--dry-run|--mode ...|--theme ...] run the independent Omarchy/Ryoku 2 TUI installer
+  vapour cc [doctor|inventory|apply-theme|noctalia-sync|auto-region] open the VapourOS Control Centre
+  vapour installer [--plan|--dry-run|--auto-region|--mode ...] run the VapourOS independent installer
   vapour doctor                           run Rashin hardware, Vulkan, PipeWire, and gaming diagnostics
   vapour msg <command>                    send a line to vpr-wc on wc.sock
   vapour help                             show this help"

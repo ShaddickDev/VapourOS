@@ -96,12 +96,12 @@ pub fn scan_inventory() -> Vec<ComponentEntry> {
     }
     // 4. Built-in VapourOS rice & core modules (inspection-only, never blindly deleted)
     for (name, ver) in [
-        ("vapourwc", "2.1.0 (Blood Wayland compositor)"),
-        ("vapour-desk", "2.1.0 (Blood wgpu desktop shell)"),
-        ("vapour-cc", "2.1.0 (Rust Omarchy/Noctalia/Ryoku2 CC)"),
-        ("vapour-installer", "2.1.0 (Rust independent TUI installer)"),
-        ("vapour-rice", "2.1.0 (Ship rice manifest engine)"),
-        ("vapourised", "2.1.0 (Blood gaming provisioner)"),
+        ("vapourwc", "2.1.0 (VapourOS Wayland compositor)"),
+        ("vapour-desk", "2.1.0 (VapourOS desktop shell)"),
+        ("vapour-cc", "2.1.0 (VapourOS Control Centre)"),
+        ("vapour-installer", "2.1.0 (VapourOS independent installer)"),
+        ("vapour-rice", "2.1.0 (VapourOS rice engine)"),
+        ("vapourised", "2.1.0 (VapourOS provisioning daemon)"),
         ("noctalia-config", "5.x (Noctalia Shell VapourOS profile)"),
     ] {
         items.push(ComponentEntry {

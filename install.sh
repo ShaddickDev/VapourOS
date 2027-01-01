@@ -103,15 +103,15 @@ else
   fi
 fi
 
-# 2. If Rust TUI installer is available (or cargo is present) and TUI is requested, launch it
+# 2. If vapour-installer is available (or can be built from apps/), launch it
 if [ "$NO_TUI" -eq 0 ]; then
   if command -v vapour-installer >/dev/null 2>&1; then
     exec vapour-installer --mode overlay --profile "${PROFILE}" --theme "${THEME}" --compositor "${COMPOSITOR}" $([ "$DRY_RUN" -eq 1 ] && echo "--dry-run")
-  elif [ -f "${SRC_DIR}/rust/Cargo.toml" ] && command -v cargo >/dev/null 2>&1; then
-    echo "==> Building vapour-installer TUI (Rust)..."
-    run_cmd cargo build --manifest-path "${SRC_DIR}/rust/Cargo.toml" --release --bin vapour-installer --bin vapour-cc
-    if [ "$DRY_RUN" -eq 0 ] && [ -x "${SRC_DIR}/rust/target/release/vapour-installer" ]; then
-      exec "${SRC_DIR}/rust/target/release/vapour-installer" --mode overlay --profile "${PROFILE}" --theme "${THEME}" --compositor "${COMPOSITOR}"
+  elif [ -f "${SRC_DIR}/apps/Cargo.toml" ] && command -v cargo >/dev/null 2>&1; then
+    echo "==> Building vapour-installer and vapour-cc..."
+    run_cmd cargo build --manifest-path "${SRC_DIR}/apps/Cargo.toml" --release --bin vapour-installer --bin vapour-cc
+    if [ "$DRY_RUN" -eq 0 ] && [ -x "${SRC_DIR}/apps/target/release/vapour-installer" ]; then
+      exec "${SRC_DIR}/apps/target/release/vapour-installer" --mode overlay --profile "${PROFILE}" --theme "${THEME}" --compositor "${COMPOSITOR}"
     fi
   fi
 fi

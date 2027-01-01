@@ -1,8 +1,7 @@
 namespace vapour_cli
 
-// Host bridge from the Blood `/usr/bin/vapour` CLI to the independent Rust
-// Omarchy/Ryoku 2 TUI installer (`vapour-installer`) and the Omarchy + Noctalia
-// + Ryoku 2 standard Control Centre (`vapour-cc`).
+// Host bridge from `/usr/bin/vapour` to the standalone VapourOS Control Centre
+// (`vapour-cc`) and the independent VapourOS installer (`vapour-installer`).
 
 priv fn locate_companion(installed_path: str, local_path: str) -> Option<str>
     needs { std.sys.Fs }
@@ -35,12 +34,12 @@ priv fn run_companion(bin: str, move args: Vec<str>) -> str
     out.stdout
 }
 
-/// Dispatches `vapour cc [doctor|inventory|apply-theme <slug>|noctalia-sync]` and `vapour doctor`.
+/// Dispatches `vapour cc [doctor|inventory|apply-theme <slug>|noctalia-sync|auto-region]` and `vapour doctor`.
 pub fn handle_cc(args: [str]) -> str
     needs { std.sys.Fs, std.sys.Process }
 {
-    let .Some(bin) = locate_companion("/usr/bin/vapour-cc", "rust/target/release/vapour-cc") else {
-        return "error: `vapour-cc` not found (build with `cargo build --manifest-path rust/Cargo.toml --release`)\n"
+    let .Some(bin) = locate_companion("/usr/bin/vapour-cc", "apps/target/release/vapour-cc") else {
+        return "error: `vapour-cc` not found (build with `cargo build --manifest-path apps/Cargo.toml --release`)\n"
     }
     let sub: Vec<str> = []
     if args[0] == "doctor" {
@@ -53,12 +52,12 @@ pub fn handle_cc(args: [str]) -> str
     run_companion(bin, move sub)
 }
 
-/// Dispatches `vapour installer [--plan|--dry-run|--mode ...|--profile ...|--theme ...]`.
+/// Dispatches `vapour installer [--plan|--dry-run|--auto-region|--mode ...|--profile ...|--theme ...]`.
 pub fn handle_installer(args: [str]) -> str
     needs { std.sys.Fs, std.sys.Process }
 {
-    let .Some(bin) = locate_companion("/usr/bin/vapour-installer", "rust/target/release/vapour-installer") else {
-        return "error: `vapour-installer` not found (build with `cargo build --manifest-path rust/Cargo.toml --release`)\n"
+    let .Some(bin) = locate_companion("/usr/bin/vapour-installer", "apps/target/release/vapour-installer") else {
+        return "error: `vapour-installer` not found (build with `cargo build --manifest-path apps/Cargo.toml --release`)\n"
     }
     let sub: Vec<str> = []
     for i in 1..args.len() {

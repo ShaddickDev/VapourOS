@@ -1,4 +1,4 @@
-name: Rust, Ship & Independent Installer Verify
+name: VapourOS Apps & Rice Verify
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  rust-and-bootstrap:
+  vapour-apps:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,20 +15,20 @@ jobs:
         run: |
           bash -n install.sh
           bash install.sh --dry-run --no-tui --profile gaming --theme stardust --compositor vapourwc
-      - name: Test and build Rust workspace (vapour-core, vapour-installer, vapour-cc)
+      - name: Test and build VapourOS apps (vapour-core, vapour-installer, vapour-control)
         run: |
-          cargo test --manifest-path rust/Cargo.toml --workspace
-          cargo build --manifest-path rust/Cargo.toml --release
-          ./rust/target/release/vapour-installer --plan --mode overlay --profile full --theme stardust
-          ./rust/target/release/vapour-installer --plan --mode disk --profile gaming --theme moss
-          ./rust/target/release/vapour-cc doctor
-          ./rust/target/release/vapour-cc inventory
+          cargo test --manifest-path apps/Cargo.toml --workspace
+          cargo build --manifest-path apps/Cargo.toml --release
+          ./apps/target/release/vapour-installer --plan --mode overlay --profile full --theme stardust
+          ./apps/target/release/vapour-installer --plan --mode disk --profile gaming --theme moss
+          ./apps/target/release/vapour-cc doctor
+          ./apps/target/release/vapour-cc inventory
 
-  ship-rice:
+  vapour-rice:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Verify Ship vapour-rice engine in Arch Linux container
+      - name: Verify vapour-rice engine in Arch Linux container
         run: |
           curl -fsSL -o /tmp/ship.tar.gz "https://ship-lang.dev/downloads/ship-linux-amd64-d40d58327e9147a00cec00679f66063b.tar.gz"
           echo "d40d58327e9147a00cec00679f66063b32f6285ab03c14c022a9130bd5dc0d70  /tmp/ship.tar.gz" | sha256sum -c -
