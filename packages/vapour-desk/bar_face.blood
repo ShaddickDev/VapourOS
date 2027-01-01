@@ -36,93 +36,96 @@ pub fn paint_bar_spaces(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, mut v: ui
     }
 }
 
-pub fn paint_bar_glyphs(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
-    paint_bar_start(desk, chip, hot, ink, false, mut v)
+pub fn paint_bar_glyphs(desk: Desk, chip: ui.StyleId, mark: ui.StyleId, quiet: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, quiet_ink: ui.StyleId, mut v: ui.View<Msg>) {
+    paint_bar_start(desk, chip, mark, hot, ink, false, mut v)
     v.spacer("glyph-gap", .Fill, .Hug)
-    paint_bar_modules(desk, chip, hot, mut v)
+    paint_bar_modules(desk, mark, quiet, hot, mut v)
 }
 
-pub fn paint_bar_clock(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, clock: ui.StyleId, mut v: ui.View<Msg>) {
-    paint_bar_start(desk, chip, hot, ink, false, mut v)
-    paint_bar_mid(desk, ink, clock, mut v)
-    paint_bar_end(desk, chip, hot, mut v)
+pub fn paint_bar_clock(desk: Desk, chip: ui.StyleId, mark: ui.StyleId, quiet: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, quiet_ink: ui.StyleId, clock: ui.StyleId, mut v: ui.View<Msg>) {
+    paint_bar_start(desk, chip, mark, hot, ink, false, mut v)
+    paint_bar_mid(desk, ink, quiet_ink, clock, mut v)
+    paint_bar_end(desk, mark, quiet, hot, mut v)
 }
 
-pub fn paint_bar_focused(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, clock: ui.StyleId, mut v: ui.View<Msg>) {
+pub fn paint_bar_focused(desk: Desk, chip: ui.StyleId, mark: ui.StyleId, quiet: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, quiet_ink: ui.StyleId, clock: ui.StyleId, mut v: ui.View<Msg>) {
     v.row("bar-start", ui.Box { w: .Hug, gap: GAP_BAR_GROUP, align: .Center }) { mut v =>
         if bar_item_on(desk.bar_items, BAR_ITEM_MARK) {
             paint_bar_mark(desk, ink, mut v)
         }
-        paint_bar_language(desk, chip, mut v)
+        paint_bar_language(desk, mark, mut v)
     }
     v.row("bar-mid", ui.Box { w: .Fill, gap: GAP_BAR_CLOCK, align: .Center, justify: .Center }) { mut v =>
         paint_bar_spaces(desk, chip, hot, mut v)
-        paint_bar_center(desk, ink, clock, mut v)
+        paint_bar_center(desk, ink, quiet_ink, clock, mut v)
     }
     v.row("bar-end", ui.Box { w: .Hug, gap: GAP_BAR_MOD, align: .Center }) { mut v =>
-        paint_bar_modules(desk, chip, hot, mut v)
+        paint_bar_modules(desk, mark, quiet, hot, mut v)
     }
 }
 
-pub fn paint_bar_status(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, clock: ui.StyleId, mut v: ui.View<Msg>) {
-    paint_bar_start(desk, chip, hot, ink, true, mut v)
-    paint_bar_mid(desk, ink, clock, mut v)
-    paint_bar_end(desk, chip, hot, mut v)
+pub fn paint_bar_status(desk: Desk, chip: ui.StyleId, mark: ui.StyleId, quiet: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, quiet_ink: ui.StyleId, clock: ui.StyleId, mut v: ui.View<Msg>) {
+    paint_bar_start(desk, chip, mark, hot, ink, true, mut v)
+    paint_bar_mid(desk, ink, quiet_ink, clock, mut v)
+    paint_bar_end(desk, mark, quiet, hot, mut v)
 }
 
-priv fn paint_bar_start(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, power: bool, mut v: ui.View<Msg>) {
+priv fn paint_bar_start(desk: Desk, chip: ui.StyleId, mark: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, power: bool, mut v: ui.View<Msg>) {
     v.row("bar-start", ui.Box { w: .Fill, gap: GAP_BAR_GROUP, align: .Center }) { mut v =>
         if bar_item_on(desk.bar_items, BAR_ITEM_MARK) {
             paint_bar_mark(desk, ink, mut v)
         }
         paint_bar_spaces(desk, chip, hot, mut v)
-        paint_bar_language(desk, chip, mut v)
+        paint_bar_language(desk, mark, mut v)
         if power {
             paint_bar_power(desk, ink, mut v)
         }
     }
 }
 
-priv fn paint_bar_mid(desk: Desk, ink: ui.StyleId, clock: ui.StyleId, mut v: ui.View<Msg>) {
+priv fn paint_bar_mid(desk: Desk, ink: ui.StyleId, quiet_ink: ui.StyleId, clock: ui.StyleId, mut v: ui.View<Msg>) {
     v.row("bar-mid", ui.Box { w: .Hug, gap: GAP_BAR_CLOCK, align: .Center, justify: .Center }) { mut v =>
-        paint_bar_center(desk, ink, clock, mut v)
+        paint_bar_center(desk, ink, quiet_ink, clock, mut v)
     }
 }
 
-priv fn paint_bar_center(desk: Desk, ink: ui.StyleId, clock: ui.StyleId, mut v: ui.View<Msg>) {
+priv fn paint_bar_center(desk: Desk, ink: ui.StyleId, quiet_ink: ui.StyleId, clock: ui.StyleId, mut v: ui.View<Msg>) {
     if !bar_item_on(desk.bar_items, BAR_ITEM_CLOCK) { return }
     let weather = weather_bar(desk)
+    let wx = if weather_quiet(desk) { quiet_ink } else { ink }
     v.row("bar-clock", ui.Box { w: .Hug, gap: GAP_BAR_CLOCK, align: .Center }) { mut v =>
         v.text("cal", format_calendar(desk.clock_wday, desk.clock_mday), ink)
-        v.text("wx-l", weather, ink)
+        v.text("wx-l", weather, wx)
         v.text("clock", format_clock(desk.clock_hour, desk.clock_min), clock)
-        v.text("wx-r", weather, ink)
+        v.text("wx-r", weather, wx)
     }
 }
 
-priv fn paint_bar_language(desk: Desk, chip: ui.StyleId, mut v: ui.View<Msg>) {
-    paint_bar_glyph("lang", language_bar(desk), chip, .Panel(4), mut v)
+priv fn paint_bar_language(desk: Desk, mark: ui.StyleId, mut v: ui.View<Msg>) {
+    paint_bar_glyph("lang", language_bar(desk), mark, .Panel(4), mut v)
 }
 
-priv fn paint_bar_modules(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, mut v: ui.View<Msg>) {
+priv fn paint_bar_modules(desk: Desk, mark: ui.StyleId, quiet: ui.StyleId, hot: ui.StyleId, mut v: ui.View<Msg>) {
     v.row("bar-mods", ui.Box { w: .Hug, gap: GAP_BAR_MOD, align: .Center }) { mut v =>
-        paint_bar_glyph("wifi", wifi_bar(desk.radios), chip, .Panel(8), mut v)
-        paint_bar_glyph("bt", bt_bar(desk.radios), chip, .Panel(8), mut v)
-        let display = if desk.centre && desk.panel is .Display { hot } else { chip }
+        let wifi = if wifi_quiet(desk.radios) { quiet } else { mark }
+        paint_bar_glyph("wifi", wifi_bar(desk.radios), wifi, .Panel(8), mut v)
+        let bt = if bt_quiet(desk.radios) { quiet } else { mark }
+        paint_bar_glyph("bt", bt_bar(desk.radios), bt, .Panel(8), mut v)
+        let display = if desk.centre && desk.panel is .Display { hot } else { mark }
         paint_bar_glyph("display", display_bar(desk), display, .Panel(1), mut v)
         if bar_item_on(desk.bar_items, BAR_ITEM_CONTROL) {
-            let style = if desk.centre { hot } else { chip }
+            let style = if desk.centre { hot } else { mark }
             paint_bar_glyph("centre", centre_bar(), style, .ToggleCentre, mut v)
         }
-        let volume = if desk.volume_muted { hot } else { chip }
+        let volume = if desk.volume_muted { hot } else if volume_quiet(desk) { quiet } else { mark }
         paint_bar_glyph("volume", volume_bar(desk), volume, .ToggleMute, mut v)
-        let ai = if desk.ai.assistant_open { hot } else { chip }
+        let ai = if desk.ai.assistant_open { hot } else if ai_quiet(desk) { quiet } else { mark }
         paint_bar_glyph("ai", ai_bar(desk), ai, .ToggleAssistant, mut v)
     }
 }
 
-priv fn paint_bar_end(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, mut v: ui.View<Msg>) {
+priv fn paint_bar_end(desk: Desk, mark: ui.StyleId, quiet: ui.StyleId, hot: ui.StyleId, mut v: ui.View<Msg>) {
     v.row("bar-end", ui.Box { w: .Fill, gap: GAP_BAR_MOD, align: .Center, justify: .End }) { mut v =>
-        paint_bar_modules(desk, chip, hot, mut v)
+        paint_bar_modules(desk, mark, quiet, hot, mut v)
     }
 }

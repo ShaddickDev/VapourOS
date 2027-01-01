@@ -20,9 +20,11 @@ priv fn fill_window(mut desk: Desk, mut r: ui.app.Runner<ui.app.Main, Msg>)
     if move leased is .Some(lw) {
         defer r.restore_slot(0, move lw)
         if !desk.bar_fonts_ready {
-            let (sans, mono) = register_bar_fonts(mut lw.sh)
+            let (sans, mono, sans_bold, mono_med) = register_bar_fonts(mut lw.sh)
             desk.bar_sans = sans
             desk.bar_mono = mono
+            desk.bar_sans_bold = sans_bold
+            desk.bar_mono_med = mono_med
             desk.bar_fonts_ready = true
         }
         if !desk.look.ready {

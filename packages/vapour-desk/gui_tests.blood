@@ -4,7 +4,7 @@ test "design tokens, Control ready selection, Files overlay, and provision copy"
     assert NASA_CANVAS_R == 8 && NASA_CANVAS_G == 9 && NASA_CANVAS_B == 12
     assert NASA_ACCENT_R == 196 && NASA_ACCENT_G == 148 && NASA_ACCENT_B == 88
     assert RADIUS_PANEL == 12.0 && RADIUS_CHIP == 8.0 && RADIUS_BAR == 4.0
-    assert FONT_BAR == 12.0 && GAP_CHIP == 6.0 && CENTRE_W == 680.0 && CENTRE_H == 420.0
+    assert FONT_BAR == 12.0 && FONT_MARK == 13.0 && GAP_CHIP == 6.0 && CENTRE_W == 680.0 && CENTRE_H == 420.0
     let (r, g, b) = paint_rgb(vapour_render.THEME_MOSSLIGHT, 2)
     assert r == 196 && g == 148 && b == 88
     let desk = end_cine(fresh())
@@ -39,8 +39,12 @@ test "design tokens, Control ready selection, Files overlay, and provision copy"
     assert PAD_BAR_X == 14.0 && MARK_PX == 16.0 && GLYPH_CELL == 18.0
     assert GAP_BAR_ITEM == 2.0 && GAP_BAR_MOD == 4.0 && GAP_BAR_CLOCK == 8.0 && GAP_BAR_GROUP == 10.0
     assert bar_pad_y(26.0) == 4.0 && bar_pad_y(28.0) == 5.0 && bar_pad_y(32.0) == 7.0
-    assert FACE_BAR_SANS == 16 && FACE_BAR_MONO == 17
+    assert FACE_BAR_SANS == 16 && FACE_BAR_MONO == 17 && FACE_BAR_SANS_BOLD == 18 && FACE_BAR_MONO_MED == 19
+    assert WEIGHT_BAR_REG == 0 && WEIGHT_BAR_MED == 1 && WEIGHT_BAR_BOLD == 3
     assert bar_sans_face(desk) == ui.FACE_REGULAR && bar_mono_face(desk) == ui.FACE_MONO
+    assert bar_sans_bold_face(desk) == ui.FACE_REGULAR && bar_mono_med_face(desk) == ui.FACE_MONO
+    let (lr, lg, lb) = bar_rgb(vapour_render.THEME_LILY, 2)
+    assert lr == 36 && lg == 84 && lb == 72
     assert desk.bar_face == BAR_FACE_CLOCK
     let glyphs = reduce(desk, .BarFace(0))
     assert glyphs.bar_face == BAR_FACE_GLYPHS

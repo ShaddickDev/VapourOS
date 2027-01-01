@@ -2,13 +2,24 @@ namespace vapour_desk
 
 // Pin the bar to DejaVu Sans and JetBrains Mono. Fontconfig sans-serif can
 // resolve to a face that lacks the geometric marks, which then mix fallbacks.
+// Linux Window.font weights are 0 regular, 1 medium, 2 semibold, 3 bold.
 
 pub const FACE_BAR_SANS: u8 = 16
 pub const FACE_BAR_MONO: u8 = 17
+pub const FACE_BAR_SANS_BOLD: u8 = 18
+pub const FACE_BAR_MONO_MED: u8 = 19
+pub const WEIGHT_BAR_REG: u8 = 0
+pub const WEIGHT_BAR_MED: u8 = 1
+pub const WEIGHT_BAR_BOLD: u8 = 3
 
 pub fn bar_sans_face(desk: Desk) -> u8 {
     if desk.bar_sans != 0 { return desk.bar_sans }
     ui.FACE_REGULAR
+}
+
+pub fn bar_sans_bold_face(desk: Desk) -> u8 {
+    if desk.bar_sans_bold != 0 { return desk.bar_sans_bold }
+    bar_sans_face(desk)
 }
 
 pub fn bar_mono_face(desk: Desk) -> u8 {
@@ -16,10 +27,17 @@ pub fn bar_mono_face(desk: Desk) -> u8 {
     ui.FACE_MONO
 }
 
-pub fn register_bar_fonts(mut sh: ui.Window) -> (u8, u8)
+pub fn bar_mono_med_face(desk: Desk) -> u8 {
+    if desk.bar_mono_med != 0 { return desk.bar_mono_med }
+    bar_mono_face(desk)
+}
+
+pub fn register_bar_fonts(mut sh: ui.Window) -> (u8, u8, u8, u8)
     needs { ui.WindowHost }
 {
-    let sans = if sh.font(FACE_BAR_SANS, "DejaVu Sans", 0) { FACE_BAR_SANS } else { ui.FACE_REGULAR }
-    let mono = if sh.font(FACE_BAR_MONO, "JetBrains Mono", 0) { FACE_BAR_MONO } else { ui.FACE_MONO }
-    (sans, mono)
+    let sans = if sh.font(FACE_BAR_SANS, "DejaVu Sans", WEIGHT_BAR_REG) { FACE_BAR_SANS } else { ui.FACE_REGULAR }
+    let mono = if sh.font(FACE_BAR_MONO, "JetBrains Mono", WEIGHT_BAR_REG) { FACE_BAR_MONO } else { ui.FACE_MONO }
+    let sans_bold = if sh.font(FACE_BAR_SANS_BOLD, "DejaVu Sans", WEIGHT_BAR_BOLD) { FACE_BAR_SANS_BOLD } else { sans }
+    let mono_med = if sh.font(FACE_BAR_MONO_MED, "JetBrains Mono", WEIGHT_BAR_MED) { FACE_BAR_MONO_MED } else { mono }
+    (sans, mono, sans_bold, mono_med)
 }
