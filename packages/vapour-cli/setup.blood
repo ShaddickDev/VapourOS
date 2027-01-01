@@ -6,7 +6,7 @@ pub const SETUP_HELP: str = "vapour setup — install VapourOS from the live ima
   vapour setup                 start the guided installer (`sudo vapour-install`)
   vapour setup --plan          list disks and the planned layout; writes nothing
   vapour setup help            show this help
-A disk is wiped only after you confirm it and type WIPE."
+A whole disk is wiped only after you confirm it and type WIPE. A free-space install needs INSTALL."
 
 priv fn installer_bin() -> str
     needs { std.sys.Fs }

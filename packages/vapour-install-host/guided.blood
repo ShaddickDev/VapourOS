@@ -1,0 +1,75 @@
+namespace vapour_install_host
+
+// Guided prompts in installer order. A disk write still waits for confirm.
+
+priv fn ask_network()
+    needs { std.sys.Fs, std.sys.Process, std.sys.Stdio }
+{
+    say(network_status_text())
+    if has_default_route() { return }
+    if !ask_yes("Connect a network now") { return }
+    if ask_yes("Use wired DHCP") {
+        if bring_wired() { say("Wired link requested.\n") } else { say("Wired bring-up did not succeed.\n") }
+        return
+    }
+    let ssid = ask("Wi-Fi network name: ")
+    if ssid.len() == 0 { return }
+    let secret = ask_secret("Wi-Fi passphrase (empty if open): ")
+    let joined = connect_wifi(ssid, secret)
+    if joined.len() > 0 { say(joined) } else { say("Wi-Fi connect requested.\n") }
+}
+
+priv fn ask_layout() -> str
+    needs { std.sys.Stdio }
+{
+    say("Partition layout:\n  whole  erase the chosen disk and use all of it\n  free   keep existing partitions and use the largest free region\n")
+    let raw = ask_default("Layout", vapour_install.LAYOUT_WHOLE)
+    if vapour_install.layout_ok(raw) { return raw }
+    vapour_install.LAYOUT_WHOLE
+}
+
+pub fn guided() -> str
+    needs { std.sys.Fs, std.sys.Process, std.sys.Stdio }
+{
+    say("VapourOS installer. This writes a disk only after you confirm.\n")
+    let job = default_job()
+    job.keymap = ask_default("Keyboard layout", "us")
+    let live_keys = apply_live_keymap(job.keymap)
+    if live_keys.len() > 0 { say(live_keys) }
+    job.locale = ask_default("Locale", "C.UTF-8")
+    job.timezone = ask_default("Timezone", "UTC")
+    ask_network()
+    job.hostname = ask_default("Hostname", "vapouros")
+    job.user = ask_default("User name", "vapour")
+    let password = ask_secret("Password: ")
+    let again = ask_secret("Password again: ")
+    if password != again { return "error: passwords do not match\n" }
+    job.password = password
+    say(list_disk_text())
+    job.disk = ask("Disk to install onto (for example /dev/vda): ")
+    say(list_part_text(job.disk))
+    job.layout = ask_layout()
+    job.encrypt = ask_yes("Encrypt the root volume with LUKS")
+    if job.encrypt {
+        let secret = ask_secret("LUKS passphrase: ")
+        let secret2 = ask_secret("LUKS passphrase again: ")
+        if secret != secret2 { return "error: LUKS passphrases do not match\n" }
+        job.luks_secret = secret
+    }
+    say(firmware_text())
+    say(vapour_install.install_plan_full(vapour_install.PlanFacts {
+        disk: job.disk.clone(), hostname: job.hostname.clone(), user: job.user.clone(), layout: job.layout.clone(),
+        encrypt: job.encrypt, keymap: job.keymap.clone(), locale: job.locale.clone(), timezone: job.timezone.clone(),
+    }))
+    if !confirm_write(job.disk, job.layout) { return "error: disk was not confirmed; nothing was written\n" }
+    job.confirmed = true
+    let result = apply_install(job)
+    if result.starts_with("ok:") {
+        let reboot = ask("Type reboot to restart now, or press Enter to stay in the live session: ")
+        if reboot == "reboot" {
+            let started = run_ok("systemctl", ["reboot"])
+            if !started { return "${result}error: reboot failed; reboot by hand after removing the live media\n" }
+        }
+    }
+    result
+}

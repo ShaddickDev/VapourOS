@@ -1,0 +1,61 @@
+namespace vapour_install_host
+
+// Create VapourOS partitions in free space. Existing partitions stay.
+// This path never calls wipefs on the whole disk.
+
+priv fn mib(bytes: u64) -> u64 {
+    bytes / vapour_install.MIB
+}
+
+pub fn partition_free(dev: str) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if !disk_is_gpt(dev) { return "error: free-space install needs a GPT disk; choose whole to write a new table\n" }
+    let region_opt = largest_free_on(dev)
+    let .Some(slot) = region_opt else { return "error: ${dev} has no free region\n" }
+    if !vapour_install.free_region_ok(slot.size_bytes) {
+        return "error: free space on ${dev} is under 32 GiB\n"
+    }
+    let reuse = find_efi_part(dev)
+    let start = slot.start_bytes
+    let end = slot.start_bytes + slot.size_bytes
+    let next = highest_part_index(dev) + 1
+    if reuse.len() == 0 {
+        let efi_end = start + vapour_install.EFI_SIZE_BYTES
+        if efi_end + vapour_install.INSTALLER_MIN_BYTES > end {
+            return "error: free space on ${dev} cannot hold a 2 GiB EFI partition and a 32 GiB root\n"
+        }
+        if !run_ok("parted", ["-s", dev.clone(), "mkpart", "ESP", "fat32", "${mib(start)}MiB", "${mib(efi_end)}MiB"]) {
+            return "error: parted could not create an EFI partition in free space on ${dev}\n"
+        }
+        if !run_ok("parted", ["-s", dev.clone(), "set", "${next}", "esp", "on"]) {
+            return "error: parted could not mark the new EFI partition on ${dev}\n"
+        }
+        start = efi_end
+        next = next + 1
+    }
+    if !run_ok("parted", ["-s", dev.clone(), "mkpart", "vapour", "btrfs", "${mib(start)}MiB", "${mib(end)}MiB"]) {
+        return "error: parted could not create a root partition in free space on ${dev}\n"
+    }
+    let root = vapour_install.part_path(dev, next)
+    if !wait_part(root) { return "error: root partition ${root} did not appear\n" }
+    ""
+}
+
+pub fn free_target(dev: str, encrypt: bool, reuse: str) -> TargetDisk
+    needs { std.sys.Fs }
+{
+    let last = highest_part_index(dev)
+    let root = vapour_install.part_path(dev, last)
+    let efi = if reuse.len() > 0 { reuse.clone() } else { vapour_install.part_path(dev, last - 1) }
+    let fs = if encrypt { vapour_install.mapper_path() } else { root.clone() }
+    TargetDisk {
+        dev: dev.clone(),
+        efi: efi,
+        root_part: root,
+        root_fs: fs,
+        reuse_efi: reuse.len() > 0,
+        encrypt: encrypt,
+        luks_uuid: "",
+    }
+}

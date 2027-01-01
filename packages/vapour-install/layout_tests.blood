@@ -1,0 +1,33 @@
+namespace vapour_install
+
+test "layout confirm words, LUKS names, and free-space parsing stay planners" {
+    assert layout_ok(LAYOUT_WHOLE) && layout_ok(LAYOUT_FREE) && !layout_ok("custom")
+    assert confirm_word_for(LAYOUT_WHOLE) == WIPE_WORD && confirm_word_for(LAYOUT_FREE) == INSTALL_WORD
+    assert confirm_word_ok(LAYOUT_WHOLE, "WIPE") && !confirm_word_ok(LAYOUT_WHOLE, "INSTALL")
+    assert confirm_word_ok(LAYOUT_FREE, "INSTALL") && !confirm_word_ok(LAYOUT_FREE, "WIPE")
+    assert luks_secret_ok("a long enough passphrase") && !luks_secret_ok("short")
+    assert mapper_path() == "/dev/mapper/vapour-root"
+    let line = "1:1048576B:34360786943B:34359738368B:free;"
+    let got = parse_free_line(line)
+    let .Some(slot) = got else { assert false; return }
+    assert slot.start_bytes == 1048576 && slot.size_bytes == 34359738368
+    assert parse_free_line("1:1B:2B:1B:fat32;") is .None
+    let listed = largest_free("BYT;\n/dev/vda:1B:gpt;\n1:2048B:4095B:2048B:free;\n2:8192B:34359746559B:34359738368B:free;\n")
+    let .Some(big) = listed else { assert false; return }
+    assert big.size_bytes == 34359738368 && free_region_ok(big.size_bytes)
+    assert table_is_gpt("Partition Table: gpt\n") && table_is_gpt("disk:gpt;")
+    assert installed_mkinitcpio_for(true).contains("encrypt") && !installed_mkinitcpio_for(false).contains("encrypt")
+    assert installed_boot_entry_for("abc", "def", false).contains("root=UUID=abc")
+    assert installed_boot_entry_for("abc", "def", true).contains("cryptdevice=UUID=def:vapour-root")
+    assert installed_syslinux_cfg_for("abc", "def", true).contains("cryptdevice=UUID=def")
+    assert installed_crypttab("def").contains("vapour-root UUID=def")
+    assert locale_gen_text("en_GB.UTF-8").contains("en_GB.UTF-8 UTF-8")
+    assert vconsole_text("gb").contains("KEYMAP=gb") && xkb_env_text("gb").contains("XKB_DEFAULT_LAYOUT=gb")
+    let plan = install_plan_full(PlanFacts {
+        disk: "/dev/vda", hostname: "vapouros", user: "ada", layout: LAYOUT_FREE, encrypt: true,
+        keymap: "gb", locale: "en_GB.UTF-8", timezone: "Europe/London",
+    })
+    assert plan.contains("writes nothing") && plan.contains(INSTALL_WORD) && plan.contains("LUKS2")
+    assert free_warning("/dev/vda").contains(INSTALL_WORD) && !free_warning("/dev/vda").contains("destroys every")
+    assert installed_windows_entry().contains("bootmgfw.efi") && LUKS_MIN == 12
+}

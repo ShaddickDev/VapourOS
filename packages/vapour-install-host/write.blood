@@ -1,7 +1,7 @@
 namespace vapour_install_host
 
 // Partition, format, mount, and copy the live root. Nothing here runs until
-// the person has confirmed the wipe.
+// the person has confirmed. A whole-disk wipe uses wipefs. Free space does not.
 
 pub fn partition_disk(dev: str, size_bytes: u64) -> str
     needs { std.sys.Process }
@@ -32,33 +32,31 @@ pub fn partition_disk(dev: str, size_bytes: u64) -> str
     ""
 }
 
-pub fn format_parts(dev: str) -> str
+pub fn format_parts(target: TargetDisk) -> str
     needs { std.sys.Process }
 {
-    let efi = vapour_install.part_path(dev, 1)
-    let root = vapour_install.part_path(dev, 2)
-    if !run_ok("mkfs.fat", ["-F32", "-n", "VAPOUR_EFI", efi.clone()]) {
-        return "error: mkfs.fat failed on ${efi}\n"
+    if !target.reuse_efi {
+        if !run_ok("mkfs.fat", ["-F32", "-n", "VAPOUR_EFI", target.efi.clone()]) {
+            return "error: mkfs.fat failed on ${target.efi}\n"
+        }
     }
-    if !run_ok("mkfs.btrfs", ["-f", "-L", "VAPOUR_ROOT", root.clone()]) {
-        return "error: mkfs.btrfs failed on ${root}\n"
+    if !run_ok("mkfs.btrfs", ["-f", "-L", "VAPOUR_ROOT", target.root_fs.clone()]) {
+        return "error: mkfs.btrfs failed on ${target.root_fs}\n"
     }
     ""
 }
 
-pub fn mount_target(dev: str) -> str
+pub fn mount_target(target: TargetDisk) -> str
     needs { std.sys.Fs, std.sys.Process }
 {
-    let efi = vapour_install.part_path(dev, 1)
-    let root = vapour_install.part_path(dev, 2)
-    let target = vapour_install.TARGET_ROOT
-    if !ensure_dir(target) { return "error: could not create ${target}\n" }
-    if !run_ok("mount", [root.clone(), target.clone()]) {
-        return "error: could not mount ${root} on ${target}\n"
+    let root = vapour_install.TARGET_ROOT
+    if !ensure_dir(root) { return "error: could not create ${root}\n" }
+    if !run_ok("mount", [target.root_fs.clone(), root.clone()]) {
+        return "error: could not mount ${target.root_fs} on ${root}\n"
     }
-    if !ensure_dir("${target}/boot") { return "error: could not create ${target}/boot\n" }
-    if !run_ok("mount", [efi.clone(), "${target}/boot"]) {
-        return "error: could not mount ${efi} on ${target}/boot\n"
+    if !ensure_dir("${root}/boot") { return "error: could not create ${root}/boot\n" }
+    if !run_ok("mount", [target.efi.clone(), "${root}/boot"]) {
+        return "error: could not mount ${target.efi} on ${root}/boot\n"
     }
     ""
 }
@@ -88,10 +86,11 @@ pub fn copy_live_root() -> str
     ""
 }
 
-pub fn unmount_target()
-    needs { std.sys.Process }
+pub fn unmount_target(encrypt: bool)
+    needs { std.sys.Fs, std.sys.Process }
 {
     let target = vapour_install.TARGET_ROOT
     if !run_ok("umount", ["${target}/boot"]) { return }
     if !run_ok("umount", [target]) { return }
+    if encrypt { luks_close() }
 }

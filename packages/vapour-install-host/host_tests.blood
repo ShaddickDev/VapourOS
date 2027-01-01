@@ -9,6 +9,7 @@ priv fn sample_row() -> DiskRow {
 
 test "the host installer refuses a missing wipe word and names whole disks" {
     assert INSTALL_HELP.contains("--confirm WIPE") && INSTALL_HELP.contains("writes nothing")
+    assert INSTALL_HELP.contains("--layout") && INSTALL_HELP.contains("--encrypt") && INSTALL_HELP.contains("INSTALL")
     assert vapour_install.whole_disk_ok("/dev/vda")
     assert !vapour_install.wipe_word_ok("yes")
     assert disk_verdict(sample_row(), true) is .Ok
@@ -19,4 +20,12 @@ test "the host installer refuses a missing wipe word and names whole disks" {
     let same = write_facts(sample_row(), sample_row())
     assert vapour_install.check_before_write(same) is .Ok
     assert parse_u64_prefix("2048 sectors") == 2048
+    let job = unattended_job(["--disk", "/dev/vda", "--hostname", "vapouros", "--user", "ada", "--layout", "free", "--confirm", "INSTALL"], "longenough", "")
+    assert job.layout == "free" && job.confirmed && job.user == "ada"
+    let refused = unattended_job(["--disk", "/dev/vda", "--hostname", "vapouros", "--user", "ada", "--layout", "whole", "--confirm", "INSTALL"], "longenough", "")
+    assert !refused.confirmed
+    let whole = whole_target("/dev/vda", false)
+    assert whole.efi == "/dev/vda1" && whole.root_fs == "/dev/vda2" && !whole.encrypt
+    let locked = whole_target("/dev/vda", true)
+    assert locked.root_fs == "/dev/mapper/vapour-root" && locked.encrypt
 }

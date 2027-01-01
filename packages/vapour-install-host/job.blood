@@ -1,0 +1,58 @@
+namespace vapour_install_host
+
+// Answers collected before any disk write. Secrets stay in this record and
+// are never printed.
+
+pub struct InstallJob {
+    pub disk: str
+    pub hostname: str
+    pub user: str
+    pub password: str
+    pub keymap: str
+    pub locale: str
+    pub timezone: str
+    pub layout: str
+    pub encrypt: bool
+    pub luks_secret: str
+    pub confirmed: bool
+}
+
+pub struct TargetDisk {
+    pub dev: str
+    pub efi: str
+    pub root_part: str
+    pub root_fs: str
+    pub reuse_efi: bool
+    pub encrypt: bool
+    pub luks_uuid: str
+}
+
+pub fn default_job() -> InstallJob {
+    InstallJob {
+        disk: "",
+        hostname: "vapouros",
+        user: "vapour",
+        password: "",
+        keymap: "us",
+        locale: "C.UTF-8",
+        timezone: "UTC",
+        layout: vapour_install.LAYOUT_WHOLE,
+        encrypt: false,
+        luks_secret: "",
+        confirmed: false,
+    }
+}
+
+pub fn whole_target(dev: str, encrypt: bool) -> TargetDisk {
+    let root = vapour_install.part_path(dev, 2)
+    let fs = if encrypt { vapour_install.mapper_path() } else { root.clone() }
+    TargetDisk {
+        dev: dev.clone(),
+        efi: vapour_install.part_path(dev, 1),
+        root_part: root,
+        root_fs: fs,
+        reuse_efi: false,
+        encrypt: encrypt,
+        luks_uuid: "",
+    }
+}

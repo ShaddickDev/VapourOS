@@ -9,7 +9,7 @@ priv fn uefi_live() -> bool
     std.sys.Fs.exists("/sys/firmware/efi") ?? false
 }
 
-priv fn install_uefi(uuid: str) -> str
+priv fn install_uefi(target_disk: TargetDisk, uuid: str) -> str
     needs { std.sys.Fs, std.sys.Process }
 {
     let target = vapour_install.TARGET_ROOT
@@ -19,8 +19,14 @@ priv fn install_uefi(uuid: str) -> str
     if !write_text("${target}/boot/loader/loader.conf", vapour_install.installed_loader_conf()) {
         return "error: could not write loader.conf\n"
     }
-    if !write_text("${target}/boot/loader/entries/vapour.conf", vapour_install.installed_boot_entry(uuid)) {
+    let entry = vapour_install.installed_boot_entry_for(uuid, target_disk.luks_uuid, target_disk.encrypt)
+    if !write_text("${target}/boot/loader/entries/vapour.conf", entry) {
         return "error: could not write the VapourOS boot entry\n"
+    }
+    if std.sys.Fs.exists("${target}/boot/EFI/Microsoft/Boot/bootmgfw.efi") ?? false {
+        if !write_text("${target}/boot/loader/entries/windows.conf", vapour_install.installed_windows_entry()) {
+            return "error: could not write the Windows boot entry\n"
+        }
     }
     if !chroot_ok(["bootctl", "--esp-path=/boot", "install"]) {
         return "error: bootctl install failed\n"
@@ -28,14 +34,15 @@ priv fn install_uefi(uuid: str) -> str
     ""
 }
 
-priv fn install_bios(dev: str, uuid: str) -> str
+priv fn install_bios(target_disk: TargetDisk, uuid: str) -> str
     needs { std.sys.Fs, std.sys.Process }
 {
     let target = vapour_install.TARGET_ROOT
     if !ensure_dir("${target}/boot/syslinux") {
         return "error: could not create the syslinux directory\n"
     }
-    if !write_text("${target}/boot/syslinux/syslinux.cfg", vapour_install.installed_syslinux_cfg(uuid)) {
+    let cfg = vapour_install.installed_syslinux_cfg_for(uuid, target_disk.luks_uuid, target_disk.encrypt)
+    if !write_text("${target}/boot/syslinux/syslinux.cfg", cfg) {
         return "error: could not write syslinux.cfg\n"
     }
     let copied = run_ok("cp", ["-a", "/usr/lib/syslinux/bios/.", "${target}/boot/syslinux/"])
@@ -43,24 +50,32 @@ priv fn install_bios(dev: str, uuid: str) -> str
         let alt = run_ok("cp", ["-a", "/usr/lib/syslinux/.", "${target}/boot/syslinux/"])
         if !alt { return "error: could not copy syslinux BIOS files\n" }
     }
-    let efi = vapour_install.part_path(dev, 1)
+    let efi = target_disk.efi
     if !run_ok("syslinux", ["--directory", "/boot/syslinux", "--install", efi.clone()]) {
         if !chroot_ok(["syslinux", "--directory", "/syslinux", "--install", efi.clone()]) {
             return "error: syslinux install failed on ${efi}\n"
         }
     }
     if std.sys.Fs.exists("/usr/lib/syslinux/bios/gptmbr.bin") ?? false {
-        if !run_ok("dd", ["bs=440", "count=1", "conv=notrunc", "if=/usr/lib/syslinux/bios/gptmbr.bin", "of=${dev}"]) {
-            return "error: could not write the GPT BIOS boot code to ${dev}\n"
+        if !run_ok("dd", ["bs=440", "count=1", "conv=notrunc", "if=/usr/lib/syslinux/bios/gptmbr.bin", "of=${target_disk.dev}"]) {
+            return "error: could not write the GPT BIOS boot code to ${target_disk.dev}\n"
         }
     }
     ""
 }
 
-pub fn install_bootloader(dev: str, uuid: str) -> str
+pub fn install_bootloader(target_disk: TargetDisk, uuid: str) -> str
     needs { std.sys.Fs, std.sys.Process }
 {
     if uuid.len() == 0 { return "error: root UUID is missing\n" }
-    if uefi_live() { return install_uefi(uuid) }
-    install_bios(dev, uuid)
+    if target_disk.encrypt && target_disk.luks_uuid.len() == 0 { return "error: LUKS UUID is missing\n" }
+    if uefi_live() { return install_uefi(target_disk, uuid) }
+    install_bios(target_disk, uuid)
+}
+
+pub fn firmware_text() -> str
+    needs { std.sys.Fs }
+{
+    if uefi_live() { return "Firmware: UEFI. Bootloader: systemd-boot.\n" }
+    "Firmware: BIOS. Bootloader: syslinux.\n"
 }
