@@ -28,6 +28,12 @@ pub fn fold_key(sym: u32) -> u32 {
     sym
 }
 
+// Live keys come from wlr_keyboard_get_modifiers, which also reports Caps Lock
+// and Num Lock. Match only the chord bits the shipped table names.
+pub fn chord_mods(mods: u32) -> u32 {
+    mods & (WLR_MOD_SHIFT | WLR_MOD_ALT | WLR_MOD_LOGO)
+}
+
 pub fn digit_workspace(sym: u32) -> u8 {
     if sym >= XKB_KEY_1 && sym <= XKB_KEY_9 { return (sym - XKB_KEY_1 + 1).to_u8() }
     if sym == 0x21 { return 1 }
@@ -89,10 +95,11 @@ priv fn match_rows(table: [WcBind; 24], mods: u32, sym: u32) -> WmAction {
 
 pub fn match_wc_bind(mods: u32, sym: u32) -> WmAction {
     let table = shipped_wc_binds()
-    let hit = match_rows(table, mods, sym)
+    let chord = chord_mods(mods)
+    let hit = match_rows(table, chord, sym)
     if !(hit is .Forward) { return hit }
-    if (mods & WLR_MOD_SHIFT) != 0 {
-        return match_rows(table, mods - WLR_MOD_SHIFT, sym)
+    if (chord & WLR_MOD_SHIFT) != 0 {
+        return match_rows(table, chord - WLR_MOD_SHIFT, sym)
     }
     .Forward
 }

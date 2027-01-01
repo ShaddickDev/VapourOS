@@ -41,6 +41,10 @@ pub fn maybe_follow_mouse(mut srv: Server)
     let sy: f64 = 0.0
     let surf = surface_under_cursor(srv, mut sx, mut sy)
     let slot = slot_for_input(srv, surf)
+    if slot >= 0 && slot.to_u64() < MAX_WINDOWS {
+        let hover = srv.wm.windows[slot.to_u64()]
+        if !hover.active || !hover.mapped || hover.minimized || hover.workspace != srv.wm.workspace { return }
+    }
     let redirected = slot >= 0 && slot.to_u64() < MAX_WINDOWS && srv.x11[slot.to_u64()].override_redirect
     let hit = FollowHit {
         slot: slot, shell_slot: srv.wm.shell_slot, focused: srv.wm.focused_slot,
