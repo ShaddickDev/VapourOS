@@ -5,6 +5,8 @@ test "design tokens, Control ready selection, Files overlay, and provision copy"
     assert NASA_ACCENT_R == 196 && NASA_ACCENT_G == 148 && NASA_ACCENT_B == 88
     assert RADIUS_PANEL == 12.0 && RADIUS_CHIP == 8.0 && RADIUS_BAR == 4.0
     assert FONT_BAR == 12.0 && FONT_MARK == 13.0 && GAP_CHIP == 6.0 && CENTRE_W == 680.0 && CENTRE_H == 420.0
+    assert FONT_TITLE == 15.0 && FONT_CAPTION == 12.0 && PAD_CENTRE == 16.0 && CENTRE_ROOMS_W == 156.0
+    assert GAP_CENTRE == 10.0 && FROST_CENTRE == 16.0
     let (r, g, b) = paint_rgb(vapour_render.THEME_MOSSLIGHT, 2)
     assert r == 196 && g == 148 && b == 88
     let desk = end_cine(fresh())
