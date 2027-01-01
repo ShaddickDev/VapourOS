@@ -8,7 +8,7 @@ pub fn render_pkgbuild(blood_ver: str, blood_sha256: str) -> str {
     """
     # Maintainer: VapourOS <https://tangled.org/shaddickdev.tngl.sh/VapourOS>
     pkgname=vapouros-blood
-    pkgver=0.1.2
+    pkgver=2.0.0
     pkgrel=1
     pkgdesc="VapourOS desktop workspace (Arch Linux x86_64)"
     arch=('x86_64')
@@ -109,7 +109,7 @@ pub const ISO_PROFILE: str = """
     iso_label="VAPOUROS"
     iso_publisher="VapourOS <https://tangled.org/shaddickdev.tngl.sh/VapourOS>"
     iso_application="VapourOS"
-    iso_version="0.1.2"
+    iso_version="2.0.0"
     install_dir="arch"
     buildmodes=('iso')
     bootmodes=('bios.syslinux' 'uefi.systemd-boot')

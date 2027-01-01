@@ -2,7 +2,7 @@ namespace vapour_cli
 
 // Live ISO media CLI helper (`vapour media ...`):
 // Lets the user either download the prebuilt Arch Linux ISO or automatically
-// build `vapouros-0.1.2-x86_64.iso` locally — natively via Arch `mkarchiso` OR
+// build `vapouros-2.0.0-x86_64.iso` locally — natively via Arch `mkarchiso` OR
 // inside a pinned Arch Linux Docker/Podman container on any Linux host.
 // This path does not install VapourOS to a disk.
 

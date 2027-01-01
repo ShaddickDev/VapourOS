@@ -110,6 +110,13 @@ steps:
         echo "initramfs is incomplete"
         exit 1
       fi
+      ISO_NAME=$(cat release-out/iso-name.txt)
+      iso_bytes=$(stat -c %s "release-out/${ISO_NAME}")
+      echo "iso bytes ${iso_bytes}"
+      if [ "$iso_bytes" -gt 1610612736 ]; then
+        echo "iso is larger than 1610612736 bytes (1.5 GiB)"
+        exit 1
+      fi
   - name: publish-checksum
     command: |
       set -euo pipefail
