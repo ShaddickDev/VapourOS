@@ -2,9 +2,9 @@ namespace vapour_desk
 
 // Keys, motion, HDR, boot scene, and the media row. One accent on each page.
 
-pub fn paint_keys(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
-    paint_page_head("keys", s(desk, "keys"), keys_now(desk), ink, mut v)
-    paint_group_head("keys-binds", "Binds", "", ink, mut v)
+pub fn paint_keys(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, _ink: ui.StyleId, mut v: ui.View<Msg>) {
+    paint_page_head(desk, "keys", s(desk, "keys"), keys_now(desk), mut v)
+    paint_group_head(desk, "keys-binds", "Binds", "", mut v)
     let i: u64 = 0
     while i < vapour_input.BIND_COUNT {
         let row = desk.wish.binds.rows[i]
@@ -15,7 +15,7 @@ pub fn paint_keys(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId
         i = i + 1
     }
     let mods = desk.wish.staged_mods
-    paint_group_head("keys-chord", "Chord", "Key ${vapour_input.key_name(desk.wish.staged_key)}", ink, mut v)
+    paint_group_head(desk, "keys-chord", "Chord", "Key ${vapour_input.key_name(desk.wish.staged_key)}", mut v)
     v.row("bind-mods", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("mod-c", if (mods & vapour_input.MOD_CTRL) != 0 { "› Ctrl" } else { "Ctrl" }, if (mods & vapour_input.MOD_CTRL) != 0 { hot } else { chip }, .BindMod(0))
         v.button_styled("mod-a", if (mods & vapour_input.MOD_ALT) != 0 { "› Alt" } else { "Alt" }, if (mods & vapour_input.MOD_ALT) != 0 { hot } else { chip }, .BindMod(1))
@@ -24,12 +24,12 @@ pub fn paint_keys(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId
     }
     v.button_styled("bind-key", "Key ${vapour_input.key_name(desk.wish.staged_key)}", chip, .BindKey)
     v.button_styled("bind-stage", "Stage", hot, .StageBind)
-    v.text("bind-note", "A chord already in use is refused. Super+L locks the session and asks for a PIN.", ink)
+    v.text("bind-note", "A chord already in use is refused. Super+L locks the session and asks for a PIN.", centre_quiet_style(mut v, desk.theme))
 }
 
-pub fn paint_motion(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
-    paint_page_head("mot", s(desk, "motion"), motion_now(desk), ink, mut v)
-    paint_group_head("mot-list", "Named motion", "", ink, mut v)
+pub fn paint_motion(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, _ink: ui.StyleId, mut v: ui.View<Msg>) {
+    paint_page_head(desk, "mot", s(desk, "motion"), motion_now(desk), mut v)
+    paint_group_head(desk, "mot-list", "Named motion", "", mut v)
     let i: u64 = 0
     while i < 6 {
         let row = desk.wish.motions[i]
@@ -39,19 +39,19 @@ pub fn paint_motion(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.Style
         i = i + 1
     }
     let reduced = desk.wish.motions[0].reduce_motion
-    paint_group_head("mot-edit-h", "Duration", if reduced { "Reduced" } else { "Motion" }, ink, mut v)
+    paint_group_head(desk, "mot-edit-h", "Duration", if reduced { "Reduced" } else { "Motion" }, mut v)
     v.row("mot-edit", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("mot-d", "Shorter", chip, .MotionMs(false))
         v.button_styled("mot-u", "Longer", chip, .MotionMs(true))
         v.button_styled("mot-e", "Easing", chip, .MotionEase)
         v.button_styled("mot-r", if reduced { "Reduced" } else { "Motion" }, if reduced { hot } else { chip }, .ToggleReduce)
     }
-    v.text("mot-note", "Reduce Motion sets every duration to 0. The spring step stays the integer spring.", ink)
+    v.text("mot-note", "Reduce Motion sets every duration to 0. The spring step stays the integer spring.", centre_quiet_style(mut v, desk.theme))
 }
 
-pub fn paint_hdr(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+pub fn paint_hdr(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, mut v: ui.View<Msg>) {
     let hdr = desk.wish.hdr
-    paint_group_head("hdr", "HDR", vapour_comp.hdr_sentence(hdr), ink, mut v)
+    paint_group_head(desk, "hdr", "HDR", vapour_comp.hdr_sentence(hdr), mut v)
     let transfer = if hdr.transfer is .Hlg { "HLG" } else { "PQ" }
     v.row("hdr-row", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("hdr-on", if hdr.enabled { "HDR on" } else { "HDR off" }, if hdr.enabled { hot } else { chip }, .HdrToggle)
@@ -60,7 +60,7 @@ pub fn paint_hdr(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId,
         v.button_styled("hdr-d", "Ref -", chip, .HdrRef(false))
         v.button_styled("hdr-u", "Ref +", chip, .HdrRef(true))
     }
-    v.text("hdr-note", "Reference white defaults to 203 nits. UI surfaces stay sRGB. The infoframe is not programmed.", ink)
+    v.text("hdr-note", "Reference white defaults to 203 nits. UI surfaces stay sRGB. The infoframe is not programmed.", centre_quiet_style(mut v, desk.theme))
 }
 
 pub fn paint_boot_scene(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
@@ -81,7 +81,7 @@ pub fn paint_boot_scene(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.S
         v.button_styled("fade-u", "Fade +", chip, .BootFade(true))
         v.button_styled("cap", if desk.wish.boot.caption { "Caption" } else { "Quiet" }, hot, .BootCaption)
     }
-    v.text("scene-note", vapour_stage.journey_sentence(), ink)
+    v.text("scene-note", vapour_stage.journey_sentence(), centre_quiet_style(mut v, desk.theme))
 }
 
 pub fn paint_media(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
@@ -106,5 +106,5 @@ pub fn paint_media(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleI
         let stage_label = if desk.wish.media_staged { "Staged" } else { "Stage" }
         v.button_styled("img-stage", stage_label, if desk.wish.media_staged { hot } else { chip }, .StageMedia)
     }
-    v.text("media-n", "${vapour_usb.ESP_FILE} · ${vapour_usb.ROOT_FS} · not written", ink)
+    v.text("media-n", "${vapour_usb.ESP_FILE} · ${vapour_usb.ROOT_FS} · not written", centre_quiet_style(mut v, desk.theme))
 }

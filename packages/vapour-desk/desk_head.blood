@@ -1,16 +1,20 @@
 namespace vapour_desk
 
-// Shared heading for This desk module pages. Title, then the current value.
+// Shared heading for Control module pages. Title, then the current value.
 
-pub fn paint_page_head(id: str, title: str, value: str, ink: ui.StyleId, mut v: ui.View<Msg>) {
-    v.text("${id}-h", title, ink)
+pub fn paint_page_head(desk: Desk, id: str, title: str, value: str, mut v: ui.View<Msg>) {
+    let head = centre_title_style(mut v, desk.theme)
+    let ink = ink_style(mut v, desk.theme)
+    v.text("${id}-h", title, head)
     v.text("${id}-now", value, ink)
 }
 
-pub fn paint_group_head(id: str, title: str, value: str, ink: ui.StyleId, mut v: ui.View<Msg>) {
+pub fn paint_group_head(desk: Desk, id: str, title: str, value: str, mut v: ui.View<Msg>) {
+    let ink = ink_style(mut v, desk.theme)
+    let quiet = centre_quiet_style(mut v, desk.theme)
     v.text("${id}-g", title, ink)
     if value.len() > 0 {
-        v.text("${id}-c", value, ink)
+        v.text("${id}-c", value, quiet)
     }
 }
 

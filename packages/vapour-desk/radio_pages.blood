@@ -3,12 +3,12 @@ namespace vapour_desk
 // Control centre radios, notifications, and the toast the session shows.
 
 pub fn paint_radios(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
-    paint_page_head("radio", s(desk, "radios"), radios_now(desk), ink, mut v)
-    paint_group_head("radio-notes", "Notices", vapour_notify.tray_sentence(desk.radios.tray), ink, mut v)
+    paint_page_head(desk, "radio", s(desk, "radios"), radios_now(desk), mut v)
+    paint_group_head(desk, "radio-notes", "Notices", vapour_notify.tray_sentence(desk.radios.tray), mut v)
     v.row("note-act", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("note-p", "Notify", hot, .NotifyPost)
     }
-    v.text("note-esc", "Escape dismisses the shown notice.", ink)
+    v.text("note-esc", "Escape dismisses the shown notice.", centre_quiet_style(mut v, desk.theme))
     let i: u64 = 0
     while i < desk.radios.tray.count.to_u64() && i < 4 {
         let note = desk.radios.tray.items[i]
@@ -18,23 +18,23 @@ pub fn paint_radios(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.Style
         }
         i = i + 1
     }
-    paint_group_head("radio-wifi", "Wi-Fi", "${radio_bar_wifi(desk.radios)} · ${radio_status_wifi(desk.radios)} · ${wifi_line(desk.radios)}", ink, mut v)
+    paint_group_head(desk, "radio-wifi", "Wi-Fi", "${radio_bar_wifi(desk.radios)} · ${radio_status_wifi(desk.radios)} · ${wifi_line(desk.radios)}", mut v)
     v.row("wifi-act", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("wifi-r", "Detect", hot, .RadioRefresh)
         v.button_styled("wifi-s", "Scan", chip, .WifiScan)
         v.button_styled("wifi-x", "Disconnect", chip, .WifiDisconnect)
     }
-    paint_group_head("radio-eth", "Ethernet", "${radio_bar_eth(desk.radios)} · ${radio_status_eth(desk.radios)} · ${ethernet_line(desk.radios)}", ink, mut v)
+    paint_group_head(desk, "radio-eth", "Ethernet", "${radio_bar_eth(desk.radios)} · ${radio_status_eth(desk.radios)} · ${ethernet_line(desk.radios)}", mut v)
     v.row("eth-act", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("eth-u", "Connect", hot, .EthUp)
         v.button_styled("eth-d", "Disconnect", chip, .EthDown)
     }
-    paint_group_head("radio-bt", "Bluetooth", "${radio_bar_bt(desk.radios)} · ${radio_status_bt(desk.radios)} · ${bluetooth_line(desk.radios)}", ink, mut v)
+    paint_group_head(desk, "radio-bt", "Bluetooth", "${radio_bar_bt(desk.radios)} · ${radio_status_bt(desk.radios)} · ${bluetooth_line(desk.radios)}", mut v)
     v.row("bt-act", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("bt-s", "Scan", chip, .BtScan)
         v.button_styled("bt-p", if desk.radios.bt_powered { "Power off" } else { "Power on" }, hot, .BtPower)
     }
-    v.text("radio-note", "Wireless interfaces appear when Control opens. Scan is separate. A missing tool stays unavailable.", ink)
+    v.text("radio-note", "Wireless interfaces appear when Control opens. Scan is separate. A missing tool stays unavailable.", centre_quiet_style(mut v, desk.theme))
 }
 
 pub fn paint_toast(desk: Desk, mut v: ui.View<Msg>) {

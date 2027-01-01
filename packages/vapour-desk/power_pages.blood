@@ -3,46 +3,48 @@ namespace vapour_desk
 // Power and Gaming module pages. Profile, battery, and session presets.
 
 pub fn paint_power(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
-    paint_page_head("pow", s(desk, "power"), power_now(desk), ink, mut v)
+    paint_page_head(desk, "pow", s(desk, "power"), power_now(desk), mut v)
     v.text("pow-s", "Battery ${desk.battery_percent}% · idle ${desk.idle_seconds}s · game ${desk.gaming} · media ${desk.media}", ink)
-    paint_group_head("pow-prof", "Profile", power_name(desk.power), ink, mut v)
+    paint_group_head(desk, "pow-prof", "Profile", power_name(desk.power), mut v)
     v.row("prof", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("p-s", "Saver", if desk.power is .Saver { hot } else { chip }, .PowerSaver)
         v.button_styled("p-b", "Balanced", if desk.power is .Balanced { hot } else { chip }, .PowerBalanced)
         v.button_styled("p-p", "Performance", if desk.power is .Performance { hot } else { chip }, .PowerPerformance)
         v.button_styled("p-g", "Apply governor", hot, .ApplyGovernor)
     }
-    paint_group_head("pow-bat", "Battery", "${desk.battery_percent}%", ink, mut v)
+    paint_group_head(desk, "pow-bat", "Battery", "${desk.battery_percent}%", mut v)
     v.row("pow-b", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("bat", "Battery", if desk.on_battery { hot } else { chip }, .ToggleBattery)
         v.button_styled("low", "Low 15%", chip, .BatteryLow)
         v.button_styled("full", "Full", chip, .BatteryFull)
         v.button_styled("media", "Media", if desk.media { hot } else { chip }, .ToggleMedia)
     }
-    paint_group_head("pow-idle", "Idle", "${desk.idle_seconds}s", ink, mut v)
+    paint_group_head(desk, "pow-idle", "Idle", "${desk.idle_seconds}s", mut v)
     v.row("pow-c", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("game", "Game", if desk.gaming { hot } else { chip }, .ToggleGaming)
         v.button_styled("idle", "Idle +30", chip, .IdleUp)
         v.button_styled("idle0", "Idle 0", chip, .IdleReset)
     }
-    v.text("pow-note", "The profile is applied with powerprofilesctl or platform_profile when the host has them.", ink)
+    let quiet = centre_quiet_style(mut v, desk.theme)
+    v.text("pow-note", "The profile is applied with powerprofilesctl or platform_profile when the host has them.", quiet)
     let held = desk.gaming || desk.media
     let where = vapour_stage.saver_hold(desk.theme, desk.idle_seconds, held)
-    v.text("pow-saver", vapour_stage.saver_line(where), ink)
+    v.text("pow-saver", vapour_stage.saver_line(where), quiet)
 }
 
-pub fn paint_gaming(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+pub fn paint_gaming(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, _ink: ui.StyleId, mut v: ui.View<Msg>) {
     let desktop = desk.mode is .Dwindle && desk.gap_px == 12 && desk.master_permille == 550 && desk.power is .Balanced && !desk.gaming
     let gaming = desk.mode is .Monocle && desk.gap_px == 0 && desk.power is .Performance && desk.gaming
     let balanced = desk.mode is .MasterStack && desk.gap_px == 8 && desk.master_permille == 600 && desk.power is .Balanced && !desk.gaming
     let preset = if desktop { "Desktop" } else if gaming { "Gaming" } else if balanced { "Balanced" } else { "Custom" }
-    paint_page_head("game", s(desk, "gaming"), gaming_now(desk), ink, mut v)
-    paint_group_head("game-pre", "Preset", preset, ink, mut v)
-    v.text("game-h", "Presets set layout, gap, and the session power profile.", ink)
+    let quiet = centre_quiet_style(mut v, desk.theme)
+    paint_page_head(desk, "game", s(desk, "gaming"), gaming_now(desk), mut v)
+    paint_group_head(desk, "game-pre", "Preset", preset, mut v)
+    v.text("game-h", "Presets set layout, gap, and the session power profile.", quiet)
     v.row("presets", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("pre-d", "Desktop", if desktop { hot } else { chip }, .PresetDesktop)
         v.button_styled("pre-g", "Gaming", if gaming { hot } else { chip }, .PresetGaming)
         v.button_styled("pre-b", "Balanced", if balanced { hot } else { chip }, .PresetBalanced)
     }
-    v.text("game-p", provision_line(desk.provision), ink)
+    v.text("game-p", provision_line(desk.provision), quiet)
 }

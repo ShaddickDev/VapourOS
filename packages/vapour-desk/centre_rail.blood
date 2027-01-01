@@ -49,10 +49,8 @@ pub fn paint_centre_rail(desk: Desk, quiet: ui.StyleId, mut v: ui.View<Msg>) {
 }
 
 priv fn paint_rail_room(desk: Desk, room: vapour_control.Room, i: u64, mut v: ui.View<Msg>) {
-    let label = room_title(desk, room)
-    let tag = if room is .Boot || room is .Disk { " · install" } else { "" }
     let style = centre_rail_chip_style(mut v, desk.theme, room == desk.suite.room)
-    v.button_styled("room-${i}", "${label}${tag}", style, .OpenRoom(room_number(room)))
+    v.button_styled("room-${i}", room_list_label(desk, room), style, .OpenRoom(room_number(room)))
 }
 
 pub fn paint_centre_home(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, quiet: ui.StyleId, title: ui.StyleId, mut v: ui.View<Msg>) {
@@ -71,7 +69,7 @@ pub fn paint_centre_home(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.
 
 priv fn paint_home_jump(desk: Desk, room: vapour_control.Room, chip: ui.StyleId, hot: ui.StyleId, mut v: ui.View<Msg>) {
     let style = if room == desk.suite.room { hot } else { chip }
-    v.button_styled("home-${room_number(room)}", room_title(desk, room), style, .OpenRoom(room_number(room)))
+    v.button_styled("home-${room_number(room)}", room_list_label(desk, room), style, .OpenRoom(room_number(room)))
 }
 
 priv fn centre_session_line(desk: Desk) -> str {
