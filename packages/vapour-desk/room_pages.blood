@@ -1,6 +1,6 @@
 namespace vapour_desk
 
-// The rooms beyond this desk. Each page is one column and one accent.
+// Each Control room is a module page: title, current fact, controls, and a limit.
 
 pub fn room_number(room: vapour_control.Room) -> u8 {
     if room is .Machine { return 1 }
@@ -14,20 +14,89 @@ pub fn room_number(room: vapour_control.Room) -> u8 {
     0
 }
 
+pub fn room_install_only(room: vapour_control.Room) -> bool {
+    room is .Boot || room is .Disk
+}
+
+pub fn room_list_label(desk: Desk, room: vapour_control.Room) -> str {
+    let label = room_title(desk, room)
+    if room_install_only(room) { return "${label} · install only" }
+    label
+}
+
+pub fn room_page_title(desk: Desk, room: vapour_control.Room) -> str {
+    room_list_label(desk, room)
+}
+
+pub fn room_limit(room: vapour_control.Room) -> str {
+    if room is .Machine { return "The class is a plan. No package is installed for it." }
+    if room is .Boot { return "Facts are supplied. No EFI variable is written." }
+    if room is .Disk { return "The layout is a plan. The live session does not write disks." }
+    if room is .Network { return "Keep applies DNS through resolvectl." }
+    if room is .Software { return "An admitted update lands on ${vapour_control.update_lands()}." }
+    if room is .People { return "A secret is refused before it is read." }
+    if room is .Stop { return "Power off and halt play the shutdown cinematic, then call systemctl. Reboot plays the restart cinematic, then reboots." }
+    if room is .Ai { return "Blood does not call a model server. The completion request stays unrun." }
+    ""
+}
+
 pub fn paint_room_names(desk: Desk, chip: ui.StyleId, _hot: ui.StyleId, mut v: ui.View<Msg>) {
     let rooms = vapour_control.rooms_for_live(vapour_control.query_text(desk.suite))
     let i: u64 = 0
     while i < rooms.len() {
         let room = rooms[i]
-        let label = room_title(desk, room)
-        let tag = if room is .Boot || room is .Disk { " · install only" } else { "" }
         let style = if room == desk.suite.room { focus_chip_style(mut v, desk.theme) } else { chip }
-        v.button_styled("room-${i}", "${label}${tag}", style, .OpenRoom(room_number(room)))
+        v.button_styled("room-${i}", room_list_label(desk, room), style, .OpenRoom(room_number(room)))
         i = i + 1
     }
 }
 
+priv fn paint_machine(desk: Desk, ink: ui.StyleId, mut v: ui.View<Msg>) {
+    v.text("mach-h", vapour_control.line_for(.Machine, desk.suite), ink)
+    v.text("mach-p", provision_line(desk.provision), ink)
+    v.text("mach-n", room_limit(.Machine), ink)
+}
+
+priv fn paint_boot(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+    v.text("boot-e", vapour_control.line_for(.Boot, desk.suite), ink)
+    v.text("boot-n", vapour_control.enrol_sentence(desk.suite.enrol), ink)
+    paint_boot_scene(desk, chip, hot, ink, mut v)
+    v.text("boot-w", room_limit(.Boot), ink)
+}
+
+priv fn paint_disk(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+    v.text("disk-h", vapour_control.line_for(.Disk, desk.suite), ink)
+    v.text("disk-a", vapour_display.arrange_sentence(), ink)
+    paint_media(desk, chip, hot, ink, mut v)
+    v.text("disk-n", room_limit(.Disk), ink)
+}
+
+priv fn paint_people(desk: Desk, ink: ui.StyleId, mut v: ui.View<Msg>) {
+    v.text("people-h", vapour_control.line_for(.People, desk.suite), ink)
+    v.text("people-c", room_limit(.People), ink)
+}
+
+pub fn paint_network(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+    v.text("net-h", vapour_control.line_for(.Network, desk.suite), ink)
+    v.text("net-wifi", wifi_line(desk.radios), ink)
+    v.text("net-eth", ethernet_line(desk.radios), ink)
+    v.text("net-dns", "DNS", ink)
+    let dns = desk.suite.net.staged
+    v.row("dns", ui.Box { gap: GAP_CHIP }) { mut v =>
+        v.button_styled("dns-q", "Quad9", if dns is .Quad9 { hot } else { chip }, .DnsPick(0))
+        v.button_styled("dns-c", "Cloudflare", if dns is .Cloudflare { hot } else { chip }, .DnsPick(1))
+        v.button_styled("dns-m", "Mullvad", if dns is .Mullvad { hot } else { chip }, .DnsPick(2))
+    }
+    v.row("net-keep", ui.Box { gap: GAP_CHIP }) { mut v =>
+        v.button_styled("net-k", s(desk, "keep"), hot, .KeepDns)
+        v.button_styled("net-r", s(desk, "revert"), chip, .RevertDns)
+    }
+    v.text("net-n", room_limit(.Network), ink)
+}
+
 priv fn paint_software(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+    v.text("soft-h", vapour_control.line_for(.Software, desk.suite), ink)
+    v.text("soft-o", "Origin", ink)
     let origin = desk.suite.origin
     v.row("origins", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("o-all", s(desk, "all"), if origin is .All { hot } else { chip }, .Origin(0))
@@ -50,30 +119,13 @@ priv fn paint_software(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.St
     }
     v.button_styled("stage", s(desk, "stage"), hot, .StageApp)
     v.text("staged", vapour_control.staged_line(desk.suite.mark), ink)
-    v.text("lands", "An admitted update lands on ${vapour_control.update_lands()}.", ink)
+    v.text("soft-gh", "GitHub", ink)
     v.row("github", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("gh-in", "Sign in", hot, .GitHubSignIn)
         v.button_styled("gh-up", "Upload", chip, .GitHubUpload)
     }
     v.text("gh-note", vapour_github.control_sentence(), ink)
-}
-
-pub fn paint_network(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
-    let line = vapour_control.line_for(.Network, desk.suite)
-    v.text("net-h", line, ink)
-    let dns = desk.suite.net.staged
-    v.row("dns", ui.Box { gap: GAP_CHIP }) { mut v =>
-        v.button_styled("dns-q", "Quad9", if dns is .Quad9 { hot } else { chip }, .DnsPick(0))
-        v.button_styled("dns-c", "Cloudflare", if dns is .Cloudflare { hot } else { chip }, .DnsPick(1))
-        v.button_styled("dns-m", "Mullvad", if dns is .Mullvad { hot } else { chip }, .DnsPick(2))
-    }
-    v.row("net-keep", ui.Box { gap: GAP_CHIP }) { mut v =>
-        v.button_styled("net-k", s(desk, "keep"), hot, .KeepDns)
-        v.button_styled("net-r", s(desk, "revert"), chip, .RevertDns)
-    }
-    v.text("net-n", "Keep applies DNS through resolvectl.", ink)
-    v.text("net-wifi", wifi_line(desk.radios), ink)
-    v.text("net-eth", ethernet_line(desk.radios), ink)
+    v.text("lands", room_limit(.Software), ink)
 }
 
 priv fn paint_stop(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
@@ -85,12 +137,12 @@ priv fn paint_stop(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleI
         v.button_styled("stop-h", "Halt", if chosen && verb is .Halt { hot } else { chip }, .StopPick(1))
         v.button_styled("stop-r", "Reboot", if !chosen || verb is .Reboot { hot } else { chip }, .StopPick(2))
     }
-    v.text("stop-n", "Power off and halt play the shutdown cinematic, then call systemctl. Reboot plays the restart cinematic, then reboots.", ink)
+    v.text("stop-n", room_limit(.Stop), ink)
 }
 
 pub fn paint_other_room(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
     let room = desk.suite.room
-    v.text("room-h", room_title(desk, room), ink)
+    v.text("room-h", room_page_title(desk, room), ink)
     if room is .Ai {
         paint_ai_room(desk, chip, hot, ink, mut v)
     } else if room is .Software {
@@ -100,23 +152,12 @@ pub fn paint_other_room(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.S
     } else if room is .Stop {
         paint_stop(desk, chip, hot, ink, mut v)
     } else if room is .Boot {
-        v.text("boot-install", "Install only. These controls plan the installer, not the live desk.", ink)
-        v.text("boot-e", vapour_control.line_for(.Boot, desk.suite), ink)
-        v.text("boot-n", vapour_control.enrol_sentence(desk.suite.enrol), ink)
-        v.text("boot-w", "Facts are supplied. No EFI variable is written.", ink)
-        paint_boot_scene(desk, chip, hot, ink, mut v)
+        paint_boot(desk, chip, hot, ink, mut v)
     } else if room is .People {
-        v.text("people-h", vapour_control.line_for(.People, desk.suite), ink)
-        v.text("people-c", "A secret is refused before it is read.", ink)
+        paint_people(desk, ink, mut v)
     } else if room is .Disk {
-        v.text("disk-install", "Install only. The live session does not write disks.", ink)
-        v.text("disk-h", vapour_control.line_for(.Disk, desk.suite), ink)
-        v.text("disk-n", "The layout is a plan. The disk is not written.", ink)
-        v.text("disk-a", vapour_display.arrange_sentence(), ink)
-        paint_media(desk, chip, hot, ink, mut v)
+        paint_disk(desk, chip, hot, ink, mut v)
     } else {
-        v.text("mach-h", vapour_control.line_for(.Machine, desk.suite), ink)
-        v.text("mach-n", "The class is a plan. No package is installed for it.", ink)
-        v.text("mach-p", provision_line(desk.provision), ink)
+        paint_machine(desk, ink, mut v)
     }
 }

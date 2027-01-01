@@ -1,0 +1,35 @@
+namespace vapour_desk
+
+test "Control rooms keep install-only marks, module titles, and limit sentences" {
+    let desk = fresh()
+    assert room_number(.Machine) == 1 && room_number(.Boot) == 2 && room_number(.Disk) == 3
+    assert room_number(.Network) == 4 && room_number(.Software) == 5 && room_number(.People) == 6
+    assert room_number(.Stop) == 7 && room_number(.Ai) == 8 && room_number(.Desk) == 0
+    assert room_install_only(.Boot) && room_install_only(.Disk)
+    assert !room_install_only(.Machine) && !room_install_only(.Network) && !room_install_only(.Software)
+    assert !room_install_only(.People) && !room_install_only(.Stop) && !room_install_only(.Ai)
+    assert room_list_label(desk, .Boot) == "Boot · install only"
+    assert room_list_label(desk, .Disk) == "Disk · install only"
+    assert room_page_title(desk, .Machine) == "Machine"
+    assert room_page_title(desk, .Network) == "Network"
+    assert room_page_title(desk, .Software) == "Software"
+    assert room_page_title(desk, .People) == "People"
+    assert room_page_title(desk, .Stop) == "Stop"
+    assert room_page_title(desk, .Ai) == "AI"
+    assert room_limit(.Machine).contains("No package is installed")
+    assert room_limit(.Boot).contains("No EFI variable is written")
+    assert room_limit(.Disk).contains("does not write disks")
+    assert room_limit(.Network).contains("resolvectl")
+    assert room_limit(.Software).contains("@update")
+    assert room_limit(.People).contains("secret is refused")
+    assert room_limit(.Stop).contains("Power off") && room_limit(.Stop).contains("Reboot")
+    assert room_limit(.Ai) == s(desk, "no_call")
+    assert room_limit(.Desk) == ""
+    assert vapour_control.line_for(.Machine, desk.suite) == "facts not supplied"
+    assert vapour_control.line_for(.People, desk.suite) == "PIN tries clear"
+    assert vapour_control.line_for(.Stop, desk.suite) == "running"
+    assert vapour_control.line_for(.Software, desk.suite) == "package plan · nothing staged"
+    assert wifi_line(desk.radios).contains("Wi-Fi") && ethernet_line(desk.radios).contains("Ethernet")
+    assert vapour_github.control_sentence().contains("gh auth login")
+    assert vapour_control.update_lands() == "@update"
+}
