@@ -62,6 +62,12 @@ pub enum WmAction {
     FocusNext
     SwitchWorkspace(u8)
     MoveToWorkspace(u8)
+    FocusHome
+    FocusEnd
+    WorkspacePrev
+    WorkspaceNext
+    MoveWorkspacePrev
+    MoveWorkspaceNext
     ExitCompositor
 }
 
@@ -209,41 +215,4 @@ pub fn next_layout_mode(mode: vapour_policy.LayoutMode) -> vapour_policy.LayoutM
     }
 }
 
-pub fn cycle_focus(mut wm: WmState, delta: i32) {
-    let slots: Vec<i32> = []
-    for i in 0..MAX_WINDOWS {
-        let w = wm.windows[i]
-        if w.active && w.mapped && !w.minimized && w.workspace == wm.workspace { slots.push(i.to_i32()) }
-    }
-    if slots.len() == 0 {
-        wm.focused_slot = -1
-        return
-    }
-    let cur: i32 = 0
-    for i in 0..slots.len() {
-        if slots[i] == wm.focused_slot { cur = i.to_i32() }
-    }
-    let span = slots.len().to_i32()
-    let next = cur + delta
-    while next < 0 { next = next + span }
-    while next >= span { next = next - span }
-    wm.focused_slot = slots[next.to_u64()]
-}
-
-pub fn switch_workspace(mut wm: WmState, ws: u8) {
-    if ws < 1 || ws > MAX_WORKSPACES { return }
-    wm.workspace = ws
-    wm.focused_slot = first_visible_slot(wm)
-}
-
-pub fn move_focused_to_workspace(mut wm: WmState, ws: u8) {
-    if ws < 1 || ws > MAX_WORKSPACES { return }
-    if wm.focused_slot < 0 || wm.focused_slot.to_u64() >= MAX_WINDOWS { return }
-    let idx = wm.focused_slot.to_u64()
-    if !wm.windows[idx].active { return }
-    wm.windows[idx].workspace = ws
-    if ws != wm.workspace {
-        wm.focused_slot = first_visible_slot(wm)
-    }
-}
 pub fn compute_placements(wm: WmState) -> Vec<WindowPlacement> { place_windows(wm) }

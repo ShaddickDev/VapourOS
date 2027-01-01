@@ -29,6 +29,7 @@ pub fn on_cursor_motion(listener: u64, event_ptr: u64) {
         let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
             Wlr.cursor_move(srv.cursor, dev, dx, dy)
             refresh_pointer_focus(srv, time_msec)
+            maybe_follow_mouse(mut srv)
             true
         }
     }
@@ -46,6 +47,7 @@ pub fn on_cursor_motion_abs(listener: u64, event_ptr: u64) {
         let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
             Wlr.cursor_warp_absolute(srv.cursor, dev, x, y)
             refresh_pointer_focus(srv, time_msec)
+            maybe_follow_mouse(mut srv)
             true
         }
     }
@@ -61,6 +63,7 @@ pub fn on_cursor_button(listener: u64, event_ptr: u64) {
         let state = read_u32(event_ptr + OFF_PTR_BUTTON_STATE)
         let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
             let _serial = Wlr.seat_pointer_notify_button(srv.seat, time_msec, button, state)
+            note_pointer_button(mut srv, state)
             if state == WL_POINTER_BUTTON_STATE_PRESSED && !srv.locked {
                 let sx: f64 = 0.0
                 let sy: f64 = 0.0

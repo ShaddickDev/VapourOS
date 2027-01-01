@@ -144,6 +144,7 @@ pub fn main() -> u8
             popup_tree: popup_tree, layer_tree: layer_tree, output_layout: output_layout, scene_layout: scene_layout,
             xdg_shell: xdg_shell, layer_shell: layer_shell, seat: seat, cursor: cursor, cursor_mgr: cursor_mgr,
             active_keyboard: 0, has_keyboard: false, has_pointer: false,
+            follow_mouse: true, pointer_buttons: 0,
             outputs: [eo, eo, eo, eo, eo, eo, eo, eo],
             inputs: [ei, ei, ei, ei, ei, ei, ei, ei, ei, ei, ei, ei, ei, ei, ei, ei],
             wm: fresh_wm(1280, 800),

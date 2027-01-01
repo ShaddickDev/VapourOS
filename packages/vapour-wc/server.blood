@@ -83,6 +83,8 @@ pub struct Server {
     pub active_keyboard: u64
     pub has_keyboard: bool
     pub has_pointer: bool
+    pub follow_mouse: bool
+    pub pointer_buttons: u32
     pub outputs: [OutputListeners; 8]
     pub inputs: [InputListeners; 16]
     pub wm: WmState
