@@ -2,7 +2,8 @@ namespace vapour_install
 
 test "the installer asks twelve questions and then stops" {
     assert QUESTION_COUNT == 12
-    assert installer_question(0) == "language" && installer_question(5) == "name"
-    assert installer_question(8) == "disk" && installer_question(11) == "summary"
+    assert installer_question(0) == "keyboard" && installer_question(5) == "user"
+    assert installer_question(7) == "summary" && installer_question(8) == "disk"
+    assert installer_question(11) == "confirm"
     assert installer_question(12) == ""
 }

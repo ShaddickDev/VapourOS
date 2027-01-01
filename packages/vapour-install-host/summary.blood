@@ -1,0 +1,28 @@
+namespace vapour_install_host
+
+// Identity summary before disk questions. Accepting it writes nothing.
+
+pub fn identity_summary(job: InstallJob) -> str {
+    "Install summary (nothing is written yet):\n  keyboard:  ${job.keymap}\n  locale:    ${job.locale}\n  timezone:  ${job.timezone}\n  hostname:  ${job.hostname}\n  user:      ${job.user}\n  password:  ********\nAccept this summary, or change it and answer again.\n"
+}
+
+pub fn accept_summary() -> bool
+    needs { std.sys.Stdio }
+{
+    let raw = ask_default("Accept this summary", "yes")
+    raw == "yes" || raw == "y" || raw == "Y" || raw == "YES"
+}
+
+pub fn ask_luks_secret(password: str) -> str
+    needs { std.sys.Process, std.sys.Stdio }
+{
+    if vapour_install.luks_secret_ok(password) {
+        if ask_yes("Use the account password as the disk passphrase") {
+            return password.clone()
+        }
+    }
+    let secret = ask_secret("LUKS passphrase: ")
+    let secret2 = ask_secret("LUKS passphrase again: ")
+    if secret != secret2 { return "" }
+    secret
+}

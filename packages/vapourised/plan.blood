@@ -3,7 +3,7 @@ namespace vapourised
 // Pure provisioning planner for `/usr/bin/vapourised`.
 // Auto-matches detected PCI GPU vendors to Arch Vulkan/firmware packages, enables
 // `[multilib]` for 32-bit Steam/Proton/Wine packages, and plans online system updates.
-// The live ISO stays slim. Full gaming and desktop setup waits for `sudo vapour update`.
+// The live ISO stays slim. Installed first boot provisions online. Manual `vapour update` is a retry.
 // This plan does not install linux-vapour or linux-cachyos-eac.
 
 pub const STATE_DIR: str = "/var/lib/vapour"
@@ -87,6 +87,7 @@ pub fn plan_packages(profile: ProvisionProfile, gpus: [GpuVendor]) -> Vec<str> {
     push_unique(mut pkgs, "linux-lts")
     push_unique(mut pkgs, "sbctl")
     push_unique(mut pkgs, "git")
+    push_unique(mut pkgs, "apparmor")
 
     let wants_desktop = (profile is .Desktop) || (profile is .Gaming) || (profile is .Full)
     let wants_gaming = (profile is .Gaming) || (profile is .Full)

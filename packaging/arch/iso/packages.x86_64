@@ -66,3 +66,4 @@ zstd
 xorg-xwayland
 rsync
 kbd
+apparmor

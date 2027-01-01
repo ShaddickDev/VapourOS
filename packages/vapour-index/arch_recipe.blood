@@ -104,7 +104,7 @@ pub fn render_pkgbuild(blood_ver: str, blood_sha256: str) -> str {
 
 pub const ISO_PROFILE: str = """
     #!/usr/bin/env bash
-    # VapourOS slim live image. Arch builds it; the person runs `sudo vapour update` to provision.
+    # VapourOS slim live image. Arch builds it. Installed first boot provisions online.
     iso_name="vapouros"
     iso_label="VAPOUROS"
     iso_publisher="VapourOS <https://tangled.org/shaddickdev.tngl.sh/VapourOS>"

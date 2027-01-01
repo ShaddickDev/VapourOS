@@ -15,8 +15,10 @@ test "disk install names refuse partitions, loops, and a missing wipe word" {
     let plan = install_plan_text("/dev/vda", "vapouros", "ada")
     assert plan.contains("/dev/vda1") && plan.contains("writes nothing") && plan.contains("ada")
     assert installed_boot_entry("abc").contains("root=UUID=abc")
+    assert installed_boot_entry("abc").contains("lsm=landlock,lockdown,yama,integrity,apparmor,bpf")
     assert installed_loader_conf().contains("vapour.conf")
     assert installed_syslinux_cfg("abc").contains("root=UUID=abc")
+    assert installed_syslinux_cfg("abc").contains("lsm=landlock,lockdown,yama,integrity,apparmor,bpf")
     assert installed_mkinitcpio().contains("autodetect") && !installed_mkinitcpio().contains("archiso")
     assert TARGET_ROOT == "/mnt/vapour" && !WRITES_DISK
 }

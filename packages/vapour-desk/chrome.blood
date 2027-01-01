@@ -73,8 +73,11 @@ pub fn paint_bar_power(desk: Desk, ink: ui.StyleId, mut v: ui.View<Msg>) {
 }
 
 pub fn paint_stage(desk: Desk, mut v: ui.View<Msg>) {
-    let _ = desk
     v.col("stage", ui.Box { h: .Fill, w: .Fill, gap: 0.0 }) { mut v =>
         v.spacer("wall-fill", .Fill, .Fill)
+        if desk.provision != PROVISION_DONE {
+            let ink = ink_style(mut v, desk.theme)
+            v.text("prov", provision_line(desk.provision), ink)
+        }
     }
 }

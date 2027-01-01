@@ -31,10 +31,11 @@ test "design tokens, Control ready selection, Files overlay, and provision copy"
     assert stepped.files_at == 1 && stepped.files_open
     let shut = reduce(stepped, .SuiteBack)
     assert !shut.files_open
-    assert provision_line(PROVISION_PENDING).contains("pending")
+    assert provision_line(PROVISION_PENDING).contains("waiting")
     assert provision_line(PROVISION_RUNNING).contains("running")
-    assert provision_line(PROVISION_DONE).contains("provisioned")
+    assert provision_line(PROVISION_DONE).contains("done")
     assert provision_line(PROVISION_ERROR).contains("error")
+    assert !provision_line(PROVISION_PENDING).contains("sudo vapour update")
     assert theme_title(vapour_render.THEME_MOSSLIGHT) == "Tadpole"
     assert theme_title(vapour_render.THEME_LILY) == "Lily Water"
     assert MENU_W == 280.0 && MENU_H == CENTRE_H

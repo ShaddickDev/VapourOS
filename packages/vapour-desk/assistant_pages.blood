@@ -26,6 +26,7 @@ pub fn paint_first_use(desk: Desk, mut v: ui.View<Msg>) {
         let first = s(desk, "first_use")
         let setup = s(desk, "setup")
         v.text("setup-h", "${first} · ${setup}", ink)
+        v.text("setup-prov", provision_line(desk.provision), ink)
         v.text("setup-lang", s(desk, "language"), ink)
         lang_row(desk, chip, hot, mut v, 0, 7)
         lang_row(desk, chip, hot, mut v, 7, 7)

@@ -8,4 +8,4 @@ fi
 if [ -x /usr/bin/vapour ]; then
   /usr/bin/vapour status
 fi
-echo "Commands: boot opens the installer; open the live environment from the installer | vapour gaming status | sudo vapour update | sudo vapour-install | vapour themes | vapour usb list | vapour github login"
+echo "Commands: boot opens the installer; open the live environment from the installer | vapour gaming status | sudo vapour-install | run0 | vapour themes | vapour usb list | vapour github login"

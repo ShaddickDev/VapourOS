@@ -15,13 +15,13 @@ test "the preset and the iso profile share the image plan names" {
         assert fallback.contains(vapour_usb.FALLBACK_UKI)
         assert own.contains("linux /%INSTALL_DIR%/boot/x86_64/vmlinuz-linux\n")
         assert own.contains("initrd /%INSTALL_DIR%/boot/x86_64/initramfs-linux.img\n")
-        assert own.contains("lockdown=integrity") && own.contains("module.sig_enforce=1") && own.contains("lsm=landlock,lockdown,yama,integrity,bpf")
+        assert own.contains("lockdown=integrity") && own.contains("module.sig_enforce=1") && own.contains("lsm=landlock,lockdown,yama,integrity,apparmor,bpf")
         assert !own.contains("Fortnite / EAC Ready") && !own.contains("Fortnite/EAC Ready")
         assert own.contains("archisobasedir=%INSTALL_DIR%")
         assert own.contains("archisosearchuuid=%ARCHISO_UUID%")
         assert !own.contains("\nefi ") && !own.starts_with("efi ")
         assert fallback.contains("linux /%INSTALL_DIR%/boot/x86_64/vmlinuz-linux\n")
-        assert fallback.contains("nomodeset")
+        assert fallback.contains("nomodeset") && fallback.contains("lsm=landlock,lockdown,yama,integrity,apparmor,bpf")
         assert !fallback.contains("\nefi ") && !fallback.starts_with("efi ")
         let sysctl = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/sysctl.d/90-vapour-gaming.conf")?
         assert sysctl.contains("vm.max_map_count = 2147483642")
@@ -29,6 +29,13 @@ test "the preset and the iso profile share the image plan names" {
         assert svc.contains("/usr/bin/vapourised --on-connect --profile gaming")
         let live_enable: Option<str> = try std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/systemd/system/multi-user.target.wants/vapourised.service")
         assert live_enable.is_none()
+        assert std.sys.Fs.exists("packaging/arch/iso/airootfs/etc/systemd/system/multi-user.target.wants/nftables.service") ?? false
+        assert std.sys.Fs.exists("packaging/arch/iso/airootfs/etc/systemd/system/sysinit.target.wants/apparmor.service") ?? false
+        let nft = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/nftables.conf")?
+        assert nft.contains("table inet vapour") && nft.contains("policy drop") && nft.contains("policy accept")
+        assert nft.contains("tcp dport 80") && nft.contains("tcp dport 443") && nft.contains("tcp dport 22")
+        assert nft.contains("12/minute") && nft.contains("timeout 30s") && nft.contains("udp dport 68")
+        assert nft.contains("27036-27037") && nft.contains("192.168.0.0/16")
         let live_user = std.sys.Fs.read_text("packaging/arch/iso/airootfs/usr/lib/systemd/system/vapour-live-user.service")?
         assert live_user.contains("useradd") && live_user.contains("vapour")
         let hooks = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/mkinitcpio.conf.d/archiso.conf")?
@@ -82,6 +89,7 @@ test "the preset and the iso profile share the image plan names" {
         assert profile.contains("/usr/bin/vapour-notify") && profile.contains("/usr/bin/vapour-radio") && profile.contains("/usr/bin/vapour-install")
         let syslinux = std.sys.Fs.read_text("packaging/arch/iso/syslinux/syslinux.cfg")?
         assert syslinux.contains("vmlinuz-linux") && syslinux.contains("lockdown=integrity") && syslinux.contains("module.sig_enforce=1") && syslinux.contains("nomodeset")
+        assert syslinux.contains("lsm=landlock,lockdown,yama,integrity,apparmor,bpf")
         assert !syslinux.contains("Fortnite/EAC Ready")
         let blood_toml = std.sys.Fs.read_text("Blood.toml")?
         let ver = parse_toml_field(blood_toml, "toolchain")
@@ -98,6 +106,7 @@ test "the preset and the iso profile share the image plan names" {
         assert motd.contains("Fortnite has not been run") && !motd.contains("Fortnite/EAC kernel ready")
         assert motd.contains("vapourised` is present and not enabled") && motd.contains("sudo vapour-install")
         assert motd.contains("opens the installer") && motd.contains("Open the live environment")
+        assert motd.contains("run0") && !motd.contains("sudo vapour update")
         assert motd.contains("vapour github login") && motd.contains("ships no GitHub token")
         assert motd.contains("Session lock uses Super+L and a PIN")
         let bash_profile = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/skel/.bash_profile")?
@@ -113,6 +122,9 @@ test "the preset and the iso profile share the image plan names" {
         let packages = std.sys.Fs.read_text("packaging/arch/iso/packages.x86_64")?
         assert packages.contains("linux\n") && packages.contains("wayland\n") && !packages.contains("linux-lts\n")
         assert packages.contains("github-cli\n") && packages.contains("git\n") && !packages.contains("\ngh\n")
+        assert packages.contains("apparmor\n") && packages.contains("nftables\n") && packages.contains("sudo\n")
+        assert !packages.contains("ufw\n") && !packages.contains("firewalld\n") && !packages.contains("linux-firmware\n")
+        assert !packages.contains("steam\n") && !packages.contains("noto-fonts-cjk\n")
         let i: u32 = 0
         while i < vapour_install.IMAGE_PACKAGE_COUNT {
             let name = vapour_install.image_package(i)

@@ -79,6 +79,8 @@ pub fn configure_system(job: InstallJob, target: TargetDisk) -> str
     if !run_with_stdin("arch-chroot", [root.clone(), "chpasswd"], "root:${job.password}\n${job.user}:${job.password}\n") {
         return "error: could not set the account passwords\n"
     }
+    let session = write_installed_session(job)
+    if session.len() > 0 { return session }
     if !chroot_ok(["mkinitcpio", "-P"]) {
         return "error: mkinitcpio failed on the installed system\n"
     }

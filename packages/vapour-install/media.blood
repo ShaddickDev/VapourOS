@@ -4,7 +4,7 @@ namespace vapour_install
 // heavy desktop/gaming/GPU/LTS packages are provisioned online by `/usr/bin/vapourised`.
 // This package does not run mkarchiso or write a disk.
 
-pub const IMAGE_PACKAGE_COUNT: u32 = 68
+pub const IMAGE_PACKAGE_COUNT: u32 = 69
 pub const RUNS_MKARCHISO: bool = false
 pub const BUILDS_ISO: bool = false
 
@@ -77,6 +77,7 @@ pub fn image_package(index: u32) -> str {
     if index == 65 { return "xorg-xwayland" }
     if index == 66 { return "rsync" }
     if index == 67 { return "kbd" }
+    if index == 68 { return "apparmor" }
     ""
 }
 
@@ -98,6 +99,7 @@ pub fn live_medium_ready() -> bool {
     if !image_has("syslinux") || !image_has("wlroots0.20") || !image_has("vulkan-icd-loader") { return false }
     if !image_has("wireplumber") || !image_has("curl") || !image_has("sudo") || !image_has("scx-scheds") { return false }
     if !image_has("git") || !image_has("github-cli") { return false }
+    if !image_has("nftables") || !image_has("apparmor") || !image_has("sudo") { return false }
     if !image_has("shim") || !image_has("sbsigntools") || !image_has("mokutil") { return false }
     image_has("amd-ucode") && image_has("intel-ucode")
 }
