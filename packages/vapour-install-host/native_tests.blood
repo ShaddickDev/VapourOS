@@ -1,0 +1,39 @@
+namespace vapour_install_host
+
+priv const TREE_SHARE: str = "packaging/arch/iso/airootfs/usr/share/vapour/installed"
+
+priv fn tree_text(rel: str) -> str
+    needs { std.sys.Fs }
+    fails { std.sys.IoError, std.Malformed }
+{
+    std.sys.Fs.read_text("${TREE_SHARE}/${rel}")?
+}
+
+test "installed host files stay native and match the previous Blood text" {
+    provide { std.sys.Host } {
+        let profile = tree_text("skel/.bash_profile")?
+        assert profile.contains("/usr/bin/vapourwc -- /usr/bin/vapour-desk")
+        assert !profile.contains("vapour-install")
+        let motd = tree_text("motd")?
+        assert motd.contains("run0") && motd.contains("sudo")
+        assert !motd.contains("sudo vapour update` after connecting")
+        let wheel = tree_text("sudoers.d/wheel")?
+        assert wheel.contains("%wheel ALL=(ALL:ALL) ALL")
+        assert tree_text("mkinitcpio.conf")? == vapour_install.installed_mkinitcpio()
+        assert tree_text("mkinitcpio-encrypt.conf")? == vapour_install.installed_mkinitcpio_for(true)
+        assert tree_text("crypttab.in")?.replace("@LUKS_UUID@", "def") == vapour_install.installed_crypttab("def")
+        assert tree_text("boot/loader/loader.conf")? == vapour_install.installed_loader_conf()
+        assert tree_text("boot/loader/entries/windows.conf")? == vapour_install.installed_windows_entry()
+        assert tree_text("boot/loader/entries/vapour.conf.in")?.replace("@ROOT_UUID@", "abc") == vapour_install.installed_boot_entry_for("abc", "def", false)
+        assert tree_text("boot/loader/entries/vapour-luks.conf.in")?.replace("@LUKS_UUID@", "def") == vapour_install.installed_boot_entry_for("abc", "def", true)
+        assert tree_text("boot/syslinux/syslinux.cfg.in")?.replace("@ROOT_UUID@", "abc") == vapour_install.installed_syslinux_cfg_for("abc", "def", false)
+        assert tree_text("boot/syslinux/syslinux-luks.cfg.in")?.replace("@LUKS_UUID@", "def") == vapour_install.installed_syslinux_cfg_for("abc", "def", true)
+        let apparmor = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/apparmor.d/usr.bin.vapour-notify")?
+        assert apparmor.contains("/usr/bin/vapour-notify") && apparmor.contains("flags=(complain)")
+        let nft = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/nftables.conf")?
+        assert nft.contains("table inet vapour")
+        let live_profile = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/skel/.bash_profile")?
+        assert live_profile.contains("sudo /usr/bin/vapour-install")
+        assert !live_profile.contains("/usr/bin/vapourwc -- /usr/bin/vapour-desk")
+    }
+}

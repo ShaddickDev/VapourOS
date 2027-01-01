@@ -1,8 +1,8 @@
 namespace vapour_install_host
 
 // Install systemd-boot on UEFI, or syslinux on BIOS. Blood writes the
-// vapouros-boot contract and the loader text. Arch bootctl, syslinux, and
-// efibootmgr write the firmware files. linux-vapour is not built.
+// vapouros-boot contract and copies the native loader files. Arch bootctl,
+// syslinux, and efibootmgr write the firmware files. linux-vapour is not built.
 
 priv fn uefi_live() -> bool
     needs { std.sys.Fs }
@@ -29,15 +29,15 @@ priv fn install_uefi(target_disk: TargetDisk, uuid: str) -> str
     if !ensure_dir("${target}/boot/loader/entries") {
         return "error: could not create the systemd-boot loader directory\n"
     }
-    if !write_text("${target}/boot/loader/loader.conf", vapour_install.installed_loader_conf()) {
+    if !copy_native("boot/loader/loader.conf", "${target}/boot/loader/loader.conf") {
         return "error: could not write loader.conf\n"
     }
-    let entry = vapour_install.installed_boot_entry_for(uuid, target_disk.luks_uuid, target_disk.encrypt)
-    if !write_text("${target}/boot/loader/entries/vapour.conf", entry) {
+    let entry = installed_boot_entry_text(uuid, target_disk.luks_uuid, target_disk.encrypt)
+    if entry.len() == 0 || !write_text("${target}/boot/loader/entries/vapour.conf", entry) {
         return "error: could not write the VapourOS boot entry\n"
     }
     if std.sys.Fs.exists("${target}/boot/EFI/Microsoft/Boot/bootmgfw.efi") ?? false {
-        if !write_text("${target}/boot/loader/entries/windows.conf", vapour_install.installed_windows_entry()) {
+        if !copy_native("boot/loader/entries/windows.conf", "${target}/boot/loader/entries/windows.conf") {
             return "error: could not write the Windows boot entry\n"
         }
     }
@@ -54,8 +54,8 @@ priv fn install_bios(target_disk: TargetDisk, uuid: str) -> str
     if !ensure_dir("${target}/boot/syslinux") {
         return "error: could not create the syslinux directory\n"
     }
-    let cfg = vapour_install.installed_syslinux_cfg_for(uuid, target_disk.luks_uuid, target_disk.encrypt)
-    if !write_text("${target}/boot/syslinux/syslinux.cfg", cfg) {
+    let cfg = installed_syslinux_text(uuid, target_disk.luks_uuid, target_disk.encrypt)
+    if cfg.len() == 0 || !write_text("${target}/boot/syslinux/syslinux.cfg", cfg) {
         return "error: could not write syslinux.cfg\n"
     }
     let copied = run_ok("cp", ["-a", "/usr/lib/syslinux/bios/.", "${target}/boot/syslinux/"])
