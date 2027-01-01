@@ -71,6 +71,7 @@ pub fn on_cursor_button(listener: u64, event_ptr: u64) {
                 let slot = slot_for_input(srv, surf)
                 if slot >= 0 && !srv.x11[slot.to_u64()].override_redirect {
                     srv.wm.focused_slot = slot
+                    note_focus(mut srv.wm)
                     retile_and_focus(mut srv)
                 }
             }

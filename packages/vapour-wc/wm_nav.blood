@@ -1,27 +1,6 @@
 namespace vapour_wc
 
-// Focus cycle, workspace steps, and first/last window jumps for vpr-wc.
-
-pub fn cycle_focus(mut wm: WmState, delta: i32) {
-    let slots: Vec<i32> = []
-    for i in 0..MAX_WINDOWS {
-        let w = wm.windows[i]
-        if w.active && w.mapped && !w.minimized && w.workspace == wm.workspace { slots.push(i.to_i32()) }
-    }
-    if slots.len() == 0 {
-        wm.focused_slot = -1
-        return
-    }
-    let cur: i32 = 0
-    for i in 0..slots.len() {
-        if slots[i] == wm.focused_slot { cur = i.to_i32() }
-    }
-    let span = slots.len().to_i32()
-    let next = cur + delta
-    while next < 0 { next = next + span }
-    while next >= span { next = next - span }
-    wm.focused_slot = slots[next.to_u64()]
-}
+// First/last window jumps and workspace steps for vpr-wc.
 
 pub fn last_visible_slot(wm: WmState) -> i32 {
     let last: i32 = -1
@@ -34,10 +13,12 @@ pub fn last_visible_slot(wm: WmState) -> i32 {
 
 pub fn focus_home(mut wm: WmState) {
     wm.focused_slot = first_visible_slot(wm)
+    note_focus(mut wm)
 }
 
 pub fn focus_end(mut wm: WmState) {
     wm.focused_slot = last_visible_slot(wm)
+    note_focus(mut wm)
 }
 
 pub fn step_workspace(cur: u8, delta: i32) -> u8 {
@@ -45,21 +26,4 @@ pub fn step_workspace(cur: u8, delta: i32) -> u8 {
     let next = cur.to_i32() + delta
     let wrapped = if next < 1 { next + span } else if next > span { next - span } else { next }
     wrapped.to_u8()
-}
-
-pub fn switch_workspace(mut wm: WmState, ws: u8) {
-    if ws < 1 || ws > MAX_WORKSPACES { return }
-    wm.workspace = ws
-    wm.focused_slot = first_visible_slot(wm)
-}
-
-pub fn move_focused_to_workspace(mut wm: WmState, ws: u8) {
-    if ws < 1 || ws > MAX_WORKSPACES { return }
-    if wm.focused_slot < 0 || wm.focused_slot.to_u64() >= MAX_WINDOWS { return }
-    let idx = wm.focused_slot.to_u64()
-    if !wm.windows[idx].active { return }
-    wm.windows[idx].workspace = ws
-    if ws != wm.workspace {
-        wm.focused_slot = first_visible_slot(wm)
-    }
 }
