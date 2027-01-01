@@ -75,6 +75,7 @@ pub fn render_pkgbuild(blood_ver: str, blood_sha256: str) -> str {
       install -Dm755 "$${srcdir}/vapour-radio" "$${pkgdir}/usr/bin/vapour-radio"
       install -Dm755 "$${srcdir}/vapour-install" "$${pkgdir}/usr/bin/vapour-install"
       install -Dm755 "$${srcdir}/vapouros-boot" "$${pkgdir}/usr/bin/vapouros-boot"
+      install -Dm755 "$${startdir}/ajax/vapour-ajax" "$${pkgdir}/usr/bin/vapour-ajax"
       install -Dm644 "$${startdir}/iso/airootfs/etc/vapour/vapouros-boot.conf" "$${pkgdir}/etc/vapour/vapouros-boot.conf"
       cp -a "$${srcdir}/wgpu/lib/libwgpu_native.so"* "$${pkgdir}/usr/lib/" 2>/dev/null || {
         install -d "$${pkgdir}/usr/lib"

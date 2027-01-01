@@ -24,5 +24,5 @@ test "easy model setup and the Odysseus helper stay contained" {
     assert theme == 1 && offers_theme(themed) && is_contained(themed)
     assert !is_contained(LocalHelper { model_name: "other", ..themed })
     assert ODYSSEUS_NAME == "odysseus" && AJAX_MODEL == "ajax" && AJAX_BASE == "qwen3.5-9b"
-    assert !VENDORS_ODYSSEUS && !READS_DESKTOP
+    assert !VENDORS_ODYSSEUS && !READS_DESKTOP && AJAX_RUNS_CODE && !AJAX_FETCHES_WEIGHTS
 }

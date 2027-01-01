@@ -1,0 +1,96 @@
+namespace vapour_ai
+
+// Ajax code-execution policy. The planner names a host and refuses closed
+// areas. It does not fetch weights, read the desktop, or start a compositor.
+
+pub const AJAX_RUNS_CODE: bool = true
+pub const AJAX_FETCHES_WEIGHTS: bool = false
+pub const AJAX_TIMEOUT_S: u32 = 15
+pub const AJAX_MAX_CMD: u64 = 4096
+pub const AJAX_MAX_PROGRAM: u64 = 16384
+
+@derive(Copy)
+pub struct AjaxAsk {
+    pub user_asked: bool
+    pub confirmed: bool
+}
+
+priv fn lower_byte(b: u8) -> u8 {
+    if b >= 65 && b <= 90 { b + 32 } else { b }
+}
+
+priv fn word_byte(b: u8) -> bool {
+    (b >= 48 && b <= 57) || (b >= 65 && b <= 90) || (b >= 97 && b <= 122)
+}
+
+priv fn word_eq(word: str, lit: str) -> bool {
+    if word.len() != lit.len() { return false }
+    for i in 0..word.len() {
+        if lower_byte(word.byte(i)) != lit.byte(i) { return false }
+    }
+    true
+}
+
+priv fn word_forbidden(word: str) -> bool {
+    word_eq(word, "encryption")
+        || word_eq(word, "luks")
+        || word_eq(word, "keys")
+        || word_eq(word, "polkit")
+        || word_eq(word, "history")
+        || word_eq(word, "signatures")
+        || word_eq(word, "cryptsetup")
+        || word_eq(word, "pkexec")
+        || word_eq(word, "sbsign")
+}
+
+/// True when any token in `text` names a closed security area or tool.
+pub fn ajax_text_forbidden(text: str) -> bool {
+    let word = ""
+    for i in 0..text.len() {
+        let b = text.byte(i)
+        if word_byte(b) {
+            if b < 128 { word.push_byte(b) }
+        } else if word.len() > 0 {
+            if word_forbidden(word) { return true }
+            word = ""
+        }
+    }
+    word.len() > 0 && word_forbidden(word)
+}
+
+/// Host name from `/etc/os-release`. Omarchy and VapourOS are both accepted.
+pub fn ajax_host_name(os_id: str, id_like: str) -> str {
+    if word_eq(os_id, "omarchy") { return "omarchy" }
+    if word_eq(os_id, "vapouros") { return "vapouros" }
+    if word_eq(os_id, "arch") { return "arch" }
+    let like = id_like
+    if like.contains("arch") || like.contains("Arch") { return "arch" }
+    "other"
+}
+
+pub fn ajax_host_ok(host: str) -> bool {
+    host == "omarchy" || host == "vapouros" || host == "arch" || host == "other"
+}
+
+pub fn ajax_interpreter_ok(name: str) -> bool {
+    name == "bash" || name == "sh"
+}
+
+pub fn ajax_path_ok(path: str) -> bool {
+    path.len() > 0 && !path.contains("..") && path != "-"
+}
+
+/// A user-asked, confirmed command may run when it stays inside the size cap
+/// and names none of the closed areas.
+pub fn ajax_allows_run(ask: AjaxAsk, text: str) -> bool {
+    if !AJAX_RUNS_CODE || AJAX_FETCHES_WEIGHTS || READS_DESKTOP { return false }
+    if !ask.user_asked || !ask.confirmed { return false }
+    if text.trim().len() == 0 || text.len() > AJAX_MAX_CMD { return false }
+    !ajax_text_forbidden(text)
+}
+
+pub fn ajax_allows_program(ask: AjaxAsk, interpreter: str, source: str) -> bool {
+    if !ajax_interpreter_ok(interpreter) { return false }
+    if source.len() == 0 || source.len() > AJAX_MAX_PROGRAM { return false }
+    ajax_allows_run(ask, source)
+}

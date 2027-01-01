@@ -1,6 +1,7 @@
 namespace vapour_ai
 
-// Optional Odysseus helper. Ajax is a model name. Theme sync is an optional theme id.
+// Optional Odysseus helper. Ajax is the local model name and can run a
+// confirmed user command. Theme sync is an optional theme id.
 // The AGPL program is not vendored and the desktop is not read.
 
 pub const ODYSSEUS_NAME: str = "odysseus"

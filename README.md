@@ -20,7 +20,7 @@ The bar has four faces: Glyphs, Clock, Spaces, and Status. Super+B cycles them. 
 Blood is the main language of VapourOS programs. Other languages are used where the component uses them. This tree currently ships:
 
 - **Blood** (`anomalyco/blood` `v0.0.29`): VapourOS programs, including the `vapourised` daemon (`/usr/bin/vapourised`), the vpr-wc compositor (`vapour-wc`, `/usr/bin/vapourwc`), and the GUI clients (`vapour-desk`).
-- **bash**: live login profiles in `packaging/arch/iso/airootfs/etc/skel/.bash_profile` and `packaging/arch/iso/airootfs/root/.bash_profile`.
+- **bash**: live login profiles in `packaging/arch/iso/airootfs/etc/skel/.bash_profile` and `packaging/arch/iso/airootfs/root/.bash_profile`, and the Ajax host runner `packaging/arch/ajax/vapour-ajax`.
 - **systemd units**: live services and drop-ins under `packaging/arch/iso/airootfs/`.
 - **nftables**: host firewall rules in `packaging/arch/iso/airootfs/etc/nftables.conf`.
 - **AppArmor**: the live image enables `apparmor.service`. Kernel command lines include `apparmor` in `lsm=`.
@@ -101,6 +101,6 @@ BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test --guard
 VapourOS is released under the [MIT License](LICENSE).
 
 <!-- VAPOUR:DYNAMIC:START -->
-> Workspace `v2.0.0` · `anomalyco/blood` `v0.0.29` · **54 packages** · **481 `.blood` files** · **34529 lines** · **Blood is the main language of the VapourOS programs; other languages are used where the component uses them**
+> Workspace `v2.0.0` · `anomalyco/blood` `v0.0.29` · **54 packages** · **486 `.blood` files** · **34897 lines** · **Blood is the main language of the VapourOS programs; other languages are used where the component uses them**
 
 <!-- VAPOUR:DYNAMIC:END -->

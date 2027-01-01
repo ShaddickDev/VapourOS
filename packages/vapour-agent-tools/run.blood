@@ -1,0 +1,29 @@
+namespace vapour_agent_tools
+
+// Typed Ajax run tool. The planner allows a confirmed user command.
+// This package does not start a process.
+
+pub struct AjaxRun {
+    pub command: str
+    pub user_asked: bool
+    pub confirmed: bool
+    pub granted: u32
+    pub started_at_s: u64
+}
+
+/// True when the typed run is granted, inside the trial window, and allowed
+/// by the Ajax policy. Execution stays with the host.
+pub fn plan_ajax_run(req: AjaxRun) -> bool
+    needs { ToolClock }
+{
+    if (req.granted & CAP_RUN) != CAP_RUN { return false }
+    let ask = vapour_ai.AjaxAsk { user_asked: req.user_asked, confirmed: req.confirmed }
+    if !vapour_ai.ajax_allows_run(ask, req.command) { return false }
+    let call = ToolCall {
+        area: "ajax",
+        required_cap: CAP_RUN,
+        granted_caps: req.granted,
+        started_at_s: req.started_at_s,
+    }
+    dispatch(call)
+}

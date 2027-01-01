@@ -22,7 +22,7 @@ pub const CLI_HELP: str = "vapour — VapourOS system CLI
   vapour toolchain [status|check|update]  check the pinned anomalyco/blood release or update through SHA-256
   vapour recovery                         show installed-system recovery names. UKI fallback is not built
   vapour boot <CMD> [ARGS...]             run any vapouros-boot command (try `vapour boot help`)
-  vapour ai [ask TEXT|kind NAME]          default assistant Grok; other model kinds optional; no key and no weights
+  vapour ai [ask TEXT|kind NAME|ajax ...] default assistant Grok; Ajax can run a confirmed command; no key and no weights
   vapour lang [LOCALE]                    show the desk language. English is the fallback
   vapour msg <command>                    send a line to vpr-wc on wc.sock
   vapour help                             show this help"

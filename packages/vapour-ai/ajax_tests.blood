@@ -1,0 +1,24 @@
+namespace vapour_ai
+
+test "Ajax run policy accepts a user command and refuses closed areas" {
+    assert AJAX_RUNS_CODE && !AJAX_FETCHES_WEIGHTS && !READS_DESKTOP && !DOWNLOADS_WEIGHTS
+    assert AJAX_MODEL == "ajax" && AJAX_BASE == "qwen3.5-9b"
+    assert ajax_host_name("omarchy", "arch") == "omarchy"
+    assert ajax_host_name("vapouros", "arch") == "vapouros"
+    assert ajax_host_name("arch", "arch") == "arch"
+    assert ajax_host_name("ubuntu", "debian") == "other"
+    assert ajax_host_ok("omarchy") && ajax_host_ok("vapouros")
+    let asked = AjaxAsk { user_asked: true, confirmed: true }
+    assert ajax_allows_run(asked, "echo hello")
+    assert !ajax_allows_run(AjaxAsk { user_asked: false, confirmed: true }, "echo hello")
+    assert !ajax_allows_run(AjaxAsk { user_asked: true, confirmed: false }, "echo hello")
+    assert !ajax_allows_run(asked, "")
+    assert !ajax_allows_run(asked, "cryptsetup luksDump /dev/sda")
+    assert !ajax_allows_run(asked, "cat /etc/keys")
+    assert !ajax_allows_run(asked, "pkexec true")
+    assert ajax_text_forbidden("LUKS header") && ajax_text_forbidden("polkit")
+    assert !ajax_text_forbidden("echo monkeys")
+    assert ajax_allows_program(asked, "bash", "echo hi")
+    assert !ajax_allows_program(asked, "python", "print(1)")
+    assert ajax_path_ok("/tmp/ajax.sh") && !ajax_path_ok("../x") && !ajax_path_ok("-")
+}

@@ -1,0 +1,47 @@
+namespace vapour_agent_tools
+
+priv layer RunClock(t: u64): ToolClock {
+    fn now_seconds() -> u64 { t }
+}
+
+test "Ajax run tool stays gated and refuses closed areas" {
+    let ok = AjaxRun {
+        command: "echo hello",
+        user_asked: true,
+        confirmed: true,
+        granted: CAP_RUN,
+        started_at_s: 100,
+    }
+    let allowed = false
+    provide { RunClock(101) } {
+        allowed = plan_ajax_run(ok)
+    }
+    assert allowed
+
+    let expired = true
+    provide { RunClock(115) } {
+        expired = plan_ajax_run(ok)
+    }
+    assert !expired
+
+    let no_cap = AjaxRun { command: ok.command.clone(), granted: CAP_READ, ..ok }
+    let ran_no_cap = true
+    provide { RunClock(101) } {
+        ran_no_cap = plan_ajax_run(no_cap)
+    }
+    assert !ran_no_cap
+
+    let closed = AjaxRun { command: "cryptsetup luksDump disk", user_asked: true, confirmed: true, granted: CAP_RUN, started_at_s: 100 }
+    let ran_closed = true
+    provide { RunClock(101) } {
+        ran_closed = plan_ajax_run(closed)
+    }
+    assert !ran_closed
+
+    let quiet = AjaxRun { command: ok.command.clone(), confirmed: false, ..ok }
+    let ran_quiet = true
+    provide { RunClock(101) } {
+        ran_quiet = plan_ajax_run(quiet)
+    }
+    assert !ran_quiet
+}

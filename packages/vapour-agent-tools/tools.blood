@@ -10,6 +10,7 @@ pub service ToolClock {
 pub const CAP_READ: u32 = 1
 pub const CAP_DISPLAY: u32 = 2
 pub const CAP_LAYOUT: u32 = 4
+pub const CAP_RUN: u32 = 8
 
 /// Typed tool invocation checked against granted capability bits and forbidden areas.
 pub struct ToolCall {

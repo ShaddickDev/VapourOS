@@ -1,0 +1,162 @@
+#!/usr/bin/env bash
+# Ajax host runner for Arch Linux x86_64.
+# Works on Omarchy (Hyprland) and on VapourOS (vpr-wc). It does not start a
+# compositor, talk to Hyprland, fetch model weights, or read the desktop.
+
+set -euo pipefail
+
+TIMEOUT_S=15
+MAX_CMD=4096
+MAX_PROGRAM=16384
+
+usage() {
+  cat <<'EOF'
+vapour-ajax — run a command or a short program as Ajax
+  vapour-ajax                         show this help and the detected host
+  vapour-ajax host                    name Omarchy, VapourOS, Arch, or other
+  vapour-ajax run --confirm -- CMD    run argv and print stdout and stderr
+  vapour-ajax run --confirm --shell TEXT
+  vapour-ajax program --confirm bash FILE
+  Closed areas stay refused: encryption, luks, keys, polkit, history, signatures
+  Model weights are not downloaded. The desktop is not read.
+EOF
+}
+
+os_field() {
+  local key="$1"
+  local line
+  [[ -r /etc/os-release ]] || { printf ''; return; }
+  line="$(grep -E "^${key}=" /etc/os-release | head -n 1 || true)"
+  line="${line#${key}=}"
+  line="${line%\"}"
+  line="${line#\"}"
+  printf '%s' "$line"
+}
+
+host_name() {
+  local id like
+  id="$(os_field ID | tr '[:upper:]' '[:lower:]')"
+  like="$(os_field ID_LIKE | tr '[:upper:]' '[:lower:]')"
+  case "$id" in
+    omarchy) printf 'omarchy' ;;
+    vapouros) printf 'vapouros' ;;
+    arch) printf 'arch' ;;
+    *)
+      if [[ "$like" == *arch* ]]; then printf 'arch'; else printf 'other'; fi
+      ;;
+  esac
+}
+
+text_forbidden() {
+  local text word
+  text="$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')"
+  word=""
+  local i c
+  for ((i = 0; i < ${#text}; i++)); do
+    c="${text:i:1}"
+    if [[ "$c" =~ [a-z0-9] ]]; then
+      word+="$c"
+    elif [[ -n "$word" ]]; then
+      case "$word" in
+        encryption|luks|keys|polkit|history|signatures|cryptsetup|pkexec|sbsign) return 0 ;;
+      esac
+      word=""
+    fi
+  done
+  case "$word" in
+    encryption|luks|keys|polkit|history|signatures|cryptsetup|pkexec|sbsign) return 0 ;;
+  esac
+  return 1
+}
+
+refuse() {
+  printf 'error: %s\n' "$1" >&2
+  exit 1
+}
+
+print_result() {
+  local host="$1" label="$2" status="$3" stdout_file="$4" stderr_file="$5"
+  printf 'host: %s\n' "$host"
+  printf 'ajax: ajax (qwen3.5-9b, weights not fetched)\n'
+  printf 'request: %s\n' "$label"
+  printf 'status: %s\n' "$status"
+  printf 'stdout:\n'
+  cat "$stdout_file"
+  [[ -s "$stdout_file" && "$(tail -c 1 "$stdout_file" | wc -l)" -eq 0 ]] && printf '\n'
+  printf 'stderr:\n'
+  cat "$stderr_file"
+  [[ -s "$stderr_file" && "$(tail -c 1 "$stderr_file" | wc -l)" -eq 0 ]] && printf '\n'
+}
+
+run_captured() {
+  local host="$1" label="$2"
+  shift 2
+  local stdout_file stderr_file status
+  stdout_file="$(mktemp)"
+  stderr_file="$(mktemp)"
+  set +e
+  if command -v timeout >/dev/null 2>&1; then
+    timeout "$TIMEOUT_S" "$@" >"$stdout_file" 2>"$stderr_file"
+  else
+    "$@" >"$stdout_file" 2>"$stderr_file"
+  fi
+  status=$?
+  set -e
+  print_result "$host" "$label" "$status" "$stdout_file" "$stderr_file"
+  rm -f "$stdout_file" "$stderr_file"
+  return 0
+}
+
+host="$(host_name)"
+
+if [[ $# -eq 0 || "${1:-}" == "help" || "${1:-}" == "--help" ]]; then
+  printf 'host: %s\n' "$host"
+  usage
+  exit 0
+fi
+
+if [[ "$1" == "host" ]]; then
+  printf 'host: %s\ncompositor: unused\nweights: not fetched\n' "$host"
+  exit 0
+fi
+
+if [[ "$1" == "run" ]]; then
+  [[ "${2:-}" == "--confirm" ]] || refuse "Ajax run needs --confirm"
+  if [[ "${3:-}" == "--shell" ]]; then
+    shift 3
+    text="$*"
+    [[ -n "$text" ]] || refuse "Ajax run needs a command"
+    [[ ${#text} -le $MAX_CMD ]] || refuse "Ajax refused the command"
+    text_forbidden "$text" && refuse "Ajax refused the command"
+    run_captured "$host" "$text" bash -lc "$text"
+    exit 0
+  fi
+  if [[ "${3:-}" == "--" ]]; then
+    shift 3
+  else
+    shift 2
+  fi
+  [[ $# -gt 0 ]] || refuse "Ajax run needs a command"
+  text="$*"
+  [[ ${#text} -le $MAX_CMD ]] || refuse "Ajax refused the command"
+  text_forbidden "$text" && refuse "Ajax refused the command"
+  run_captured "$host" "$text" "$@"
+  exit 0
+fi
+
+if [[ "$1" == "program" ]]; then
+  [[ "${2:-}" == "--confirm" ]] || refuse "Ajax program needs --confirm bash|sh FILE"
+  interpreter="${3:-}"
+  path="${4:-}"
+  [[ "$interpreter" == "bash" || "$interpreter" == "sh" ]] || refuse "Ajax refused the program"
+  [[ -n "$path" && "$path" != "-" && "$path" != *..* ]] || refuse "Ajax refused the program"
+  [[ -f "$path" ]] || refuse "Ajax could not read $path"
+  size="$(wc -c < "$path" | tr -d ' ')"
+  [[ "$size" -gt 0 && "$size" -le $MAX_PROGRAM ]] || refuse "Ajax refused the program"
+  source_text="$(cat "$path")"
+  text_forbidden "$source_text" && refuse "Ajax refused the program"
+  run_captured "$host" "$interpreter $path" "$interpreter" "$path"
+  exit 0
+fi
+
+refuse "unknown Ajax command $1"

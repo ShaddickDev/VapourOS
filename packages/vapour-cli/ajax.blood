@@ -1,0 +1,166 @@
+namespace vapour_cli
+
+// Host path for Ajax. A confirmed user request runs a command or a short
+// bash/sh program and returns the output. Weights are not fetched.
+
+pub const AJAX_HELP: str = "vapour ai ajax — run a command or a short program as Ajax
+  vapour ai ajax                         show this help and the detected host
+  vapour ai ajax host                    name Omarchy, VapourOS, Arch, or other
+  vapour ai ajax run --confirm -- CMD    run argv and print stdout and stderr
+  vapour ai ajax run --confirm --shell TEXT
+  vapour ai ajax program --confirm bash FILE
+  Closed areas stay refused: encryption, luks, keys, polkit, history, signatures
+  Model weights are not downloaded. The desktop is not read."
+
+priv fn ajax_read_trimmed(path: str) -> str
+    needs { std.sys.Fs }
+{
+    let text: Option<str> = try std.sys.Fs.read_text(path)
+    let .Some(s) = text else { return "" }
+    s.trim()
+}
+
+priv fn os_field(text: str, key: str) -> str {
+    for line in text.lines() {
+        let trimmed = line.trim()
+        if trimmed.starts_with("${key}=") {
+            let raw = trimmed[key.len() + 1..trimmed.len()]
+            if raw.starts_with("\"") && raw.ends_with("\"") && raw.len() >= 2 {
+                return raw[1..raw.len() - 1].clone()
+            }
+            return raw.clone()
+        }
+    }
+    ""
+}
+
+pub fn detect_ajax_host() -> str
+    needs { std.sys.Fs }
+{
+    let text = ajax_read_trimmed("/etc/os-release")
+    vapour_ai.ajax_host_name(os_field(text, "ID"), os_field(text, "ID_LIKE"))
+}
+
+priv fn status_code(out: std.sys.Output) -> u8 {
+    match out.status { .Code { code } => code, _ => 1 }
+}
+
+priv fn run_argv(argv: Vec<str>) -> std.sys.Output
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let timed = std.sys.Fs.exists("/usr/bin/timeout") ?? false
+    let args: Vec<str> = []
+    let program = if timed { "timeout" } else { argv[0].clone() }
+    if timed {
+        args.push("${vapour_ai.AJAX_TIMEOUT_S}")
+        for a in argv { args.push(a.clone()) }
+    } else {
+        let i: u64 = 1
+        while i < argv.len() {
+            args.push(argv[i].clone())
+            i = i + 1
+        }
+    }
+    let base = std.sys.command(program)
+    let cmd = std.sys.Command { args: args.clone(), ..base }
+    let out_opt: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+    let .Some(out) = out_opt else {
+        return std.sys.Output { stdout: "", stderr: "error: Ajax could not start the command\n", status: .Code { code: 127 } }
+    }
+    out
+}
+
+priv fn format_run(host: str, label: str, out: std.sys.Output) -> str {
+    let code = status_code(out)
+    let text = "host: ${host}\najax: ${vapour_ai.AJAX_MODEL} (${vapour_ai.AJAX_BASE}, weights not fetched)\nrequest: ${label}\nstatus: ${code}\nstdout:\n${out.stdout}"
+    if !text.ends_with("\n") { text.push("\n") }
+    text.push("stderr:\n${out.stderr}")
+    if !text.ends_with("\n") { text.push("\n") }
+    text
+}
+
+priv fn join_from(args: [str], start: u64) -> str {
+    let out = ""
+    let i = start
+    while i < args.len() {
+        if out.len() > 0 { out.push(" ") }
+        out.push(args[i].clone())
+        i = i + 1
+    }
+    out
+}
+
+priv fn confirmed_at(args: [str], index: u64) -> bool {
+    args.len() > index && args[index] == "--confirm"
+}
+
+priv fn handle_run(args: [str], host: str) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if !confirmed_at(args, 3) {
+        return "error: Ajax run needs --confirm\n${AJAX_HELP}\n"
+    }
+    if args.len() >= 6 && args[4] == "--shell" {
+        let text = join_from(args, 5)
+        let ask = vapour_ai.AjaxAsk { user_asked: true, confirmed: true }
+        if !vapour_ai.ajax_allows_run(ask, text) {
+            return "error: Ajax refused the command\n"
+        }
+        let argv: Vec<str> = ["bash", "-lc", text.clone()]
+        return format_run(host, text, run_argv(argv))
+    }
+    let start: u64 = if args.len() >= 5 && args[4] == "--" { 5 } else { 4 }
+    if args.len() <= start {
+        return "error: Ajax run needs a command\n${AJAX_HELP}\n"
+    }
+    let text = join_from(args, start)
+    let ask = vapour_ai.AjaxAsk { user_asked: true, confirmed: true }
+    if !vapour_ai.ajax_allows_run(ask, text) {
+        return "error: Ajax refused the command\n"
+    }
+    let argv: Vec<str> = []
+    let i = start
+    while i < args.len() {
+        argv.push(args[i].clone())
+        i = i + 1
+    }
+    format_run(host, text, run_argv(argv))
+}
+
+priv fn handle_program(args: [str], host: str) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if !confirmed_at(args, 3) || args.len() < 6 {
+        return "error: Ajax program needs --confirm bash|sh FILE\n${AJAX_HELP}\n"
+    }
+    let interpreter = args[4].clone()
+    let path = args[5].clone()
+    if !vapour_ai.ajax_interpreter_ok(interpreter) || !vapour_ai.ajax_path_ok(path) {
+        return "error: Ajax refused the program\n"
+    }
+    let source_opt: Option<str> = try std.sys.Fs.read_text(path)
+    let .Some(source) = source_opt else {
+        return "error: Ajax could not read `${path}`\n"
+    }
+    let ask = vapour_ai.AjaxAsk { user_asked: true, confirmed: true }
+    if !vapour_ai.ajax_allows_program(ask, interpreter, source) {
+        return "error: Ajax refused the program\n"
+    }
+    let argv: Vec<str> = [interpreter.clone(), path.clone()]
+    format_run(host, "${interpreter} ${path}", run_argv(argv))
+}
+
+pub fn handle_ajax(args: [str]) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let host = detect_ajax_host()
+    if args.len() < 3 || args[2] == "help" || args[2] == "--help" {
+        return "host: ${host}\n${AJAX_HELP}\n"
+    }
+    if args[2] == "host" {
+        return "host: ${host}\ncompositor: unused\nweights: not fetched\n"
+    }
+    if args[2] == "run" { return handle_run(args, host) }
+    if args[2] == "program" { return handle_program(args, host) }
+    "error: unknown Ajax command `${args[2]}`\n${AJAX_HELP}\n"
+}
