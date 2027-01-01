@@ -1,0 +1,188 @@
+namespace vapour_install_host
+
+// Start the existing Wayland session from the installer, then return.
+// The same environment the live tty1 profile used is set here.
+
+pub const LIVE_COMPOSITOR: str = "/usr/bin/vapourwc"
+pub const LIVE_DESK: str = "/usr/bin/vapour-desk"
+
+priv fn env_text(name: str) -> str
+    needs { std.sys.Env }
+{
+    let .Some(v) = std.sys.Env.var(name) else { return "" }
+    v
+}
+
+priv fn live_user() -> str
+    needs { std.sys.Env, std.sys.Process }
+{
+    let sudo_user = env_text("SUDO_USER")
+    if sudo_user.len() > 0 && sudo_user != "root" { return sudo_user }
+    let user = env_text("USER")
+    if user.len() > 0 && user != "root" { return user }
+    let named = run_capture("id", ["-un", "vapour"])
+    let .Some(text) = named else { return "vapour" }
+    if text.trim().len() > 0 { return text.trim() }
+    "vapour"
+}
+
+priv fn live_uid(user: str) -> str
+    needs { std.sys.Process }
+{
+    let named = run_capture("id", ["-u", user.clone()])
+    let .Some(text) = named else { return "" }
+    text.trim()
+}
+
+priv fn live_home(user: str) -> str {
+    if user == "root" { return "/root" }
+    "/home/${user}"
+}
+
+priv fn vulkan_icd() -> str
+    needs { std.sys.Fs }
+{
+    if std.sys.Fs.exists("/usr/share/vulkan/icd.d/lvp_icd.json") ?? false {
+        return "/usr/share/vulkan/icd.d/lvp_icd.json"
+    }
+    if std.sys.Fs.exists("/usr/share/vulkan/icd.d/virtio_icd.json") ?? false {
+        return "/usr/share/vulkan/icd.d/virtio_icd.json"
+    }
+    ""
+}
+
+priv fn library_path() -> str
+    needs { std.sys.Env }
+{
+    let prev = env_text("LD_LIBRARY_PATH")
+    if prev.len() == 0 { return "/usr/lib" }
+    if prev.starts_with("/usr/lib") { return prev }
+    "/usr/lib:${prev}"
+}
+
+priv fn prepare_runtime(user: str, uid: str) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if uid.len() == 0 { return "error: could not read the live user id\n" }
+    let dir = "/run/user/${uid}"
+    if !ensure_dir(dir) { return "error: could not create ${dir}\n" }
+    if uid_is_root() {
+        if !run_ok("chown", ["${user}:${user}", dir.clone()]) { return "error: could not own ${dir}\n" }
+    }
+    if !run_ok("chmod", ["700", dir.clone()]) { return "error: could not chmod ${dir}\n" }
+    ""
+}
+
+priv fn session_env(user: str, uid: str) -> Vec<str>
+    needs { std.sys.Env, std.sys.Fs }
+{
+    let args: Vec<str> = []
+    args.push("HOME=${live_home(user)}")
+    args.push("USER=${user}")
+    args.push("LOGNAME=${user}")
+    args.push("XDG_RUNTIME_DIR=/run/user/${uid}")
+    args.push("XDG_SESSION_TYPE=wayland")
+    args.push("WLR_RENDERER_ALLOW_SOFTWARE=1")
+    args.push("WGPU_BACKEND=vulkan")
+    let icd = vulkan_icd()
+    if icd.len() > 0 { args.push("VK_ICD_FILENAMES=${icd}") }
+    args.push("LD_LIBRARY_PATH=${library_path()}")
+    args
+}
+
+priv fn as_live_user(user: str, program: str, argv: Vec<str>) -> (str, Vec<str>)
+    needs { std.sys.Process }
+{
+    if uid_is_root() && user != "root" {
+        let args: Vec<str> = ["-n", "-u", user.clone(), "--", program.clone()]
+        for a in argv { args.push(a.clone()) }
+        return ("sudo", args)
+    }
+    (program.clone(), argv.clone())
+}
+
+priv fn run_tty(program: str, argv: Vec<str>) -> bool
+    needs { std.sys.Process }
+{
+    let base = std.sys.command(program)
+    let cmd = std.sys.Command { args: argv.clone(), ..base }
+    let opts = std.sys.SpawnOptions {
+        stdin: .Inherit, stdout: .Inherit, stderr: .Inherit,
+        own_group: false, reset_sigpipe: true, detached: false,
+    }
+    let child_opt: Option<std.sys.IoChild> = try std.sys.spawn_io(cmd, opts)
+    match move child_opt {
+        .Some(child) => {
+            let status_opt: Option<std.sys.Exit> = try std.sys.IoChild.wait(move child)
+            match status_opt {
+                .Some(st) => match st { .Code { code } => code == 0, _ => false },
+                .None => false,
+            }
+        },
+        .None => false,
+    }
+}
+
+priv fn spawn_live(program: str, argv: Vec<str>) -> bool
+    needs { std.sys.Process }
+{
+    let base = std.sys.command(program)
+    let cmd = std.sys.Command { args: argv.clone(), ..base }
+    let opts = std.sys.SpawnOptions {
+        stdin: .Null, stdout: .Null, stderr: .Null,
+        own_group: true, reset_sigpipe: true, detached: true,
+    }
+    let child_opt: Option<std.sys.IoChild> = try std.sys.spawn_io(cmd, opts)
+    match move child_opt {
+        .Some(child) => {
+            let dr = std.sys.IoChild.detach(move child)
+            match move dr {
+                .Ok(_) => true,
+                .Err(e) => {
+                    let std.sys.IoDetachError { child: ch, error: _ } = move e
+                    std.sys.IoChild.abort(move ch)
+                    false
+                },
+            }
+        },
+        .None => false,
+    }
+}
+
+priv fn start_notify(user: str, env_args: Vec<str>)
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if !(std.sys.Fs.exists("/usr/bin/vapour-notify") ?? false) { return }
+    let args = env_args.clone()
+    args.push("/usr/bin/vapour-notify")
+    args.push("serve")
+    let (program, argv) = as_live_user(user, "env", args)
+    if !spawn_live(program, argv) { return }
+}
+
+pub fn open_live() -> str
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio }
+{
+    if env_text("WAYLAND_DISPLAY").len() > 0 {
+        return "The live environment is already running.\n"
+    }
+    if !(std.sys.Fs.exists(LIVE_COMPOSITOR) ?? false) || !(std.sys.Fs.exists(LIVE_DESK) ?? false) {
+        return "error: the live environment needs ${LIVE_COMPOSITOR} and ${LIVE_DESK}\n"
+    }
+    let user = live_user()
+    let uid = live_uid(user)
+    let ready = prepare_runtime(user, uid)
+    if ready.len() > 0 { return ready }
+    let env_args = session_env(user, uid)
+    start_notify(user, env_args)
+    say("Launching VapourOS Pure Blood Wayland Compositor (vapourwc + vapour-desk)...\n")
+    let args = env_args.clone()
+    args.push(LIVE_COMPOSITOR.clone())
+    args.push("--")
+    args.push(LIVE_DESK.clone())
+    let (program, argv) = as_live_user(user, "env", args)
+    if run_tty(program, argv) {
+        return "The live environment exited. Choose install or open it again.\n"
+    }
+    "vapourwc exited. Choose install or open the live environment again.\n"
+}

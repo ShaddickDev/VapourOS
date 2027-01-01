@@ -3,9 +3,10 @@ namespace vapour_cli
 // Start the guided disk installer. App installs stay in install.blood.
 
 pub const SETUP_HELP: str = "vapour setup — install VapourOS from the live image onto a disk
-  vapour setup                 start the guided installer (`sudo vapour-install`)
+  vapour setup                 start the installer (`sudo vapour-install`)
   vapour setup --plan          list disks and the planned layout; writes nothing
   vapour setup help            show this help
+Boot opens the installer. The live environment is opened from the installer.
 A whole disk is wiped only after you confirm it and type WIPE. A free-space install needs INSTALL."
 
 priv fn installer_bin() -> str

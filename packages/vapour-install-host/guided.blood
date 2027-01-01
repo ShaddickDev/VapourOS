@@ -65,7 +65,7 @@ pub fn guided() -> str
     job.confirmed = true
     let result = apply_install(job)
     if result.starts_with("ok:") {
-        let reboot = ask("Type reboot to restart now, or press Enter to stay in the live session: ")
+        let reboot = ask("Type reboot to restart now, or press Enter to return to the installer: ")
         if reboot == "reboot" {
             let started = run_ok("systemctl", ["reboot"])
             if !started { return "${result}error: reboot failed; reboot by hand after removing the live media\n" }

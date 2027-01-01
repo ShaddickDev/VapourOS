@@ -1,14 +1,15 @@
 # Install VapourOS to disk
 
-The published ISO is a live image. Booting it does not write a disk. The install path is a guided text flow on that live session.
+The published ISO is a live image. Booting it does not write a disk. Boot opens the installer. The live environment is opened from that installer.
 
 ## Start
 
-1. Boot the live ISO (BIOS or UEFI). The live user is `vapour`.
-2. Open a terminal, or pick **Install to disk** in the Super+Space menu.
-3. Run `sudo vapour-install`, or `vapour setup`.
+1. Boot the live ISO (BIOS or UEFI). The live user is `vapour`. tty1 opens the installer.
+2. Choose **Install VapourOS to disk**, or **Open the live environment**.
+3. Opening the live environment starts `/usr/bin/vapourwc -- /usr/bin/vapour-desk`. When that session exits, the installer choice returns.
+4. From a live shell, `sudo vapour-install` or `vapour setup` starts the same installer. The Super+Space menu can still open **Install to disk**.
 
-`vapour-install --plan` lists disks and the planned layout. It writes nothing.
+`vapour-install --plan` lists disks and the planned layout. It writes nothing and does not start the desktop. Unattended flags also skip the desktop.
 
 ## What the installer asks
 

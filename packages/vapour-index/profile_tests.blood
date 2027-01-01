@@ -97,8 +97,12 @@ test "the preset and the iso profile share the image plan names" {
         let motd = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/motd")?
         assert motd.contains("Fortnite has not been run") && !motd.contains("Fortnite/EAC kernel ready")
         assert motd.contains("vapourised` is present and not enabled") && motd.contains("sudo vapour-install")
+        assert motd.contains("opens the installer") && motd.contains("Open the live environment")
         assert motd.contains("vapour github login") && motd.contains("ships no GitHub token")
         assert motd.contains("Session lock uses Super+L and a PIN")
+        let bash_profile = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/skel/.bash_profile")?
+        assert bash_profile.contains("sudo /usr/bin/vapour-install") && bash_profile.contains("open the live environment from the installer")
+        assert !bash_profile.contains("/usr/bin/vapourwc -- /usr/bin/vapour-desk")
         let pkgbuild = render_pkgbuild(ver, sha)
         assert pkgbuild.contains("pkgname=vapouros-blood")
         assert pkgbuild.contains("_bloodver=${ver}")

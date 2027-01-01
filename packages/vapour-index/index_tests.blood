@@ -17,6 +17,8 @@ test "fuzzy matcher and dynamic README release splice work deterministically" {
     assert !downloads.contains("vapour-media-installer-x86_64")
     assert !downloads.contains(vapour_usb.LINUX_DOWNLOAD)
     assert downloads.contains("[v${PUBLISHED_VERSION}]") && downloads.contains("workspace `v${vapour_usb.RELEASE_VERSION}`") && !downloads.contains("pending") && !downloads.contains("| Artifact")
+    assert downloads.contains("Boot opens the installer") && downloads.contains("Open the live environment")
+    assert !downloads.contains("From the live session")
 
     let doc = "# Title\n${DYNAMIC_START}\nold\n${DYNAMIC_END}\nFooter\n"
     let spliced = splice_dynamic_section(doc, block)?
