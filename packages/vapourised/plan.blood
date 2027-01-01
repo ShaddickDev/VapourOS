@@ -3,7 +3,7 @@ namespace vapourised
 // Pure provisioning planner for `/usr/bin/vapourised`.
 // Auto-matches detected PCI GPU vendors to Arch Vulkan/firmware packages, enables
 // `[multilib]` for 32-bit Steam/Proton/Wine packages, and plans online system updates.
-// The live ISO stays slim. Installed first boot provisions online. Manual `vapour update` is a retry.
+// The live ISO already carries firmware and Vulkan drivers. Installed first boot provisions online. Manual `vapour update` is a retry.
 // This plan does not install linux-vapour or linux-cachyos-eac.
 
 pub const STATE_DIR: str = "/var/lib/vapour"
