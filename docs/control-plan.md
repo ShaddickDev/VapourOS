@@ -73,7 +73,7 @@ Display stages a Plasma 6 image description: `wp_color_manager_v1` version 3. Th
 
 ## Boot scene
 
-Boot adds the four-stage scene: Firmware, Unlock, Services, Desktop. Hold clamps to 4000 ms. Dissolve clamps to 1000. The theme id stays the background theme. Plymouth is not used. The mkinitcpio preset does not name a splash bitmap. Early firmware has no Blood window. Customisation is this loop.
+Boot adds the four-stage scene: Firmware, Unlock, Services, Desktop. Hold clamps to 4000 ms. Dissolve clamps to 1000. The theme id stays the background theme. Plymouth is not used. The mkinitcpio preset does not name a splash bitmap. Early firmware has no Blood window. Firmware POST still belongs to the board. Once VapourOS draws, the session boot cinematic shows the theme sky on frames 0–2, then the full sky. Those frames carry no logo. The bar keeps the logo as chrome. Customisation is this loop.
 
 ## Install image
 

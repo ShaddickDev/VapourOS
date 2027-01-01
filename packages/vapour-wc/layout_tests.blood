@@ -1,0 +1,45 @@
+namespace vapour_wc
+
+test "workspaces remember focus, arrows move by tile, gaps keep an outer inset, and Super+Space opens the menu" {
+    assert resolve_keybind(WLR_MOD_LOGO, XKB_KEY_Q) is .CloseFocused
+    assert resolve_keybind(WLR_MOD_LOGO, XKB_KEY_SPACE) is .OpenMenu
+    assert resolve_keybind(WLR_MOD_LOGO, XKB_KEY_LEFT) is .FocusPrev
+    assert resolve_keybind(WLR_MOD_LOGO, XKB_KEY_RIGHT) is .FocusNext
+    assert resolve_keybind(WLR_MOD_LOGO, XKB_KEY_UP) is .FocusUp
+    assert resolve_keybind(WLR_MOD_LOGO, XKB_KEY_DOWN) is .FocusDown
+    assert outer_gap_for(0) == 0 && outer_gap_for(12) == 18 && outer_gap_for(8) == 14
+
+    let wm = fresh_wm(1920, 1080)
+    assert wm.gap_px == 12 && wm.gap_out_px == 18
+    let desk = register_window(mut wm, 100, 200, 300)
+    map_window(mut wm, desk)
+    let left = register_window(mut wm, 101, 201, 301)
+    map_window(mut wm, left)
+    let right = register_window(mut wm, 102, 202, 302)
+    map_window(mut wm, right)
+    assert wm.focused_slot == right
+    let tiled = compute_placements(wm)
+    assert tiled[left.to_u64()].rect.x < tiled[right.to_u64()].rect.x
+    assert tiled[left.to_u64()].rect.y >= BAR_PX + 18
+    focus_dir(mut wm, -1, 0)
+    assert wm.focused_slot == left
+    focus_dir(mut wm, 1, 0)
+    assert wm.focused_slot == right
+    focus_dir(mut wm, 0, -1)
+    assert wm.focused_slot == right
+
+    wm.focused_slot = left
+    note_focus(mut wm)
+    switch_workspace(mut wm, 4)
+    assert wm.workspace == 4 && wm.focused_slot == -1
+    switch_workspace(mut wm, 1)
+    assert wm.workspace == 1 && wm.focused_slot == left
+
+    focus_shell(mut wm)
+    assert wm.focused_slot == desk && keyboard_surface(wm) == 200
+
+    wm.gap_px = 0
+    wm.gap_out_px = outer_gap_for(0)
+    let tight = compute_placements(wm)
+    assert tight[left.to_u64()].rect.y >= BAR_PX && tight[left.to_u64()].rect.y < BAR_PX + 18
+}

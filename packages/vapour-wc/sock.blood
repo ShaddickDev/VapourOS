@@ -37,7 +37,7 @@ priv fn reply_line(srv: Server) -> str {
         .Float => "Float",
     }
     let locked = if srv.locked { "1" } else { "0" }
-    "ok: workspace ${srv.wm.workspace} layout ${layout} gap ${srv.wm.gap_px} locked ${locked}\n"
+    "ok: workspace ${srv.wm.workspace} layout ${layout} gap ${srv.wm.gap_px} gapout ${srv.wm.gap_out_px} locked ${locked}\n"
 }
 
 pub fn poll_sock(mut srv: Server)
