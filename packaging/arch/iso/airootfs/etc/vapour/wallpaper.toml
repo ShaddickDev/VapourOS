@@ -1,0 +1,8 @@
+# VapourOS Default Wallpaper Profile (ISO -> First Boot -> Desktop)
+theme = "stardust"
+mode = "still"
+still_plate = "/usr/share/vapour/plates/stardust.jpg"
+live_preset = "nebula-drift"
+live_hz = 24
+scrim_percent = 42
+pause_on_fullscreen = true

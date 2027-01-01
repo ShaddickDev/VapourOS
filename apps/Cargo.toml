@@ -4,6 +4,7 @@ members = [
     "vapour-core",
     "vapour-installer",
     "vapour-control",
+    "vapour-walld",
 ]
 
 [workspace.package]

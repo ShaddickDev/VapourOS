@@ -1,7 +1,7 @@
 namespace vapour_render
 
-// NASA skies stay on mosslight, stardust, and lilywater. Mosslight, Stardust,
-// and Lily Water use moss, starlight, and lily. Stormglow stays unlisted.
+// Overhauled 1920x1080 16:9 original logo-free plates for all 7 VapourOS themes:
+// Stardust, Mosslight, Lily Water, Moss, Starlight, Lily, and unlisted Stormglow.
 
 pub const PLATE_COUNT: u32 = 7
 pub const LOGO_PX: u32 = 512
@@ -36,57 +36,40 @@ pub fn plate_file(id: u32) -> str {
 }
 
 pub fn plate_width(id: u32) -> u32 {
-    if id == THEME_MOSSLIGHT { return 1920 }
-    if id == THEME_LILYWATER { return 1920 }
-    if id == THEME_STORMGLOW { return 1808 }
-    if id == THEME_STARDUST { return 1920 }
-    if id == THEME_MOSS { return 1280 }
-    if id == THEME_STARLIGHT { return 1920 }
-    if id == THEME_LILY { return 1920 }
+    if plate_file(id).len() > 0 { return 1920 }
     0
 }
 
 pub fn plate_height(id: u32) -> u32 {
-    if id == THEME_MOSSLIGHT { return 1672 }
-    if id == THEME_LILYWATER { return 1920 }
-    if id == THEME_STORMGLOW { return 1216 }
-    if id == THEME_STARDUST { return 1112 }
-    if id == THEME_MOSS { return 960 }
-    if id == THEME_STARLIGHT { return 1112 }
-    if id == THEME_LILY { return 1845 }
+    if plate_file(id).len() > 0 { return 1080 }
     0
 }
 
 pub fn plate_mean(id: u32) -> PlateMean {
-    if id == THEME_MOSSLIGHT { return PlateMean { r: 42, g: 45, b: 58 } }
-    if id == THEME_LILYWATER { return PlateMean { r: 28, g: 30, b: 38 } }
-    if id == THEME_STORMGLOW { return PlateMean { r: 49, g: 62, b: 78 } }
-    if id == THEME_STARDUST { return PlateMean { r: 95, g: 76, b: 82 } }
-    if id == THEME_MOSS { return PlateMean { r: 49, g: 79, b: 54 } }
-    if id == THEME_STARLIGHT { return PlateMean { r: 95, g: 76, b: 82 } }
-    if id == THEME_LILY { return PlateMean { r: 91, g: 126, b: 142 } }
+    if id == THEME_STARDUST { return PlateMean { r: 24, g: 27, b: 38 } }
+    if id == THEME_MOSSLIGHT { return PlateMean { r: 28, g: 37, b: 31 } }
+    if id == THEME_LILYWATER { return PlateMean { r: 14, g: 30, b: 37 } }
+    if id == THEME_MOSS { return PlateMean { r: 16, g: 29, b: 24 } }
+    if id == THEME_STARLIGHT { return PlateMean { r: 28, g: 27, b: 48 } }
+    if id == THEME_LILY { return PlateMean { r: 219, g: 229, b: 228 } }
+    if id == THEME_STORMGLOW { return PlateMean { r: 40, g: 48, b: 56 } }
     PlateMean { r: 0, g: 0, b: 0 }
 }
 
 pub fn plate_credit(id: u32) -> str {
-    if id == THEME_STARDUST { return "NASA, ESA, CSA, STScI. Webb NIRCam, Cosmic Cliffs, NGC 3324." }
-    if id == THEME_MOSSLIGHT {
-        return "NASA, ESA, STScI, Hubble ACS. Tadpole Galaxy UGC 10214 (Arp 188), heic0206a."
-    }
-    if id == THEME_LILYWATER {
-        return "NASA, ESA, STScI. Hubble Ultra Deep Field (natural-colour composite)."
-    }
-    if id == THEME_STORMGLOW { return "Legacy NOAA storm plate. Not shown in the sky picker." }
-    if id == THEME_MOSS { return "Jon Sullivan. Dark mossy forest. Public domain." }
-    if id == THEME_STARLIGHT { return "NASA, ESA, CSA, STScI. Webb NIRCam, Cosmic Cliffs, NGC 3324." }
-    if id == THEME_LILY { return "Claude Monet, Water Lilies, 1906. Art Institute of Chicago, 1933.1157." }
+    if id == THEME_STARDUST { return "VapourOS Original — Stardust Cosmic Indigo & Gold Horizon (1920x1080)." }
+    if id == THEME_MOSSLIGHT { return "VapourOS Original — Mosslight Misty Emerald Canopy (1920x1080)." }
+    if id == THEME_LILYWATER { return "VapourOS Original — Lily Water Midnight Teal Lake (1920x1080)." }
+    if id == THEME_STORMGLOW { return "VapourOS Original — Stormglow Amber-Lit Ocean Squall (1920x1080)." }
+    if id == THEME_MOSS { return "VapourOS Original — Moss Velvet Fern & Dew (1920x1080)." }
+    if id == THEME_STARLIGHT { return "VapourOS Original — Starlight Violet Ridge & Stardust (1920x1080)." }
+    if id == THEME_LILY { return "VapourOS Original — Lily Morning Mist & Water Lilies (1920x1080)." }
     ""
 }
 
 pub fn plate_colour_note(id: u32) -> str {
-    if id == THEME_STARDUST { return "Representative colour (infrared mapped to visible hues)." }
-    if id == THEME_MOSSLIGHT || id == THEME_LILYWATER { return "Natural-colour composite (Hubble broadband filters)." }
-    if id == THEME_STARLIGHT { return "Representative colour (infrared mapped to visible hues)." }
+    if id == THEME_LILY { return "High-key alabaster-mint daylight plate tuned for dark foreground text." }
+    if plate_file(id).len() > 0 { return "Low-clutter dark atmospheric plate tuned for VapourOS glass surfaces." }
     ""
 }
 

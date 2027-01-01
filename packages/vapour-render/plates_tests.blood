@@ -1,36 +1,33 @@
 namespace vapour_render
 
-test "picker skies have NASA plates; storm is not listed" {
+test "all 7 overhauled plates are uniform 1920x1080 with calibrated means" {
     assert theme_spec(THEME_STARDUST).listed_in_picker && theme_spec(THEME_MOSSLIGHT).listed_in_picker
     assert theme_spec(THEME_LILYWATER).listed_in_picker && !theme_spec(THEME_STORMGLOW).listed_in_picker
-    let picker = [THEME_STARDUST, THEME_MOSSLIGHT, THEME_LILYWATER]
+    let all = [THEME_STARDUST, THEME_MOSSLIGHT, THEME_LILYWATER, THEME_MOSS, THEME_STARLIGHT, THEME_LILY, THEME_STORMGLOW]
     let i: u64 = 0
-    while i < 3 {
-        let id = picker[i]
-        assert plate_file(id).len() > 0 && plate_width(id) > 0 && plate_height(id) > 0
-        assert plate_credit(id).contains("NASA") && plate_colour_note(id).len() > 0
-        assert theme_spec(id).archetype == ARCHETYPE_GALAXY
+    while i < 7 {
+        let id = all[i]
+        assert plate_file(id).len() > 0
+        assert plate_width(id) == 1920 && plate_height(id) == 1080
+        assert plate_credit(id).contains("VapourOS Original") && plate_colour_note(id).len() > 0
+        let m = plate_mean(id)
+        assert m.r + m.g + m.b > 0
         i = i + 1
     }
-    assert plate_width(THEME_STARDUST) == 1920 && plate_height(THEME_STARDUST) == 1112
-    assert plate_width(THEME_MOSSLIGHT) == 1920 && plate_height(THEME_MOSSLIGHT) == 1672
-    assert plate_width(THEME_LILYWATER) == 1920 && plate_height(THEME_LILYWATER) == 1920
-    assert plate_credit(THEME_MOSSLIGHT).contains("UGC 10214") && plate_credit(THEME_MOSSLIGHT).contains("heic0206a")
+    assert plate_mean(THEME_LILY).r > 200 && plate_mean(THEME_STARDUST).r < 40
     assert theme_on(THEME_HEARTBEAT, .Installer) == THEME_MOSSLIGHT
     assert PLATE_COUNT == 7
     assert logo_file() == "logo-bar-512.png" && LOGO_PX == 512
 }
 
-test "Mosslight, Stardust, and Lily Water keep their own slugs beside the NASA skies" {
+test "all 6 listed picker themes keep their canonical slugs and slots" {
     assert theme_name(THEME_MOSS) == "moss" && theme_name(THEME_STARLIGHT) == "starlight" && theme_name(THEME_LILY) == "lily"
     assert theme_name(THEME_MOSSLIGHT) == "mosslight" && theme_name(THEME_STARDUST) == "stardust" && theme_name(THEME_LILYWATER) == "lilywater"
     assert theme_spec(THEME_MOSS).listed_in_picker && theme_spec(THEME_STARLIGHT).listed_in_picker && theme_spec(THEME_LILY).listed_in_picker
     assert theme_spec(THEME_MOSS).archetype == ARCHETYPE_ORGANIC
     assert theme_spec(THEME_STARLIGHT).archetype == ARCHETYPE_GALAXY
     assert theme_spec(THEME_LILY).archetype == ARCHETYPE_MONET && !theme_spec(THEME_LILY).is_dark
-    assert plate_file(THEME_MOSS) == "plates/moss.jpg" && plate_width(THEME_MOSS) == 1280 && plate_height(THEME_MOSS) == 960
-    assert plate_file(THEME_LILY) == "plates/lily.jpg" && plate_height(THEME_LILY) == 1845
-    assert plate_credit(THEME_MOSS).contains("mossy forest") && plate_credit(THEME_LILY).contains("Water Lilies")
+    assert plate_file(THEME_MOSS) == "plates/moss.jpg" && plate_file(THEME_LILY) == "plates/lily.jpg"
     assert picker_theme(0) == THEME_MOSSLIGHT && picker_theme(3) == THEME_MOSS && picker_theme(5) == THEME_LILY
     assert PICKER_COUNT == 6 && theme_slot(THEME_LILY) == 6
 }

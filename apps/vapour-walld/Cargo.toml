@@ -1,0 +1,13 @@
+[package]
+name = "vapour-walld"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "vapour-walld"
+path = "src/main.rs"
+
+[dependencies]
+vapour-core = { path = "../vapour-core" }
+clap.workspace = true
