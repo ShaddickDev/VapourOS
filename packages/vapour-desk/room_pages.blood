@@ -40,17 +40,6 @@ pub fn room_limit(room: vapour_control.Room) -> str {
     ""
 }
 
-pub fn paint_room_names(desk: Desk, chip: ui.StyleId, _hot: ui.StyleId, mut v: ui.View<Msg>) {
-    let rooms = vapour_control.rooms_for_live(vapour_control.query_text(desk.suite))
-    let i: u64 = 0
-    while i < rooms.len() {
-        let room = rooms[i]
-        let style = if room == desk.suite.room { focus_chip_style(mut v, desk.theme) } else { chip }
-        v.button_styled("room-${i}", room_list_label(desk, room), style, .OpenRoom(room_number(room)))
-        i = i + 1
-    }
-}
-
 priv fn paint_machine(desk: Desk, ink: ui.StyleId, mut v: ui.View<Msg>) {
     v.text("mach-h", vapour_control.line_for(.Machine, desk.suite), ink)
     v.text("mach-p", provision_line(desk.provision), ink)

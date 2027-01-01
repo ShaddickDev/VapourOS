@@ -84,15 +84,83 @@ pub fn panel_style(mut v: ui.View<Msg>, theme: u32) -> ui.StyleId {
 
 pub fn centre_panel_style(mut v: ui.View<Msg>, theme: u32) -> ui.StyleId {
     let (r, g, b) = paint_rgb(theme, 3)
-    let fill = ui.Color.srgb(r, g, b, 0.92)
+    let fill = ui.Color.srgb(r, g, b, if theme == vapour_render.THEME_LILY { 0.86 } else { 0.78 })
+    let (er, eg, eb) = paint_rgb(theme, 2)
     v.style(ui.Style {
         bg: .Some(fill),
         color: .Some(paint_color(theme, 1)),
         radius: RADIUS_PANEL,
-        frost: 0.0,
+        frost: FROST_CENTRE,
+        glass: .Surface,
+        font: ui.Font.sized(FONT_BODY, 0),
+        pad: ui.Insets { left: PAD_CENTRE, top: PAD_CENTRE, right: PAD_CENTRE, bottom: PAD_CENTRE },
+        border: .Some(ui.Color.srgb(er, eg, eb, 0.28)),
+        shadow_blur: 22.0,
+        shadow_dy: 10.0,
+        shadow_alpha: 0.38,
+    })
+}
+
+pub fn centre_title_style(mut v: ui.View<Msg>, theme: u32) -> ui.StyleId {
+    v.style(ui.Style { color: .Some(paint_color(theme, 1)), font: ui.Font.sized(FONT_TITLE, 0) })
+}
+
+pub fn centre_quiet_style(mut v: ui.View<Msg>, theme: u32) -> ui.StyleId {
+    v.style(ui.Style { color: .Some(paint_color(theme, 1)), font: ui.Font.sized(FONT_CAPTION, 0), opacity: 0.72 })
+}
+
+pub fn centre_search_style(mut v: ui.View<Msg>, theme: u32) -> ui.StyleId {
+    let (r, g, b) = paint_rgb(theme, 0)
+    v.style(ui.Style {
+        bg: .Some(ui.Color.srgb(r, g, b, 0.55)),
+        color: .Some(paint_color(theme, 1)),
+        radius: RADIUS_CHIP,
+        frost: FROST_CHIP,
+        glass: .Surface,
+        font: ui.Font.sized(FONT_BODY, 0),
+        pad: ui.Insets { left: 12.0, top: 7.0, right: 12.0, bottom: 7.0 },
+    })
+}
+
+pub fn centre_rail_style(mut v: ui.View<Msg>, theme: u32) -> ui.StyleId {
+    let (r, g, b) = paint_rgb(theme, 0)
+    v.style(ui.Style {
+        bg: .Some(ui.Color.srgb(r, g, b, 0.42)),
+        color: .Some(paint_color(theme, 1)),
+        radius: RADIUS_CHIP,
+        glass: .Flat,
+        pad: ui.Insets { left: 6.0, top: 8.0, right: 6.0, bottom: 8.0 },
+        clip_children: true,
+    })
+}
+
+pub fn centre_work_style(mut v: ui.View<Msg>, theme: u32) -> ui.StyleId {
+    let (r, g, b) = paint_rgb(theme, 3)
+    v.style(ui.Style {
+        bg: .Some(ui.Color.srgb(r, g, b, 0.38)),
+        color: .Some(paint_color(theme, 1)),
+        radius: RADIUS_CHIP,
+        glass: .Flat,
+        pad: ui.Insets { left: 10.0, top: 8.0, right: 10.0, bottom: 8.0 },
+        clip_children: true,
+    })
+}
+
+pub fn centre_rail_chip_style(mut v: ui.View<Msg>, theme: u32, hot: bool) -> ui.StyleId {
+    let (cr, cg, cb) = paint_rgb(theme, 0)
+    let fill = if hot { paint_color(theme, 3) } else { ui.Color.srgb(cr, cg, cb, 0.0) }
+    let ink = if hot { paint_color(theme, 2) } else { paint_color(theme, 1) }
+    let edge: Option<ui.Color> = if hot { .Some(paint_color(theme, 2)) } else { .None }
+    v.style(ui.Style {
+        bg: .Some(fill),
+        color: .Some(ink),
+        hover_bg: .Some(paint_color(theme, 3)),
+        pressed_bg: .Some(paint_color(theme, 3)),
+        radius: RADIUS_BAR,
         glass: .Flat,
         font: ui.Font.sized(FONT_BODY, 0),
-        pad: ui.Insets { left: PAD_PANEL, top: PAD_PANEL, right: PAD_PANEL, bottom: PAD_PANEL },
+        pad: ui.Insets { left: 8.0, top: 4.0, right: 8.0, bottom: 4.0 },
+        border: edge,
     })
 }
 
