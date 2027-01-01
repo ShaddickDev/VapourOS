@@ -1,0 +1,4 @@
+title VapourOS
+linux /vmlinuz-linux
+initrd /initramfs-linux.img
+options root=UUID=@ROOT_UUID@ rw lockdown=integrity module.sig_enforce=1 iommu.passthrough=0 intel_iommu=on amd_iommu=on lsm=landlock,lockdown,yama,integrity,apparmor,bpf console=tty0

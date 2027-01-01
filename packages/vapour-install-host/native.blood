@@ -1,0 +1,65 @@
+namespace vapour_install_host
+
+// Native host files ship on the live image. Blood copies them onto the target.
+// Placeholders such as @ROOT_UUID@ are filled at install time.
+
+pub const INSTALLED_SHARE: str = "/usr/share/vapour/installed"
+
+pub fn native_path(rel: str) -> str {
+    "${INSTALLED_SHARE}/${rel}"
+}
+
+pub fn read_native(rel: str) -> str
+    needs { std.sys.Fs }
+{
+    let text: Option<str> = try std.sys.Fs.read_text(native_path(rel))
+    let .Some(s) = text else { return "" }
+    s
+}
+
+pub fn copy_native(rel: str, dest: str) -> bool
+    needs { std.sys.Fs }
+{
+    let text = read_native(rel)
+    if text.len() == 0 { return false }
+    write_text(dest, text)
+}
+
+priv struct NativeFill {
+    rel: str
+    dest: str
+    token: str
+    value: str
+}
+
+pub fn copy_filled(fill: NativeFill) -> bool
+    needs { std.sys.Fs }
+{
+    let text = read_native(fill.rel)
+    if text.len() == 0 { return false }
+    write_text(fill.dest, text.replace(fill.token, fill.value))
+}
+
+pub fn ensure_live_host_file(live: str, dest: str) -> bool
+    needs { std.sys.Fs }
+{
+    if std.sys.Fs.exists(dest) ?? false { return true }
+    let text: Option<str> = try std.sys.Fs.read_text(live)
+    let .Some(s) = text else { return false }
+    if s.len() == 0 { return false }
+    write_text(dest, s)
+}
+
+pub fn installed_boot_entry_text(root_uuid: str, luks_uuid: str, encrypt: bool) -> str
+    needs { std.sys.Fs }
+{
+    if encrypt { return read_native("boot/loader/entries/vapour-luks.conf.in").replace("@LUKS_UUID@", luks_uuid) }
+    read_native("boot/loader/entries/vapour.conf.in").replace("@ROOT_UUID@", root_uuid)
+}
+
+pub fn installed_syslinux_text(root_uuid: str, luks_uuid: str, encrypt: bool) -> str
+    needs { std.sys.Fs }
+{
+    if encrypt { return read_native("boot/syslinux/syslinux-luks.cfg.in").replace("@LUKS_UUID@", luks_uuid) }
+    read_native("boot/syslinux/syslinux.cfg.in").replace("@ROOT_UUID@", root_uuid)
+}

@@ -112,6 +112,10 @@ test "the preset and the iso profile share the image plan names" {
         let bash_profile = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/skel/.bash_profile")?
         assert bash_profile.contains("sudo /usr/bin/vapour-install") && bash_profile.contains("open the live environment from the installer")
         assert !bash_profile.contains("/usr/bin/vapourwc -- /usr/bin/vapour-desk")
+        let installed_profile = std.sys.Fs.read_text("packaging/arch/iso/airootfs/usr/share/vapour/installed/skel/.bash_profile")?
+        assert installed_profile.contains("/usr/bin/vapourwc -- /usr/bin/vapour-desk") && !installed_profile.contains("vapour-install")
+        assert std.sys.Fs.exists("packaging/arch/iso/airootfs/etc/apparmor.d/usr.bin.vapour-notify") ?? false
+        assert std.sys.Fs.exists("packaging/arch/iso/airootfs/usr/share/vapour/installed/boot/loader/entries/vapour.conf.in") ?? false
         let pkgbuild = render_pkgbuild(ver, sha)
         assert pkgbuild.contains("pkgname=vapouros-blood")
         assert pkgbuild.contains("_bloodver=${ver}")
