@@ -1,0 +1,25 @@
+namespace vapour_desk
+
+// Pin the bar to DejaVu Sans and JetBrains Mono. Fontconfig sans-serif can
+// resolve to a face that lacks the geometric marks, which then mix fallbacks.
+
+pub const FACE_BAR_SANS: u8 = 16
+pub const FACE_BAR_MONO: u8 = 17
+
+pub fn bar_sans_face(desk: Desk) -> u8 {
+    if desk.bar_sans != 0 { return desk.bar_sans }
+    ui.FACE_REGULAR
+}
+
+pub fn bar_mono_face(desk: Desk) -> u8 {
+    if desk.bar_mono != 0 { return desk.bar_mono }
+    ui.FACE_MONO
+}
+
+pub fn register_bar_fonts(mut sh: ui.Window) -> (u8, u8)
+    needs { ui.WindowHost }
+{
+    let sans = if sh.font(FACE_BAR_SANS, "DejaVu Sans", 0) { FACE_BAR_SANS } else { ui.FACE_REGULAR }
+    let mono = if sh.font(FACE_BAR_MONO, "JetBrains Mono", 0) { FACE_BAR_MONO } else { ui.FACE_MONO }
+    (sans, mono)
+}

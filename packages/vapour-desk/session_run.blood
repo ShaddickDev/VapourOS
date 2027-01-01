@@ -14,11 +14,20 @@ priv fn draw_main(id: ui.app.Main, desk: Desk, mut v: ui.View<Msg>) {
 priv fn fill_window(mut desk: Desk, mut r: ui.app.Runner<ui.app.Main, Msg>)
     needs { std.sys.Fs, ui.WindowHost }
 {
-    if desk.look.ready || !r.is_open(ui.app.MAIN) { return }
+    if !r.is_open(ui.app.MAIN) { return }
+    if desk.look.ready && desk.bar_fonts_ready { return }
     let leased = r.take_slot(0)
     if move leased is .Some(lw) {
         defer r.restore_slot(0, move lw)
-        desk.look = upload_look(mut lw.sh)
+        if !desk.bar_fonts_ready {
+            let (sans, mono) = register_bar_fonts(mut lw.sh)
+            desk.bar_sans = sans
+            desk.bar_mono = mono
+            desk.bar_fonts_ready = true
+        }
+        if !desk.look.ready {
+            desk.look = upload_look(mut lw.sh)
+        }
         r.invalidate_all()
     }
     if desk.cine != CINE_NONE && desk.cine_at == 0 {

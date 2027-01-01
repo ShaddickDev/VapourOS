@@ -82,5 +82,8 @@ pub fn fresh() -> Desk {
         provision: PROVISION_PENDING,
         ascii_on: false,
         ascii: blank_ascii(),
+        bar_sans: 0,
+        bar_mono: 0,
+        bar_fonts_ready: false,
     }
 }
