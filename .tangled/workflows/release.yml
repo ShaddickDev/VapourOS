@@ -80,9 +80,11 @@ steps:
       blood build vapour_notifyd.main --release -o packaging/arch/iso/airootfs/usr/bin/vapour-notify
       blood build vapour_radio_host.main --release -o packaging/arch/iso/airootfs/usr/bin/vapour-radio
       blood build vapour_install_host.main --release -o packaging/arch/iso/airootfs/usr/bin/vapour-install
+      blood build vapour_boot_host.main --release -o packaging/arch/iso/airootfs/usr/bin/vapouros-boot
       cp -a /tmp/wgpu/lib/libwgpu_native.so* packaging/arch/iso/airootfs/usr/lib/
       cp packaging/arch/vapour.preset packaging/arch/iso/airootfs/etc/vapour/vapour.preset
       cp packaging/arch/eac-cmdline packaging/arch/iso/airootfs/etc/vapour/eac-cmdline
+      test -f packaging/arch/iso/airootfs/etc/vapour/vapouros-boot.conf
       cp packaging/arch/polkit/org.vapouros.usb.policy packaging/arch/iso/airootfs/usr/share/polkit-1/actions/org.vapouros.usb.policy
       cp packaging/arch/polkit/org.vapouros.sign.policy packaging/arch/iso/airootfs/usr/share/polkit-1/actions/org.vapouros.sign.policy
       cat > packaging/arch/iso/airootfs/usr/share/wayland-sessions/vapouros.desktop <<'SESSION'
@@ -108,6 +110,13 @@ steps:
       BUILD
       if grep -E '==> ERROR:|image may not be complete' release-out/build.log; then
         echo "initramfs is incomplete"
+        exit 1
+      fi
+      ISO_NAME=$(cat release-out/iso-name.txt)
+      iso_bytes=$(stat -c %s "release-out/${ISO_NAME}")
+      echo "iso bytes ${iso_bytes}"
+      if [ "$iso_bytes" -gt 1610612736 ]; then
+        echo "iso is over the 1.5 GiB cap of 1610612736 bytes"
         exit 1
       fi
   - name: publish-checksum

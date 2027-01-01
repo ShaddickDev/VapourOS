@@ -31,6 +31,9 @@ pub fn partition_free(dev: str) -> str
         if !run_ok("parted", ["-s", dev.clone(), "set", "${next}", "esp", "on"]) {
             return "error: parted could not mark the new EFI partition on ${dev}\n"
         }
+        if !run_ok("parted", ["-s", dev.clone(), "set", "${next}", "boot", "on"]) {
+            return "error: parted could not set the boot flag on ${dev}\n"
+        }
         start = efi_end
         next = next + 1
     }

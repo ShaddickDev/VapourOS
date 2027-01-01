@@ -1,0 +1,46 @@
+namespace vapour_boot
+
+// Written vapouros-boot contract. Blood cannot emit a UEFI PE boot manager.
+// Firmware still starts systemd-boot on UEFI or syslinux on BIOS. Those loaders
+// start the kernel named here. Planned UKI names stay unbuilt in this tree.
+
+pub const PRODUCES_EFI_BINARY: bool = false
+pub const CONTRACT_PATH: str = "/etc/vapour/vapouros-boot.conf"
+pub const LIVE_KERNEL: str = "vmlinuz-linux"
+pub const INSTALLED_KERNEL: str = "/vmlinuz-linux"
+pub const INSTALLED_INITRD: str = "/initramfs-linux.img"
+pub const OWN_UKI_NAME: str = "vapour-linux+3-0.efi"
+pub const EAC_UKI_NAME: str = "vapour-linux-eac+3-0.efi"
+pub const FALLBACK_UKI_NAME: str = "linux-lts+3-0.efi"
+pub const CMDLINE_TAIL: str = "lockdown=integrity module.sig_enforce=1 iommu.passthrough=0 intel_iommu=on amd_iommu=on lsm=landlock,lockdown,yama,integrity,apparmor,bpf"
+
+pub fn contract_text() -> str {
+    "manager=vapouros-boot\npath=own\nfirmware-uefi=systemd-boot\nfirmware-bios=syslinux\nlive-kernel=${LIVE_KERNEL}\ninstalled-kernel=${LIVE_KERNEL}\nown-uki=${OWN_UKI_NAME}\neac-uki=${EAC_UKI_NAME}\nfallback-uki=${FALLBACK_UKI_NAME}\ntries=${DEFAULT_BOOT_TRIES}\nhandoff=v2\nlinux-vapour=not-built\nlinux-cachyos-eac=not-built\nlinux-lts-uki=not-built\ncmdline=${CMDLINE_TAIL}\nnote=Blood v0.0.29 cannot emit a UEFI PE boot manager. Firmware loads systemd-boot or syslinux. Those loaders start stock Arch linux. ${OWN_UKI_NAME} cannot boot until linux-vapour is built.\n"
+}
+
+pub fn live_uefi_title() -> str {
+    "VapourOS vapouros-boot (live Arch linux)"
+}
+
+pub fn installed_options(root_uuid: str, luks_uuid: str, encrypt: bool) -> str {
+    let root = if encrypt { "root=/dev/mapper/vapour-root" } else { "root=UUID=${root_uuid}" }
+    let crypt = if encrypt { " cryptdevice=UUID=${luks_uuid}:vapour-root" } else { "" }
+    "${root}${crypt} rw ${CMDLINE_TAIL} console=tty0"
+}
+
+pub fn installed_uefi_entry(root_uuid: str, luks_uuid: str, encrypt: bool) -> str {
+    "title VapourOS vapouros-boot\nlinux ${INSTALLED_KERNEL}\ninitrd ${INSTALLED_INITRD}\noptions ${installed_options(root_uuid, luks_uuid, encrypt)}\n# Planned UKI ${OWN_UKI_NAME} is not built. This entry boots stock Arch linux.\n"
+}
+
+pub fn installed_syslinux_cfg(root_uuid: str, luks_uuid: str, encrypt: bool) -> str {
+    "DEFAULT vapour\nPROMPT 0\nTIMEOUT 30\nLABEL vapour\n    MENU LABEL VapourOS vapouros-boot\n    LINUX ${INSTALLED_KERNEL}\n    INITRD ${INSTALLED_INITRD}\n    APPEND ${installed_options(root_uuid, luks_uuid, encrypt)}\n"
+}
+
+pub fn installed_loader_conf() -> str {
+    "default vapour.conf\ntimeout 3\nconsole-mode keep\neditor no\n"
+}
+
+pub fn firmware_line(uefi: bool) -> str {
+    if uefi { return "Firmware: UEFI. Boot manager: vapouros-boot. Loader: systemd-boot.\n" }
+    "Firmware: BIOS. Boot manager: vapouros-boot. Loader: syslinux.\n"
+}

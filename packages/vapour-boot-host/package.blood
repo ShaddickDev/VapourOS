@@ -1,0 +1,8 @@
+Package {
+    name: "vapour_boot_host"
+    entry: "vapour_boot_host.main"
+    caps: [.Env, .Fs, .Process, .Stdio]
+    deps: [
+        Dep { name: "vapour_boot", source: .Path { path: "../vapour-boot" } },
+    ]
+}
