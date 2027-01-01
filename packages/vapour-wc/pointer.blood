@@ -1,0 +1,58 @@
+namespace vapour_wc
+
+// Pointer focus policy for vpr-wc. Hover focuses an app under the cursor.
+// The desk shell does not steal keyboard focus. A held button keeps the grab.
+
+@derive(Copy, Eq)
+pub enum FollowGate {
+    Ready
+    Blocked
+}
+
+@derive(Copy, Eq)
+pub struct FollowHit {
+    pub slot: i32
+    pub shell_slot: i32
+    pub focused: i32
+    pub gate: FollowGate
+    pub redirect: FollowGate
+}
+
+pub fn follow_mouse_target(hit: FollowHit) -> i32 {
+    if hit.gate is .Blocked { return hit.focused }
+    if hit.slot < 0 || hit.redirect is .Blocked { return hit.focused }
+    if hit.shell_slot >= 0 && hit.slot == hit.shell_slot { return hit.focused }
+    hit.slot
+}
+
+pub fn note_pointer_button(mut srv: Server, state: u32) {
+    if state == WL_POINTER_BUTTON_STATE_PRESSED {
+        srv.pointer_buttons = srv.pointer_buttons + 1
+        return
+    }
+    if srv.pointer_buttons > 0 { srv.pointer_buttons = srv.pointer_buttons - 1 }
+}
+
+pub fn maybe_follow_mouse(mut srv: Server)
+    needs { std.Unsafe, Wlr, Xwl }
+{
+    if srv.locked || !srv.follow_mouse || srv.pointer_buttons != 0 { return }
+    let sx: f64 = 0.0
+    let sy: f64 = 0.0
+    let surf = surface_under_cursor(srv, mut sx, mut sy)
+    let slot = slot_for_input(srv, surf)
+    if slot >= 0 && slot.to_u64() < MAX_WINDOWS {
+        let hover = srv.wm.windows[slot.to_u64()]
+        if !hover.active || !hover.mapped || hover.minimized || hover.workspace != srv.wm.workspace { return }
+    }
+    let redirected = slot >= 0 && slot.to_u64() < MAX_WINDOWS && srv.x11[slot.to_u64()].override_redirect
+    let hit = FollowHit {
+        slot: slot, shell_slot: srv.wm.shell_slot, focused: srv.wm.focused_slot,
+        gate: if srv.locked || !srv.follow_mouse || srv.pointer_buttons != 0 { .Blocked } else { .Ready },
+        redirect: if redirected { .Blocked } else { .Ready },
+    }
+    let next = follow_mouse_target(hit)
+    if next == srv.wm.focused_slot { return }
+    srv.wm.focused_slot = next
+    retile_and_focus(mut srv)
+}

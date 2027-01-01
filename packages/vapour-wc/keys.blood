@@ -53,6 +53,12 @@ priv fn apply_action(mut srv: Server, action: WmAction)
         .FocusNext => { cycle_focus(mut srv.wm, 1); follow_scroll(mut srv.wm); retile_and_focus(mut srv) },
         .SwitchWorkspace(ws) => { switch_workspace(mut srv.wm, ws); retile_and_focus(mut srv) },
         .MoveToWorkspace(ws) => { move_focused_to_workspace(mut srv.wm, ws); retile_and_focus(mut srv) },
+        .FocusHome => { focus_home(mut srv.wm); follow_scroll(mut srv.wm); retile_and_focus(mut srv) },
+        .FocusEnd => { focus_end(mut srv.wm); follow_scroll(mut srv.wm); retile_and_focus(mut srv) },
+        .WorkspacePrev => { switch_workspace(mut srv.wm, step_workspace(srv.wm.workspace, -1)); retile_and_focus(mut srv) },
+        .WorkspaceNext => { switch_workspace(mut srv.wm, step_workspace(srv.wm.workspace, 1)); retile_and_focus(mut srv) },
+        .MoveWorkspacePrev => { move_focused_to_workspace(mut srv.wm, step_workspace(srv.wm.workspace, -1)); retile_and_focus(mut srv) },
+        .MoveWorkspaceNext => { move_focused_to_workspace(mut srv.wm, step_workspace(srv.wm.workspace, 1)); retile_and_focus(mut srv) },
         .ExitCompositor => { Wl.display_terminate(srv.display) },
     }
 }

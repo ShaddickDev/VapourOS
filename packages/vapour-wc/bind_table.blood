@@ -1,0 +1,105 @@
+namespace vapour_wc
+
+// Shipped vpr-wc bind table. Super+Space stays with the desk menu.
+// Super+Q stays Close. Desk chords Super+A/B/D/G/K/M/T/W stay Forward.
+
+pub const XKB_KEY_SPACE: u32 = 0x0020
+pub const XKB_KEY_UP: u32 = 0xff52
+pub const XKB_KEY_DOWN: u32 = 0xff54
+pub const XKB_KEY_PRIOR: u32 = 0xff55
+pub const XKB_KEY_NEXT: u32 = 0xff56
+pub const XKB_KEY_HOME: u32 = 0xff50
+pub const XKB_KEY_END: u32 = 0xff57
+pub const XKB_KEY_A: u32 = 0x0061
+pub const XKB_KEY_B: u32 = 0x0062
+pub const XKB_KEY_M: u32 = 0x006d
+pub const XKB_KEY_T: u32 = 0x0074
+pub const WC_BIND_COUNT: u64 = 24
+
+@derive(Copy, Eq)
+pub struct WcBind {
+    pub mods: u32
+    pub sym: u32
+    pub action: WmAction
+}
+
+pub fn fold_key(sym: u32) -> u32 {
+    if sym >= 0x41 && sym <= 0x5a { return sym + 32 }
+    sym
+}
+
+// Live keys come from wlr_keyboard_get_modifiers, which also reports Caps Lock
+// and Num Lock. Match only the chord bits the shipped table names.
+pub fn chord_mods(mods: u32) -> u32 {
+    mods & (WLR_MOD_SHIFT | WLR_MOD_ALT | WLR_MOD_LOGO)
+}
+
+pub fn digit_workspace(sym: u32) -> u8 {
+    if sym >= XKB_KEY_1 && sym <= XKB_KEY_9 { return (sym - XKB_KEY_1 + 1).to_u8() }
+    if sym == 0x21 { return 1 }
+    if sym == 0x40 { return 2 }
+    if sym == 0x23 { return 3 }
+    if sym == 0x24 { return 4 }
+    if sym == 0x25 { return 5 }
+    if sym == 0x5e { return 6 }
+    if sym == 0x26 { return 7 }
+    if sym == 0x2a { return 8 }
+    if sym == 0x28 { return 9 }
+    0
+}
+
+priv fn row(mods: u32, sym: u32, action: WmAction) -> WcBind {
+    WcBind { mods: mods, sym: fold_key(sym), action: action }
+}
+
+pub fn shipped_wc_binds() -> [WcBind; 24] {
+    let blank = row(0, 0, .Forward)
+    let rows = [blank; 24]
+    rows[0] = row(WLR_MOD_LOGO, XKB_KEY_RETURN, .SpawnTerminal)
+    rows[1] = row(WLR_MOD_LOGO, XKB_KEY_L, .LockSession)
+    rows[2] = row(WLR_MOD_LOGO, XKB_KEY_Q, .CloseFocused)
+    rows[3] = row(WLR_MOD_LOGO, XKB_KEY_F, .ToggleFullscreen)
+    rows[4] = row(WLR_MOD_LOGO | WLR_MOD_SHIFT, XKB_KEY_E, .ExitCompositor)
+    rows[5] = row(WLR_MOD_LOGO, XKB_KEY_TAB, .CycleLayout)
+    rows[6] = row(WLR_MOD_LOGO, XKB_KEY_LEFT, .FocusPrev)
+    rows[7] = row(WLR_MOD_LOGO, XKB_KEY_RIGHT, .FocusNext)
+    rows[8] = row(WLR_MOD_LOGO, XKB_KEY_UP, .FocusPrev)
+    rows[9] = row(WLR_MOD_LOGO, XKB_KEY_DOWN, .FocusNext)
+    rows[10] = row(WLR_MOD_LOGO, XKB_KEY_HOME, .FocusHome)
+    rows[11] = row(WLR_MOD_LOGO, XKB_KEY_END, .FocusEnd)
+    rows[12] = row(WLR_MOD_LOGO, XKB_KEY_PRIOR, .WorkspacePrev)
+    rows[13] = row(WLR_MOD_LOGO, XKB_KEY_NEXT, .WorkspaceNext)
+    rows[14] = row(WLR_MOD_LOGO | WLR_MOD_SHIFT, XKB_KEY_PRIOR, .MoveWorkspacePrev)
+    rows[15] = row(WLR_MOD_LOGO | WLR_MOD_SHIFT, XKB_KEY_NEXT, .MoveWorkspaceNext)
+    rows[16] = row(WLR_MOD_ALT, XKB_KEY_TAB, .FocusNext)
+    rows[17] = row(WLR_MOD_ALT | WLR_MOD_SHIFT, XKB_KEY_TAB, .FocusPrev)
+    rows[18] = row(WLR_MOD_ALT | WLR_MOD_SHIFT, XKB_KEY_Q, .CloseFocused)
+    rows[19] = row(WLR_MOD_LOGO | WLR_MOD_SHIFT, XKB_KEY_Q, .CloseFocused)
+    rows[20] = row(WLR_MOD_LOGO | WLR_MOD_SHIFT, XKB_KEY_LEFT, .FocusPrev)
+    rows[21] = row(WLR_MOD_LOGO | WLR_MOD_SHIFT, XKB_KEY_RIGHT, .FocusNext)
+    rows[22] = row(WLR_MOD_LOGO | WLR_MOD_SHIFT, XKB_KEY_UP, .FocusPrev)
+    rows[23] = row(WLR_MOD_LOGO | WLR_MOD_SHIFT, XKB_KEY_DOWN, .FocusNext)
+    rows
+}
+
+priv fn match_rows(table: [WcBind; 24], mods: u32, sym: u32) -> WmAction {
+    let key = fold_key(sym)
+    let i: u64 = 0
+    while i < WC_BIND_COUNT {
+        let item = table[i]
+        if item.mods == mods && item.sym == key && item.sym != 0 { return item.action }
+        i = i + 1
+    }
+    .Forward
+}
+
+pub fn match_wc_bind(mods: u32, sym: u32) -> WmAction {
+    let table = shipped_wc_binds()
+    let chord = chord_mods(mods)
+    let hit = match_rows(table, chord, sym)
+    if !(hit is .Forward) { return hit }
+    if (chord & WLR_MOD_SHIFT) != 0 {
+        return match_rows(table, chord - WLR_MOD_SHIFT, sym)
+    }
+    .Forward
+}

@@ -69,6 +69,11 @@ test "wm manages 32 slots, tiling modes, workspaces, focus, fullscreen, and hotk
     assert resolve_keybind(WLR_MOD_LOGO, XKB_KEY_1 + 2) is .SwitchWorkspace(3)
     assert resolve_keybind(WLR_MOD_LOGO | WLR_MOD_SHIFT, XKB_KEY_1 + 3) is .MoveToWorkspace(4)
     assert resolve_keybind(0, XKB_KEY_Q) is .Forward
+    assert resolve_keybind(WLR_MOD_LOGO, XKB_KEY_SPACE) is .Forward
+    assert resolve_keybind(WLR_MOD_LOGO, XKB_KEY_UP) is .FocusPrev
+    assert resolve_keybind(WLR_MOD_LOGO, XKB_KEY_DOWN) is .FocusNext
+    assert resolve_keybind(WLR_MOD_ALT, XKB_KEY_TAB) is .FocusNext
+    assert resolve_keybind(WLR_MOD_LOGO, XKB_KEY_A) is .Forward
     assert next_layout_mode(.Float) is .Dwindle
     let s2 = register_window(mut wm, 102, 202, 302)
     map_window(mut wm, s2)

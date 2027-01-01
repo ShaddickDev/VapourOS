@@ -1,24 +1,23 @@
 namespace vapour_wc
 
-// Super chords for vpr-wc. Scrolling pans instead of only cycling focus.
+// Super chords for vpr-wc. The shipped table owns compositor actions.
+// Super+Space stays Forward so the desk menu can open. Scrolling pans.
 
 pub fn resolve_keybind(mods: u32, sym: u32) -> WmAction {
     let super_held = (mods & WLR_MOD_LOGO) != 0
     let alt_held = (mods & WLR_MOD_ALT) != 0
     let shift_held = (mods & WLR_MOD_SHIFT) != 0
     if !super_held && !alt_held { return .Forward }
-    if sym == XKB_KEY_RETURN && super_held { return .SpawnTerminal }
-    if (sym == XKB_KEY_L || sym == XKB_KEY_L_UPPER) && super_held { return .LockSession }
-    if (sym == XKB_KEY_Q || sym == XKB_KEY_Q_UPPER) && (super_held || (alt_held && shift_held)) { return .CloseFocused }
-    if (sym == XKB_KEY_F || sym == XKB_KEY_F_UPPER) && super_held { return .ToggleFullscreen }
-    if (sym == XKB_KEY_E || sym == XKB_KEY_E_UPPER) && super_held && shift_held { return .ExitCompositor }
-    if sym == XKB_KEY_TAB && super_held { return .CycleLayout }
-    if sym == XKB_KEY_LEFT && super_held { return .FocusPrev }
-    if sym == XKB_KEY_RIGHT && super_held { return .FocusNext }
-    if super_held && sym >= XKB_KEY_1 && sym <= XKB_KEY_9 {
-        let ws = (sym - XKB_KEY_1 + 1).to_u8()
-        if shift_held { return .MoveToWorkspace(ws) }
-        return .SwitchWorkspace(ws)
+    if super_held && fold_key(sym) == XKB_KEY_SPACE { return .Forward }
+    if (fold_key(sym) == XKB_KEY_Q) && (super_held || (alt_held && shift_held)) { return .CloseFocused }
+    let table_hit = match_wc_bind(mods, sym)
+    if !(table_hit is .Forward) { return table_hit }
+    if super_held {
+        let ws = digit_workspace(sym)
+        if ws >= 1 {
+            if shift_held { return .MoveToWorkspace(ws) }
+            return .SwitchWorkspace(ws)
+        }
     }
     .Forward
 }
