@@ -11,8 +11,10 @@ pub const DOWNLOADS_START: str = "<!-- VAPOUR:DOWNLOADS:START -->"
 pub const DOWNLOADS_END: str = "<!-- VAPOUR:DOWNLOADS:END -->"
 
 /// Published GitHub release. The workspace ISO name can move ahead of this.
-pub const PUBLISHED_VERSION: str = "0.1.2"
-pub const PUBLISHED_ISO: str = "vapouros-0.1.2-x86_64.iso"
+pub const PUBLISHED_VERSION: str = "2.0.0"
+pub const PUBLISHED_ISO: str = "vapouros-2.0.0-x86_64.iso"
+pub const PUBLISHED_BYTES: str = "1036025856"
+pub const PUBLISHED_SHA256: str = "3d23b947236d993a833d5dde1f1107b3c00b341c5fdc47f67e71d6e46583cbcf"
 
 /// Live stats collected from one workspace package on disk.
 pub struct PackageMetrics {
@@ -53,19 +55,21 @@ pub fn splice_dynamic_section(readme: str, generated: str) -> str
 /// Renders the README download steps from the active `Blood.toml` toolchain pin.
 pub fn render_downloads_block(toolchain: str, sha256: str) -> str {
     let url = "https://github.com/anomalyco/blood/releases/download/v${toolchain}/blood-${toolchain}-linux-x86_64.tar.gz"
-    let latest = "https://github.com/ShaddickDev/VapourOS/releases/latest"
-    let dl = "${latest}/download"
+    let release = "https://github.com/ShaddickDev/VapourOS/releases/tag/v${PUBLISHED_VERSION}"
+    let dl = "https://github.com/ShaddickDev/VapourOS/releases/download/v${PUBLISHED_VERSION}"
     let iso = PUBLISHED_ISO
-    let out = "Latest published release: [v${PUBLISHED_VERSION}](${latest}).\n\n"
-    out.push("This tree is workspace `v${vapour_usb.RELEASE_VERSION}`. No GitHub release or tag for `${vapour_usb.RELEASE_VERSION}` exists yet, so the download below is the published `v${PUBLISHED_VERSION}` ISO.\n\n")
-    out.push("1. Download [${iso}](${dl}/${iso}) — Arch Linux `x86_64`, BIOS + UEFI, about 976 MiB.\n")
+    let out = "Latest published release: [v${PUBLISHED_VERSION}](${release}).\n\n"
+    out.push("This tree is workspace `v${vapour_usb.RELEASE_VERSION}`. The download below is the published `v${PUBLISHED_VERSION}` ISO.\n\n")
+    out.push("1. Download [${iso}](${dl}/${iso}) — Arch Linux `x86_64`, BIOS + UEFI, ${PUBLISHED_BYTES} bytes (about 988 MiB).\n")
     out.push("2. Download [SHA256SUMS.txt](${dl}/SHA256SUMS.txt) into the same folder and run `sha256sum -c SHA256SUMS.txt --ignore-missing`.\n")
-    out.push("3. Boot the ISO in a VM (UEFI, 2 GiB RAM, 32 GiB disk) or a spare machine. Boot opens the installer. Choose Install VapourOS to disk, or Open the live environment. The installer asks keyboard, locale, timezone, network when needed, user, and password, then shows a summary. A whole-disk wipe happens only after you confirm the disk and type WIPE. A free-space install keeps existing partitions and needs INSTALL. After install, tty1 starts the desktop and online setup finishes there.\n\n")
+    out.push("3. Confirm SHA-256 `${PUBLISHED_SHA256}`.\n")
+    out.push("4. Boot the ISO in a VM (UEFI, 2 GiB RAM, 32 GiB disk) or a spare machine. Boot opens the installer. Choose Install VapourOS to disk, or Open the live environment. The installer asks keyboard, locale, timezone, network when needed, user, and password, then shows a summary. A whole-disk wipe happens only after you confirm the disk and type WIPE. A free-space install keeps existing partitions and needs INSTALL. After install, tty1 starts the desktop and online setup finishes there.\n\n")
     out.push("```sh\n")
     out.push("curl -fL -o ${iso} ${dl}/${iso}\n")
     out.push("curl -fL -o SHA256SUMS.txt ${dl}/SHA256SUMS.txt\n")
     out.push("sha256sum -c SHA256SUMS.txt --ignore-missing\n")
     out.push("```\n\n")
+    out.push("SHA-256: `${PUBLISHED_SHA256}`\n\n")
     out.push("Linux and Windows download the same ISO. This tree ships no Windows USB writer. After boot, flash a stick with `vapour usb flash ISO /dev/sdX --confirm`.\n\n")
     out.push("Pinned toolchain: [blood-${toolchain}-linux-x86_64.tar.gz](${url}) · SHA-256 `${sha256}`.\n")
     out
