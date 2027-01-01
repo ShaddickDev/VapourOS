@@ -1,35 +1,50 @@
 namespace vapour_desk
 
-// Control is a compact two-pane panel over the wallpaper. Escape steps back, then closes.
+// Control is a compact two-pane glass panel over the wallpaper. Escape steps back, then closes.
 
 pub fn paint_centre(desk: Desk, mut v: ui.View<Msg>) {
     let panel = centre_panel_style(mut v, desk.theme)
     let chip = chip_style(mut v, desk.theme, 3)
     let hot = chip_style(mut v, desk.theme, 2)
     let ink = ink_style(mut v, desk.theme)
+    let title = centre_title_style(mut v, desk.theme)
+    let quiet = centre_quiet_style(mut v, desk.theme)
+    let search = centre_search_style(mut v, desk.theme)
+    let rail = centre_rail_style(mut v, desk.theme)
+    let work = centre_work_style(mut v, desk.theme)
     let typed = vapour_control.query_text(desk.suite)
     let query = if typed.len() == 0 { s(desk, "search") } else { typed }
-    v.col("centre", ui.Box { w: .Fixed(CENTRE_W), h: .Fixed(CENTRE_H), gap: GAP_CHIP, style: panel }) { mut v =>
-        v.text("centre-title", s(desk, "control"), ink)
-        v.text("centre-query", query, ink)
-        v.row("centre-panes", ui.Box { w: .Fill, h: .Fill, gap: GAP_CHIP }) { mut v =>
-            v.scroll("centre-rooms", ui.Box { w: .Fixed(CENTRE_ROOMS_W), h: .Fill, gap: GAP_CHIP }) { mut v =>
-                paint_room_names(desk, chip, hot, mut v)
+    let query_ink = if typed.len() == 0 { quiet } else { ink }
+    v.col("centre", ui.Box { w: .Fixed(CENTRE_W), h: .Fixed(CENTRE_H), gap: GAP_CENTRE, style: panel }) { mut v =>
+        v.row("centre-head", ui.Box { w: .Fill, gap: GAP_CHIP, align: .Center }) { mut v =>
+            v.text("centre-title", s(desk, "control"), title)
+            v.spacer("centre-head-fill", .Fill, .Hug)
+            v.text("centre-clock", format_clock(desk.clock_hour, desk.clock_min), quiet)
+        }
+        v.row("centre-search", ui.Box { w: .Fill, gap: GAP_CHIP, style: search, align: .Center }) { mut v =>
+            v.text("centre-query", query, query_ink)
+        }
+        v.row("centre-panes", ui.Box { w: .Fill, h: .Fill, gap: GAP_CENTRE }) { mut v =>
+            v.scroll("centre-rooms", ui.Box { w: .Fixed(CENTRE_ROOMS_W), h: .Fill, gap: GAP_RAIL, style: rail }) { mut v =>
+                paint_centre_rail(desk, quiet, mut v)
             }
-            v.scroll("centre-work", ui.Box { w: .Fill, h: .Fill, gap: GAP_CHIP }) { mut v =>
-                paint_centre_work(desk, chip, hot, ink, mut v)
+            v.scroll("centre-work", ui.Box { w: .Fill, h: .Fill, gap: GAP_CHIP, style: work }) { mut v =>
+                paint_centre_work(desk, chip, hot, ink, quiet, title, mut v)
             }
         }
-        v.text("centre-status", centre_status(desk), ink)
+        v.text("centre-status", centre_status(desk), quiet)
     }
 }
 
-priv fn paint_centre_work(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+priv fn paint_centre_work(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, quiet: ui.StyleId, title: ui.StyleId, mut v: ui.View<Msg>) {
     if !desk.suite.inside {
-        v.text("centre-ready", "Ready. Up and Down choose a room. Enter opens it.", ink)
+        paint_centre_home(desk, chip, hot, ink, quiet, title, mut v)
         return
     }
-    v.button_styled("back", s(desk, "back"), chip, .SuiteBack)
+    v.row("centre-room-head", ui.Box { w: .Fill, gap: GAP_CHIP, align: .Center }) { mut v =>
+        v.button_styled("back", s(desk, "back"), chip, .SuiteBack)
+        v.text("centre-room", room_title(desk, desk.suite.room), title)
+    }
     if desk.suite.room is .Desk {
         paint_this_desk(desk, chip, hot, ink, mut v)
     } else {
@@ -38,7 +53,9 @@ priv fn paint_centre_work(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui
 }
 
 pub fn centre_status(desk: Desk) -> str {
-    if !desk.suite.inside { return "Ready" }
+    if !desk.suite.inside {
+        return "${s(desk, "ready")} · ${room_title(desk, desk.suite.room)}"
+    }
     if desk.suite.room is .Desk { return desk_home_line(desk) }
     if desk.suite.room is .Ai { return assistant_line(desk) }
     vapour_control.line_for(desk.suite.room, desk.suite)

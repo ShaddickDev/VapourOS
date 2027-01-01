@@ -40,17 +40,17 @@ The shell has no designated Menu, Close, or Close menu buttons.
 
 ## Control
 
-Control is a compact 680×420 panel over the wallpaper, in the same neighbourhood as YaST’s control-center window. It is a desk panel, not a second toplevel and not a full-height sheet.
+Control is a compact 680×420 glass panel over the wallpaper, in the same neighbourhood as YaST’s control-center window. It is a desk panel, not a second toplevel and not a full-height sheet.
 
 The panel follows the YaST control-center shape, drawn by the Blood desk:
 
 - One search line. Typing filters rooms by name and keyword.
-- Left: the room list. This desk, Machine, Boot, Disk, Network, Software, People, Stop, and AI. The selected room is filled. Up and Down move the selection.
-- Right: the settings of the open room.
+- Left: a compact room rail. This desk, Machine, Boot, Disk, Network, Software, People, Stop, and AI sit in Desk, Connect, Session, and Install. The selected room is filled. Up and Down move the selection.
+- Right: Home when no room is open, otherwise the settings of the open room.
 - Bottom: one status sentence.
 
-Opening Control selects This desk. Letters type into the search line. Back is a room action. Keep, Revert, and Stage stay verbs on the setting pages that already use them. Display still stages for 15 seconds.
+Home is the landing after Escape from a room. It shows a short session summary from facts the desk already has, then shortcuts into This desk, Network, Software, and AI. Opening Control still selects This desk unless a room was requested. Letters type into the search line. Back is a room action. There is no Close button. Escape steps back, then closes Control. Keep, Revert, and Stage stay verbs on the setting pages that already use them. Display still stages for 15 seconds.
 
-The panel uses the near-black glass already chosen for the NASA plates and the dust-amber accent for the focused row. Printers, NFS, Samba, mail, and a sudoers editor stay out. Qt, libyui, ncurses, and Cockpit stay out.
+The panel uses the near-black glass already chosen for the NASA plates, consistent padding, and the dust-amber accent for the focused row. Printers, NFS, Samba, mail, and a sudoers editor stay out. Qt, GTK, libyui, ncurses, and Cockpit stay out.
 
 See `docs/control-plan.md` for the rooms and the planners.
