@@ -107,5 +107,5 @@ pub fn paint_ai_room(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.Styl
     let ody = s(desk, "odysseus")
     v.button_styled("room-ody", "${ody} · ${helper}", chip, .ToggleHelper)
     v.button_styled("room-ask", s(desk, "ask"), hot, .AskAssistant)
-    v.text("ai-room-note", s(desk, "no_call"), ink)
+    v.text("ai-room-note", s(desk, "no_call"), centre_quiet_style(mut v, desk.theme))
 }

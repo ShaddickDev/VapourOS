@@ -43,12 +43,12 @@ priv fn paint_centre_work(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui
     }
     v.row("centre-room-head", ui.Box { w: .Fill, gap: GAP_CHIP, align: .Center }) { mut v =>
         v.button_styled("back", s(desk, "back"), chip, .SuiteBack)
-        v.text("centre-room", room_title(desk, desk.suite.room), title)
+        v.text("centre-room", room_page_title(desk, desk.suite.room), title)
     }
     if desk.suite.room is .Desk {
         paint_this_desk(desk, chip, hot, ink, mut v)
     } else {
-        paint_other_room(desk, chip, hot, ink, mut v)
+        paint_other_room(desk, chip, hot, ink, quiet, mut v)
     }
 }
 

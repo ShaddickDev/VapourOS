@@ -3,16 +3,17 @@ namespace vapour_desk
 // Look module page. Theme, gaps, bar, mark, border, and radius.
 
 pub fn paint_look(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
-    paint_page_head("look", s(desk, "look"), look_now(desk), ink, mut v)
-    v.text("look-v", "Motion uses slow NASA plate drift and crossfade. No procedural shader.", ink)
-    v.text("look-wm", "Compositor ${vapour_comp.COMPOSITOR_NAME} · manager ${vapour_comp.MANAGER_NAME}", ink)
-    paint_group_head("look-theme", "Theme", theme_title(desk.theme), ink, mut v)
+    let quiet = centre_quiet_style(mut v, desk.theme)
+    paint_page_head(desk, "look", s(desk, "look"), look_now(desk), mut v)
+    v.text("look-v", "Motion uses slow NASA plate drift and crossfade. No procedural shader.", quiet)
+    v.text("look-wm", "Compositor ${vapour_comp.COMPOSITOR_NAME} · manager ${vapour_comp.MANAGER_NAME}", quiet)
+    paint_group_head(desk, "look-theme", "Theme", theme_title(desk.theme), mut v)
     paint_plates(desk, chip, hot, ink, mut v)
     v.row("ascii", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("wall-plate", "Plate", if desk.ascii_on { chip } else { hot }, .PickAscii(false))
         v.button_styled("wall-ascii", "ASCII", if desk.ascii_on { hot } else { chip }, .PickAscii(true))
     }
-    paint_group_head("look-layout", "Layout", mode_name(desk.mode), ink, mut v)
+    paint_group_head(desk, "look-layout", "Layout", mode_name(desk.mode), mut v)
     v.row("modes", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("m-d", "Dwindle", if desk.mode is .Dwindle { hot } else { chip }, .ModeDwindle)
         v.button_styled("m-m", "Master", if desk.mode is .MasterStack { hot } else { chip }, .ModeMaster)
@@ -20,7 +21,7 @@ pub fn paint_look(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId
         v.button_styled("m-o", "Monocle", if desk.mode is .Monocle { hot } else { chip }, .ModeMonocle)
         v.button_styled("m-f", "Float", if desk.mode is .Float { hot } else { chip }, .ModeFloat)
     }
-    paint_group_head("look-gaps", "Gaps", "Gap ${desk.gap_px} px · 0–${vapour_policy.MAX_GAP_PX} · master ${desk.master_permille}", ink, mut v)
+    paint_group_head(desk, "look-gaps", "Gaps", "Gap ${desk.gap_px} px · 0–${vapour_policy.MAX_GAP_PX} · master ${desk.master_permille}", mut v)
     v.row("gap-set", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("g-0", "None", if desk.gap_px == vapour_policy.GAP_NONE { hot } else { chip }, .GapPick(0))
         v.button_styled("g-8", "Tight", if desk.gap_px == vapour_policy.GAP_TIGHT { hot } else { chip }, .GapPick(1))
@@ -35,7 +36,7 @@ pub fn paint_look(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId
     }
     let chrome = chrome_of(desk)
     let place = if desk.bar { vapour_policy.edge_name(desk.bar_edge) } else { "off" }
-    paint_group_head("look-bar", "Bar", "${vapour_policy.bar_name(desk.bar_style)} · ${bar_face_name(desk.bar_face)} · ${place}", ink, mut v)
+    paint_group_head(desk, "look-bar", "Bar", "${vapour_policy.bar_name(desk.bar_style)} · ${bar_face_name(desk.bar_face)} · ${place}", mut v)
     v.row("bars", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("bar-s", "Solid", if desk.bar_style is .Solid { hot } else { chip }, .BarPick(0))
         v.button_styled("bar-g", "Glass", if desk.bar_style is .Glass { hot } else { chip }, .BarPick(1))
@@ -52,8 +53,8 @@ pub fn paint_look(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId
         v.button_styled("edge-t", "Top", if desk.bar_edge is .Top { hot } else { chip }, .EdgePick(0))
         v.button_styled("edge-b", "Bottom", if desk.bar_edge is .Bottom { hot } else { chip }, .EdgePick(1))
     }
-    paint_group_head("look-mark", "Mark", "Bar items ${bar_item_count(desk.bar_items)} of 5", ink, mut v)
-    v.text("bar-items", "The bar follows Look without a restart.", ink)
+    paint_group_head(desk, "look-mark", "Mark", "Bar items ${bar_item_count(desk.bar_items)} of 5", mut v)
+    v.text("bar-items", "The bar follows Look without a restart.", quiet)
     v.row("bar-bits", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("bi-0", "Mark", if bar_item_on(desk.bar_items, BAR_ITEM_MARK) { hot } else { chip }, .BarItem(0))
         v.button_styled("bi-1", "Spaces", if bar_item_on(desk.bar_items, BAR_ITEM_SPACES) { hot } else { chip }, .BarItem(1))
@@ -61,12 +62,12 @@ pub fn paint_look(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId
         v.button_styled("bi-3", "Clock", if bar_item_on(desk.bar_items, BAR_ITEM_CLOCK) { hot } else { chip }, .BarItem(3))
         v.button_styled("bi-4", "Control", if bar_item_on(desk.bar_items, BAR_ITEM_CONTROL) { hot } else { chip }, .BarItem(4))
     }
-    paint_group_head("look-border", "Border", "${chrome.border_px} px · 0–${vapour_policy.MAX_BORDER_PX}", ink, mut v)
+    paint_group_head(desk, "look-border", "Border", "${chrome.border_px} px · 0–${vapour_policy.MAX_BORDER_PX}", mut v)
     v.row("border-nudge", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("bd-d", "Border -", chip, .BorderNudge(false))
         v.button_styled("bd-u", "Border +", hot, .BorderNudge(true))
     }
-    paint_group_head("look-radius", "Radius", "${chrome.radius_px} px · 0–${vapour_policy.MAX_RADIUS_PX}", ink, mut v)
+    paint_group_head(desk, "look-radius", "Radius", "${chrome.radius_px} px · 0–${vapour_policy.MAX_RADIUS_PX}", mut v)
     v.row("radius-nudge", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("rd-d", "Radius -", chip, .RadiusNudge(false))
         v.button_styled("rd-u", "Radius +", hot, .RadiusNudge(true))

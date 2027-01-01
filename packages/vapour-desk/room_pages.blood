@@ -1,6 +1,6 @@
 namespace vapour_desk
 
-// Each Control room is a module page: title, current fact, controls, and a limit.
+// Each Control room is a module page: current fact, controls, and a limit.
 
 pub fn room_number(room: vapour_control.Room) -> u8 {
     if room is .Machine { return 1 }
@@ -40,36 +40,36 @@ pub fn room_limit(room: vapour_control.Room) -> str {
     ""
 }
 
-priv fn paint_machine(desk: Desk, ink: ui.StyleId, mut v: ui.View<Msg>) {
+priv fn paint_machine(desk: Desk, ink: ui.StyleId, quiet: ui.StyleId, mut v: ui.View<Msg>) {
     v.text("mach-h", vapour_control.line_for(.Machine, desk.suite), ink)
-    v.text("mach-p", provision_line(desk.provision), ink)
-    v.text("mach-n", room_limit(.Machine), ink)
+    v.text("mach-p", provision_line(desk.provision), quiet)
+    v.text("mach-n", room_limit(.Machine), quiet)
 }
 
-priv fn paint_boot(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+priv fn paint_boot(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, quiet: ui.StyleId, mut v: ui.View<Msg>) {
     v.text("boot-e", vapour_control.line_for(.Boot, desk.suite), ink)
     v.text("boot-n", vapour_control.enrol_sentence(desk.suite.enrol), ink)
     paint_boot_scene(desk, chip, hot, ink, mut v)
-    v.text("boot-w", room_limit(.Boot), ink)
+    v.text("boot-w", room_limit(.Boot), quiet)
 }
 
-priv fn paint_disk(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+priv fn paint_disk(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, quiet: ui.StyleId, mut v: ui.View<Msg>) {
     v.text("disk-h", vapour_control.line_for(.Disk, desk.suite), ink)
-    v.text("disk-a", vapour_display.arrange_sentence(), ink)
+    v.text("disk-a", vapour_display.arrange_sentence(), quiet)
     paint_media(desk, chip, hot, ink, mut v)
-    v.text("disk-n", room_limit(.Disk), ink)
+    v.text("disk-n", room_limit(.Disk), quiet)
 }
 
-priv fn paint_people(desk: Desk, ink: ui.StyleId, mut v: ui.View<Msg>) {
+priv fn paint_people(desk: Desk, ink: ui.StyleId, quiet: ui.StyleId, mut v: ui.View<Msg>) {
     v.text("people-h", vapour_control.line_for(.People, desk.suite), ink)
-    v.text("people-c", room_limit(.People), ink)
+    v.text("people-c", room_limit(.People), quiet)
 }
 
-pub fn paint_network(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+pub fn paint_network(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, quiet: ui.StyleId, mut v: ui.View<Msg>) {
     v.text("net-h", vapour_control.line_for(.Network, desk.suite), ink)
-    v.text("net-wifi", wifi_line(desk.radios), ink)
-    v.text("net-eth", ethernet_line(desk.radios), ink)
-    v.text("net-dns", "DNS", ink)
+    v.text("net-wifi", wifi_line(desk.radios), quiet)
+    v.text("net-eth", ethernet_line(desk.radios), quiet)
+    paint_group_head(desk, "net-dns", "DNS", "", mut v)
     let dns = desk.suite.net.staged
     v.row("dns", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("dns-q", "Quad9", if dns is .Quad9 { hot } else { chip }, .DnsPick(0))
@@ -80,12 +80,12 @@ pub fn paint_network(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.Styl
         v.button_styled("net-k", s(desk, "keep"), hot, .KeepDns)
         v.button_styled("net-r", s(desk, "revert"), chip, .RevertDns)
     }
-    v.text("net-n", room_limit(.Network), ink)
+    v.text("net-n", room_limit(.Network), quiet)
 }
 
-priv fn paint_software(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+priv fn paint_software(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, quiet: ui.StyleId, mut v: ui.View<Msg>) {
     v.text("soft-h", vapour_control.line_for(.Software, desk.suite), ink)
-    v.text("soft-o", "Origin", ink)
+    paint_group_head(desk, "soft-o", "Origin", "", mut v)
     let origin = desk.suite.origin
     v.row("origins", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("o-all", s(desk, "all"), if origin is .All { hot } else { chip }, .Origin(0))
@@ -95,7 +95,7 @@ priv fn paint_software(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.St
         v.button_styled("o-img", "AppImage", if origin is .Image { hot } else { chip }, .Origin(4))
     }
     if vapour_control.snapshot_origin(origin) && !desk.suite.catalogue_loaded {
-        v.text("unloaded", "Catalogue not loaded.", ink)
+        v.text("unloaded", "Catalogue not loaded.", quiet)
     } else {
         let rows = vapour_control.shown_apps(origin, vapour_control.query_text(desk.suite), desk.suite.catalogue_loaded)
         let i: u64 = 0
@@ -108,16 +108,16 @@ priv fn paint_software(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.St
     }
     v.button_styled("stage", s(desk, "stage"), hot, .StageApp)
     v.text("staged", vapour_control.staged_line(desk.suite.mark), ink)
-    v.text("soft-gh", "GitHub", ink)
+    paint_group_head(desk, "soft-gh", "GitHub", "", mut v)
     v.row("github", ui.Box { gap: GAP_CHIP }) { mut v =>
         v.button_styled("gh-in", "Sign in", hot, .GitHubSignIn)
         v.button_styled("gh-up", "Upload", chip, .GitHubUpload)
     }
-    v.text("gh-note", vapour_github.control_sentence(), ink)
-    v.text("lands", room_limit(.Software), ink)
+    v.text("gh-note", vapour_github.control_sentence(), quiet)
+    v.text("lands", room_limit(.Software), quiet)
 }
 
-priv fn paint_stop(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+priv fn paint_stop(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, quiet: ui.StyleId, mut v: ui.View<Msg>) {
     v.text("stop-line", vapour_control.line_for(.Stop, desk.suite), ink)
     let chosen = desk.suite.stop_chosen
     let verb = desk.suite.stop
@@ -126,27 +126,26 @@ priv fn paint_stop(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleI
         v.button_styled("stop-h", "Halt", if chosen && verb is .Halt { hot } else { chip }, .StopPick(1))
         v.button_styled("stop-r", "Reboot", if !chosen || verb is .Reboot { hot } else { chip }, .StopPick(2))
     }
-    v.text("stop-n", room_limit(.Stop), ink)
+    v.text("stop-n", room_limit(.Stop), quiet)
 }
 
-pub fn paint_other_room(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, mut v: ui.View<Msg>) {
+pub fn paint_other_room(desk: Desk, chip: ui.StyleId, hot: ui.StyleId, ink: ui.StyleId, quiet: ui.StyleId, mut v: ui.View<Msg>) {
     let room = desk.suite.room
-    v.text("room-h", room_page_title(desk, room), ink)
     if room is .Ai {
         paint_ai_room(desk, chip, hot, ink, mut v)
     } else if room is .Software {
-        paint_software(desk, chip, hot, ink, mut v)
+        paint_software(desk, chip, hot, ink, quiet, mut v)
     } else if room is .Network {
-        paint_network(desk, chip, hot, ink, mut v)
+        paint_network(desk, chip, hot, ink, quiet, mut v)
     } else if room is .Stop {
-        paint_stop(desk, chip, hot, ink, mut v)
+        paint_stop(desk, chip, hot, ink, quiet, mut v)
     } else if room is .Boot {
-        paint_boot(desk, chip, hot, ink, mut v)
+        paint_boot(desk, chip, hot, ink, quiet, mut v)
     } else if room is .People {
-        paint_people(desk, ink, mut v)
+        paint_people(desk, ink, quiet, mut v)
     } else if room is .Disk {
-        paint_disk(desk, chip, hot, ink, mut v)
+        paint_disk(desk, chip, hot, ink, quiet, mut v)
     } else {
-        paint_machine(desk, ink, mut v)
+        paint_machine(desk, ink, quiet, mut v)
     }
 }
