@@ -2,6 +2,17 @@ namespace vapour_wc
 
 // Output bring-up, frame commit, and destroy for vpr-wc.
 
+pub fn resize_output_bg(mut srv: Server, output_ptr: u64, w: i32, h: i32)
+    needs { Wlr }
+{
+    for i in 0..MAX_OUTPUTS {
+        if srv.outputs[i].output_ptr == output_ptr && srv.outputs[i].bg_rect != 0 {
+            Wlr.scene_rect_set_size(srv.outputs[i].bg_rect, w, h)
+            Wlr.scene_rect_set_color(srv.outputs[i].bg_rect, srv.bg_fill)
+        }
+    }
+}
+
 @export("vapourwc_on_output_frame")
 pub fn on_output_frame(listener: u64, _data: u64) {
     provide { std.Unsafe, Wlr, Sys } {
@@ -29,7 +40,11 @@ pub fn on_output_request_state(listener: u64, event_ptr: u64) {
         let w = read_i32(output + OFF_OUTPUT_WIDTH)
         let h = read_i32(output + OFF_OUTPUT_HEIGHT)
         let _res = std.hot.try_with_box_mut(listener_box(listener)) { (mut srv: Server) -> bool =>
-            if w > 0 && h > 0 { srv.wm.output_w = w; srv.wm.output_h = h; retile_and_focus(mut srv) }
+            if w > 0 && h > 0 {
+                srv.wm.output_w = w; srv.wm.output_h = h
+                resize_output_bg(mut srv, output, w, h)
+                retile_and_focus(mut srv)
+            }
             true
         }
     }
@@ -59,7 +74,7 @@ pub fn on_new_output(listener: u64, output_ptr: u64) {
             let stored = false
             for oi in 0..MAX_OUTPUTS {
                 if !stored && srv.outputs[oi].output_ptr == 0 {
-                    srv.outputs[oi] = OutputListeners { output_ptr: output_ptr, l_frame: lf, l_req_state: lr, l_destroy: ld }
+                    srv.outputs[oi] = OutputListeners { output_ptr: output_ptr, l_frame: lf, l_req_state: lr, l_destroy: ld, bg_rect: 0 }
                     stored = true
                 }
             }
@@ -67,9 +82,15 @@ pub fn on_new_output(listener: u64, output_ptr: u64) {
             let w = read_i32(output_ptr + OFF_OUTPUT_WIDTH)
             let h = read_i32(output_ptr + OFF_OUTPUT_HEIGHT)
             if w > 0 && h > 0 { srv.wm.output_w = w; srv.wm.output_h = h }
-            let bg = RgbaF32 { r: 0.031, g: 0.035, b: 0.047, a: 1.0 }
-            let rect = Wlr.scene_rect_create(srv.bg_tree, srv.wm.output_w, srv.wm.output_h, bg)
+            let rect = Wlr.scene_rect_create(srv.bg_tree, srv.wm.output_w, srv.wm.output_h, srv.bg_fill)
             if rect != 0 { Wlr.scene_node_lower_to_bottom(rect) }
+            if stored {
+                for oi in 0..MAX_OUTPUTS {
+                    if srv.outputs[oi].output_ptr == output_ptr { srv.outputs[oi].bg_rect = rect }
+                }
+            } else if rect != 0 {
+                Wlr.scene_node_destroy(rect)
+            }
             retile_and_focus(mut srv)
             true
         }
@@ -88,6 +109,7 @@ pub fn on_output_destroy(listener: u64, _data: u64) {
                     detach_listener(srv.outputs[i].l_frame)
                     detach_listener(srv.outputs[i].l_req_state)
                     detach_listener(srv.outputs[i].l_destroy)
+                    if srv.outputs[i].bg_rect != 0 { Wlr.scene_node_destroy(srv.outputs[i].bg_rect) }
                     srv.outputs[i] = empty_output_listeners()
                     found = true
                 }

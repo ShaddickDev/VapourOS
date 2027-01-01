@@ -62,6 +62,7 @@ pub fn tick_anim(mut srv: Server) needs { Wlr } {
         if !w.active || w.scene_tree_ptr == 0 || is_shell(srv.wm, i) { continue }
         let now = step_anim(srv.anim_from[i], srv.anim_to[i], srv.anim_step)
         if now.live { Wlr.scene_node_set_position(w.scene_tree_ptr, now.x, now.y) }
+        follow_frame(mut srv, i, now)
     }
 }
 
@@ -139,6 +140,7 @@ pub fn main() -> u8
             display: display, event_loop: event_loop, backend: backend, renderer: renderer,
             allocator: allocator, scene: scene, bg_tree: bg_tree, frame_tree: frame_tree,
             window_tree: window_tree, borders: empty_borders(),
+            border_active: default_border_active(), border_idle: default_border_idle(), bg_fill: default_bg_fill(),
             popup_tree: popup_tree, layer_tree: layer_tree, output_layout: output_layout, scene_layout: scene_layout,
             xdg_shell: xdg_shell, layer_shell: layer_shell, seat: seat, cursor: cursor, cursor_mgr: cursor_mgr,
             active_keyboard: 0, has_keyboard: false, has_pointer: false,

@@ -1,0 +1,112 @@
+namespace vapour_wc
+
+// Desk palette colours for vpr-wc frames and the output fill.
+// Slot 0 is canvas, slot 2 is accent, slot 3 is raise. Values match desk paint.
+
+pub fn srgb_fill(r: u8, g: u8, b: u8) -> RgbaF32 {
+    RgbaF32 { r: r.to_f32() / 255.0, g: g.to_f32() / 255.0, b: b.to_f32() / 255.0, a: 1.0 }
+}
+
+pub fn default_border_active() -> RgbaF32 { srgb_fill(196, 148, 88) }
+
+pub fn default_border_idle() -> RgbaF32 { srgb_fill(16, 17, 22) }
+
+pub fn default_bg_fill() -> RgbaF32 { srgb_fill(8, 9, 12) }
+
+pub fn theme_slot_rgb(name: str, slot: u8) -> Option<(u8, u8, u8)> {
+    if name == "moss" {
+        if slot == 0 { return .Some((16, 23, 18)) }
+        if slot == 2 { return .Some((127, 212, 155)) }
+        if slot == 3 { return .Some((24, 34, 27)) }
+        return .None
+    }
+    if name == "starlight" {
+        if slot == 0 { return .Some((22, 18, 40)) }
+        if slot == 2 { return .Some((176, 146, 255)) }
+        if slot == 3 { return .Some((36, 30, 62)) }
+        return .None
+    }
+    if name == "lily" {
+        if slot == 0 { return .Some((243, 246, 244)) }
+        if slot == 2 { return .Some((61, 122, 104)) }
+        if slot == 3 { return .Some((230, 237, 233)) }
+        return .None
+    }
+    if name == "stardust" || name == "mosslight" || name == "lilywater" || name == "stormglow" || name == "heartbeat" {
+        if slot == 0 { return .Some((8, 9, 12)) }
+        if slot == 2 { return .Some((196, 148, 88)) }
+        if slot == 3 { return .Some((16, 17, 22)) }
+        return .None
+    }
+    .None
+}
+
+pub fn hex_nibble(b: u8) -> Option<u8> {
+    if b >= 48 && b <= 57 { return .Some(b - 48) }
+    if b >= 97 && b <= 102 { return .Some(b - 87) }
+    if b >= 65 && b <= 70 { return .Some(b - 55) }
+    .None
+}
+
+pub fn parse_hex_rgb(token: str) -> Option<(u8, u8, u8)> {
+    let body = if token.len() == 7 && token.byte(0) == 35 { token[1..7].clone() } else { token.clone() }
+    if body.len() != 6 { return .None }
+    let .Some(h0) = hex_nibble(body.byte(0)) else { return .None }
+    let .Some(h1) = hex_nibble(body.byte(1)) else { return .None }
+    let .Some(h2) = hex_nibble(body.byte(2)) else { return .None }
+    let .Some(h3) = hex_nibble(body.byte(3)) else { return .None }
+    let .Some(h4) = hex_nibble(body.byte(4)) else { return .None }
+    let .Some(h5) = hex_nibble(body.byte(5)) else { return .None }
+    .Some((h0 * 16 + h1, h2 * 16 + h3, h4 * 16 + h5))
+}
+
+pub fn split_two(line: str) -> Option<(str, str)> {
+    for i in 0..line.len() {
+        if line.byte(i) == 32 {
+            let right = line[i + 1..line.len()].trim()
+            if right.len() == 0 { return .None }
+            return .Some((line[0..i].clone(), right.clone()))
+        }
+    }
+    .None
+}
+
+pub fn recolor_backgrounds(srv: Server)
+    needs { Wlr }
+{
+    for i in 0..MAX_OUTPUTS {
+        if srv.outputs[i].bg_rect != 0 {
+            Wlr.scene_rect_set_color(srv.outputs[i].bg_rect, srv.bg_fill)
+        }
+    }
+}
+
+pub fn apply_named_palette(mut srv: Server, name: str)
+    needs { Wlr }
+{
+    let .Some(canvas) = theme_slot_rgb(name, 0) else { return }
+    let .Some(accent) = theme_slot_rgb(name, 2) else { return }
+    let .Some(raise) = theme_slot_rgb(name, 3) else { return }
+    let (cr, cg, cb) = canvas
+    let (ar, ag, ab) = accent
+    let (rr, rg, rb) = raise
+    srv.border_active = srgb_fill(ar, ag, ab)
+    srv.border_idle = srgb_fill(rr, rg, rb)
+    srv.bg_fill = srgb_fill(cr, cg, cb)
+    recolor_backgrounds(srv)
+    sync_frames(mut srv)
+}
+
+pub fn apply_border_hex_line(mut srv: Server, line: str)
+    needs { Wlr }
+{
+    let .Some(pair) = split_two(line) else { return }
+    let (left, right) = pair
+    let .Some(active) = parse_hex_rgb(left) else { return }
+    let .Some(idle) = parse_hex_rgb(right) else { return }
+    let (ar, ag, ab) = active
+    let (ir, ig, ib) = idle
+    srv.border_active = srgb_fill(ar, ag, ab)
+    srv.border_idle = srgb_fill(ir, ig, ib)
+    sync_frames(mut srv)
+}

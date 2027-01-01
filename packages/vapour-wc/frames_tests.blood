@@ -1,0 +1,47 @@
+namespace vapour_wc
+
+test "palette borders follow desk theme colours and hex pairs" {
+    let .Some(moss_accent) = theme_slot_rgb("moss", 2) else { assert false; return }
+    let (mr, mg, mb) = moss_accent
+    assert mr == 127 && mg == 212 && mb == 155
+    let .Some(lily_canvas) = theme_slot_rgb("lily", 0) else { assert false; return }
+    let (lr, lg, lb) = lily_canvas
+    assert lr == 243 && lg == 246 && lb == 244
+    let .Some(star_raise) = theme_slot_rgb("starlight", 3) else { assert false; return }
+    let (sr, sg, sb) = star_raise
+    assert sr == 36 && sg == 30 && sb == 62
+    let .Some(nasa) = theme_slot_rgb("mosslight", 2) else { assert false; return }
+    let (nr, ng, nb) = nasa
+    assert nr == 196 && ng == 148 && nb == 88
+    assert theme_slot_rgb("unknown", 2) is .None
+    let .Some(hex) = parse_hex_rgb("#c49458") else { assert false; return }
+    let (hr, hg, hb) = hex
+    assert hr == 196 && hg == 148 && hb == 88
+    let .Some(plain) = parse_hex_rgb("101116") else { assert false; return }
+    let (pr, pg, pb) = plain
+    assert pr == 16 && pg == 17 && pb == 22
+    assert parse_hex_rgb("xyzxyz") is .None
+    let .Some(pair) = split_two("c49458 101116") else { assert false; return }
+    let (left, right) = pair
+    assert left == "c49458" && right == "101116"
+    let fill = srgb_fill(196, 148, 88)
+    assert fill.a == 1.0 && fill.r > 0.76 && fill.r < 0.78
+}
+
+test "fullscreen and unmanaged windows hide their frames" {
+    let wm = fresh_wm(1920, 1080)
+    let desk = register_window(mut wm, 100, 200, 300)
+    map_window(mut wm, desk)
+    let app = register_window(mut wm, 101, 201, 301)
+    map_window(mut wm, app)
+    assert !frame_shown(wm, desk.to_u64())
+    assert frame_shown(wm, app.to_u64())
+    set_fullscreen(mut wm, app, true)
+    assert !frame_shown(wm, app.to_u64())
+    set_fullscreen(mut wm, app, false)
+    assert frame_shown(wm, app.to_u64())
+    let menu = register_surface(mut wm, 0, 600, 700)
+    wm.windows[menu.to_u64()].kind = CLIENT_X11_OR
+    map_unfocused(mut wm, menu)
+    assert !frame_shown(wm, menu.to_u64())
+}

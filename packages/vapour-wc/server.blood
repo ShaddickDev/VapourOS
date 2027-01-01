@@ -11,6 +11,7 @@ pub struct OutputListeners {
     pub l_frame: u64
     pub l_req_state: u64
     pub l_destroy: u64
+    pub bg_rect: u64
 }
 
 @derive(Copy, Eq)
@@ -23,7 +24,7 @@ pub struct InputListeners {
 }
 
 pub fn empty_output_listeners() -> OutputListeners {
-    OutputListeners { output_ptr: 0, l_frame: 0, l_req_state: 0, l_destroy: 0 }
+    OutputListeners { output_ptr: 0, l_frame: 0, l_req_state: 0, l_destroy: 0, bg_rect: 0 }
 }
 
 pub fn empty_input_listeners() -> InputListeners {
@@ -69,6 +70,9 @@ pub struct Server {
     pub popup_tree: u64
     pub layer_tree: u64
     pub borders: [u64; 32]
+    pub border_active: RgbaF32
+    pub border_idle: RgbaF32
+    pub bg_fill: RgbaF32
     pub output_layout: u64
     pub scene_layout: u64
     pub xdg_shell: u64

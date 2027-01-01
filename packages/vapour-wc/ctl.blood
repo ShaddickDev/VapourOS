@@ -70,6 +70,14 @@ pub fn apply_ctl_line(mut srv: Server, line: str)
         if !srv.locked { retile_and_focus(mut srv) }
         return
     }
+    if text.starts_with("palette ") {
+        apply_named_palette(mut srv, text[8..text.len()].trim())
+        return
+    }
+    if text.starts_with("border-colors ") {
+        apply_border_hex_line(mut srv, text[14..text.len()].trim())
+        return
+    }
     if text.starts_with("gap ") {
         let tiled = vapour_policy.normalise_tiling(vapour_policy.TilingPolicy {
             mode: srv.wm.mode, gap_px: parse_u32_cmd(text[4..text.len()]), master_permille: srv.wm.master_permille,
