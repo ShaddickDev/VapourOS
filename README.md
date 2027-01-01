@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="packages/vapour-render/logo-512.png" alt="VapourOS mark: a pale arm and a red arm spiralling around a star on a dark galaxy inside an amber ring" width="96" height="96">
+  <img src="packages/vapour-render/logo-readme-512.png" alt="VapourOS mark: silver-gray layered phoenix wings with blood-red tips" width="128" height="128">
 </p>
 
 # VapourOS
