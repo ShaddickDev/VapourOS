@@ -6,17 +6,17 @@ namespace vapour_install
 pub const QUESTION_COUNT: u32 = 12
 
 pub fn installer_question(index: u32) -> str {
-    if index == 0 { return "language" }
-    if index == 1 { return "keyboard" }
-    if index == 2 { return "region" }
-    if index == 3 { return "formats" }
-    if index == 4 { return "network" }
-    if index == 5 { return "name" }
+    if index == 0 { return "keyboard" }
+    if index == 1 { return "locale" }
+    if index == 2 { return "timezone" }
+    if index == 3 { return "network" }
+    if index == 4 { return "hostname" }
+    if index == 5 { return "user" }
     if index == 6 { return "password" }
-    if index == 7 { return "unlock" }
+    if index == 7 { return "summary" }
     if index == 8 { return "disk" }
-    if index == 9 { return "recovery" }
-    if index == 10 { return "extras" }
-    if index == 11 { return "summary" }
+    if index == 9 { return "layout" }
+    if index == 10 { return "encrypt" }
+    if index == 11 { return "confirm" }
     ""
 }

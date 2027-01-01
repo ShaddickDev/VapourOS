@@ -28,11 +28,9 @@ priv fn ask_layout() -> str
     vapour_install.LAYOUT_WHOLE
 }
 
-pub fn guided() -> str
+priv fn ask_identity(mut job: InstallJob) -> str
     needs { std.sys.Fs, std.sys.Process, std.sys.Stdio }
 {
-    say("VapourOS installer. This writes a disk only after you confirm.\n")
-    let job = default_job()
     job.keymap = ask_default("Keyboard layout", "us")
     let live_keys = apply_live_keymap(job.keymap)
     if live_keys.len() > 0 { say(live_keys) }
@@ -45,15 +43,29 @@ pub fn guided() -> str
     let again = ask_secret("Password again: ")
     if password != again { return "error: passwords do not match\n" }
     job.password = password
+    ""
+}
+
+pub fn guided() -> str
+    needs { std.sys.Fs, std.sys.Process, std.sys.Stdio }
+{
+    say("VapourOS installer. This writes a disk only after you confirm.\n")
+    let job = default_job()
+    while true {
+        let asked = ask_identity(mut job)
+        if asked.len() > 0 { return asked }
+        say(identity_summary(job))
+        if accept_summary() { break }
+        say("Change the answers, then review the summary again.\n")
+    }
     say(list_disk_text())
     job.disk = ask("Disk to install onto (for example /dev/vda): ")
     say(list_part_text(job.disk))
     job.layout = ask_layout()
     job.encrypt = ask_yes("Encrypt the root volume with LUKS")
     if job.encrypt {
-        let secret = ask_secret("LUKS passphrase: ")
-        let secret2 = ask_secret("LUKS passphrase again: ")
-        if secret != secret2 { return "error: LUKS passphrases do not match\n" }
+        let secret = ask_luks_secret(job.password)
+        if secret.len() == 0 { return "error: LUKS passphrases do not match\n" }
         job.luks_secret = secret
     }
     say(firmware_text())

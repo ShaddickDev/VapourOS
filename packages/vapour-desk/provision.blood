@@ -25,9 +25,9 @@ pub fn provisioned_state_ok() -> bool
 
 pub fn provision_line(kind: u8) -> str {
     if kind == PROVISION_RUNNING { return "vapourised running · multilib, GPU, and gaming packages" }
-    if kind == PROVISION_ERROR { return "vapourised error · see /var/lib/vapour/provisioned.error" }
-    if kind == PROVISION_DONE { return "vapourised provisioned · /var/lib/vapour/provisioned.state" }
-    "vapourised pending · Super+Space then Update this system"
+    if kind == PROVISION_ERROR { return "vapourised error · see /var/lib/vapour/provisioned.error · retry with sudo vapour update" }
+    if kind == PROVISION_DONE { return "vapourised done · /var/lib/vapour/provisioned.state" }
+    "vapourised waiting · online setup continues when a network is present"
 }
 
 pub fn probe_provision(desk: Desk) -> Desk

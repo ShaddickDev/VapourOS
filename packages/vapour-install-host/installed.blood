@@ -1,0 +1,53 @@
+namespace vapour_install_host
+
+// Installed first boot starts the desktop. Live skel still opens the installer.
+// vapourised is enabled only on the target after rsync.
+
+pub const INSTALLED_MOTD: str = "VapourOS (installed).\nLog in on tty1 to start the desktop. Online setup waits for a network and finishes on the desktop. The desktop stays usable if the network is late.\nElevate with sudo or run0. sudo asks for the account password. run0 asks Polkit.\nManual retry of online setup: sudo vapour update or run0 vapour update.\nUSB writes: vapour usb flash ISO /dev/sdX --confirm. GitHub: vapour github login.\nSession lock uses Super+L and a PIN.\n"
+
+pub const INSTALLED_PROFILE: str = "# Installed tty1 starts the desktop. The live installer is not opened here.\nif [ \"$$(tty)\" = \"/dev/tty1\" ] && [ -z \"$$WAYLAND_DISPLAY\" ]; then\n  uid=\"$$(id -u)\"\n  if [ -z \"$$XDG_RUNTIME_DIR\" ]; then\n    export XDG_RUNTIME_DIR=\"/run/user/$$uid\"\n  fi\n  export XDG_SESSION_TYPE=wayland\n  export WLR_RENDERER_ALLOW_SOFTWARE=1\n  export WGPU_BACKEND=vulkan\n  if [ -z \"$$LD_LIBRARY_PATH\" ]; then\n    export LD_LIBRARY_PATH=/usr/lib\n  else\n    export LD_LIBRARY_PATH=\"/usr/lib:$$LD_LIBRARY_PATH\"\n  fi\n  if [ -f /usr/share/vulkan/icd.d/lvp_icd.json ]; then\n    export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json\n  elif [ -f /usr/share/vulkan/icd.d/virtio_icd.json ]; then\n    export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/virtio_icd.json\n  fi\n  mkdir -p \"$$XDG_RUNTIME_DIR\"\n  chmod 700 \"$$XDG_RUNTIME_DIR\" 2>/dev/null || true\n  if [ -x /usr/bin/vapour-notify ]; then\n    /usr/bin/vapour-notify serve >/dev/null 2>&1 &\n  fi\n  if [ -x /usr/bin/vapourwc ] && [ -x /usr/bin/vapour-desk ]; then\n    /usr/bin/vapourwc -- /usr/bin/vapour-desk\n  fi\nfi\n"
+
+priv struct WantsEnable {
+    root: str
+    wants: str
+    unit: str
+    dest: str
+}
+
+priv fn enable_wants(spec: WantsEnable) -> bool
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if !ensure_dir("${spec.root}/etc/systemd/system/${spec.wants}") { return false }
+    run_ok("ln", ["-sfn", spec.dest.clone(), "${spec.root}/etc/systemd/system/${spec.wants}/${spec.unit}"])
+}
+
+pub fn write_installed_session(job: InstallJob) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let root = vapour_install.TARGET_ROOT
+    if !write_text("${root}/etc/motd", INSTALLED_MOTD) {
+        return "error: could not write the installed motd\n"
+    }
+    if !write_text("${root}/etc/skel/.bash_profile", INSTALLED_PROFILE) {
+        return "error: could not write the installed skel profile\n"
+    }
+    let home_profile = "${root}/home/${job.user}/.bash_profile"
+    if !write_text(home_profile, INSTALLED_PROFILE) {
+        return "error: could not write the installed user profile\n"
+    }
+    if !chroot_ok(["chown", "${job.user}:${job.user}", "/home/${job.user}/.bash_profile"]) {
+        return "error: could not own the installed user profile\n"
+    }
+    if !enable_wants(WantsEnable { root: root.clone(), wants: "multi-user.target.wants", unit: "vapourised.service", dest: "../vapourised.service" }) {
+        return "error: could not enable vapourised.service on the installed system\n"
+    }
+    if !enable_wants(WantsEnable { root: root.clone(), wants: "multi-user.target.wants", unit: "nftables.service", dest: "/usr/lib/systemd/system/nftables.service" }) {
+        return "error: could not enable nftables.service on the installed system\n"
+    }
+    if std.sys.Fs.exists("${root}/usr/lib/systemd/system/apparmor.service") ?? false {
+        if !enable_wants(WantsEnable { root: root.clone(), wants: "sysinit.target.wants", unit: "apparmor.service", dest: "/usr/lib/systemd/system/apparmor.service" }) {
+            return "error: could not enable apparmor.service on the installed system\n"
+        }
+    }
+    ""
+}

@@ -102,12 +102,12 @@ pub fn internet_reachable() -> bool
     run_quiet("curl", ["-fsSIL", "--max-time", "5", "https://archlinux.org/"])
 }
 
-/// Waits up to `max_attempts` (3s intervals) for network carrier + HTTPS reachability.
+/// Waits for network carrier + HTTPS. `max_attempts` 0 keeps waiting.
 pub fn wait_for_internet(max_attempts: u32) -> bool
     needs { std.sys.Fs, std.sys.Process }
 {
     let attempt: u32 = 0
-    while attempt < max_attempts {
+    while max_attempts == 0 || attempt < max_attempts {
         if network_has_carrier() && internet_reachable() { return true }
         let _s = run_quiet("sleep", ["3"])
         attempt = attempt + 1
@@ -125,7 +125,7 @@ priv fn format_status() -> str
     } else if provisioned_ok() {
         "provisioned (${STATE_FILE})"
     } else {
-        "pending (run sudo vapour update; live image does not enable vapourised.service)"
+        "pending (installed desktop waits for a network; live image does not enable vapourised.service)"
     }
     let gpus = detect_gpus()
     let gpu_s = ""
@@ -158,14 +158,12 @@ pub fn run_provision(opts: ProvisionOpts) -> str
     if !opts.force && (std.sys.Fs.exists(STATE_FILE) ?? false) {
         return "ok: vapourised already provisioned (${STATE_FILE}); pass --force to re-run\n"
     }
-    let _ = mark_running()
     if opts.wait_net {
-        if !wait_for_internet(40) {
-            return fail_provision("error: internet not reachable after waiting; re-run `vapour update` once online\n")
-        }
+        let _online = wait_for_internet(0)
     } else if !internet_reachable() {
         return fail_provision("error: internet not reachable; connect to Wi-Fi/Ethernet and run `vapour update`\n")
     }
+    let _ = mark_running()
 
     if !apply_multilib() {
         return fail_provision("error: could not enable [multilib] in ${PACMAN_CONF}\n")

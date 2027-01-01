@@ -7,7 +7,7 @@ pub const WRITES_BOOT: bool = false
 pub const RECOGNISED_IMAGE: str = "linux-cachyos-eac"
 pub const OWN_IMAGE: str = "linux-vapour"
 /// Options every start uses. The disk builder writes this same line, including `intel_iommu=on`.
-pub const COMMON_CMDLINE: str = "rootflags=subvol=@ quiet loglevel=3 vt.global_cursor_default=0 systemd.show_status=auto rw lockdown=integrity module.sig_enforce=1 iommu.passthrough=0 intel_iommu=on lsm=landlock,lockdown,yama,integrity,bpf"
+pub const COMMON_CMDLINE: str = "rootflags=subvol=@ quiet loglevel=3 vt.global_cursor_default=0 systemd.show_status=auto rw lockdown=integrity module.sig_enforce=1 iommu.passthrough=0 intel_iommu=on lsm=landlock,lockdown,yama,integrity,apparmor,bpf"
 
 @derive(Copy, Eq)
 pub struct OwnSpec {

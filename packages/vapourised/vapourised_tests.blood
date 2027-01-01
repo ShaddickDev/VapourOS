@@ -21,6 +21,11 @@ test "vapourised plans GPU-matched gaming packages and enables multilib cleanly"
         if p == "scx-scheds" { has_scx = true }
     }
     assert has_steam && has_radeon32 && has_amdgpu_fw && has_scx
+    let has_apparmor = false
+    for p in amd_pkgs {
+        if p == "apparmor" { has_apparmor = true }
+    }
+    assert has_apparmor
 
     let min_pkgs = plan_packages(.Minimal, [.Intel])
     assert min_pkgs.len() < amd_pkgs.len()

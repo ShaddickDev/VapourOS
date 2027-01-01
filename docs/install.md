@@ -13,19 +13,21 @@ The published ISO is a live image. Booting it does not write a disk. Boot opens 
 
 ## What the installer asks
 
-The flow is a text installer: a few questions, then a disk, then confirmation.
+The flow is a text installer: welcome, a few questions, a summary, then a disk, then confirmation.
 
-1. Keyboard layout, such as `us` or `gb`
-2. Locale, such as `C.UTF-8` or `en_GB.UTF-8`
-3. Timezone, such as `UTC` or `Europe/London`
-4. Network, only if the live session has no default route. The live copy can continue offline.
-5. Hostname
-6. User name
-7. Password, typed twice
-8. Disk, such as `/dev/vda` or `/dev/nvme0n1`
-9. Partition layout: `whole` or `free`
-10. Optional LUKS encryption and a passphrase typed twice
-11. The same disk path again, then `WIPE` for a whole-disk install or `INSTALL` for a free-space install
+1. Welcome: install, or open the live environment without writing a disk
+2. Keyboard layout, such as `us` or `gb`
+3. Locale, such as `C.UTF-8` or `en_GB.UTF-8`
+4. Timezone, such as `UTC` or `Europe/London`
+5. Network, only if the live session has no default route. The live copy can continue offline.
+6. Hostname
+7. User name
+8. Password, typed twice
+9. Summary of those answers. Accept it, or change the answers and review again. Nothing is written here.
+10. Disk, such as `/dev/vda` or `/dev/nvme0n1`
+11. Partition layout: `whole` or `free`
+12. Optional LUKS encryption. If encryption is chosen, the account password may be the disk passphrase when that password is long enough. Otherwise a passphrase is typed twice.
+13. The same disk path again, then `WIPE` for a whole-disk install or `INSTALL` for a free-space install
 
 Nothing is partitioned until both confirmations match. A missing or wrong answer leaves the disk untouched. A whole-disk wipe happens only after `WIPE`. A free-space install keeps existing partitions and does not call `wipefs` on the whole disk.
 
@@ -40,6 +42,9 @@ After confirmation the installer:
 - optionally formats the root partition as LUKS2 with Arch `cryptsetup` and opens mapper `vapour-root`
 - copies the live system with Arch `rsync`
 - sets keyboard, locale, timezone, hostname, and the user, and sets the password with `chpasswd`
+- writes the installed user's `.bash_profile` and `/etc/skel/.bash_profile` so tty1 starts `/usr/bin/vapourwc -- /usr/bin/vapour-desk`
+- writes an installed MOTD that names `sudo` and `run0`
+- enables `vapourised.service` on the installed target only
 - rebuilds the initramfs without archiso hooks, adding the `encrypt` hook when LUKS is chosen
 - installs systemd-boot on UEFI, or syslinux on BIOS
 - adds a Windows systemd-boot entry when a reused EFI partition already holds `EFI/Microsoft/Boot/bootmgfw.efi`
@@ -50,6 +55,12 @@ Remove the live media before the installed system starts.
 Blood does not partition, format, encrypt, generate locales, join Wi-Fi, or write firmware boot files. Those steps call Arch `parted`, `mkfs.fat`, `mkfs.btrfs`, `cryptsetup`, `locale-gen`, `localectl` or `loadkeys`, `iwctl`, `bootctl`, and `syslinux`.
 
 This path does not enroll a LUKS PIN or install `linux-vapour`. A LUKS unlock at boot uses the passphrase typed during install. A successful compile and unit tests are not a booted install.
+
+## Installed first boot
+
+Log in on tty1. The installed profile starts the desktop. `vapourised.service` waits for a network, then provisions the deferred desktop and gaming packages. The desktop shows waiting, running, done, or error for the session, including first use. A missing network leaves the desktop usable. `sudo vapour update` or `run0 vapour update` remains a retry path.
+
+The live ISO keeps `vapourised` disabled. Live `sudo` stays passwordless for `vapour`. The installed system uses passworded `%wheel` sudo. `run0` is available on both.
 
 ## Unattended form
 
