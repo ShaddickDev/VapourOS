@@ -1,6 +1,6 @@
 # Maintainer: VapourOS <https://github.com/ShaddickDev/VapourOS>
 pkgname=vapouros-blood
-pkgver=0.1.2
+pkgver=2.0.0
 pkgrel=1
 pkgdesc="VapourOS desktop workspace (Arch Linux x86_64)"
 arch=('x86_64')

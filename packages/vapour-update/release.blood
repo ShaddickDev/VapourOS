@@ -3,11 +3,11 @@ namespace vapour_update
 // Pure release facts. The planner still fetches nothing and signs nothing.
 // Host curl and sha256sum live in the Blood CLI.
 
-pub const TREE_VERSION: str = "0.1.2"
+pub const TREE_VERSION: str = "2.0.0"
 pub const RELEASE_LATEST: str = "https://github.com/ShaddickDev/VapourOS/releases/latest"
 pub const RELEASE_DOWNLOAD: str = "https://github.com/ShaddickDev/VapourOS/releases/latest/download"
 pub const SUMS_NAME: str = "SHA256SUMS.txt"
-pub const ISO_ASSET: str = "vapouros-0.1.2-x86_64.iso"
+pub const ISO_ASSET: str = "vapouros-2.0.0-x86_64.iso"
 pub const STAGE_MARK: str = "staged.state"
 
 priv fn semver_digit(b: u8) -> u64 {

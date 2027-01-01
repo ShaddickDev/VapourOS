@@ -11,7 +11,7 @@
 [![Latest release](https://img.shields.io/github/v/release/ShaddickDev/VapourOS?label=release&style=flat-square)](https://github.com/ShaddickDev/VapourOS/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
 
-This tree is workspace `0.1.2`. The published download is still `v0.1.1`. Blood is the main language of the VapourOS programs. Other languages are used where the component uses them. The session compositor is vpr-wc (`/usr/bin/vapourwc`), with `vapour-desk` on top. First use sets the language and opens Grok. Other agents stay optional. Try a VM first. Boot opens the installer. Choose Install VapourOS to disk, or Open the live environment. The installer asks keyboard, locale, timezone, network when needed, user, and password, shows a summary, then asks disk, layout, and optional encryption, and installs after you confirm. After install, tty1 starts the desktop and online setup finishes there. From a live shell, `sudo vapour-install` starts the same installer. There is no shipped `linux-vapour`. Session lock uses Super+L and a PIN. Fortnite has not been run from this tree.
+This tree is workspace `2.0.0`. The published download is still `0.1.2`. Blood is the main language of the VapourOS programs. Other languages are used where the component uses them. The session compositor is vpr-wc (`/usr/bin/vapourwc`), with `vapour-desk` on top. First use sets the language and opens Grok. Other agents stay optional. Try a VM first. Boot opens the installer. Choose Install VapourOS to disk, or Open the live environment. The installer asks keyboard, locale, timezone, network when needed, user, and password, shows a summary, then asks disk, layout, and optional encryption, and installs after you confirm. After install, tty1 starts the desktop and online setup finishes there. From a live shell, `sudo vapour-install` starts the same installer. There is no shipped `linux-vapour`. Session lock uses Super+L and a PIN. Fortnite has not been run from this tree.
 
 The bar has four faces: Glyphs, Clock, Spaces, and Status. Super+B cycles them. Marks on the strip are shapes. Super+T opens the theme flyout for Cliffs, Tadpole, Ultra deep, Mosslight, Stardust, and Lily Water. Ctrl+Space opens the control center. vpr-wc can start XWayland when an X11 client connects and maps those surfaces. A live X11 session has not been booted from this tree.
 
@@ -31,16 +31,16 @@ Blood is the main language of VapourOS programs. Other languages are used where 
 ## Download
 
 <!-- VAPOUR:DOWNLOADS:START -->
-Latest published release: [v0.1.1](https://github.com/ShaddickDev/VapourOS/releases/latest).
+Latest published release: [v0.1.2](https://github.com/ShaddickDev/VapourOS/releases/latest).
 
-This tree is workspace `v0.1.2`. No GitHub release or tag for `0.1.2` exists yet, so the download below is the published `v0.1.1` ISO.
+This tree is workspace `v2.0.0`. No GitHub release or tag for `2.0.0` exists yet, so the download below is the published `v0.1.2` ISO.
 
-1. Download [vapouros-0.1.1-x86_64.iso](https://github.com/ShaddickDev/VapourOS/releases/latest/download/vapouros-0.1.1-x86_64.iso) — Arch Linux `x86_64`, BIOS + UEFI, about 971 MiB.
+1. Download [vapouros-0.1.2-x86_64.iso](https://github.com/ShaddickDev/VapourOS/releases/latest/download/vapouros-0.1.2-x86_64.iso) — Arch Linux `x86_64`, BIOS + UEFI, about 976 MiB.
 2. Download [SHA256SUMS.txt](https://github.com/ShaddickDev/VapourOS/releases/latest/download/SHA256SUMS.txt) into the same folder and run `sha256sum -c SHA256SUMS.txt --ignore-missing`.
 3. Boot the ISO in a VM (UEFI, 2 GiB RAM, 32 GiB disk) or a spare machine. Boot opens the installer. Choose Install VapourOS to disk, or Open the live environment. The installer asks keyboard, locale, timezone, network when needed, user, and password, then shows a summary. A whole-disk wipe happens only after you confirm the disk and type WIPE. A free-space install keeps existing partitions and needs INSTALL. After install, tty1 starts the desktop and online setup finishes there.
 
 ```sh
-curl -fL -o vapouros-0.1.1-x86_64.iso https://github.com/ShaddickDev/VapourOS/releases/latest/download/vapouros-0.1.1-x86_64.iso
+curl -fL -o vapouros-0.1.2-x86_64.iso https://github.com/ShaddickDev/VapourOS/releases/latest/download/vapouros-0.1.2-x86_64.iso
 curl -fL -o SHA256SUMS.txt https://github.com/ShaddickDev/VapourOS/releases/latest/download/SHA256SUMS.txt
 sha256sum -c SHA256SUMS.txt --ignore-missing
 ```
@@ -101,6 +101,6 @@ BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test --guard
 VapourOS is released under the [MIT License](LICENSE).
 
 <!-- VAPOUR:DYNAMIC:START -->
-> Workspace `v0.1.2` · `anomalyco/blood` `v0.0.29` · **54 packages** · **481 `.blood` files** · **34528 lines** · **Blood is the main language of the VapourOS programs; other languages are used where the component uses them**
+> Workspace `v2.0.0` · `anomalyco/blood` `v0.0.29` · **54 packages** · **481 `.blood` files** · **34529 lines** · **Blood is the main language of the VapourOS programs; other languages are used where the component uses them**
 
 <!-- VAPOUR:DYNAMIC:END -->
