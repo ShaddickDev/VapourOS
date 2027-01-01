@@ -7,7 +7,7 @@ VapourOS splits cleanly into two trust domains:
 ## 1. Core Compositor, Policy & Shell Spine (`packages/vapour-*`)
 
 Owned and verified as native `anomalyco/blood` `v0.0.29` packages:
-- **Pure policy & geometry** (`vapour-policy`, `vapour-layout`, `vapour-display`, `vapour-wall`, `vapour-input`): zero heap allocations on hot paths, explicit `requires`/`ensures` contracts. Tangled verify runs `check`, `lint`, `test`, and `--guard`. `--asan` and `--ubsan` are local gates and are not run by Tangled verify.
+- **Pure policy & geometry** (`vapour-policy`, `vapour-layout`, `vapour-display`, `vapour-wall`, `vapour-input`): zero heap allocations on hot paths, explicit `requires`/`ensures` contracts. GitHub Actions CI runs `check`, `lint`, `test`, and `--guard`. `--asan` and `--ubsan` are local gates.
 - **Boot manager** (`vapour-boot`): entry order, LUKS2 PIN policy, handoff records, the EAC gate, and the pure `vapouros-boot` command dispatcher (`caps: []`). Counter, EAC and PIN-step helpers stay allocation-free.
 - **Compositor, HDR & shell** (`vapour-comp`, `vapour-hdr-io`, `vapour-render`, `vapour-shell`, `vapour-ipc`): deterministic frame/commit planning, OKLCH/AgX colour pipeline, 5-state OLED governor, telemetry-first Display Manager popover, and canonical JSON-framed IPC.
 - **Compiled compositor** (`vapour-wc`): `/usr/bin/vapourwc` talks to Arch `wlroots-0.20`, `wayland-server`, and `xkbcommon` through C ABI FFI. Blood `v0.0.29` ships no first-party bindgen, DRM/KMS driver, or Wayland server.

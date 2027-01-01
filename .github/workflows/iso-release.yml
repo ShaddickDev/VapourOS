@@ -1,5 +1,5 @@
-# GitHub release for the Arch BIOS + UEFI live image. Tangled's blob limit cannot hold it.
-# A push to Tangled main does not run this file. Pushing tag v* or workflow_dispatch here does.
+# GitHub release for the Arch BIOS + UEFI live image.
+# Pushing tag v* or triggering workflow_dispatch builds and publishes the ISO.
 name: iso-release
 
 on:
@@ -40,7 +40,7 @@ jobs:
             docker.io/library/archlinux:base-devel-20261220.0.641360@sha256:754e5935939a70ad97ee24578ecab61bd0d04575d9d6ad0a4063bda57c825d36 \
             bash -s <<'BUILD' | tee release-out/build.log
           set -euo pipefail
-          pacman --config /source/.tangled/ci/pacman.conf -Syyuu --noconfirm --needed --quiet --noprogressbar git clang lld curl tar unzip archiso wayland wlroots0.20 libxcb libxkbcommon dbus fontconfig freetype2 harfbuzz
+          pacman --config /source/packaging/arch/ci/pacman.conf -Syyuu --noconfirm --needed --quiet --noprogressbar git clang lld curl tar unzip archiso wayland wlroots0.20 libxcb libxkbcommon dbus fontconfig freetype2 harfbuzz
           BLOOD_VER=$(sed -n 's/^toolchain = "\(.*\)"/\1/p' /source/Blood.toml)
           BLOOD_SHA=$(sed -n 's/^sha256_linux_x86_64 = "\(.*\)"/\1/p' /source/Blood.toml)
           curl -fsSL -o /tmp/blood.tar.gz "https://github.com/anomalyco/blood/releases/download/v${BLOOD_VER}/blood-${BLOOD_VER}-linux-x86_64.tar.gz"
@@ -104,7 +104,7 @@ jobs:
           Type=Application
           DesktopNames=VapourOS
           SESSION
-          cp /source/.tangled/ci/pacman.conf packaging/arch/iso/pacman.conf
+          cp /source/packaging/arch/ci/pacman.conf packaging/arch/iso/pacman.conf
           mkarchiso -v -w /tmp/archiso-work -o /out packaging/arch/iso
           ISO_VER=$(sed -n 's/.*iso_version="\([^"]*\)".*/\1/p' packages/vapour-index/arch_recipe.blood | head -1)
           test -n "${ISO_VER}"

@@ -39,6 +39,8 @@ enum Cmd {
     ApplyTheme { slug: String },
     /// Sync Noctalia settings.toml with the active VapourOS rice theme
     NoctaliaSync,
+    /// Auto-detect locale, timezone, XKB layout, and console keymap via HTTPS geolocation
+    AutoRegion,
 }
 
 pub const ROOMS: &[&str] = &[
@@ -326,6 +328,13 @@ fn main() {
                     std::process::exit(1);
                 }
             }
+        }
+        Some(Cmd::AutoRegion) => {
+            let r = vapour_core::geo::detect_region_online();
+            println!(
+                "VapourOS Auto Region (source: {})\n  country:    {}\n  locale:     {}\n  xkb_layout: {}\n  keymap:     {}\n  timezone:   {}",
+                r.source, r.country_code, r.locale, r.xkb_layout, r.keymap, r.timezone
+            );
         }
         None => {
             let mut app = CcApp::new();

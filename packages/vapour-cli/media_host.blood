@@ -4,7 +4,7 @@ namespace vapour_cli
 // binary with the same CPU and include path as CI, copy Arch payloads, then mkarchiso.
 
 pub const HOST_CPATH: str = "/usr/include/freetype2:/usr/include/harfbuzz:/usr/include/dbus-1.0:/usr/lib/dbus-1.0/include"
-pub const HOST_PACMAN_CONF: str = ".tangled/ci/pacman.conf"
+pub const HOST_PACMAN_CONF: str = "packaging/arch/ci/pacman.conf"
 
 pub fn copy_if_present(src: str, dest: str) -> bool
     needs { std.sys.Fs, std.sys.Process }

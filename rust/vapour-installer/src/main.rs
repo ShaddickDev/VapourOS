@@ -42,6 +42,9 @@ struct Args {
     /// Apply VapourOS rice + Noctalia config to user config dir and exit
     #[arg(long)]
     apply_rice: bool,
+    /// Auto-detect locale, timezone, and keyboard layout via HTTPS IP geolocation
+    #[arg(long)]
+    auto_region: bool,
 }
 
 pub const STEPS: &[&str] = &[
@@ -90,12 +93,20 @@ impl InstallerApp {
             .and_then(|d| d.split_whitespace().next())
             .unwrap_or("/dev/nvme0n1")
             .to_string();
+        let region = if args.auto_region {
+            vapour_core::geo::detect_region_online()
+        } else {
+            vapour_core::geo::AutoRegion::default()
+        };
         let cfg = InstallConfig {
             mode,
             profile: InstallProfile::from_slug(&args.profile),
             theme: THEMES[theme_idx].slug.into(),
             compositor: COMPOSITORS[compositor_idx].into(),
             target_disk,
+            locale: region.locale,
+            keymap: region.keymap,
+            timezone: region.timezone,
             dry_run: args.dry_run,
             ..InstallConfig::default()
         };

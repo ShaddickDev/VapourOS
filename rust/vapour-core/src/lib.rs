@@ -1,4 +1,5 @@
 pub mod arch;
+pub mod geo;
 pub mod install_plan;
 pub mod inventory;
 pub mod noctalia;

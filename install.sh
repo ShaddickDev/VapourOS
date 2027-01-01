@@ -187,4 +187,10 @@ for svc in NetworkManager bluetooth nftables apparmor; do
   run_cmd sudo systemctl enable --now "${svc}.service" || true
 done
 
-echo "==> VapourOS environment ready! Launch Control Centre with: vapour-cc (or Ctrl+Space)"
+# 7. Auto-detect locale, timezone & keyboard when online (offline falls back safely)
+if command -v vapour-cc >/dev/null 2>&1; then
+  run_cmd vapour-cc auto-region || true
+fi
+
+ELAPSED="${SECONDS:-0}"
+echo "==> VapourOS environment ready in ${ELAPSED}s! Launch Control Centre with: vapour-cc (or Ctrl+Space)"

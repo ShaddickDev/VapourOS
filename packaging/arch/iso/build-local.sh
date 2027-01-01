@@ -3,7 +3,7 @@
 # repository at /src (read-only) and the output directory at /out.
 set -euo pipefail
 
-pacman --config /src/.tangled/ci/pacman.conf -Syyuu --noconfirm --needed --quiet --noprogressbar \
+pacman --config /src/packaging/arch/ci/pacman.conf -Syyuu --noconfirm --needed --quiet --noprogressbar \
   git clang lld curl tar unzip archiso wayland wlroots0.20 libxcb libxkbcommon dbus fontconfig freetype2 harfbuzz
 
 BLOOD_VER=$(sed -n 's/^toolchain = "\(.*\)"/\1/p' /src/Blood.toml)
@@ -70,5 +70,5 @@ printf '%s\n' \
   'Type=Application' \
   'DesktopNames=VapourOS' \
   > packaging/arch/iso/airootfs/usr/share/wayland-sessions/vapouros.desktop
-cp /src/.tangled/ci/pacman.conf packaging/arch/iso/pacman.conf
+cp /src/packaging/arch/ci/pacman.conf packaging/arch/iso/pacman.conf
 mkarchiso -v -w /tmp/archiso-work -o /out packaging/arch/iso

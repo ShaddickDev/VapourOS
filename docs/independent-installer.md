@@ -43,3 +43,32 @@ Launch with `vapour-cc` (or `vapour cc`, or `Ctrl+Space`):
 - **Omarchy standard:** Live inventory across `pacman`, AUR, `flatpak`, and VapourOS modules with reverse-dependency checks, non-cascading removal preview, and exact component name confirmation (`y`/`yes` is rejected).
 - **Noctalia standard:** Live-reloading `~/.config/noctalia/settings.toml` controls (floating bar, auto-hide dock, wallpaper-color sync, OSD, blur lock screen, clipboard history, Reboot-to-UEFI).
 - **Ryoku 2 standard:** Zero-config-file rice theme switching (`stardust`, `mosslight`, `lilywater`, `moss`, `starlight`, `lily`, `stormglow`) synced across GTK3/4, Qt, `foot`, `fuzzel`, `mako`, `starship`, Noctalia, and compositors, plus Rashin machine dossier, Snapper rollback view, and `vapour-cc doctor`.
+
+## Internet-Based Auto Region (Locale, Timezone & Keyboard)
+
+Both `vapour-installer --auto-region` and `vapour-cc auto-region` (plus `install.sh`) detect your region via HTTPS IP geolocation (`ipapi.co` with `ipinfo.io` fallback, `curl --max-time 3`) and automatically map ISO country codes to:
+- POSIX locale (e.g. `en_GB.UTF-8`, `de_DE.UTF-8`, `ja_JP.UTF-8`),
+- XKB layout (e.g. `gb`, `de`, `jp`),
+- console keymap (e.g. `uk`, `de-latin1`, `jp106`), and
+- IANA timezone (e.g. `Europe/London`, `Europe/Berlin`, `Asia/Tokyo`).
+
+If offline, it falls back safely (`en_GB.UTF-8` / `gb` / `uk` / `Europe/London`). Keyboard language is managed inside Control Centre only (not cluttered onto the top bar).
+
+## Real ISO Pitstop & Install Time
+
+| Path | Artifact / Phase | Time | Source |
+|---|---|---|---|
+| **GitHub CI ISO build (`v2.0.0`)** | Full Arch container + Blood builds + `mkarchiso` (`1,036,025,856` B / ~988 MiB) | **12 min 57 s** | **Measured** (GitHub Actions run `53168760518`) |
+| **QEMU live ISO cold boot (TCG)** | UEFI → kernel → autologin | **~3 min – 3 min 25 s** | **Measured** (software TCG; bare metal ~10–25 s) |
+| **Arch Overlay (`install.sh`)** | Snapshot + backup + `pacman -Syu` (150 pkgs) + rice + services | **~1.5 – 4 min** | **Estimated** (depends on mirror bandwidth & NVMe) |
+| **Fresh Disk (`pacstrap` + Btrfs)** | Partition + LUKS2 + `pacstrap` + initramfs + bootloader + rice | **~4 – 9 min** | **Estimated** (depends on mirror bandwidth & CPU) |
+| **`vapourised` gaming pitstop** | `[multilib]` + Steam/Proton/Wine/lib32 stack | **~2 – 5 min** | **Estimated** (runs once when internet connects) |
+
+## Desktop Feedback Roadmap (from Design Review)
+
+- **Phoenix-wing mark** as the sole top-left bar logo (`packages/vapour-render/logo-bar-512.png`).
+- **Keyboard language** auto-set via `vapour-cc auto-region` and hidden from the top bar (editable inside Control Centre only).
+- **Standalone Control Centre:** `vapour-cc` replaces the in-window popup panel.
+- **Next Theme Set:** **Vapour**, **Galaxy**, **Phoenix**, and **Ashes** planned as the primary living theme quartet.
+- **Zero-overhead Live Wallpaper Daemon:** event-driven `wlr-layer-shell` surface that caches static frames and pauses at `0 Hz` when occluded or fullscreen.
+

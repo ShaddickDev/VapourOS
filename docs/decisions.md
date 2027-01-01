@@ -6,7 +6,7 @@
 - **Rejected:** Mixing Rust and Blood crates across the same domain, or using `jkindrix/blood` algebraic-effect syntax.
 
 ## ADR-002: Arch Linux (`x86_64`) Only
-- **Decision:** Target Arch Linux `x86_64` exclusively via `packaging/arch/PKGBUILD`, `packaging/arch/vapour.preset` (`mkinitcpio` UKI + `systemd-boot`), `packaging/arch/polkit/org.vapouros.usb.policy`, and an Arch Linux Tangled CI workflow. The PKGBUILD and `packaging/arch/iso/profiledef.sh` files are committed. `blood run vapour_index.main` refreshes their version and toolchain pins from `vapour_index`. The local container ISO build lives in `packaging/arch/iso/build-local.sh`. The preset, the polkit policy, and the rest of the ISO profile stay in the tree. Blood does not run `makepkg` or `mkarchiso`. ADR-022 records that shell and other native host files are allowed.
+- **Decision:** Target Arch Linux `x86_64` exclusively via `packaging/arch/PKGBUILD`, `packaging/arch/vapour.preset` (`mkinitcpio` UKI + `systemd-boot`), `packaging/arch/polkit/org.vapouros.usb.policy`, and Arch Linux GitHub Actions CI workflows. The PKGBUILD and `packaging/arch/iso/profiledef.sh` files are committed. `blood run vapour_index.main` refreshes their version and toolchain pins from `vapour_index`. The local container ISO build lives in `packaging/arch/iso/build-local.sh`. The preset, the polkit policy, and the rest of the ISO profile stay in the tree. Blood does not run `makepkg` or `mkarchiso`. ADR-022 records that shell and other native host files are allowed.
 - **Rejected:** Nix (`flake.nix`), Debian/Ubuntu, Fedora, macOS, Windows, and non-`x86_64` shims.
 
 ## ADR-003: Telemetry-First Display Manager, `Scale120` & 15-Second Rollback
@@ -58,7 +58,7 @@
 - **Rejected:** A Windows writer binary, a second operating system in this tree, and a button that hides the value it already holds.
 
 ## ADR-015: The Annotated Tag Builds the Live Image
-- **Decision:** ADR-013 keeps `RUNS_MKARCHISO` and `BUILDS_ISO` false in Blood. The annotated tag `v0.1.0` is the spindle job that builds `vapour`, `vapourised`, `vapourwc`, `vapour-desk`, `vapour-usb-helper`, `vapour-sign-helper`, and `vapouros-0.1.0-x86_64.iso`, then checks the image with `sha256sum -c`. The knot blob limit is 50 MiB, so the published artifact is `SHA256SUMS.txt`, not the image. A verified checksum is a successful release. The checksum file is uploaded when `RELEASE_HANDLE` and `RELEASE_APP_PASSWORD` are set. The image file is the GitHub release asset `vapouros-0.1.0-x86_64.iso` on `ShaddickDev/VapourOS` tag `v0.1.0`, and the Tangled downloads row links to that file. A push to `main` does not build the image.
+- **Decision:** ADR-013 keeps `RUNS_MKARCHISO` and `BUILDS_ISO` false in Blood. Annotated `v*` tags and `workflow_dispatch` on GitHub Actions (`iso-release.yml`) build and publish the release ISO and `SHA256SUMS.txt` on `ShaddickDev/VapourOS`. A push to `main` does not build the image.
 - **Rejected:** An `mkarchiso` job on every push to `main`, uploading the image as a knot blob, and hashing the image in Blood.
 
 ## ADR-016: Owner shim keys stay on Arch tools

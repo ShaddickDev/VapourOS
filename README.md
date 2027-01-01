@@ -118,6 +118,6 @@ cd ship/vapour-rice && ship check apps/vapour-rice -t @live && ship test apps/va
 </p>
 
 <!-- VAPOUR:DYNAMIC:START -->
-> Workspace `v2.0.0` · `anomalyco/blood` `v0.0.29` · **54 packages** · **482 `.blood` files** · **34631 lines** · **Blood is the main language of the VapourOS programs; other languages are used where the component uses them**
+> Workspace `v2.0.0` · `anomalyco/blood` `v0.0.29` · **54 packages** · **482 `.blood` files** · **34627 lines** · **Blood is the main language of the VapourOS programs; other languages are used where the component uses them**
 
 <!-- VAPOUR:DYNAMIC:END -->
