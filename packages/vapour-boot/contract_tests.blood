@@ -1,0 +1,24 @@
+namespace vapour_boot
+
+test "vapouros-boot contract names the live kernel and the unbuilt UKIs" {
+    let text = contract_text()
+    assert text.contains("manager=vapouros-boot")
+    assert text.contains("firmware-uefi=systemd-boot") && text.contains("firmware-bios=syslinux")
+    assert text.contains("live-kernel=vmlinuz-linux")
+    assert text.contains(OWN_UKI_NAME) && text.contains(EAC_UKI_NAME) && text.contains(FALLBACK_UKI_NAME)
+    assert text.contains("linux-vapour=not-built") && text.contains("cannot boot until linux-vapour is built")
+    assert text.contains(CMDLINE_TAIL)
+    assert !PRODUCES_EFI_BINARY && !WRITES_EFI
+    assert live_uefi_title().contains("vapouros-boot")
+    let plain = installed_uefi_entry("abc", "def", false)
+    assert plain.contains("title VapourOS vapouros-boot") && plain.contains("root=UUID=abc")
+    assert plain.contains(CMDLINE_TAIL) && plain.contains("linux /vmlinuz-linux")
+    assert !plain.contains("rootflags=subvol=@")
+    let locked = installed_uefi_entry("abc", "def", true)
+    assert locked.contains("cryptdevice=UUID=def:vapour-root")
+    let bios = installed_syslinux_cfg("abc", "def", false)
+    assert bios.contains("vapouros-boot") && bios.contains("root=UUID=abc")
+    assert installed_loader_conf().contains("vapour.conf")
+    assert firmware_line(true).contains("systemd-boot") && firmware_line(false).contains("syslinux")
+    assert CONTRACT_PATH == "/etc/vapour/vapouros-boot.conf"
+}

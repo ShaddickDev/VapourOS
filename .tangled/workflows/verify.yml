@@ -12,7 +12,7 @@ virtualisation:
   docker: true
 
 steps:
-  - name: extension-and-nix-ban
+  - name: nix-and-cache-ban
     command: >-
       test -z "$(find . -not -path './.git/*' \(
       -name 'flake.nix' -o -name 'flake.lock' -o -name '.blood'

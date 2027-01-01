@@ -1,6 +1,6 @@
 # `vapouros-boot` and the Easy Anti-Cheat check
 
-VapourOS boots through its own Blood boot manager logic in [`packages/vapour-boot/`](../packages/vapour-boot/boot.blood) (`vapouros-boot`).
+VapourOS boots through the `vapouros-boot` contract in [`packages/vapour-boot/`](../packages/vapour-boot/boot.blood). `/usr/bin/vapouros-boot` writes that contract. Blood `v0.0.29` cannot emit a UEFI PE boot manager, so firmware still starts systemd-boot on UEFI or syslinux on BIOS. Those loaders start stock Arch `linux`. The planned UKI `vapour-linux+3-0.efi` is not built, so that UKI cannot boot.
 
 ## 1. Dual Boot Paths (`BootPath`)
 

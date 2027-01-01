@@ -1,0 +1,51 @@
+namespace vapour_boot_host
+
+// `/usr/bin/vapouros-boot` writes the boot contract the live ISO and the
+// installer share. It does not replace systemd-boot or syslinux, and it does
+// not build linux-vapour.
+
+pub const BOOT_HELP: str = "vapouros-boot — write the VapourOS boot contract
+  vapouros-boot help
+  vapouros-boot plan                         print the contract; writes nothing
+  vapouros-boot status [ROOT]                read ROOT/etc/vapour/vapouros-boot.conf
+  vapouros-boot write-live [ROOT]            write the live contract under ROOT
+  vapouros-boot write-installed ROOT UUID [LUKS_UUID]
+Blood cannot emit a UEFI PE boot manager. Firmware loads systemd-boot or syslinux.
+Those loaders start stock Arch linux. vapour-linux+3-0.efi cannot boot until linux-vapour is built."
+
+priv fn root_or_slash(args: [str], index: u64) -> str {
+    if args.len() > index { return args[index].clone() }
+    "/"
+}
+
+pub fn dispatch(args: [str]) -> str
+    needs { std.sys.Fs }
+{
+    if args.len() == 0 || args[0] == "help" || args[0] == "--help" || args[0] == "-h" {
+        return "${BOOT_HELP}\n"
+    }
+    if args[0] == "plan" { return vapour_boot.contract_text() }
+    if args[0] == "status" { return status_text(root_or_slash(args, 1)) }
+    if args[0] == "write-live" {
+        let wrote = write_contract(root_or_slash(args, 1))
+        if wrote.len() > 0 { return wrote }
+        return "ok: wrote vapouros-boot live contract\n"
+    }
+    if args[0] == "write-installed" {
+        if args.len() < 3 { return "error: vapouros-boot write-installed ROOT UUID [LUKS_UUID]\n" }
+        let luks = if args.len() >= 4 { args[3].clone() } else { "" }
+        return write_installed(args[1], args[2], luks, luks.len() > 0)
+    }
+    "error: unknown command `${args[0]}`\n${BOOT_HELP}\n"
+}
+
+pub fn main() -> u8
+    fails { std.sys.IoError }
+{
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let out = dispatch(args)
+        std.sys.Stdio.write_out(std.bytes.of_str(out))?
+        if out.starts_with("error:") { 1 } else { 0 }
+    }
+}

@@ -1,18 +1,18 @@
 namespace vapour_index
 
-// Arch still reads these paths. They are not committed: the knot counts
-// a blob named PKGBUILD, and a blob whose name ends in .sh, as Shell.
+// Arch still reads these paths. The committed PKGBUILD and profiledef.sh
+// are refreshed from this text by `blood run vapour_index.main`.
 
 /// Renders `packaging/arch/PKGBUILD` dynamically from the active `Blood.toml` toolchain pin.
 pub fn render_pkgbuild(blood_ver: str, blood_sha256: str) -> str {
     """
-    # Maintainer: VapourOS <https://tangled.org/shaddickdev.tngl.sh/VapourOS>
+    # Maintainer: VapourOS <https://github.com/ShaddickDev/VapourOS>
     pkgname=vapouros-blood
     pkgver=2.0.0
     pkgrel=1
     pkgdesc="VapourOS desktop workspace (Arch Linux x86_64)"
     arch=('x86_64')
-    url="https://tangled.org/shaddickdev.tngl.sh/VapourOS"
+    url="https://github.com/ShaddickDev/VapourOS"
     license=('MIT')
     depends=('glibc' 'mesa' 'pipewire' 'wireplumber' 'systemd' 'dbus-broker' 'dbus-broker-units' 'polkit' 'wayland' 'wlroots0.20' 'xorg-xwayland' 'foot' 'libxcb' 'libxkbcommon' 'fontconfig' 'freetype2' 'harfbuzz' 'ttf-dejavu' 'ttf-jetbrains-mono' 'vulkan-icd-loader')
     optdepends=('cage: fallback Wayland kiosk compositor' 'vulkan-intel: Intel GPU Vulkan' 'vulkan-radeon: AMD GPU Vulkan' 'vulkan-nouveau: NVIDIA Vulkan' 'shim: Microsoft-signed shimx64.efi for `vapour sign shim`' 'openssl: owner MOK generation' 'sbsigntools: UKI signing and verification' 'mokutil: owner MOK enrollment' 'zstd: compressed kernel module signing' 'github-cli: GitHub sign-in and upload from the person account' 'git: push a chosen folder after GitHub sign-in')
@@ -49,6 +49,7 @@ pub fn render_pkgbuild(blood_ver: str, blood_sha256: str) -> str {
       BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_CPU=generic "$${blood_bin}" build vapour_notifyd.main --release -o "$${srcdir}/vapour-notify"
       BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_CPU=generic "$${blood_bin}" build vapour_radio_host.main --release -o "$${srcdir}/vapour-radio"
       BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_CPU=generic "$${blood_bin}" build vapour_install_host.main --release -o "$${srcdir}/vapour-install"
+      BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_CPU=generic "$${blood_bin}" build vapour_boot_host.main --release -o "$${srcdir}/vapouros-boot"
     }
     
     check() {
@@ -73,6 +74,8 @@ pub fn render_pkgbuild(blood_ver: str, blood_sha256: str) -> str {
       install -Dm755 "$${srcdir}/vapour-notify" "$${pkgdir}/usr/bin/vapour-notify"
       install -Dm755 "$${srcdir}/vapour-radio" "$${pkgdir}/usr/bin/vapour-radio"
       install -Dm755 "$${srcdir}/vapour-install" "$${pkgdir}/usr/bin/vapour-install"
+      install -Dm755 "$${srcdir}/vapouros-boot" "$${pkgdir}/usr/bin/vapouros-boot"
+      install -Dm644 "$${startdir}/iso/airootfs/etc/vapour/vapouros-boot.conf" "$${pkgdir}/etc/vapour/vapouros-boot.conf"
       cp -a "$${srcdir}/wgpu/lib/libwgpu_native.so"* "$${pkgdir}/usr/lib/" 2>/dev/null || {
         install -d "$${pkgdir}/usr/lib"
         cp -a "$${srcdir}/wgpu/lib/libwgpu_native.so"* "$${pkgdir}/usr/lib/"
@@ -107,7 +110,7 @@ pub const ISO_PROFILE: str = """
     # VapourOS slim live image. Arch builds it. Installed first boot provisions online.
     iso_name="vapouros"
     iso_label="VAPOUROS"
-    iso_publisher="VapourOS <https://tangled.org/shaddickdev.tngl.sh/VapourOS>"
+    iso_publisher="VapourOS <https://github.com/ShaddickDev/VapourOS>"
     iso_application="VapourOS"
     iso_version="2.0.0"
     install_dir="arch"
@@ -130,8 +133,10 @@ pub const ISO_PROFILE: str = """
       ["/usr/bin/vapour-notify"]="0:0:755"
       ["/usr/bin/vapour-radio"]="0:0:755"
       ["/usr/bin/vapour-install"]="0:0:755"
+      ["/usr/bin/vapouros-boot"]="0:0:755"
       ["/usr/lib/libwgpu_native.so"]="0:0:755"
       ["/etc/vapour/eac-cmdline"]="0:0:644"
+      ["/etc/vapour/vapouros-boot.conf"]="0:0:644"
       ["/etc/sudoers.d/vapour-live"]="0:0:440"
       ["/root/.bash_profile"]="0:0:644"
       ["/etc/skel/.bash_profile"]="0:0:644"

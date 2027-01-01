@@ -19,10 +19,15 @@ test "the host installer refuses a missing wipe word and names whole disks" {
     assert LIVE_COMPOSITOR == "/usr/bin/vapourwc" && LIVE_DESK == "/usr/bin/vapour-desk"
     let summary = identity_summary(default_job())
     assert summary.contains("nothing is written yet") && summary.contains("keyboard:") && summary.contains("********")
-    assert INSTALLED_PROFILE.contains("/usr/bin/vapourwc -- /usr/bin/vapour-desk")
-    assert !INSTALLED_PROFILE.contains("vapour-install")
-    assert INSTALLED_MOTD.contains("run0") && INSTALLED_MOTD.contains("sudo")
-    assert !INSTALLED_MOTD.contains("sudo vapour update` after connecting")
+    provide { std.sys.Host } {
+        let profile = std.sys.Fs.read_text("packaging/arch/iso/airootfs/usr/share/vapour/installed/skel/.bash_profile")?
+        assert profile.contains("/usr/bin/vapourwc -- /usr/bin/vapour-desk")
+        assert !profile.contains("vapour-install")
+        let motd = std.sys.Fs.read_text("packaging/arch/iso/airootfs/usr/share/vapour/installed/motd")?
+        assert motd.contains("run0") && motd.contains("sudo")
+        assert !motd.contains("sudo vapour update` after connecting")
+    }
+    assert vapour_boot.firmware_line(true).contains("vapouros-boot") && vapour_boot.contract_text().contains("linux-vapour=not-built")
     assert vapour_install.whole_disk_ok("/dev/vda")
     assert !vapour_install.wipe_word_ok("yes")
     assert disk_verdict(sample_row(), true) is .Ok

@@ -1,0 +1,1 @@
+vapour-root UUID=@LUKS_UUID@ none luks

@@ -9,6 +9,7 @@ sha256_linux_x86_64 = "9b79537d6096747979ea1d63d92a14aacd4a041ab8e1b4c6e8e74329a
 manifest = "workspace.blood"
 members = [
   "packages/vapour-boot",
+  "packages/vapour-boot-host",
   "packages/vapour-cli",
   "packages/vapour-kernel",
   "packages/vapour-policy",

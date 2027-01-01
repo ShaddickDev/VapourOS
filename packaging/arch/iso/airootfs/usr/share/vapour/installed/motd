@@ -1,0 +1,6 @@
+VapourOS (installed).
+Log in on tty1 to start the desktop. Online setup waits for a network and finishes on the desktop. The desktop stays usable if the network is late.
+Elevate with sudo or run0. sudo asks for the account password. run0 asks Polkit.
+Manual retry of online setup: sudo vapour update or run0 vapour update.
+USB writes: vapour usb flash ISO /dev/sdX --confirm. GitHub: vapour github login.
+Session lock uses Super+L and a PIN.

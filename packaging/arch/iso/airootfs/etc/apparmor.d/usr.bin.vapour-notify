@@ -1,0 +1,15 @@
+# VapourOS AppArmor profile for the session notification daemon.
+# Complain mode so a missing rule cannot stop the desktop.
+abi <abi/3.0>,
+
+include <tunables/global>
+
+profile vapour-notify /usr/bin/vapour-notify flags=(complain) {
+  include <abstractions/base>
+
+  /usr/bin/vapour-notify mr,
+
+  owner /run/user/*/vapour-notify/** rw,
+  owner /home/*/.vapour-notify/** rw,
+  owner /tmp/vapour-notify/** rw,
+}

@@ -52,16 +52,20 @@ pub fn configure_system(job: InstallJob, target: TargetDisk) -> str
     if !remove_live_bits() {
         return "error: could not remove live autologin files from the target\n"
     }
-    if !write_text("${root}/etc/mkinitcpio.conf", vapour_install.installed_mkinitcpio_for(job.encrypt)) {
+    let mkinitcpio = if job.encrypt { "mkinitcpio-encrypt.conf" } else { "mkinitcpio.conf" }
+    if !copy_native(mkinitcpio, "${root}/etc/mkinitcpio.conf") {
         return "error: could not write the installed mkinitcpio.conf\n"
     }
     if job.encrypt {
         if target.luks_uuid.len() == 0 { return "error: LUKS UUID is missing\n" }
-        if !write_text("${root}/etc/crypttab", vapour_install.installed_crypttab(target.luks_uuid)) {
+        if !copy_filled(NativeFill { rel: "crypttab.in", dest: "${root}/etc/crypttab", token: "@LUKS_UUID@", value: target.luks_uuid.clone() }) {
             return "error: could not write the target crypttab\n"
         }
     }
-    if !write_text("${root}/etc/sudoers.d/wheel", "%wheel ALL=(ALL:ALL) ALL\n") {
+    if !ensure_dir("${root}/etc/sudoers.d") {
+        return "error: could not create the target sudoers directory\n"
+    }
+    if !copy_native("sudoers.d/wheel", "${root}/etc/sudoers.d/wheel") {
         return "error: could not write the wheel sudoers file\n"
     }
     let chmod_ok = run_ok("chmod", ["440", "${root}/etc/sudoers.d/wheel"])
