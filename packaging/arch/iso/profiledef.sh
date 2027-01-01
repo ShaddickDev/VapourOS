@@ -2,7 +2,7 @@
 # VapourOS slim live image. Arch builds it. Installed first boot provisions online.
 iso_name="vapouros"
 iso_label="VAPOUROS"
-iso_publisher="VapourOS <https://tangled.org/shaddickdev.tngl.sh/VapourOS>"
+iso_publisher="VapourOS <https://github.com/ShaddickDev/VapourOS>"
 iso_application="VapourOS"
 iso_version="0.1.2"
 install_dir="arch"
