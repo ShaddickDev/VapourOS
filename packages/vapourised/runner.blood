@@ -1,9 +1,9 @@
 namespace vapourised
 
-// Native Pure Blood `/usr/bin/vapourised` online provisioning and system update daemon.
+// Native Blood `/usr/bin/vapourised` online provisioning and system update daemon.
 // Installs Steam/Proton/Wine packages. Does not install an EAC-recognised kernel.
 
-pub const DAEMON_HELP: str = "vapourised — VapourOS Pure Blood Online Provisioning & System Update Daemon
+pub const DAEMON_HELP: str = "vapourised — VapourOS Online Provisioning & System Update Daemon
   vapourised --on-connect [--profile gaming]   wait for internet, update system & provision once
   vapourised --once [--force] [--profile ...]  run online update & provisioning immediately
   vapourised --dry-run [--profile ...]         print detected GPUs & exact package plan without changing disk

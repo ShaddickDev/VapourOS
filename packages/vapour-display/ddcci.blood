@@ -1,6 +1,6 @@
 namespace vapour_display
 
-// Pure-Blood DDC/CI packet framing for `/dev/i2c-*` monitor brightness control (VCP 0x10).
+// Blood DDC/CI packet framing for `/dev/i2c-*` monitor brightness control (VCP 0x10).
 // Wire format (7-bit I2C slave 0x37 -> write byte 0x6E):
 //   [0x51, 0x84, 0x03, VCP_CODE, VALUE_HI, VALUE_LO, XOR_CHECKSUM]
 

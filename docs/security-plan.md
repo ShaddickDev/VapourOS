@@ -1,4 +1,4 @@
-# VapourOS Security Plan (Pure Blood · Arch Linux `x86_64`)
+# VapourOS Security Plan (Blood · Arch Linux `x86_64`)
 
 ## 1. Trust Domains & Threat Model
 
@@ -40,5 +40,5 @@ VapourOS divides execution into three strict trust domains:
 
 Every push to `main` on Tangled (`verify.yml`) boots the `nixos` microVM, then runs these checks in the pinned Arch container:
 1. **Pinned Toolchain Digest:** `blood-0.0.29-linux-x86_64.tar.gz` verified against SHA-256 `9b79537d6096747979ea1d63d92a14aacd4a041ab8e1b4c6e8e74329ab421083`.
-2. **Strict Extension, Nix & Cache Bans:** Fails on any `.rs`, `Cargo.toml`, `.c`, `.cpp`, `.h`, `.py`, `.js`, `.ts`, `.qml`, `.glsl`, `.hlsl`, `flake.nix`, `flake.lock`, or committed `.blood/` directory.
+2. **Nix & Cache Bans:** Fails on `flake.nix`, `flake.lock`, or a committed `.blood/` directory. Blood is the main language of VapourOS. A file in another language is allowed when it is the native form of the component being configured or shipped.
 3. **Blood verification on Tangled:** `blood pkg fetch` writes the locked `ui` provenance receipts into the container cache, then `BLOOD_OFFLINE=1` runs `blood check`, `blood lint` (`0 lint findings`), `blood test`, `blood test --guard`, and `blood run vapour_index.main` with a clean `README.md`. `blood test --asan` and `blood test --ubsan` are local gates. The Tangled workflow does not run them. `@budget(max_heap_allocs: 0)` stays on the allocation-free hot paths.

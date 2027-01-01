@@ -79,7 +79,7 @@ pub fn stage_live_payloads(prof: str) -> str
             return "error: could not copy the dated pacman.conf into the ISO profile\n"
         }
     }
-    let desktop = "[Desktop Entry]\nName=VapourOS\nComment=VapourOS Pure Blood Wayland Compositor & Session\nExec=/usr/bin/vapourwc -- /usr/bin/vapour-desk\nType=Application\nDesktopNames=VapourOS\n"
+    let desktop = "[Desktop Entry]\nName=VapourOS\nComment=VapourOS Wayland Compositor & Session\nExec=/usr/bin/vapourwc -- /usr/bin/vapour-desk\nType=Application\nDesktopNames=VapourOS\n"
     let wrote: Option<bool> = try { std.sys.write_text("${session_dir}/vapouros.desktop", desktop)?; true }
     if !(wrote ?? false) {
         return "error: could not write vapouros.desktop\n"

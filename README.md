@@ -4,20 +4,20 @@
 
 # VapourOS
 
-**Pure Blood desktop preview for Arch Linux `x86_64`.**
+**Desktop preview for Arch Linux `x86_64`. Blood is the main language.**
 
 [![Language: Blood](https://img.shields.io/badge/language-Blood-cf1020?style=flat-square)](#languages)
 [![Platform: Arch Linux x86_64](https://img.shields.io/badge/platform-Arch%20Linux%20x86__64-1793d1?style=flat-square)](#build)
 [![Latest release](https://img.shields.io/github/v/release/ShaddickDev/VapourOS?label=release&style=flat-square)](https://github.com/ShaddickDev/VapourOS/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
 
-This tree is workspace `0.1.2`. The published download is still `v0.1.1`. First-party code is `anomalyco/blood`. The session compositor is vpr-wc (`/usr/bin/vapourwc`), with `vapour-desk` on top. First use sets the language and opens Grok. Other agents stay optional. Try a VM first. Boot opens the installer. Choose Install VapourOS to disk, or Open the live environment. The installer asks keyboard, locale, timezone, network when needed, user, and password, shows a summary, then asks disk, layout, and optional encryption, and installs after you confirm. After install, tty1 starts the desktop and online setup finishes there. From a live shell, `sudo vapour-install` starts the same installer. There is no shipped `linux-vapour`. Session lock uses Super+L and a PIN. Fortnite has not been run from this tree.
+This tree is workspace `0.1.2`. The published download is still `v0.1.1`. Blood is the main language of the VapourOS programs. Other languages are used where the component uses them. The session compositor is vpr-wc (`/usr/bin/vapourwc`), with `vapour-desk` on top. First use sets the language and opens Grok. Other agents stay optional. Try a VM first. Boot opens the installer. Choose Install VapourOS to disk, or Open the live environment. The installer asks keyboard, locale, timezone, network when needed, user, and password, shows a summary, then asks disk, layout, and optional encryption, and installs after you confirm. After install, tty1 starts the desktop and online setup finishes there. From a live shell, `sudo vapour-install` starts the same installer. There is no shipped `linux-vapour`. Session lock uses Super+L and a PIN. Fortnite has not been run from this tree.
 
 The bar has four faces: Glyphs, Clock, Spaces, and Status. Super+B cycles them. Marks on the strip are shapes. Super+T opens the theme flyout for Cliffs, Tadpole, Ultra deep, Mosslight, Stardust, and Lily Water. Ctrl+Space opens the control center. vpr-wc can start XWayland when an X11 client connects and maps those surfaces. A live X11 session has not been booted from this tree.
 
 ## Languages
 
-- **Blood** (`anomalyco/blood` `v0.0.29`): the language this project is written in. First-party source is Blood, including the `vapourised` daemon (`/usr/bin/vapourised`), the vpr-wc compositor (`vapour-wc`, `/usr/bin/vapourwc`), and the GUI clients (`vapour-desk`).
+- **Blood** (`anomalyco/blood` `v0.0.29`): the main language of VapourOS, including the `vapourised` daemon (`/usr/bin/vapourised`), the vpr-wc compositor (`vapour-wc`, `/usr/bin/vapourwc`), and the GUI clients (`vapour-desk`). Other languages are allowed and are used where the component uses them, such as nftables, systemd units, boot loader config, bash login profiles, PKGBUILD text, AppArmor profiles, and polkit policy XML.
 
 ## Download
 
@@ -92,6 +92,6 @@ BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test --guard
 VapourOS is released under the [MIT License](LICENSE).
 
 <!-- VAPOUR:DYNAMIC:START -->
-> Workspace `v0.1.2` · `anomalyco/blood` `v0.0.29` · **53 packages** · **473 `.blood` files** · **34095 lines** · **0 lines of Rust/C/Python/JS**
+> Workspace `v0.1.2` · `anomalyco/blood` `v0.0.29` · **53 packages** · **473 `.blood` files** · **34097 lines** · **Blood is the main language of the VapourOS programs; other languages are used where the component uses them**
 
 <!-- VAPOUR:DYNAMIC:END -->

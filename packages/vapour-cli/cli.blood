@@ -1,17 +1,17 @@
 namespace vapour_cli
 
-// Native Pure Blood `/usr/bin/vapour` CLI binary shipped inside the Arch Linux
+// Native Blood `/usr/bin/vapour` CLI binary shipped inside the Arch Linux
 // VapourOS package and live UEFI ISO. Probes live Linux `/proc`, `/sys`, and `/dev`
 // read-only and dispatches `vapouros-boot`, theme, and USB safety checks.
 
 pub const VERSION_LINE: str = "VapourOS 0.1.2 (anomalyco/blood v0.0.29 · Arch Linux x86_64)"
 
-pub const CLI_HELP: str = "vapour — VapourOS Pure Blood system CLI
+pub const CLI_HELP: str = "vapour — VapourOS system CLI
   vapour version                          show release and toolchain version
   vapour status                           probe live Linux EFI, TPM 2.0, lockdown and block devices
   vapour gaming [status|setup|eac-plan]     host probes or recognised EAC install plan. Fortnite has not been run. Live kernel is stock Arch linux
   vapour update [check|stage|apply]       check the latest release, stage the ISO, or apply with pacman
-  vapour update [--dry-run|--force|...]   run Pure Blood vapourised online system update & provisioning
+  vapour update [--dry-run|--force|...]   run vapourised online system update & provisioning
   vapour install <name> --confirm         install one built-in app through pacman or Flatpak
   vapour setup [--plan]                   guided disk installer; whole-disk wipe needs WIPE
   vapour usb [list|flash ISO DEV --confirm] list removable disks or flash through vapour-usb-helper

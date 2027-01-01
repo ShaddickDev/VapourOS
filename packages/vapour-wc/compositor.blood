@@ -1,6 +1,6 @@
 namespace vapour_wc
 
-// Native Pure Blood Wayland compositor (`/usr/bin/vapourwc`). vpr-wc in reports.
+// Native Blood Wayland compositor (`/usr/bin/vapourwc`). vpr-wc in reports.
 // Owns DRM/KMS/headless/nested backends via wlroots-0.20 and tiles Wayland clients.
 
 pub fn retile_and_focus(mut srv: Server) needs { std.Unsafe, Wlr, Xwl } {
@@ -92,7 +92,7 @@ pub fn main() -> u8
             if in_spawn {
                 if spawn_prog.len() == 0 { spawn_prog = args[i].clone() } else { spawn_args.push(args[i].clone()) }
             } else if args[i] == "--help" || args[i] == "-h" {
-                std.sys.Stdio.write_out(std.bytes.of_str("vapourwc — VapourOS Pure Blood Wayland Compositor (wlroots-0.20)\n  vapourwc [--exit-after-ms N] [-- <cmd> [args...]]\n"))?
+                std.sys.Stdio.write_out(std.bytes.of_str("vapourwc — VapourOS Wayland Compositor (wlroots-0.20)\n  vapourwc [--exit-after-ms N] [-- <cmd> [args...]]\n"))?
                 return 0
             } else if args[i] == "--exit-after-ms" && i + 1 < args.len() {
                 exit_ms = parse_u32_ascii(args[i + 1]); i = i + 1

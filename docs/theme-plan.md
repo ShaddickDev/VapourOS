@@ -1,4 +1,4 @@
-# VapourOS Theme Plan (Pure Blood · OKLCH / AgX)
+# VapourOS Theme Plan (Blood · OKLCH / AgX)
 
 One deep-space desk from boot to session, defined in [`packages/vapour-render/themes.blood`](../packages/vapour-render/themes.blood). The session window draws NASA/ESA JPEG plates with slow drift and crossfade — not a procedural galaxy renderer — plus boot, shutdown, and restart cinematics. Super+L locks the session. The PIN is checked with host crypt or the account authenticator.
 
@@ -29,7 +29,7 @@ Super+A redraws the active plate as an ASCII character wall. Look also offers Pl
 NASA chrome uses near-black ink and one restrained accent from the NASA palette (`H≈42°` dust amber), with a ≥50% bar scrim over busy nebula plates. Mosslight uses forest green, Stardust uses violet chrome, and Lily Water is the light desk. The default bar is the 26 px Slim strip. The bar mark is the transparent 512×512 PNG at `packages/vapour-render/logo-bar-512.png`, drawn from the even-stroke spiral cut in `mark-bar.svg`. Keyboard bar faces are Glyphs, Clock, Spaces, and Status. The bar shows workspace numbers 1 through 5. Other bar marks are shapes and symbols.
 
 ### Credit Theme (`listed_in_picker = false`)
-Heartbeat stays out of the picker. Oxide was the Rust credit theme, and Rust is not a language of this tree.
+Heartbeat stays out of the picker. Oxide was the Rust credit theme.
 | Theme | ID | Visual Archetype | Palette & Character | Voice-Reactive |
 | --- | --- | --- | --- | --- |
 | **Heartbeat** | `heartbeat` | Galaxy (`ARCHETYPE_GALAXY`) | Blood credit. Canvas `L=0.110`, crimson accent `H=22°`. Speech is a pulse, not a landscape pan | **Pulse** |
