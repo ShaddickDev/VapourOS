@@ -115,23 +115,12 @@ pub fn installed_mkinitcpio_for(encrypt: bool) -> str {
     installed_mkinitcpio()
 }
 
-priv fn kernel_options(root_uuid: str, luks_uuid: str, encrypt: bool) -> str {
-    let root = if encrypt { "root=/dev/mapper/${LUKS_MAPPER}" } else { "root=UUID=${root_uuid}" }
-    let crypt = if encrypt { " cryptdevice=UUID=${luks_uuid}:${LUKS_MAPPER}" } else { "" }
-    "${root}${crypt} rw lockdown=integrity module.sig_enforce=1 iommu.passthrough=0 intel_iommu=on amd_iommu=on lsm=landlock,lockdown,yama,integrity,apparmor,bpf console=tty0"
-}
-
 pub fn installed_boot_entry_for(root_uuid: str, luks_uuid: str, encrypt: bool) -> str {
-    "title VapourOS\nlinux /vmlinuz-linux\ninitrd /initramfs-linux.img\noptions ${kernel_options(root_uuid, luks_uuid, encrypt)}\n"
+    vapour_boot.installed_uefi_entry(root_uuid, luks_uuid, encrypt)
 }
 
 pub fn installed_syslinux_cfg_for(root_uuid: str, luks_uuid: str, encrypt: bool) -> str {
-    let opts = if encrypt {
-        "root=/dev/mapper/${LUKS_MAPPER} cryptdevice=UUID=${luks_uuid}:${LUKS_MAPPER} rw lockdown=integrity module.sig_enforce=1 iommu.passthrough=0 intel_iommu=on amd_iommu=on lsm=landlock,lockdown,yama,integrity,apparmor,bpf console=tty0"
-    } else {
-        "root=UUID=${root_uuid} rw lockdown=integrity module.sig_enforce=1 iommu.passthrough=0 intel_iommu=on amd_iommu=on lsm=landlock,lockdown,yama,integrity,apparmor,bpf console=tty0"
-    }
-    "DEFAULT vapour\nPROMPT 0\nTIMEOUT 30\nLABEL vapour\n    LINUX /vmlinuz-linux\n    INITRD /initramfs-linux.img\n    APPEND ${opts}\n"
+    vapour_boot.installed_syslinux_cfg(root_uuid, luks_uuid, encrypt)
 }
 
 pub fn installed_windows_entry() -> str {
@@ -175,5 +164,5 @@ pub fn install_plan_full(facts: PlanFacts) -> str {
     let root = if facts.layout == LAYOUT_FREE { "new btrfs partition in free space" } else { "${part_path(facts.disk, 2)}  btrfs" }
     let crypt = if facts.encrypt { "LUKS2 via Arch cryptsetup, mapper ${LUKS_MAPPER}" } else { "none" }
     let confirm = confirm_word_for(facts.layout)
-    "VapourOS disk install plan (writes nothing):\n  disk:      ${facts.disk}\n  layout:    ${facts.layout}\n  efi:       ${efi}\n  root:      ${root}\n  encrypt:   ${crypt}\n  keymap:    ${facts.keymap}\n  locale:    ${facts.locale}\n  timezone:  ${facts.timezone}\n  hostname:  ${facts.hostname}\n  user:      ${facts.user}\n  boot:      systemd-boot on UEFI, syslinux on BIOS\n  confirm:   type the disk path, then ${confirm}\n"
+    "VapourOS disk install plan (writes nothing):\n  disk:      ${facts.disk}\n  layout:    ${facts.layout}\n  efi:       ${efi}\n  root:      ${root}\n  encrypt:   ${crypt}\n  keymap:    ${facts.keymap}\n  locale:    ${facts.locale}\n  timezone:  ${facts.timezone}\n  hostname:  ${facts.hostname}\n  user:      ${facts.user}\n  boot:      vapouros-boot contract; systemd-boot on UEFI, syslinux on BIOS; stock Arch linux\n  confirm:   type the disk path, then ${confirm}\n"
 }

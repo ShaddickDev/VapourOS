@@ -3,5 +3,6 @@ Package {
     caps: []
     deps: [
         Dep { name: "vapour_display", source: .Path { path: "../vapour-display" } },
+        Dep { name: "vapour_boot", source: .Path { path: "../vapour-boot" } },
     ]
 }
