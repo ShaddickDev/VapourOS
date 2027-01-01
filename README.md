@@ -17,7 +17,16 @@ The bar has four faces: Glyphs, Clock, Spaces, and Status. Super+B cycles them. 
 
 ## Languages
 
-- **Blood** (`anomalyco/blood` `v0.0.29`): the main language of VapourOS, including the `vapourised` daemon (`/usr/bin/vapourised`), the vpr-wc compositor (`vapour-wc`, `/usr/bin/vapourwc`), and the GUI clients (`vapour-desk`). Other languages are allowed and are used where the component uses them, such as nftables, systemd units, boot loader config, bash login profiles, PKGBUILD text, AppArmor profiles, and polkit policy XML.
+Blood is the main language of VapourOS programs. Other languages are used where the component uses them. This tree currently ships:
+
+- **Blood** (`anomalyco/blood` `v0.0.29`): VapourOS programs, including the `vapourised` daemon (`/usr/bin/vapourised`), the vpr-wc compositor (`vapour-wc`, `/usr/bin/vapourwc`), and the GUI clients (`vapour-desk`).
+- **bash**: live login profiles in `packaging/arch/iso/airootfs/etc/skel/.bash_profile` and `packaging/arch/iso/airootfs/root/.bash_profile`.
+- **systemd units**: live services and drop-ins under `packaging/arch/iso/airootfs/`.
+- **nftables**: host firewall rules in `packaging/arch/iso/airootfs/etc/nftables.conf`.
+- **AppArmor**: the live image enables `apparmor.service`. Kernel command lines include `apparmor` in `lsm=`.
+- **polkit XML**: `packaging/arch/polkit/org.vapouros.usb.policy` and `org.vapouros.sign.policy`.
+- **boot loader config**: systemd-boot entries under `packaging/arch/iso/efiboot/loader/` and BIOS `packaging/arch/iso/syslinux/syslinux.cfg`.
+- **PKGBUILD text**: the Arch package recipe written to `packaging/arch/PKGBUILD` by `blood run vapour_index.main`.
 
 ## Download
 
