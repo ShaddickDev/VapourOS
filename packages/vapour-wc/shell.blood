@@ -17,6 +17,13 @@ pub fn shell_area(wm: WmState) -> vapour_layout.Rect {
     }
 }
 
+pub fn tile_work(wm: WmState) -> vapour_layout.Rect {
+    let area = tile_area(wm)
+    let extra = if wm.gap_out_px > wm.gap_px { (wm.gap_out_px - wm.gap_px).to_i32() } else { 0 }
+    if extra <= 0 { return area }
+    vapour_layout.inset(area, extra)
+}
+
 pub fn tile_area(wm: WmState) -> vapour_layout.Rect {
     let full = shell_area(wm)
     let band = wm.bar_px
@@ -52,7 +59,7 @@ pub fn place_windows(wm: WmState) -> Vec<WindowPlacement> {
         mode: wm.mode, gap_px: wm.gap_px, master_permille: wm.master_permille,
     })
     let full = shell_area(wm)
-    let area = tile_area(wm)
+    let area = tile_work(wm)
     let edges = vapour_layout.tiled_edges_for_mode(policy.mode)
     let vis_idx: u32 = 0
     for i in 0..MAX_WINDOWS {
