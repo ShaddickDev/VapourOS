@@ -1,0 +1,91 @@
+namespace vapour_desk
+
+// Bar type, mark ink, and contrast. Geometry stays in tokens and chrome.
+
+pub fn bar_rgb(theme: u32, slot: u8) -> (u8, u8, u8) {
+    if theme == vapour_render.THEME_LILY {
+        if slot == 1 { return (18, 28, 24) }
+        if slot == 2 { return (36, 84, 72) }
+        if slot == 3 { return (230, 237, 233) }
+        return (243, 246, 244)
+    }
+    if slot == 1 {
+        if theme == vapour_render.THEME_MOSS { return (236, 244, 238) }
+        if theme == vapour_render.THEME_STARLIGHT { return (242, 238, 252) }
+        return (236, 238, 242)
+    }
+    paint_rgb(theme, slot)
+}
+
+pub fn bar_color(theme: u32, slot: u8) -> ui.Color {
+    let (r, g, b) = bar_rgb(theme, slot)
+    ui.Color.srgb(r, g, b, 1.0)
+}
+
+pub fn bar_muted_color(theme: u32) -> ui.Color {
+    let (ir, ig, ib) = bar_rgb(theme, 1)
+    let (cr, cg, cb) = bar_rgb(theme, 0)
+    ui.Color.srgb(mix_ink(ir, cr), mix_ink(ig, cg), mix_ink(ib, cb), 1.0)
+}
+
+pub fn bar_ink_style(mut v: ui.View<Msg>, theme: u32, face: u8) -> ui.StyleId {
+    v.style(ui.Style {
+        color: .Some(bar_color(theme, 1)),
+        font: ui.Font.aligned(FONT_MARK, face, ui.TextAlign.Center),
+        text_trim: ui.TextTrim.Cap,
+        text_align: .Some(ui.TextAlign.Center),
+    })
+}
+
+pub fn bar_quiet_ink_style(mut v: ui.View<Msg>, theme: u32, face: u8) -> ui.StyleId {
+    v.style(ui.Style {
+        color: .Some(bar_muted_color(theme)),
+        font: ui.Font.aligned(FONT_MARK, face, ui.TextAlign.Center),
+        text_trim: ui.TextTrim.Cap,
+        text_align: .Some(ui.TextAlign.Center),
+    })
+}
+
+pub fn bar_chip_style(mut v: ui.View<Msg>, theme: u32, slot: u8, face: u8) -> ui.StyleId {
+    let ink = if slot == 2 { bar_color(theme, 2) } else { bar_color(theme, 1) }
+    bar_chip_ink(mut v, theme, slot, face, ink)
+}
+
+pub fn bar_quiet_chip_style(mut v: ui.View<Msg>, theme: u32, face: u8) -> ui.StyleId {
+    bar_chip_ink(mut v, theme, 3, face, bar_muted_color(theme))
+}
+
+pub fn bar_scrim_style(mut v: ui.View<Msg>, theme: u32) -> ui.StyleId {
+    let (r, g, b) = bar_rgb(theme, 0)
+    let scrim = ui.Color.srgb(r, g, b, if theme == vapour_render.THEME_LILY { 0.80 } else { 0.72 })
+    v.style(ui.Style {
+        bg: .Some(scrim),
+        color: .Some(bar_color(theme, 1)),
+        frost: FROST_BAR,
+        glass: .Surface,
+    })
+}
+
+priv fn bar_chip_ink(mut v: ui.View<Msg>, theme: u32, slot: u8, face: u8, ink: ui.Color) -> ui.StyleId {
+    let (cr, cg, cb) = bar_rgb(theme, 0)
+    let clear = ui.Color.srgb(cr, cg, cb, 0.0)
+    let fill = if slot == 2 { bar_color(theme, 3) } else { clear }
+    let edge: Option<ui.Color> = if slot == 2 { .Some(bar_color(theme, 2)) } else { .None }
+    v.style(ui.Style {
+        bg: .Some(fill),
+        color: .Some(ink),
+        hover_bg: .Some(bar_color(theme, 3)),
+        pressed_bg: .Some(bar_color(theme, 3)),
+        radius: RADIUS_BAR,
+        glass: .Flat,
+        font: ui.Font.aligned(FONT_MARK, face, ui.TextAlign.Center),
+        text_trim: ui.TextTrim.Cap,
+        text_align: .Some(ui.TextAlign.Center),
+        pad: ui.Insets.zero(),
+        border: edge,
+    })
+}
+
+priv fn mix_ink(ink: u8, canvas: u8) -> u8 {
+    ((ink.to_u32() * 78 + canvas.to_u32() * 22) / 100).to_u8()
+}

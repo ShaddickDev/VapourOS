@@ -82,6 +82,8 @@ pub struct Desk {
     pub ascii: AsciiWall
     pub bar_sans: u8
     pub bar_mono: u8
+    pub bar_sans_bold: u8
+    pub bar_mono_med: u8
     pub bar_fonts_ready: bool
 }
 

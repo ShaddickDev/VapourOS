@@ -84,6 +84,8 @@ pub fn fresh() -> Desk {
         ascii: blank_ascii(),
         bar_sans: 0,
         bar_mono: 0,
+        bar_sans_bold: 0,
+        bar_mono_med: 0,
         bar_fonts_ready: false,
     }
 }

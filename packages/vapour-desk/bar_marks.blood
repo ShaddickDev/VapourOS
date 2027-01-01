@@ -4,7 +4,7 @@ namespace vapour_desk
 
 pub fn weather_bar(desk: Desk) -> str {
     if desk.weather_ready { return "☀" }
-    "○"
+    "☁"
 }
 
 pub fn display_bar(desk: Desk) -> str {
@@ -15,13 +15,13 @@ pub fn display_bar(desk: Desk) -> str {
 pub fn volume_bar(desk: Desk) -> str {
     if !desk.volume_ready { return "·" }
     if desk.volume_muted { return "×" }
-    "◁"
+    "◖"
 }
 
 pub fn ai_bar(desk: Desk) -> str {
-    if !desk.ai.setup.setup_done || !desk.ai.setup.assistant_on { return "◇" }
-    if desk.ai.assistant_open { return "◆" }
-    "◈"
+    if !desk.ai.setup.setup_done || !desk.ai.setup.assistant_on { return "✧" }
+    if desk.ai.assistant_open { return "★" }
+    "✦"
 }
 
 pub fn power_bar(desk: Desk) -> str {
@@ -37,19 +37,39 @@ pub fn language_bar(desk: Desk) -> str {
 
 pub fn wifi_bar(radio: RadioDesk) -> str {
     if !radio.probed { return "◌" }
-    if radio.wifi_count == 0 { return "○" }
-    "●"
+    if radio.wifi_count == 0 { return "≈" }
+    "≋"
 }
 
 pub fn bt_bar(radio: RadioDesk) -> str {
     if !radio.probed { return "◇" }
     if radio.bt_powered { return "◆" }
-    if !radio.bt_adapter { return "▽" }
+    if !radio.bt_adapter { return "◊" }
     "◇"
 }
 
 pub fn centre_bar() -> str {
     "▦"
+}
+
+pub fn wifi_quiet(radio: RadioDesk) -> bool {
+    !radio.probed || radio.wifi_count == 0
+}
+
+pub fn bt_quiet(radio: RadioDesk) -> bool {
+    !radio.probed || !radio.bt_powered
+}
+
+pub fn volume_quiet(desk: Desk) -> bool {
+    !desk.volume_ready
+}
+
+pub fn ai_quiet(desk: Desk) -> bool {
+    !desk.ai.setup.setup_done || !desk.ai.setup.assistant_on
+}
+
+pub fn weather_quiet(desk: Desk) -> bool {
+    !desk.weather_ready
 }
 
 pub fn probe_volume(desk: Desk) -> Desk
