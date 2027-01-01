@@ -1,7 +1,7 @@
 namespace vapour_index
 
-// Arch still reads these paths. They are not committed: the knot counts
-// a blob named PKGBUILD, and a blob whose name ends in .sh, as Shell.
+// Arch still reads these paths. `blood run vapour_index.main` writes them.
+// PKGBUILD and profiledef.sh may be committed.
 
 /// Renders `packaging/arch/PKGBUILD` dynamically from the active `Blood.toml` toolchain pin.
 pub fn render_pkgbuild(blood_ver: str, blood_sha256: str) -> str {

@@ -1,5 +1,7 @@
 # Scope & Architectural Boundary
 
+Blood is the main language of the VapourOS programs in `packages/`. Host and packaging files use the language of the component: bash login profiles, systemd units, nftables, AppArmor, polkit XML, boot loader config, and PKGBUILD text. Arch Linux `x86_64` is the only target.
+
 VapourOS splits cleanly into two trust domains:
 
 ## 1. Core Compositor, Policy & Shell Spine (`packages/vapour-*`)
