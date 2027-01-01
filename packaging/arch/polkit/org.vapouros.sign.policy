@@ -3,7 +3,7 @@
  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
 <policyconfig>
   <vendor>VapourOS</vendor>
-  <vendor_url>https://tangled.org/shaddickdev.tngl.sh/VapourOS</vendor_url>
+  <vendor_url>https://github.com/ShaddickDev/VapourOS</vendor_url>
   <action id="org.vapouros.sign.owner">
     <description>Generate, sign, or enroll the VapourOS owner Machine Owner Key</description>
     <message>Authentication is required to manage the VapourOS owner Secure Boot key.</message>

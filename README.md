@@ -51,7 +51,7 @@ Pinned toolchain: [blood-0.0.29-linux-x86_64.tar.gz](https://github.com/anomalyc
 ## Look
 
 <p align="center">
-  <img src="docs/look/stardust.png" alt="Earlier session capture with the older bar and Control sheet" width="880">
+  <img src="docs/look/desktop.png" alt="Current session: Clock bar with workspaces 1–5 over the Tadpole plate, glass Control centre open with search, rooms, and This desk" width="880">
 </p>
 
 ## Links
@@ -69,7 +69,7 @@ Pinned toolchain: [blood-0.0.29-linux-x86_64.tar.gz](https://github.com/anomalyc
 - [GitHub sign-in](docs/github-signin.md)
 - [Substrate ledger](docs/substrate-ledger.md)
 - [License](LICENSE)
-- Source: `git clone https://github.com/ShaddickDev/VapourOS.git` · [Tangled](https://tangled.org/shaddickdev.tngl.sh/VapourOS)
+- Source: `git clone https://github.com/ShaddickDev/VapourOS.git`
 
 ## Build
 
