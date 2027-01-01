@@ -2,6 +2,8 @@ namespace vapour_render
 
 // Graded stills of the four plates. Boot has four frames. Shutdown and restart
 // have three. Firmware cannot play these files; the session window can.
+// Boot frames are the sky only. No logo is baked into the JPEG.
+// Firmware POST still belongs to the board.
 
 pub const CINE_BOOT: u32 = 0
 pub const CINE_SHUTDOWN: u32 = 1

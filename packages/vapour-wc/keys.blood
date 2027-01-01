@@ -49,8 +49,11 @@ priv fn apply_action(mut srv: Server, action: WmAction)
             }
         },
         .CycleLayout => { srv.wm.mode = next_layout_mode(srv.wm.mode); retile_and_focus(mut srv) },
-        .FocusPrev => { cycle_focus(mut srv.wm, -1); follow_scroll(mut srv.wm); retile_and_focus(mut srv) },
-        .FocusNext => { cycle_focus(mut srv.wm, 1); follow_scroll(mut srv.wm); retile_and_focus(mut srv) },
+        .FocusPrev => { focus_dir(mut srv.wm, -1, 0); follow_scroll(mut srv.wm); retile_and_focus(mut srv) },
+        .FocusNext => { focus_dir(mut srv.wm, 1, 0); follow_scroll(mut srv.wm); retile_and_focus(mut srv) },
+        .FocusUp => { focus_dir(mut srv.wm, 0, -1); follow_scroll(mut srv.wm); retile_and_focus(mut srv) },
+        .FocusDown => { focus_dir(mut srv.wm, 0, 1); follow_scroll(mut srv.wm); retile_and_focus(mut srv) },
+        .OpenMenu => { focus_shell(mut srv.wm); retile_and_focus(mut srv) },
         .SwitchWorkspace(ws) => { switch_workspace(mut srv.wm, ws); retile_and_focus(mut srv) },
         .MoveToWorkspace(ws) => { move_focused_to_workspace(mut srv.wm, ws); retile_and_focus(mut srv) },
         .FocusHome => { focus_home(mut srv.wm); follow_scroll(mut srv.wm); retile_and_focus(mut srv) },
@@ -59,6 +62,8 @@ priv fn apply_action(mut srv: Server, action: WmAction)
         .WorkspaceNext => { switch_workspace(mut srv.wm, step_workspace(srv.wm.workspace, 1)); retile_and_focus(mut srv) },
         .MoveWorkspacePrev => { move_focused_to_workspace(mut srv.wm, step_workspace(srv.wm.workspace, -1)); retile_and_focus(mut srv) },
         .MoveWorkspaceNext => { move_focused_to_workspace(mut srv.wm, step_workspace(srv.wm.workspace, 1)); retile_and_focus(mut srv) },
+        .CyclePrev => { cycle_focus(mut srv.wm, -1); follow_scroll(mut srv.wm); retile_and_focus(mut srv) },
+        .CycleNext => { cycle_focus(mut srv.wm, 1); follow_scroll(mut srv.wm); retile_and_focus(mut srv) },
         .ExitCompositor => { Wl.display_terminate(srv.display) },
     }
 }
@@ -86,6 +91,11 @@ pub fn on_keyboard_key(listener: u64, event_ptr: u64) {
                 }
                 if locked_now && !(action is .ExitCompositor) {
                     handled = false
+                } else if action is .OpenMenu {
+                    let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
+                        apply_action(mut srv, action)
+                        true
+                    }
                 } else if !(action is .Forward) {
                     handled = true
                     let _res = std.hot.try_with_box_mut(box_id) { (mut srv: Server) -> bool =>
