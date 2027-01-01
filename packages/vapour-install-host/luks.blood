@@ -1,0 +1,47 @@
+namespace vapour_install_host
+
+// LUKS2 format and open. Argon2id and AES-XTS stay in Arch cryptsetup.
+// Blood does not hash the passphrase.
+
+pub fn luks_ready() -> str
+    needs { std.sys.Fs }
+{
+    if !tool_present("cryptsetup") { return "error: cryptsetup is missing; LUKS needs Arch cryptsetup\n" }
+    ""
+}
+
+pub fn luks_format_open(part: str, secret: str) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let tools = luks_ready()
+    if tools.len() > 0 { return tools }
+    if !vapour_install.luks_secret_ok(secret) {
+        return "error: LUKS passphrase must be 12 to 512 characters and must not contain ':'\n"
+    }
+    if !run_with_stdin("cryptsetup", ["luksFormat", "--type", "luks2", "--batch-mode", "--key-file=-", part.clone()], secret) {
+        return "error: cryptsetup luksFormat failed on ${part}\n"
+    }
+    if !run_with_stdin("cryptsetup", ["open", "--key-file=-", part.clone(), vapour_install.LUKS_MAPPER], secret) {
+        return "error: cryptsetup open failed on ${part}\n"
+    }
+    let uuid = run_capture("cryptsetup", ["luksUUID", part.clone()])
+    let .Some(text) = uuid else { return "error: cryptsetup luksUUID failed on ${part}\n" }
+    if text.trim().len() == 0 { return "error: LUKS UUID is missing on ${part}\n" }
+    ""
+}
+
+pub fn luks_uuid_of(part: str) -> str
+    needs { std.sys.Process }
+{
+    let uuid = run_capture("cryptsetup", ["luksUUID", part.clone()])
+    let .Some(text) = uuid else { return "" }
+    text.trim()
+}
+
+pub fn luks_close()
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if std.sys.Fs.exists(vapour_install.mapper_path()) ?? false {
+        let _closed = run_ok("cryptsetup", ["close", vapour_install.LUKS_MAPPER])
+    }
+}

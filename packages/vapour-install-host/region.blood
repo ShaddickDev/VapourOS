@@ -1,0 +1,86 @@
+namespace vapour_install_host
+
+// Keyboard, locale, and timezone. Blood writes the text files. Arch
+// localectl, locale-gen, and ln apply them. Live keymap is set so later
+// answers use the chosen layout.
+
+pub fn apply_live_keymap(keymap: str) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    if tool_present("localectl") {
+        if run_ok("localectl", ["set-keymap", keymap.clone()]) { return "" }
+    }
+    if tool_present("loadkeys") {
+        if run_ok("loadkeys", [keymap.clone()]) { return "" }
+        return "error: loadkeys could not set keymap ${keymap}\n"
+    }
+    if !write_text("/etc/vconsole.conf", vapour_install.vconsole_text(keymap)) {
+        return "error: could not write the live vconsole keymap\n"
+    }
+    ""
+}
+
+priv fn zone_present(timezone: str) -> bool
+    needs { std.sys.Fs }
+{
+    std.sys.Fs.exists("/usr/share/zoneinfo/${timezone}") ?? false
+}
+
+pub fn region_ready(job: InstallJob) -> str
+    needs { std.sys.Fs }
+{
+    let verdict = vapour_install.identity_ok(vapour_install.InstallAnswers {
+        language: job.locale.clone(),
+        keyboard: job.keymap.clone(),
+        time_zone: job.timezone.clone(),
+        full_name: job.user.clone(),
+        user: job.user.clone(),
+        computer: job.hostname.clone(),
+        theme: "stardust",
+        disk_name: "disk",
+        disk_confirm: "disk",
+        beside: job.layout == vapour_install.LAYOUT_FREE,
+        secret_len: job.password.len(),
+        secret_control: false,
+        unlock_len: job.password.len(),
+        unlock_control: false,
+    })
+    if verdict is .Language { return "error: locale `${job.locale}` is refused\n" }
+    if verdict is .Keyboard { return "error: keymap `${job.keymap}` is refused\n" }
+    if verdict is .TimeZone { return "error: timezone `${job.timezone}` is refused\n" }
+    if verdict is .User || verdict is .Taken { return "error: user name `${job.user}` is refused\n" }
+    if verdict is .Computer { return "error: hostname `${job.hostname}` is refused\n" }
+    if !(verdict is .Ok) { return "error: hostname, user, locale, keymap, or timezone is refused\n" }
+    if !zone_present(job.timezone) { return "error: timezone `${job.timezone}` is not in /usr/share/zoneinfo\n" }
+    ""
+}
+
+pub fn apply_target_region(job: InstallJob) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let target = vapour_install.TARGET_ROOT
+    if !write_text("${target}/etc/vconsole.conf", vapour_install.vconsole_text(job.keymap)) {
+        return "error: could not write the target vconsole.conf\n"
+    }
+    if !write_text("${target}/etc/locale.conf", vapour_install.locale_conf_text(job.locale)) {
+        return "error: could not write the target locale.conf\n"
+    }
+    if !write_text("${target}/etc/locale.gen", vapour_install.locale_gen_text(job.locale)) {
+        return "error: could not write the target locale.gen\n"
+    }
+    if !ensure_dir("${target}/etc") { return "error: target /etc is missing\n" }
+    let env = read_trimmed("${target}/etc/environment")
+    let xkb = vapour_install.xkb_env_text(job.keymap)
+    let next = if env.len() == 0 { xkb } else { "${env}\n${xkb}" }
+    if !write_text("${target}/etc/environment", next) {
+        return "error: could not write XKB_DEFAULT_LAYOUT\n"
+    }
+    if !run_ok("ln", ["-sfn", "/usr/share/zoneinfo/${job.timezone}", "${target}/etc/localtime"]) {
+        return "error: could not set the target timezone\n"
+    }
+    if !chroot_ok(["locale-gen"]) {
+        return "error: locale-gen failed on the installed system\n"
+    }
+    let _clock = chroot_ok(["hwclock", "--systohc"])
+    ""
+}

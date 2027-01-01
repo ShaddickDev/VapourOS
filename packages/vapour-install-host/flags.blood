@@ -1,0 +1,39 @@
+namespace vapour_install_host
+
+// Unattended flags. Confirmation is still required. stdin carries secrets.
+
+pub fn arg_value(args: [str], flag: str) -> str {
+    let i: u64 = 0
+    while i + 1 < args.len() {
+        if args[i] == flag { return args[i + 1].clone() }
+        i = i + 1
+    }
+    ""
+}
+
+pub fn has_flag(args: [str], flag: str) -> bool {
+    for a in args {
+        if a == flag { return true }
+    }
+    false
+}
+
+pub fn unattended_job(args: [str], password: str, luks_secret: str) -> InstallJob {
+    let job = default_job()
+    job.disk = arg_value(args, "--disk")
+    job.hostname = arg_value(args, "--hostname")
+    job.user = arg_value(args, "--user")
+    job.password = password.clone()
+    let keymap = arg_value(args, "--keymap")
+    if keymap.len() > 0 { job.keymap = keymap }
+    let locale = arg_value(args, "--locale")
+    if locale.len() > 0 { job.locale = locale }
+    let timezone = arg_value(args, "--timezone")
+    if timezone.len() > 0 { job.timezone = timezone }
+    let layout = arg_value(args, "--layout")
+    if layout.len() > 0 { job.layout = layout }
+    job.encrypt = has_flag(args, "--encrypt")
+    job.luks_secret = luks_secret.clone()
+    job.confirmed = vapour_install.confirm_word_ok(job.layout, arg_value(args, "--confirm"))
+    job
+}

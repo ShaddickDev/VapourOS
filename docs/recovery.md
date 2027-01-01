@@ -1,6 +1,6 @@
 # VapourOS First Boot, Recovery & Rollback
 
-These steps describe a planned installed encrypted system. `vapour-install` writes an unencrypted installed system. It does not enroll a LUKS PIN, skip a greeter, or write a `linux-lts` UKI.
+These steps describe a planned installed encrypted system. `vapour-install` can write an unencrypted root or a LUKS2 root unlocked by the install passphrase. It does not enroll a LUKS PIN, skip a greeter, or write a `linux-lts` UKI.
 
 ## 1. First Boot & Your LUKS2 PIN
 - `vapour-boot` plans LUKS2 PIN policy: a 6-digit PIN, rejection of weak patterns, and a 32-character hex recovery key (`vapour boot pin <PIN>`, `vapour boot recovery <KEY>`).

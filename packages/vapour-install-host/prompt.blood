@@ -56,12 +56,24 @@ pub fn ask_secret(label: str) -> str
     raw
 }
 
-pub fn confirm_wipe(dev: str) -> bool
+pub fn ask_yes(label: str) -> bool
     needs { std.sys.Stdio }
 {
-    say(vapour_install.destructive_warning(dev))
+    let raw = ask_default(label, "no")
+    raw == "yes" || raw == "y" || raw == "Y" || raw == "YES"
+}
+
+pub fn confirm_write(dev: str, layout: str) -> bool
+    needs { std.sys.Stdio }
+{
+    if layout == vapour_install.LAYOUT_FREE {
+        say(vapour_install.free_warning(dev))
+    } else {
+        say(vapour_install.destructive_warning(dev))
+    }
     let again = ask("Type ${dev} to confirm the disk: ")
     if again != dev { return false }
-    let word = ask("Type ${vapour_install.WIPE_WORD} to erase ${dev}: ")
-    vapour_install.wipe_word_ok(word)
+    let word = vapour_install.confirm_word_for(layout)
+    let typed = ask("Type ${word} to continue on ${dev}: ")
+    vapour_install.confirm_word_ok(layout, typed)
 }

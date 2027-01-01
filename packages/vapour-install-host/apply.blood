@@ -1,8 +1,9 @@
 namespace vapour_install_host
 
 // Run the confirmed install. Recheck the disk immediately before the first write.
+// A whole-disk wipe runs only for layout whole after confirmation.
 
-priv fn tools_ready() -> str
+priv fn tools_ready(encrypt: bool) -> str
     needs { std.sys.Fs }
 {
     if !tool_present("parted") { return "error: parted is missing\n" }
@@ -12,75 +13,89 @@ priv fn tools_ready() -> str
     if !tool_present("genfstab") { return "error: genfstab is missing\n" }
     if !tool_present("rsync") { return "error: rsync is missing\n" }
     if !tool_present("wipefs") { return "error: wipefs is missing\n" }
+    if encrypt {
+        let luks = luks_ready()
+        if luks.len() > 0 { return luks }
+    }
     ""
 }
 
-priv fn identity_ready(hostname: str, user: str, password: str) -> str {
-    if !vapour_install.password_ok(password) {
+priv fn identity_ready(job: InstallJob) -> str
+    needs { std.sys.Fs }
+{
+    if !vapour_install.password_ok(job.password) {
         return "error: password must be 8 to 512 characters and must not contain ':'\n"
     }
-    let verdict = vapour_install.identity_ok(vapour_install.InstallAnswers {
-        language: "C.UTF-8",
-        keyboard: "us",
-        time_zone: "UTC",
-        full_name: user.clone(),
-        user: user.clone(),
-        computer: hostname.clone(),
-        theme: "stardust",
-        disk_name: "disk",
-        disk_confirm: "disk",
-        beside: false,
-        secret_len: password.len(),
-        secret_control: false,
-        unlock_len: password.len(),
-        unlock_control: false,
-    })
-    if verdict is .User || verdict is .Taken { return "error: user name `${user}` is refused\n" }
-    if verdict is .Computer { return "error: hostname `${hostname}` is refused\n" }
-    if !(verdict is .Ok) { return "error: hostname or user is refused\n" }
-    ""
+    if !vapour_install.layout_ok(job.layout) { return "error: layout must be whole or free\n" }
+    if job.encrypt && !vapour_install.luks_secret_ok(job.luks_secret) {
+        return "error: LUKS passphrase must be 12 to 512 characters and must not contain ':'\n"
+    }
+    region_ready(job)
 }
 
-pub struct InstallJob {
-    pub disk: str
-    pub hostname: str
-    pub user: str
-    pub password: str
-    pub confirmed: bool
+priv fn fail_cleanup(encrypt: bool, text: str) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    unmount_target(encrypt)
+    text.clone()
 }
 
 pub fn apply_install(job: InstallJob) -> str
     needs { std.sys.Fs, std.sys.Process }
 {
     if !uid_is_root() { return "error: vapour-install must run as root (`sudo vapour-install`)\n" }
-    let tools = tools_ready()
+    if !job.confirmed { return "error: disk was not confirmed; nothing was written\n" }
+    let tools = tools_ready(job.encrypt)
     if tools.len() > 0 { return tools }
-    let who = identity_ready(job.hostname, job.user, job.password)
+    let who = identity_ready(job)
     if who.len() > 0 { return who }
     let before_opt = probe_disk(job.disk)
     let .Some(before) = before_opt else { return "error: refused disk `${job.disk}`\n" }
     let size_bytes = before.size_bytes
     let verdict = disk_verdict(before, job.confirmed)
     if !(verdict is .Ok) { return "error: disk ${job.disk} refused (${verdict})\n" }
+    if job.layout == vapour_install.LAYOUT_FREE {
+        let region_opt = largest_free_on(job.disk)
+        let .Some(slot) = region_opt else { return "error: ${job.disk} has no free region\n" }
+        if !vapour_install.free_region_ok(slot.size_bytes) {
+            return "error: free space on ${job.disk} is under 32 GiB\n"
+        }
+    }
     let again_opt = probe_disk(job.disk)
     let .Some(again) = again_opt else { return "error: disk ${job.disk} disappeared before the write\n" }
     let now_opt = probe_disk(job.disk)
     let .Some(now) = now_opt else { return "error: disk ${job.disk} disappeared before the write\n" }
     let write = vapour_install.check_before_write(write_facts(again, now))
     if !(write is .Ok) { return "error: disk ${job.disk} changed before the write (${write})\n" }
-    let part = partition_disk(job.disk, size_bytes)
+    let reuse = if job.layout == vapour_install.LAYOUT_FREE { find_efi_part(job.disk) } else { "" }
+    let part = if job.layout == vapour_install.LAYOUT_FREE {
+        partition_free(job.disk)
+    } else {
+        partition_disk(job.disk, size_bytes)
+    }
     if part.len() > 0 { return part }
-    let formatted = format_parts(job.disk)
-    if formatted.len() > 0 { unmount_target(); return formatted }
-    let mounted = mount_target(job.disk)
-    if mounted.len() > 0 { unmount_target(); return mounted }
+    let target = if job.layout == vapour_install.LAYOUT_FREE {
+        free_target(job.disk, job.encrypt, reuse)
+    } else {
+        whole_target(job.disk, job.encrypt)
+    }
+    if job.encrypt {
+        let opened = luks_format_open(target.root_part, job.luks_secret)
+        if opened.len() > 0 { return opened }
+        target.luks_uuid = luks_uuid_of(target.root_part)
+        target.root_fs = vapour_install.mapper_path()
+    }
+    let formatted = format_parts(target)
+    if formatted.len() > 0 { return fail_cleanup(job.encrypt, formatted) }
+    let mounted = mount_target(target)
+    if mounted.len() > 0 { return fail_cleanup(job.encrypt, mounted) }
     let copied = copy_live_root()
-    if copied.len() > 0 { unmount_target(); return copied }
-    let configured = configure_system(job.hostname, job.user, job.password)
-    if configured.len() > 0 { unmount_target(); return configured }
-    let uuid = root_uuid(job.disk)
-    let boot = install_bootloader(job.disk, uuid)
-    if boot.len() > 0 { unmount_target(); return boot }
-    unmount_target()
+    if copied.len() > 0 { return fail_cleanup(job.encrypt, copied) }
+    let configured = configure_system(job, target)
+    if configured.len() > 0 { return fail_cleanup(job.encrypt, configured) }
+    let uuid = root_uuid(target)
+    let boot = install_bootloader(target, uuid)
+    if boot.len() > 0 { return fail_cleanup(job.encrypt, boot) }
+    unmount_target(job.encrypt)
     "ok: installed VapourOS on ${job.disk} as ${job.user}@${job.hostname}. Reboot and remove the live media.\n"
 }

@@ -1,0 +1,179 @@
+namespace vapour_install
+
+// Layout, locale files, and LUKS names for a guided install. This package
+// still writes nothing. Arch tools perform the later effects.
+
+pub const LAYOUT_WHOLE: str = "whole"
+pub const LAYOUT_FREE: str = "free"
+pub const INSTALL_WORD: str = "INSTALL"
+pub const LUKS_MAPPER: str = "vapour-root"
+pub const LUKS_MIN: u64 = 12
+
+@derive(Copy, Eq)
+pub struct FreeRegion {
+    pub start_bytes: u64
+    pub size_bytes: u64
+}
+
+pub fn layout_ok(name: str) -> bool {
+    name == LAYOUT_WHOLE || name == LAYOUT_FREE
+}
+
+pub fn confirm_word_for(layout: str) -> str {
+    if layout == LAYOUT_FREE { return INSTALL_WORD }
+    WIPE_WORD
+}
+
+pub fn confirm_word_ok(layout: str, raw: str) -> bool {
+    raw.trim() == confirm_word_for(layout)
+}
+
+pub fn luks_secret_ok(raw: str) -> bool {
+    check_passphrase(raw) == 0 && !raw.contains(":")
+}
+
+pub fn free_region_ok(size_bytes: u64) -> bool {
+    installer_disk_ok(size_bytes)
+}
+
+pub fn mapper_path() -> str {
+    "/dev/mapper/${LUKS_MAPPER}"
+}
+
+priv fn field_at(line: str, index: u32) -> str {
+    let n: u32 = 0
+    let start: u64 = 0
+    let i: u64 = 0
+    while i <= line.len() {
+        let end = i == line.len() || line.byte(i) == 58 || line.byte(i) == 59
+        if end {
+            if n == index {
+                if i <= start { return "" }
+                return line[start..i].clone()
+            }
+            n = n + 1
+            start = i + 1
+        }
+        i = i + 1
+    }
+    ""
+}
+
+priv fn strip_unit(raw: str) -> str {
+    if raw.ends_with("B") && raw.len() > 1 { return raw[0..(raw.len() - 1)].clone() }
+    raw.clone()
+}
+
+pub fn parse_u64_digits(text: str) -> u64 {
+    let n: u64 = 0
+    let i: u64 = 0
+    while i < text.len() {
+        let b = text.byte(i)
+        if b < 48 || b > 57 { break }
+        n = n * 10 + (b - 48).to_u64()
+        i = i + 1
+    }
+    n
+}
+
+pub fn parse_free_line(line: str) -> Option<FreeRegion> {
+    let kind = field_at(line, 4)
+    if kind != "free" { return .None }
+    let start = parse_u64_digits(strip_unit(field_at(line, 1)))
+    let size = parse_u64_digits(strip_unit(field_at(line, 3)))
+    if size == 0 { return .None }
+    .Some(FreeRegion { start_bytes: start, size_bytes: size })
+}
+
+pub fn largest_free(text: str) -> Option<FreeRegion> {
+    let best = FreeRegion { start_bytes: 0, size_bytes: 0 }
+    let found = false
+    for line in text.lines() {
+        let got = parse_free_line(line)
+        let .Some(slot) = got else { continue }
+        if slot.size_bytes > best.size_bytes {
+            best = slot
+            found = true
+        }
+    }
+    if !found { return .None }
+    .Some(best)
+}
+
+pub fn table_is_gpt(text: str) -> bool {
+    text.contains("Partition Table: gpt") || text.contains("gpt;")
+}
+
+pub fn free_warning(dev: str) -> str {
+    "WARNING: installing VapourOS into free space on ${dev} keeps existing partitions.\nThe free region is formatted. Type the disk path again, then type ${INSTALL_WORD}.\nNothing is written until both answers match. A whole-disk wipe is not used.\n"
+}
+
+pub fn installed_mkinitcpio_for(encrypt: bool) -> str {
+    if encrypt {
+        return "MODULES=()\nBINARIES=()\nFILES=()\nHOOKS=(base udev autodetect microcode modconf kms keyboard keymap consolefont block encrypt filesystems fsck)\nCOMPRESSION=\"zstd\"\n"
+    }
+    installed_mkinitcpio()
+}
+
+priv fn kernel_options(root_uuid: str, luks_uuid: str, encrypt: bool) -> str {
+    let root = if encrypt { "root=/dev/mapper/${LUKS_MAPPER}" } else { "root=UUID=${root_uuid}" }
+    let crypt = if encrypt { " cryptdevice=UUID=${luks_uuid}:${LUKS_MAPPER}" } else { "" }
+    "${root}${crypt} rw lockdown=integrity module.sig_enforce=1 iommu.passthrough=0 intel_iommu=on amd_iommu=on lsm=landlock,lockdown,yama,integrity,bpf console=tty0"
+}
+
+pub fn installed_boot_entry_for(root_uuid: str, luks_uuid: str, encrypt: bool) -> str {
+    "title VapourOS\nlinux /vmlinuz-linux\ninitrd /initramfs-linux.img\noptions ${kernel_options(root_uuid, luks_uuid, encrypt)}\n"
+}
+
+pub fn installed_syslinux_cfg_for(root_uuid: str, luks_uuid: str, encrypt: bool) -> str {
+    let opts = if encrypt {
+        "root=/dev/mapper/${LUKS_MAPPER} cryptdevice=UUID=${luks_uuid}:${LUKS_MAPPER} rw lockdown=integrity module.sig_enforce=1 console=tty0"
+    } else {
+        "root=UUID=${root_uuid} rw lockdown=integrity module.sig_enforce=1 console=tty0"
+    }
+    "DEFAULT vapour\nPROMPT 0\nTIMEOUT 30\nLABEL vapour\n    LINUX /vmlinuz-linux\n    INITRD /initramfs-linux.img\n    APPEND ${opts}\n"
+}
+
+pub fn installed_windows_entry() -> str {
+    "title Windows\nefi /EFI/Microsoft/Boot/bootmgfw.efi\n"
+}
+
+pub fn installed_crypttab(luks_uuid: str) -> str {
+    "${LUKS_MAPPER} UUID=${luks_uuid} none luks\n"
+}
+
+pub fn locale_conf_text(lang: str) -> str {
+    "LANG=${lang}\n"
+}
+
+pub fn locale_gen_text(lang: str) -> str {
+    let extra = if lang == "C.UTF-8" || lang == "C" { "" } else { "${lang} UTF-8\n" }
+    "C.UTF-8 UTF-8\n${extra}"
+}
+
+pub fn vconsole_text(keymap: str) -> str {
+    "KEYMAP=${keymap}\n"
+}
+
+pub fn xkb_env_text(keymap: str) -> str {
+    "XKB_DEFAULT_LAYOUT=${keymap}\n"
+}
+
+pub struct PlanFacts {
+    pub disk: str
+    pub hostname: str
+    pub user: str
+    pub layout: str
+    pub encrypt: bool
+    pub keymap: str
+    pub locale: str
+    pub timezone: str
+}
+
+pub fn install_plan_full(facts: PlanFacts) -> str {
+    let efi = if facts.layout == LAYOUT_FREE { "reuse or create FAT32 in free space" } else { "${part_path(facts.disk, 1)}  FAT32 2 GiB at /boot" }
+    let root = if facts.layout == LAYOUT_FREE { "new btrfs partition in free space" } else { "${part_path(facts.disk, 2)}  btrfs" }
+    let crypt = if facts.encrypt { "LUKS2 via Arch cryptsetup, mapper ${LUKS_MAPPER}" } else { "none" }
+    let confirm = confirm_word_for(facts.layout)
+    "VapourOS disk install plan (writes nothing):\n  disk:      ${facts.disk}\n  layout:    ${facts.layout}\n  efi:       ${efi}\n  root:      ${root}\n  encrypt:   ${crypt}\n  keymap:    ${facts.keymap}\n  locale:    ${facts.locale}\n  timezone:  ${facts.timezone}\n  hostname:  ${facts.hostname}\n  user:      ${facts.user}\n  boot:      systemd-boot on UEFI, syslinux on BIOS\n  confirm:   type the disk path, then ${confirm}\n"
+}

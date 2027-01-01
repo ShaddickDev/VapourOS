@@ -1,6 +1,6 @@
 namespace vapour_install_host
 
-// Hostname, account, fstab, and a stock initramfs. Live autologin is removed.
+// Hostname, account, locale, fstab, and a stock initramfs. Live autologin is removed.
 
 priv fn remove_live_bits() -> bool
     needs { std.sys.Process }
@@ -42,33 +42,41 @@ priv fn ensure_kernel() -> str
     "error: vmlinuz-linux is missing from the live system and the target /boot\n"
 }
 
-pub fn configure_system(hostname: str, user: str, password: str) -> str
+pub fn configure_system(job: InstallJob, target: TargetDisk) -> str
     needs { std.sys.Fs, std.sys.Process }
 {
-    let target = vapour_install.TARGET_ROOT
-    if !write_text("${target}/etc/hostname", "${hostname}\n") {
+    let root = vapour_install.TARGET_ROOT
+    if !write_text("${root}/etc/hostname", "${job.hostname}\n") {
         return "error: could not write the target hostname\n"
     }
     if !remove_live_bits() {
         return "error: could not remove live autologin files from the target\n"
     }
-    if !write_text("${target}/etc/mkinitcpio.conf", vapour_install.installed_mkinitcpio()) {
+    if !write_text("${root}/etc/mkinitcpio.conf", vapour_install.installed_mkinitcpio_for(job.encrypt)) {
         return "error: could not write the installed mkinitcpio.conf\n"
     }
-    if !write_text("${target}/etc/sudoers.d/wheel", "%wheel ALL=(ALL:ALL) ALL\n") {
+    if job.encrypt {
+        if target.luks_uuid.len() == 0 { return "error: LUKS UUID is missing\n" }
+        if !write_text("${root}/etc/crypttab", vapour_install.installed_crypttab(target.luks_uuid)) {
+            return "error: could not write the target crypttab\n"
+        }
+    }
+    if !write_text("${root}/etc/sudoers.d/wheel", "%wheel ALL=(ALL:ALL) ALL\n") {
         return "error: could not write the wheel sudoers file\n"
     }
-    let chmod_ok = run_ok("chmod", ["440", "${target}/etc/sudoers.d/wheel"])
+    let chmod_ok = run_ok("chmod", ["440", "${root}/etc/sudoers.d/wheel"])
     if !chmod_ok { return "error: could not chmod the wheel sudoers file\n" }
+    let placed = apply_target_region(job)
+    if placed.len() > 0 { return placed }
     let fstab = write_fstab()
     if fstab.len() > 0 { return fstab }
     let kernel = ensure_kernel()
     if kernel.len() > 0 { return kernel }
-    if !chroot_ok(["useradd", "-m", "-G", "wheel,video,input,seat,audio", "-s", "/bin/bash", user.clone()]) {
-        let existed = chroot_ok(["id", user.clone()])
-        if !existed { return "error: could not create user ${user}\n" }
+    if !chroot_ok(["useradd", "-m", "-G", "wheel,video,input,seat,audio", "-s", "/bin/bash", job.user.clone()]) {
+        let existed = chroot_ok(["id", job.user.clone()])
+        if !existed { return "error: could not create user ${job.user}\n" }
     }
-    if !run_with_stdin("arch-chroot", [target.clone(), "chpasswd"], "root:${password}\n${user}:${password}\n") {
+    if !run_with_stdin("arch-chroot", [root.clone(), "chpasswd"], "root:${job.password}\n${job.user}:${job.password}\n") {
         return "error: could not set the account passwords\n"
     }
     if !chroot_ok(["mkinitcpio", "-P"]) {
@@ -77,11 +85,10 @@ pub fn configure_system(hostname: str, user: str, password: str) -> str
     ""
 }
 
-pub fn root_uuid(dev: str) -> str
+pub fn root_uuid(target: TargetDisk) -> str
     needs { std.sys.Process }
 {
-    let part = vapour_install.part_path(dev, 2)
-    let out = run_capture("blkid", ["-s", "UUID", "-o", "value", part])
+    let out = run_capture("blkid", ["-s", "UUID", "-o", "value", target.root_fs.clone()])
     let .Some(text) = out else { return "" }
     text.trim()
 }

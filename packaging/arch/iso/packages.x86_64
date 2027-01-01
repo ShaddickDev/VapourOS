@@ -65,3 +65,4 @@ openssl
 zstd
 xorg-xwayland
 rsync
+kbd

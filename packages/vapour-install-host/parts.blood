@@ -1,0 +1,84 @@
+namespace vapour_install_host
+
+// Read partition tables and free regions. parted prints the facts.
+// Nothing here writes a disk.
+
+pub fn part_table_text(dev: str) -> str
+    needs { std.sys.Process }
+{
+    let out = run_capture("parted", ["-s", "-m", dev.clone(), "unit", "B", "print", "free"])
+    let .Some(text) = out else { return "" }
+    text
+}
+
+pub fn list_part_text(dev: str) -> str
+    needs { std.sys.Process }
+{
+    let text = part_table_text(dev)
+    if text.len() == 0 { return "  partitions: unreadable\n" }
+    let out = "  partitions on ${dev}:\n"
+    for line in text.lines() {
+        if line.len() == 0 || line.starts_with("BYT") || line.starts_with("/dev/") { continue }
+        out.push("    ${line}\n")
+    }
+    out
+}
+
+pub fn disk_is_gpt(dev: str) -> bool
+    needs { std.sys.Process }
+{
+    vapour_install.table_is_gpt(part_table_text(dev))
+}
+
+pub fn largest_free_on(dev: str) -> Option<vapour_install.FreeRegion>
+    needs { std.sys.Process }
+{
+    vapour_install.largest_free(part_table_text(dev))
+}
+
+priv fn part_index_name(dev: str, index: u32) -> str {
+    vapour_install.part_path(dev, index)
+}
+
+pub fn find_efi_part(dev: str) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let name = vapour_install.disk_short_name(dev)
+    let entries_opt: Option<Vec<std.sys.DirEntry>> = try std.sys.Fs.list("/sys/block/${name}")
+    let .Some(entries) = entries_opt else { return "" }
+    for entry in entries {
+        if !entry.name.starts_with(name) { continue }
+        let path = "/dev/${entry.name}"
+        let kind = run_capture("blkid", ["-s", "TYPE", "-o", "value", path.clone()])
+        let .Some(fs) = kind else { continue }
+        if fs.trim() != "vfat" { continue }
+        let flags = run_capture("parted", ["-s", "-m", dev.clone(), "print"])
+        let .Some(table) = flags else { continue }
+        if table.contains("esp") || table.contains("boot") { return path }
+        return path
+    }
+    ""
+}
+
+pub fn highest_part_index(dev: str) -> u32
+    needs { std.sys.Fs }
+{
+    let name = vapour_install.disk_short_name(dev)
+    let n: u32 = 0
+    let i: u32 = 1
+    while i < 128 {
+        let path = part_index_name(dev, i)
+        if path.len() == 0 { break }
+        let short = path[5..path.len()]
+        if std.sys.Fs.exists("/sys/block/${name}/${short}") ?? false { n = i }
+        i = i + 1
+    }
+    n
+}
+
+pub fn wait_part(path: str) -> bool
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let _settle = run_ok("udevadm", ["settle"])
+    std.sys.Fs.exists(path) ?? false
+}

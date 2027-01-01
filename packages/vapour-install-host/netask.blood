@@ -1,0 +1,80 @@
+namespace vapour_install_host
+
+// Network is optional for a live copy. If the live image has no default
+// route, offer wired DHCP or iwd. Wi-Fi secrets are not logged.
+
+pub fn has_default_route() -> bool
+    needs { std.sys.Process }
+{
+    let out = run_capture("ip", ["route", "show", "default"])
+    let .Some(text) = out else { return false }
+    text.trim().len() > 0
+}
+
+priv fn first_wireless() -> str
+    needs { std.sys.Fs }
+{
+    let entries_opt: Option<Vec<std.sys.DirEntry>> = try std.sys.Fs.list("/sys/class/net")
+    let .Some(entries) = entries_opt else { return "" }
+    for entry in entries {
+        if entry.name == "lo" { continue }
+        if (std.sys.Fs.exists("/sys/class/net/${entry.name}/wireless") ?? false)
+            || (std.sys.Fs.exists("/sys/class/net/${entry.name}/phy80211") ?? false)
+        {
+            return entry.name.clone()
+        }
+    }
+    ""
+}
+
+priv fn first_wired() -> str
+    needs { std.sys.Fs }
+{
+    let entries_opt: Option<Vec<std.sys.DirEntry>> = try std.sys.Fs.list("/sys/class/net")
+    let .Some(entries) = entries_opt else { return "" }
+    for entry in entries {
+        if entry.name == "lo" || entry.name.starts_with("wl") { continue }
+        if std.sys.Fs.exists("/sys/class/net/${entry.name}/phy80211") ?? false { continue }
+        return entry.name.clone()
+    }
+    ""
+}
+
+pub fn bring_wired() -> bool
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let name = first_wired()
+    if name.len() == 0 { return false }
+    if tool_present("networkctl") { return run_ok("networkctl", ["up", name.clone()]) }
+    run_ok("ip", ["link", "set", name.clone(), "up"])
+}
+
+pub fn connect_wifi(ssid: str, passphrase: str) -> str
+    needs { std.sys.Fs, std.sys.Process }
+{
+    let iface = first_wireless()
+    if iface.len() == 0 { return "error: no wireless interface is present\n" }
+    if !tool_present("iwctl") { return "error: iwctl is missing; the live image needs iwd\n" }
+    let _start = run_ok("systemctl", ["start", "iwd.service"])
+    let _scan = run_ok("iwctl", ["station", iface.clone(), "scan"])
+    if passphrase.len() == 0 {
+        if run_ok("iwctl", ["station", iface.clone(), "connect", ssid.clone()]) {
+            return ""
+        }
+        return "error: iwctl could not join ${ssid}\n"
+    }
+    if run_with_stdin("iwctl", ["--passphrase", "-", "station", iface.clone(), "connect", ssid.clone()], passphrase) {
+        return ""
+    }
+    if run_ok("iwctl", ["--passphrase", passphrase.clone(), "station", iface.clone(), "connect", ssid.clone()]) {
+        return ""
+    }
+    "error: iwctl could not join ${ssid}\n"
+}
+
+pub fn network_status_text() -> str
+    needs { std.sys.Process }
+{
+    if has_default_route() { return "Network: a default route is present. The live copy does not need it.\n" }
+    "Network: no default route. The install copies the live system and can continue offline.\n"
+}

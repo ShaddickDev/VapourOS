@@ -22,7 +22,7 @@ The owner key is not enrolled by that command. Until it is enrolled, firmware wi
 
 - `linux-vapour` is not compiled here. The UKI sign command still refuses a missing own kernel.
 - `linux-cachyos-eac` stays unmodified. An owner key is not an Easy Anti-Cheat key.
-- `vapour-install` can write an unencrypted installed system. A firmware Secure Boot boot of that installed system has not been run.
+- `vapour-install` can write an installed system, with optional LUKS2 through Arch `cryptsetup`. A firmware Secure Boot boot of that installed system has not been run.
 
 ## Verify
 
