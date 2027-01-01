@@ -140,6 +140,7 @@ test "the preset and the iso profile share the image plan names" {
         assert packages.contains("linux\n") && packages.contains("wayland\n") && !packages.contains("linux-lts\n")
         assert packages.contains("github-cli\n") && packages.contains("git\n") && !packages.contains("\ngh\n")
         assert packages.contains("apparmor\n") && packages.contains("nftables\n") && packages.contains("sudo\n")
+        assert packages.contains("linux-firmware-intel\n") && packages.contains("linux-firmware-nvidia\n") && packages.contains("linux-firmware-amdgpu\n")
         assert !packages.contains("ufw\n") && !packages.contains("firewalld\n") && !packages.contains("linux-firmware\n")
         assert !packages.contains("steam\n") && !packages.contains("noto-fonts-cjk\n")
         let i: u32 = 0
