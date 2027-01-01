@@ -1,0 +1,95 @@
+# Maintainer: VapourOS <https://github.com/ShaddickDev/VapourOS>
+pkgname=vapouros-blood
+pkgver=0.1.2
+pkgrel=1
+pkgdesc="VapourOS desktop workspace (Arch Linux x86_64)"
+arch=('x86_64')
+url="https://github.com/ShaddickDev/VapourOS"
+license=('MIT')
+depends=('glibc' 'mesa' 'pipewire' 'wireplumber' 'systemd' 'dbus-broker' 'dbus-broker-units' 'polkit' 'wayland' 'wlroots0.20' 'xorg-xwayland' 'foot' 'libxcb' 'libxkbcommon' 'fontconfig' 'freetype2' 'harfbuzz' 'ttf-dejavu' 'ttf-jetbrains-mono' 'vulkan-icd-loader')
+optdepends=('cage: fallback Wayland kiosk compositor' 'vulkan-intel: Intel GPU Vulkan' 'vulkan-radeon: AMD GPU Vulkan' 'vulkan-nouveau: NVIDIA Vulkan' 'shim: Microsoft-signed shimx64.efi for `vapour sign shim`' 'openssl: owner MOK generation' 'sbsigntools: UKI signing and verification' 'mokutil: owner MOK enrollment' 'zstd: compressed kernel module signing' 'github-cli: GitHub sign-in and upload from the person account' 'git: push a chosen folder after GitHub sign-in')
+makedepends=('clang' 'lld' 'dbus' 'unzip')
+_bloodver=0.0.29
+_wgpuver=29.0.1.1
+source=(
+  "blood-${_bloodver}-linux-x86_64.tar.gz::https://github.com/anomalyco/blood/releases/download/v${_bloodver}/blood-${_bloodver}-linux-x86_64.tar.gz"
+  "wgpu-linux-x86_64-${_wgpuver}.zip::https://github.com/gfx-rs/wgpu-native/releases/download/v${_wgpuver}/wgpu-linux-x86_64-release.zip"
+)
+sha256sums=(
+  '9b79537d6096747979ea1d63d92a14aacd4a041ab8e1b4c6e8e74329ab421083'
+  '95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a'
+)
+
+build() {
+  local blood_bin="${srcdir}/blood"
+  mkdir -p "${srcdir}/wgpu" "${srcdir}/inc/webgpu"
+  unzip -oq "${srcdir}/wgpu-linux-x86_64-${_wgpuver}.zip" -d "${srcdir}/wgpu"
+  cp -a "${srcdir}/wgpu/include/webgpu/"* "${srcdir}/inc/webgpu/"
+  cd "${startdir}/../.."
+  export CPATH="${srcdir}/inc:/usr/include/freetype2:/usr/include/harfbuzz:/usr/include/dbus-1.0:/usr/lib/dbus-1.0/include"
+  export LIBRARY_PATH="${srcdir}/wgpu/lib"
+  BLOOD_TOOLCHAIN=local "${blood_bin}" pkg fetch
+  BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_CPU=generic "${blood_bin}" build vapour_cli.main --release -o "${srcdir}/vapour"
+  BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_CPU=generic "${blood_bin}" build vapourised.main --release -o "${srcdir}/vapourised"
+  BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_CPU=generic "${blood_bin}" build vapour_wc.main --release --export-rt -o "${srcdir}/vapourwc"
+  BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_CPU=generic "${blood_bin}" build vapour_desk.main --release -o "${srcdir}/vapour-desk"
+  BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_CPU=generic "${blood_bin}" build vapour_usb_helper.main --release -o "${srcdir}/vapour-usb-helper"
+  BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_CPU=generic "${blood_bin}" build vapour_sign_helper.main --release -o "${srcdir}/vapour-sign-helper"
+  BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_CPU=generic "${blood_bin}" build vapour_net_host.main --release -o "${srcdir}/vapour-net"
+  BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_CPU=generic "${blood_bin}" build vapour_display_host.main --release -o "${srcdir}/vapour-display"
+  BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_CPU=generic "${blood_bin}" build vapour_session_host.main --release -o "${srcdir}/vapour-session"
+  BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_CPU=generic "${blood_bin}" build vapour_notifyd.main --release -o "${srcdir}/vapour-notify"
+  BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_CPU=generic "${blood_bin}" build vapour_radio_host.main --release -o "${srcdir}/vapour-radio"
+  BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_CPU=generic "${blood_bin}" build vapour_install_host.main --release -o "${srcdir}/vapour-install"
+  BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 BLOOD_CPU=generic "${blood_bin}" build vapour_boot_host.main --release -o "${srcdir}/vapouros-boot"
+}
+
+check() {
+  local blood_bin="${srcdir}/blood"
+  cd "${startdir}/../.."
+  BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 "${blood_bin}" check
+  BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 "${blood_bin}" lint
+  BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 "${blood_bin}" test
+  BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 "${blood_bin}" test --guard
+}
+
+package() {
+  install -Dm755 "${srcdir}/vapour" "${pkgdir}/usr/bin/vapour"
+  install -Dm755 "${srcdir}/vapourised" "${pkgdir}/usr/bin/vapourised"
+  install -Dm755 "${srcdir}/vapourwc" "${pkgdir}/usr/bin/vapourwc"
+  install -Dm755 "${srcdir}/vapour-desk" "${pkgdir}/usr/bin/vapour-desk"
+  install -Dm755 "${srcdir}/vapour-usb-helper" "${pkgdir}/usr/bin/vapour-usb-helper"
+  install -Dm755 "${srcdir}/vapour-sign-helper" "${pkgdir}/usr/bin/vapour-sign-helper"
+  install -Dm755 "${srcdir}/vapour-net" "${pkgdir}/usr/bin/vapour-net"
+  install -Dm755 "${srcdir}/vapour-display" "${pkgdir}/usr/bin/vapour-display"
+  install -Dm755 "${srcdir}/vapour-session" "${pkgdir}/usr/bin/vapour-session"
+  install -Dm755 "${srcdir}/vapour-notify" "${pkgdir}/usr/bin/vapour-notify"
+  install -Dm755 "${srcdir}/vapour-radio" "${pkgdir}/usr/bin/vapour-radio"
+  install -Dm755 "${srcdir}/vapour-install" "${pkgdir}/usr/bin/vapour-install"
+  install -Dm755 "${srcdir}/vapouros-boot" "${pkgdir}/usr/bin/vapouros-boot"
+  install -Dm644 "${startdir}/iso/airootfs/etc/vapour/vapouros-boot.conf" "${pkgdir}/etc/vapour/vapouros-boot.conf"
+  cp -a "${srcdir}/wgpu/lib/libwgpu_native.so"* "${pkgdir}/usr/lib/" 2>/dev/null || {
+    install -d "${pkgdir}/usr/lib"
+    cp -a "${srcdir}/wgpu/lib/libwgpu_native.so"* "${pkgdir}/usr/lib/"
+  }
+  install -Dm644 "${startdir}/vapour.preset" "${pkgdir}/etc/mkinitcpio.d/vapour.preset"
+  install -Dm644 "${startdir}/eac-cmdline" "${pkgdir}/etc/vapour/eac-cmdline"
+  install -Dm644 "${startdir}/iso/airootfs/etc/sysctl.d/90-vapour-gaming.conf" "${pkgdir}/etc/sysctl.d/90-vapour-gaming.conf"
+  install -Dm644 "${startdir}/iso/airootfs/etc/security/limits.d/90-vapour-gaming.conf" "${pkgdir}/etc/security/limits.d/90-vapour-gaming.conf"
+  install -Dm644 "${startdir}/iso/airootfs/etc/modules-load.d/90-vapour-gaming.conf" "${pkgdir}/etc/modules-load.d/90-vapour-gaming.conf"
+  install -Dm644 "${startdir}/iso/airootfs/etc/systemd/system/vapourised.service" "${pkgdir}/usr/lib/systemd/system/vapourised.service"
+  install -Dm644 "${startdir}/polkit/org.vapouros.usb.policy" "${pkgdir}/usr/share/polkit-1/actions/org.vapouros.usb.policy"
+  install -Dm644 "${startdir}/polkit/org.vapouros.sign.policy" "${pkgdir}/usr/share/polkit-1/actions/org.vapouros.sign.policy"
+  install -d "${pkgdir}/usr/share/vapour/plates" "${pkgdir}/usr/share/vapour/cinematics"
+  cp -a "${startdir}/../../packages/vapour-render/plates/." "${pkgdir}/usr/share/vapour/plates/"
+  cp -a "${startdir}/../../packages/vapour-render/cinematics/." "${pkgdir}/usr/share/vapour/cinematics/"
+  install -Dm644 "${startdir}/../../packages/vapour-render/logo-bar-512.png" "${pkgdir}/usr/share/vapour/logo-bar-512.png"
+  install -Dm644 /dev/stdin "${pkgdir}/usr/share/wayland-sessions/vapouros.desktop" <<'SESSION'
+[Desktop Entry]
+Name=VapourOS
+Comment=VapourOS Wayland Compositor & Session
+Exec=/usr/bin/vapourwc -- /usr/bin/vapour-desk
+Type=Application
+DesktopNames=VapourOS
+SESSION
+}
