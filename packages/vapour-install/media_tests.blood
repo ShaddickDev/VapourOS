@@ -3,7 +3,7 @@ namespace vapour_install
 test "the live medium names the slim archiso packages and builds nothing" {
     assert !RUNS_MKARCHISO && !BUILDS_ISO && !BUILDS_INITRAMFS
     assert live_medium_ready()
-    assert IMAGE_PACKAGE_COUNT == 72
+    assert IMAGE_PACKAGE_COUNT == 73
     assert image_package(0) == "linux"
     assert image_package(4) == "wireplumber"
     assert image_package(8) == "dbus-broker-units"
@@ -31,11 +31,12 @@ test "the live medium names the slim archiso packages and builds nothing" {
     assert image_package(69) == "rsync"
     assert image_package(70) == "kbd"
     assert image_package(71) == "apparmor"
-    assert image_package(72) == ""
+    assert image_package(72) == "pipewire-alsa"
+    assert image_package(73) == ""
     assert image_has("github-cli") && image_has("git") && image_has("bluez") && image_has("bluez-utils")
     assert image_has("shim") && image_has("mokutil") && image_has("xorg-xwayland") && image_has("rsync") && image_has("kbd") && image_has("cryptsetup")
     assert image_has("nftables") && image_has("apparmor") && image_has("sudo")
-    assert image_has("linux-firmware") && image_has("sof-firmware") && image_has("alsa-firmware") && image_has("alsa-ucm-conf")
+    assert image_has("linux-firmware") && image_has("sof-firmware") && image_has("alsa-firmware") && image_has("alsa-ucm-conf") && image_has("pipewire-alsa")
     assert image_has("vulkan-intel") && image_has("vulkan-radeon") && image_has("vulkan-nouveau")
     assert !image_has("hyprland") && !image_has("sway") && !image_has("noto-fonts-cjk")
     assert !image_has("ufw") && !image_has("firewalld") && !image_has("steam")

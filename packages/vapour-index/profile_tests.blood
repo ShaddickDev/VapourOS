@@ -140,7 +140,8 @@ test "the preset and the iso profile share the image plan names" {
         assert packages.contains("linux\n") && packages.contains("wayland\n") && !packages.contains("linux-lts\n")
         assert packages.contains("github-cli\n") && packages.contains("git\n") && !packages.contains("\ngh\n")
         assert packages.contains("apparmor\n") && packages.contains("nftables\n") && packages.contains("sudo\n")
-        assert packages.contains("linux-firmware\n") && packages.contains("sof-firmware\n") && packages.contains("alsa-ucm-conf\n")
+        assert packages.contains("linux-firmware\n") && packages.contains("sof-firmware\n") && packages.contains("alsa-ucm-conf\n") && packages.contains("pipewire-alsa\n")
+        assert std.sys.Fs.exists("packaging/arch/iso/airootfs/etc/systemd/system/multi-user.target.wants/bluetooth.service") ?? false
         assert packages.contains("vulkan-intel\n") && packages.contains("vulkan-radeon\n") && packages.contains("vulkan-nouveau\n")
         assert !packages.contains("ufw\n") && !packages.contains("firewalld\n")
         assert !packages.contains("steam\n") && !packages.contains("noto-fonts-cjk\n")

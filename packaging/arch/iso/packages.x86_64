@@ -4,6 +4,7 @@ mesa
 pipewire
 wireplumber
 pipewire-pulse
+pipewire-alsa
 systemd
 dbus-broker
 dbus-broker-units
