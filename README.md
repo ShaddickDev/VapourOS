@@ -71,24 +71,22 @@ vapour-cc wallpaper live          # switch to low-overhead live mode (or: still)
 
 ## Control Centre (`vapour-cc`)
 
-Launch the standalone **VapourOS Control Centre** with `vapour-cc`, `vapour cc`, or **`Ctrl+Space`**. Nine keyboard-driven rooms cover the whole machine without hand-editing dotfiles:
+Launch **VapourOS Administrator Settings** (YaST2-style two-pane layout) with `vapour-cc`, **`Ctrl+Space`**, or the **desktop right-click menu** (`~/.config/noctalia/context-menu.toml`):
 
-1. **Overview & Rashin** — live kernel, GPU, memory, UEFI/TPM2, lockdown, and active rice dossier
-2. **Rice & Themes** — switch all 7 themes live and press **`m`** to toggle `still` / `live` wallpapers
-3. **Noctalia Shell** — toggle floating bar, auto-hide dock, wallpaper-color sync, OSD, lock blur, clipboard history, and Reboot-to-UEFI
-4. **Compositor & Display** — `vapourwc` (native `wlroots-0.20` + on-demand XWayland), optional Hyprland / Niri, 15 s display rollback
-5. **Inventory** — live `pacman`, AUR, Flatpak, and VapourOS modules with reverse-dependency blocking and exact-name removal guardrails
-6. **System & Radios** — PipeWire, NetworkManager + `iwd`, BlueZ, `nftables`, AppArmor, Reboot-to-UEFI
-7. **Snapshots & Rollback** — Btrfs `@`/`@home`/`@snapshots` + `snap-pac` + `install.sh --uninstall`
-8. **Gaming & Hardware** — `vm.max_map_count`, `/dev/ntsync`, Vulkan ICDs, and `vapourised` status
-9. **Doctor & AI** — health diagnostics plus Grok (default) and optional local/cloud models (no keys stored)
+1. **System** — machine dossier, kernel, GPU, memory, UEFI/TPM2, lockdown, region & active desktop geometry
+2. **Appearance** — all **7 themes** (Live/Still via **`m`**), **adjustable corners (`0–12px`)**, **border width (`1–3px`)**, **gaps**, **bar edge (`top|bottom|left|right`)**, **bar style (`flush|docked|segmented`)**, **6 popular Nerd Fonts + Noto Color Emoji**, and desktop right-click toggle
+3. **Hardware** — `vapourwc` (native `wlroots-0.20` + on-demand XWayland), optional Hyprland / Niri, PipeWire, Wi-Fi 5 GHz & BlueZ
+4. **Software** — live `pacman`, AUR, Flatpak, and VapourOS package inventory with reverse-dependency guardrails
+5. **Security** — Btrfs `@`/`@home`/`@snapshots` + `snap-pac`, `nftables`, AppArmor & Reboot-to-UEFI
+6. **Gaming** — `vm.max_map_count`, `/dev/ntsync`, Vulkan ICDs, and `vapourised` status
+7. **Diagnostics** — health checks plus Grok (default) and optional local/cloud AI providers (no keys stored)
 
 ```sh
-vapour-cc               # open the standalone Control Centre
-vapour-cc doctor        # run hardware, Vulkan, PipeWire & gaming checks
-vapour-cc inventory     # inspect pacman / AUR / Flatpak / VapourOS packages
-vapour-cc auto-region   # auto-detect locale, timezone & keyboard via HTTPS
-vapour-cc noctalia-sync # re-sync Noctalia settings.toml with active theme
+vapour-cc                                                                        # open YaST2 Control Centre
+vapour-cc geometry --radius 0 --border 1 --edge top --bar-style flush            # sharp 0px corners & flush bar
+vapour-cc geometry --font "FiraCode Nerd Font"                                   # switch Nerd Font family
+vapour-cc doctor                                                                 # hardware, Vulkan & gaming checks
+vapour-cc auto-region                                                            # HTTPS locale, timezone & keymap
 ```
 
 ---
@@ -98,9 +96,9 @@ vapour-cc noctalia-sync # re-sync Noctalia settings.toml with active theme
 | Component | Path | Role |
 |---|---|---|
 | **Core OS & Compositor** | `packages/vapour-*` | `vapour` CLI, `vapourwc` compositor, `vapour-desk`, `vapour-render`, `vapourised`, `vapouros-boot`, `vapour-sign`, `vapour-github`, pure `caps: []` planners |
-| **Installer & Control Centre** | `apps/` | `vapour-core`, `vapour-installer`, `vapour-control` (`vapour-cc`) |
+| **Installer & Control Centre** | `apps/` | `vapour-core`, `vapour-installer`, `vapour-control` (`vapour-cc`), `vapour-walld` |
 | **Rice Manifest Engine** | `ship/vapour-rice/` | Canonical VapourOS palette & compositor validator |
-| **Arch Packaging & Config** | `packaging/arch/` | `install.sh`, `building-blocks/*.pkgs` (150 verified pkgs), `rice/*`, `PKGBUILD`, systemd, `nftables`, AppArmor, polkit |
+| **Arch Packaging & Config** | `packaging/arch/` | `install.sh`, `building-blocks/*.pkgs` (160 pkgs incl. 6 Nerd Fonts + Noto Emoji), `rice/*`, `PKGBUILD`, systemd, `nftables`, AppArmor, polkit |
 
 ---
 
