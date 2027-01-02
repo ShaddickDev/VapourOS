@@ -40,14 +40,32 @@ pub struct NoctaliaColors {
     pub urgent: String,
 }
 
+fn default_bar_style() -> String {
+    "docked".into()
+}
+
+fn default_border_width() -> u16 {
+    1
+}
+
+fn default_true() -> bool {
+    true
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct NoctaliaBar {
     pub enabled: bool,
     pub position: String,
+    #[serde(default = "default_bar_style")]
+    pub style: String,
     pub height: u16,
     pub floating: bool,
     pub radius: u16,
+    #[serde(default = "default_border_width")]
+    pub border_width: u16,
     pub opacity: f32,
+    #[serde(default = "default_true")]
+    pub desktop_context_menu: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -109,7 +127,7 @@ impl NoctaliaConfig {
                 font_family: "JetBrainsMono Nerd Font".into(),
                 font_size: 11,
                 animations: true,
-                animation_ms: 180,
+                animation_ms: 160,
                 wallpaper_color_sync: true,
                 wallpaper_path: theme.plate.into(),
             },
@@ -120,21 +138,24 @@ impl NoctaliaConfig {
                 accent: theme.accent.into(),
                 accent_foreground: theme.accent_fg.into(),
                 border: theme.border_unfocused.into(),
-                urgent: "#e06c75".into(),
+                urgent: theme.urgent.into(),
             },
             bar: NoctaliaBar {
                 enabled: true,
                 position: "top".into(),
-                height: 34,
-                floating: true,
-                radius: 12,
-                opacity: 0.88,
+                style: "docked".into(),
+                height: 30,
+                floating: false,
+                radius: 4,
+                border_width: 1,
+                opacity: 0.92,
+                desktop_context_menu: true,
             },
             dock: NoctaliaDock {
                 enabled: false,
                 position: "bottom".into(),
                 auto_hide: true,
-                icon_size: 38,
+                icon_size: 36,
             },
             control_center: NoctaliaControlCenter {
                 enabled: true,
@@ -180,6 +201,22 @@ impl NoctaliaConfig {
         self.colors.accent = theme.accent.into();
         self.colors.accent_foreground = theme.accent_fg.into();
         self.colors.border = theme.border_unfocused.into();
+        self.colors.urgent = theme.urgent.into();
+    }
+
+    pub fn sync_geometry(&mut self, geom: &crate::theme::RiceGeometry) {
+        self.general.font_family = geom.font_family.clone();
+        self.general.font_size = geom.font_size;
+        self.bar.position = geom.bar_edge.clone();
+        self.bar.style = geom.bar_style.clone();
+        self.bar.floating = geom.bar_style == "segmented";
+        self.bar.radius = if geom.bar_style == "flush" {
+            0
+        } else {
+            geom.bar_radius
+        };
+        self.bar.border_width = geom.border_width;
+        self.bar.desktop_context_menu = geom.desktop_right_click;
     }
 
     pub fn load_or_default(config_dir: &Path, theme: &ThemePalette) -> Self {

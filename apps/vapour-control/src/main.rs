@@ -15,55 +15,117 @@ use vapour_core::inventory::{
 };
 use vapour_core::noctalia::NoctaliaConfig;
 use vapour_core::theme::{
-    apply_theme_with_mode, read_active_theme, read_wallpaper_mode, theme_or_default,
-    user_config_dir, WallpaperMode, THEMES,
+    apply_theme_full, read_active_theme, read_wallpaper_mode, theme_or_default, user_config_dir,
+    RiceGeometry, WallpaperMode, BAR_EDGES, BAR_STYLES, NERD_FONTS, THEMES,
 };
 
 #[derive(Parser, Debug)]
 #[command(
     name = "vapour-cc",
     version,
-    about = "VapourOS Control Centre — Omarchy + Noctalia + Ryoku 2 Standard"
+    about = "VapourOS Administrator Settings — YaST2-style Control Centre"
 )]
 struct Cli {
+    /// Open directly to a specific module (system, appearance, hardware, software, security, gaming, diagnostics)
+    #[arg(long)]
+    module: Option<String>,
+
     #[command(subcommand)]
     cmd: Option<Cmd>,
 }
 
 #[derive(Subcommand, Debug)]
 enum Cmd {
-    /// Run Ryoku 2 style hardware, Vulkan, audio, and gaming health checks
+    /// Run system hardware, Vulkan, audio, and gaming health checks
     Doctor,
-    /// Print Omarchy-style system component inventory (pacman, AUR, Flatpak, VapourOS)
+    /// Print system component inventory (pacman, AUR, Flatpak, VapourOS)
     Inventory,
     /// Apply a VapourOS rice theme across GTK3/4, Qt, foot, fuzzel, mako, starship & Noctalia
     ApplyTheme { slug: String },
-    /// Sync Noctalia settings.toml with the active VapourOS rice theme
+    /// Sync Noctalia settings.toml with the active VapourOS theme and geometry
     NoctaliaSync,
     /// Auto-detect locale, timezone, XKB layout, and console keymap via HTTPS geolocation
     AutoRegion,
-    /// Switch active wallpaper mode between still plate and low-overhead live mode
+    /// Switch active wallpaper mode between still, live, or toggle
     Wallpaper { mode: String },
+    /// Adjust corner radius, border width, gaps, bar edge/style, and Nerd Font family
+    Geometry {
+        #[arg(long)]
+        radius: Option<u16>,
+        #[arg(long)]
+        border: Option<u16>,
+        #[arg(long)]
+        gaps_in: Option<u16>,
+        #[arg(long)]
+        gaps_out: Option<u16>,
+        #[arg(long)]
+        edge: Option<String>,
+        #[arg(long)]
+        bar_style: Option<String>,
+        #[arg(long)]
+        font: Option<String>,
+    },
 }
 
-pub const ROOMS: &[&str] = &[
-    "1. Overview & Rashin",
-    "2. Rice & Themes",
-    "3. Noctalia Shell",
-    "4. Compositor & Display",
-    "5. Inventory (Omarchy)",
-    "6. System & Radios",
-    "7. Snapshots & Rollback",
-    "8. Gaming & Hardware",
-    "9. Doctor & AI",
+pub struct YastCategory {
+    pub id: &'static str,
+    pub label: &'static str,
+    pub icon: &'static str,
+    pub subtitle: &'static str,
+}
+
+pub const CATEGORIES: &[YastCategory] = &[
+    YastCategory {
+        id: "system",
+        label: "System",
+        icon: "⚙",
+        subtitle: "Machine dossier, kernel, locale & services",
+    },
+    YastCategory {
+        id: "appearance",
+        label: "Appearance",
+        icon: "◧",
+        subtitle: "Themes, corners, bar edge, Nerd Fonts & wallpaper",
+    },
+    YastCategory {
+        id: "hardware",
+        label: "Hardware",
+        icon: "⎚",
+        subtitle: "Compositor, display pipeline, audio & radios",
+    },
+    YastCategory {
+        id: "software",
+        label: "Software",
+        icon: "◫",
+        subtitle: "Package inventory, Arch blocks & safe removal",
+    },
+    YastCategory {
+        id: "security",
+        label: "Security",
+        icon: "⛨",
+        subtitle: "Btrfs snapshots, nftables, AppArmor & UEFI",
+    },
+    YastCategory {
+        id: "gaming",
+        label: "Gaming",
+        icon: "◈",
+        subtitle: "Vulkan, ntsync, EAC readiness & vapourised",
+    },
+    YastCategory {
+        id: "diagnostics",
+        label: "Diagnostics",
+        icon: "✦",
+        subtitle: "System Doctor & AI assistant settings",
+    },
 ];
 
-pub const COMPOSITORS: &[&str] = &["vapourwc (Blood native)", "hyprland", "niri"];
+pub const COMPOSITORS: &[&str] = &["vapourwc (native)", "hyprland", "niri"];
 
 pub struct CcApp {
-    pub room: usize,
+    pub cat: usize,
     pub theme_idx: usize,
     pub wallpaper_mode: WallpaperMode,
+    pub geometry: RiceGeometry,
     pub compositor_idx: usize,
     pub dossier: MachineDossier,
     pub doctor_checks: Vec<DoctorCheck>,
@@ -77,23 +139,35 @@ pub struct CcApp {
 }
 
 impl CcApp {
-    fn new() -> Self {
+    fn new(initial_module: Option<&str>) -> Self {
         let cfg_dir = user_config_dir();
         let active = read_active_theme(&cfg_dir);
         let wallpaper_mode = read_wallpaper_mode(&cfg_dir);
+        let geometry = RiceGeometry::load_or_default(&cfg_dir);
         let theme_idx = THEMES
             .iter()
             .position(|t| t.slug == active.slug)
             .unwrap_or(0);
-        let noctalia = NoctaliaConfig::load_or_default(&cfg_dir, active);
+        let mut noctalia = NoctaliaConfig::load_or_default(&cfg_dir, active);
+        noctalia.sync_geometry(&geometry);
         let dossier = probe_machine();
         let doctor_checks = run_doctor(&dossier);
         let inventory = scan_inventory();
         let cached_preview = inventory.first().map(preview_removal);
+        let cat = initial_module
+            .and_then(|m| {
+                let m = m.to_ascii_lowercase();
+                if m == "display" {
+                    return Some(2);
+                }
+                CATEGORIES.iter().position(|c| c.id == m)
+            })
+            .unwrap_or(0);
         Self {
-            room: 0,
+            cat,
             theme_idx,
             wallpaper_mode,
+            geometry,
             compositor_idx: 0,
             dossier,
             doctor_checks,
@@ -103,7 +177,7 @@ impl CcApp {
             cached_preview,
             remove_confirm: String::new(),
             removing: false,
-            status: "VapourOS Control Centre  ·  [1-9/Tab] Room  [j/k] Select  [m] Live/Still  [Enter] Apply  [q] Quit".into(),
+            status: "VapourOS Administrator Settings  ·  [1-7/Tab] Category  [j/k] Select  [r/b/e/s/f/g/m] Adjust  [Enter] Apply  [q] Quit".into(),
         }
     }
 
@@ -111,35 +185,30 @@ impl CcApp {
         self.cached_preview = self.inventory.get(self.inv_idx).map(preview_removal);
     }
 
-    fn apply_selected_theme(&mut self) {
+    fn apply_rice_and_geometry(&mut self, note: &str) {
         let pal = &THEMES[self.theme_idx];
         let dir = user_config_dir();
         self.noctalia.sync_theme(pal);
-        match apply_theme_with_mode(&dir, pal, self.wallpaper_mode) {
+        self.noctalia.sync_geometry(&self.geometry);
+        match apply_theme_full(&dir, pal, self.wallpaper_mode, &self.geometry) {
             Ok(files) => {
                 let _ = self.noctalia.save(&dir);
                 self.status = format!(
-                    "Synced `{}` ({}) across {} configs + Noctalia in {}",
+                    "{note}  ·  {} ({}, r={}px, edge={}, font={}) -> {} configs",
                     pal.title,
                     self.wallpaper_mode.as_str(),
-                    files.len(),
-                    dir.display()
+                    self.geometry.corner_radius,
+                    self.geometry.bar_edge,
+                    self.geometry.font_family,
+                    files.len()
                 );
             }
-            Err(e) => self.status = format!("Theme apply error: {e}"),
-        }
-    }
-
-    fn save_noctalia(&mut self, msg: &str) {
-        let dir = user_config_dir();
-        match self.noctalia.save(&dir) {
-            Ok(p) => self.status = format!("{msg} -> saved {}", p.display()),
-            Err(e) => self.status = format!("Noctalia save error: {e}"),
+            Err(e) => self.status = format!("Apply error: {e}"),
         }
     }
 
     fn handle_key(&mut self, code: KeyCode) -> bool {
-        if self.removing && self.room == 4 {
+        if self.removing && self.cat == 3 {
             match code {
                 KeyCode::Esc => {
                     self.removing = false;
@@ -167,83 +236,86 @@ impl CcApp {
             }
             return false;
         }
+
         match code {
             KeyCode::Char('q') | KeyCode::Esc => return true,
-            KeyCode::Tab => self.room = (self.room + 1) % ROOMS.len(),
-            KeyCode::BackTab => self.room = (self.room + ROOMS.len() - 1) % ROOMS.len(),
-            KeyCode::Char(c) if ('1'..='9').contains(&c) => {
-                self.room = (c as usize) - ('1' as usize);
+            KeyCode::Tab => self.cat = (self.cat + 1) % CATEGORIES.len(),
+            KeyCode::BackTab => self.cat = (self.cat + CATEGORIES.len() - 1) % CATEGORIES.len(),
+            KeyCode::Char(c) if ('1'..='7').contains(&c) => {
+                self.cat = (c as usize) - ('1' as usize);
             }
-            KeyCode::Down | KeyCode::Char('j') => match self.room {
+            KeyCode::Down | KeyCode::Char('j') => match self.cat {
                 1 => self.theme_idx = (self.theme_idx + 1) % THEMES.len(),
-                4 if !self.inventory.is_empty() => {
+                3 if !self.inventory.is_empty() => {
                     self.inv_idx = (self.inv_idx + 1) % self.inventory.len();
                     self.refresh_preview();
                 }
                 _ => {}
             },
-            KeyCode::Up | KeyCode::Char('k') => match self.room {
+            KeyCode::Up | KeyCode::Char('k') => match self.cat {
                 1 => self.theme_idx = (self.theme_idx + THEMES.len() - 1) % THEMES.len(),
-                4 if !self.inventory.is_empty() => {
+                3 if !self.inventory.is_empty() => {
                     self.inv_idx = (self.inv_idx + self.inventory.len() - 1) % self.inventory.len();
                     self.refresh_preview();
                 }
                 _ => {}
             },
-            KeyCode::Enter => match self.room {
-                1 => self.apply_selected_theme(),
-                3 => {
+            KeyCode::Enter => match self.cat {
+                1 => self.apply_rice_and_geometry("Applied theme & geometry"),
+                2 => {
                     self.compositor_idx = (self.compositor_idx + 1) % COMPOSITORS.len();
                     self.status =
                         format!("Compositor selected: {}", COMPOSITORS[self.compositor_idx]);
                 }
                 _ => {}
             },
-            KeyCode::Char('x') if self.room == 4 => {
+            KeyCode::Char('m') if self.cat == 1 => {
+                self.wallpaper_mode = self.wallpaper_mode.toggle();
+                self.apply_rice_and_geometry("Toggled wallpaper mode");
+            }
+            KeyCode::Char('r') if self.cat == 1 => {
+                self.geometry.cycle_corner_radius();
+                self.apply_rice_and_geometry("Updated corner radius");
+            }
+            KeyCode::Char('b') if self.cat == 1 => {
+                self.geometry.cycle_border_width();
+                self.apply_rice_and_geometry("Updated border width");
+            }
+            KeyCode::Char('e') if self.cat == 1 => {
+                self.geometry.cycle_bar_edge();
+                self.apply_rice_and_geometry("Moved bar edge");
+            }
+            KeyCode::Char('s') if self.cat == 1 => {
+                self.geometry.cycle_bar_style();
+                self.apply_rice_and_geometry("Switched bar style");
+            }
+            KeyCode::Char('f') if self.cat == 1 => {
+                self.geometry.cycle_font_family();
+                self.apply_rice_and_geometry("Updated Nerd Font");
+            }
+            KeyCode::Char('g') if self.cat == 1 => {
+                (self.geometry.gaps_in, self.geometry.gaps_out) = match self.geometry.gaps_in {
+                    0 => (4, 8),
+                    4 => (6, 12),
+                    6 => (8, 16),
+                    _ => (0, 0),
+                };
+                self.apply_rice_and_geometry("Updated window gaps");
+            }
+            KeyCode::Char('c') if self.cat == 1 => {
+                self.geometry.desktop_right_click = !self.geometry.desktop_right_click;
+                self.apply_rice_and_geometry("Toggled desktop right-click menu");
+            }
+            KeyCode::Char('x') if self.cat == 3 => {
                 if let Some(prev) = &self.cached_preview {
                     if prev.blocked {
                         self.status =
-                            "Removal blocked by Omarchy guardrail (dependents or inspection-only)."
-                                .into();
+                            "Removal blocked by guardrail (dependents or inspection-only).".into();
                     } else {
                         self.removing = true;
                         self.remove_confirm.clear();
                     }
                 }
-            }
-            KeyCode::Char('b') if self.room == 2 => {
-                self.noctalia.bar.floating = !self.noctalia.bar.floating;
-                self.save_noctalia("Toggled Noctalia floating bar");
-            }
-            KeyCode::Char('d') if self.room == 2 => {
-                self.noctalia.dock.enabled = !self.noctalia.dock.enabled;
-                self.save_noctalia("Toggled Noctalia auto-hide dock");
-            }
-            KeyCode::Char('w') if self.room == 2 => {
-                self.noctalia.general.wallpaper_color_sync =
-                    !self.noctalia.general.wallpaper_color_sync;
-                self.save_noctalia("Toggled wallpaper color sync");
-            }
-            KeyCode::Char('o') if self.room == 2 => {
-                self.noctalia.osd.enabled = !self.noctalia.osd.enabled;
-                self.save_noctalia("Toggled Noctalia OSD");
-            }
-            KeyCode::Char('l') if self.room == 2 => {
-                self.noctalia.lock_screen.blur = !self.noctalia.lock_screen.blur;
-                self.save_noctalia("Toggled lock screen blur");
-            }
-            KeyCode::Char('c') if self.room == 2 => {
-                self.noctalia.clipboard.enabled = !self.noctalia.clipboard.enabled;
-                self.save_noctalia("Toggled clipboard history");
-            }
-            KeyCode::Char('m') if self.room == 1 => {
-                self.wallpaper_mode = self.wallpaper_mode.toggle();
-                self.apply_selected_theme();
-            }
-            KeyCode::Char('u') if self.room == 2 => {
-                self.noctalia.control_center.show_reboot_uefi =
-                    !self.noctalia.control_center.show_reboot_uefi;
-                self.save_noctalia("Toggled Reboot-to-UEFI action");
             }
             _ => {}
         }
@@ -251,7 +323,7 @@ impl CcApp {
     }
 }
 
-fn run_tui(app: &mut CcApp) -> io::Result<()> {
+fn run_interactive(app: &mut CcApp) -> io::Result<()> {
     enable_raw_mode()?;
     stdout().execute(EnterAlternateScreen)?;
     let backend = ratatui::backend::CrosstermBackend::new(stdout());
@@ -281,7 +353,7 @@ fn main() {
     match cli.cmd {
         Some(Cmd::Doctor) => {
             let d = probe_machine();
-            println!("VapourOS Doctor (Rashin · {})", d.hostname);
+            println!("VapourOS Doctor ({})", d.hostname);
             for c in run_doctor(&d) {
                 println!(
                     "  [{}] {:24} {}",
@@ -293,10 +365,7 @@ fn main() {
         }
         Some(Cmd::Inventory) => {
             let items = scan_inventory();
-            println!(
-                "VapourOS Omarchy Component Inventory ({} items):",
-                items.len()
-            );
+            println!("VapourOS Component Inventory ({} items):", items.len());
             for item in items.iter().take(40) {
                 println!(
                     "  [{:7}] {:24} {}",
@@ -310,15 +379,19 @@ fn main() {
             let pal = theme_or_default(&slug);
             let dir = user_config_dir();
             let mode = read_wallpaper_mode(&dir);
-            match apply_theme_with_mode(&dir, pal, mode) {
+            let geom = RiceGeometry::load_or_default(&dir);
+            match apply_theme_full(&dir, pal, mode, &geom) {
                 Ok(files) => {
                     let mut n = NoctaliaConfig::load_or_default(&dir, pal);
                     n.sync_theme(pal);
+                    n.sync_geometry(&geom);
                     let _ = n.save(&dir);
                     println!(
-                        "Applied VapourOS `{}` rice ({}, {} files + Noctalia) in {}",
+                        "Applied VapourOS `{}` ({}, r={}px, edge={}, {} files + Noctalia) in {}",
                         pal.title,
                         mode.as_str(),
+                        geom.corner_radius,
+                        geom.bar_edge,
                         files.len(),
                         dir.display()
                     );
@@ -332,8 +405,10 @@ fn main() {
         Some(Cmd::NoctaliaSync) => {
             let dir = user_config_dir();
             let active = read_active_theme(&dir);
+            let geom = RiceGeometry::load_or_default(&dir);
             let mut n = NoctaliaConfig::load_or_default(&dir, active);
             n.sync_theme(active);
+            n.sync_geometry(&geom);
             match n.save(&dir) {
                 Ok(p) => println!("Synced Noctalia ({}) -> {}", active.title, p.display()),
                 Err(e) => {
@@ -352,11 +427,19 @@ fn main() {
         Some(Cmd::Wallpaper { mode }) => {
             let dir = user_config_dir();
             let active = read_active_theme(&dir);
-            let wp_mode = WallpaperMode::from_slug(&mode);
-            match apply_theme_with_mode(&dir, active, wp_mode) {
+            let geom = RiceGeometry::load_or_default(&dir);
+            let wp_mode = if mode.eq_ignore_ascii_case("toggle") {
+                read_wallpaper_mode(&dir).toggle()
+            } else {
+                WallpaperMode::from_slug(&mode)
+            };
+            match apply_theme_full(&dir, active, wp_mode, &geom) {
                 Ok(_) => println!(
                     "VapourOS wallpaper set to `{}` for `{}` (preset={}, {} Hz, pause_on_fullscreen=true)",
-                    wp_mode.as_str(), active.title, active.live_preset, active.live_hz
+                    wp_mode.as_str(),
+                    active.title,
+                    active.live_preset,
+                    active.live_hz
                 ),
                 Err(e) => {
                     eprintln!("error: {e}");
@@ -364,9 +447,77 @@ fn main() {
                 }
             }
         }
+        Some(Cmd::Geometry {
+            radius,
+            border,
+            gaps_in,
+            gaps_out,
+            edge,
+            bar_style,
+            font,
+        }) => {
+            let dir = user_config_dir();
+            let active = read_active_theme(&dir);
+            let mode = read_wallpaper_mode(&dir);
+            let mut geom = RiceGeometry::load_or_default(&dir);
+            if let Some(r) = radius {
+                geom.corner_radius = r.min(16);
+                geom.bar_radius = geom.corner_radius;
+            }
+            if let Some(b) = border {
+                geom.border_width = b.clamp(1, 4);
+            }
+            if let Some(gi) = gaps_in {
+                geom.gaps_in = gi.min(24);
+            }
+            if let Some(go) = gaps_out {
+                geom.gaps_out = go.min(32);
+            }
+            if let Some(e) = edge {
+                if BAR_EDGES.contains(&e.as_str()) {
+                    geom.bar_edge = e;
+                }
+            }
+            if let Some(s) = bar_style {
+                if BAR_STYLES.contains(&s.as_str()) {
+                    geom.bar_style = s;
+                }
+            }
+            if let Some(f) = font {
+                if !f.trim().is_empty() {
+                    geom.font_family = NERD_FONTS
+                        .iter()
+                        .find(|nf| nf.eq_ignore_ascii_case(&f))
+                        .map(|s| (*s).to_string())
+                        .unwrap_or(f);
+                }
+            }
+            match apply_theme_full(&dir, active, mode, &geom) {
+                Ok(_) => {
+                    let mut n = NoctaliaConfig::load_or_default(&dir, active);
+                    n.sync_theme(active);
+                    n.sync_geometry(&geom);
+                    let _ = n.save(&dir);
+                    println!(
+                        "Geometry updated: radius={}px border={}px gaps={}/{} edge={} style={} font=\"{}\"",
+                        geom.corner_radius,
+                        geom.border_width,
+                        geom.gaps_in,
+                        geom.gaps_out,
+                        geom.bar_edge,
+                        geom.bar_style,
+                        geom.font_family
+                    );
+                }
+                Err(e) => {
+                    eprintln!("error: {e}");
+                    std::process::exit(1);
+                }
+            }
+        }
         None => {
-            let mut app = CcApp::new();
-            if let Err(e) = run_tui(&mut app) {
+            let mut app = CcApp::new(cli.module.as_deref());
+            if let Err(e) = run_interactive(&mut app) {
                 eprintln!("vapour-cc error: {e}");
                 std::process::exit(1);
             }

@@ -231,14 +231,131 @@ fn bare(hex: &str) -> &str {
     hex.trim_start_matches('#')
 }
 
+pub const NERD_FONTS: &[&str] = &[
+    "JetBrainsMono Nerd Font",
+    "FiraCode Nerd Font",
+    "CaskaydiaCove Nerd Font",
+    "Hack Nerd Font",
+    "Iosevka Nerd Font",
+    "MesloLGS Nerd Font",
+];
+
+pub const BAR_EDGES: &[&str] = &["top", "bottom", "left", "right"];
+pub const BAR_STYLES: &[&str] = &["flush", "docked", "segmented"];
+pub const CORNER_RADII: &[u16] = &[0, 2, 4, 6, 8, 12];
+
+/// Adjustable desktop geometry & typography synced across Hyprland, Niri, fuzzel, mako, foot, and Noctalia.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct RiceGeometry {
+    pub corner_radius: u16,
+    pub border_width: u16,
+    pub gaps_in: u16,
+    pub gaps_out: u16,
+    pub bar_edge: String,
+    pub bar_style: String,
+    pub bar_radius: u16,
+    pub font_family: String,
+    pub font_size: u16,
+    pub desktop_right_click: bool,
+}
+
+impl Default for RiceGeometry {
+    fn default() -> Self {
+        Self {
+            corner_radius: 4,
+            border_width: 1,
+            gaps_in: 4,
+            gaps_out: 8,
+            bar_edge: "top".into(),
+            bar_style: "docked".into(),
+            bar_radius: 4,
+            font_family: NERD_FONTS[0].into(),
+            font_size: 11,
+            desktop_right_click: true,
+        }
+    }
+}
+
+impl RiceGeometry {
+    pub fn load_or_default(config_dir: &Path) -> Self {
+        let p = config_dir.join("vapour/geometry.toml");
+        if let Ok(raw) = fs::read_to_string(p) {
+            if let Ok(g) = toml::from_str::<Self>(&raw) {
+                return g;
+            }
+        }
+        Self::default()
+    }
+
+    pub fn save(&self, config_dir: &Path) -> Result<PathBuf, String> {
+        let p = config_dir.join("vapour/geometry.toml");
+        if let Some(parent) = p.parent() {
+            fs::create_dir_all(parent)
+                .map_err(|e| format!("failed to create {}: {e}", parent.display()))?;
+        }
+        let body = toml::to_string_pretty(self).map_err(|e| format!("toml encode failed: {e}"))?;
+        fs::write(
+            &p,
+            format!("# VapourOS Adjustable Geometry & Typography\n{body}"),
+        )
+        .map_err(|e| format!("failed to write {}: {e}", p.display()))?;
+        Ok(p)
+    }
+
+    pub fn cycle_corner_radius(&mut self) {
+        let pos = CORNER_RADII
+            .iter()
+            .position(|&r| r == self.corner_radius)
+            .unwrap_or(0);
+        self.corner_radius = CORNER_RADII[(pos + 1) % CORNER_RADII.len()];
+        self.bar_radius = self.corner_radius;
+    }
+
+    pub fn cycle_border_width(&mut self) {
+        self.border_width = match self.border_width {
+            1 => 2,
+            2 => 3,
+            _ => 1,
+        };
+    }
+
+    pub fn cycle_bar_edge(&mut self) {
+        let pos = BAR_EDGES
+            .iter()
+            .position(|&e| e == self.bar_edge)
+            .unwrap_or(0);
+        self.bar_edge = BAR_EDGES[(pos + 1) % BAR_EDGES.len()].into();
+    }
+
+    pub fn cycle_bar_style(&mut self) {
+        let pos = BAR_STYLES
+            .iter()
+            .position(|&s| s == self.bar_style)
+            .unwrap_or(0);
+        self.bar_style = BAR_STYLES[(pos + 1) % BAR_STYLES.len()].into();
+    }
+
+    pub fn cycle_font_family(&mut self) {
+        let pos = NERD_FONTS
+            .iter()
+            .position(|&f| f == self.font_family)
+            .unwrap_or(0);
+        self.font_family = NERD_FONTS[(pos + 1) % NERD_FONTS.len()].into();
+    }
+}
+
 pub fn render_foot_ini(t: &ThemePalette) -> String {
+    render_foot_ini_with_geometry(t, &RiceGeometry::default())
+}
+
+pub fn render_foot_ini_with_geometry(t: &ThemePalette, g: &RiceGeometry) -> String {
     let [r1, r2, r3, r4, r5, r6] = t.ansi_reg;
     let [b1, b2, b3, b4, b5, b6] = t.ansi_bright;
     format!(
         "# VapourOS Rice — foot ({title})\n\
          [main]\n\
-         font=JetBrainsMono Nerd Font:size=11,JetBrains Mono:size=11,DejaVu Sans Mono:size=11\n\
-         pad=14x12 center\n\
+         font={font}:size={size},Symbols Nerd Font Mono:size={size},Noto Color Emoji:size={size},DejaVu Sans Mono:size={size}\n\
+         pad=12x10 center\n\
          dpi-aware=yes\n\
          term=xterm-256color\n\n\
          [cursor]\n\
@@ -267,7 +384,9 @@ pub fn render_foot_ini(t: &ThemePalette) -> String {
          bright6={b6}\n\
          bright7={fg}\n",
         title = t.title,
-        alpha = if t.is_dark { "0.92" } else { "0.96" },
+        font = g.font_family,
+        size = g.font_size,
+        alpha = if t.is_dark { "0.94" } else { "0.97" },
         bg = bare(t.bg),
         fg = bare(t.fg),
         accent = bare(t.accent),
@@ -278,8 +397,12 @@ pub fn render_foot_ini(t: &ThemePalette) -> String {
 }
 
 pub fn render_gtk_css(t: &ThemePalette) -> String {
+    render_gtk_css_with_geometry(t, &RiceGeometry::default())
+}
+
+pub fn render_gtk_css_with_geometry(t: &ThemePalette, g: &RiceGeometry) -> String {
     format!(
-        "/* VapourOS GTK theme: {slug} */\n\
+        "/* VapourOS GTK theme: {slug} (radius={r}px, border={b}px) */\n\
          @define-color window_bg_color {bg};\n\
          @define-color window_fg_color {fg};\n\
          @define-color view_bg_color {surface};\n\
@@ -290,8 +413,11 @@ pub fn render_gtk_css(t: &ThemePalette) -> String {
          @define-color card_fg_color {fg};\n\
          @define-color accent_bg_color {accent};\n\
          @define-color accent_fg_color {accent_fg};\n\
-         @define-color error_color {urgent};\n",
+         @define-color error_color {urgent};\n\
+         window, .card, button, entry, popover > contents {{ border-radius: {r}px; }}\n",
         slug = t.slug,
+        r = g.corner_radius,
+        b = g.border_width,
         bg = t.bg,
         fg = t.fg,
         surface = t.surface,
@@ -333,54 +459,71 @@ pub fn render_kdeglobals(t: &ThemePalette) -> String {
 }
 
 pub fn render_fuzzel_ini(t: &ThemePalette) -> String {
+    render_fuzzel_ini_with_geometry(t, &RiceGeometry::default())
+}
+
+pub fn render_fuzzel_ini_with_geometry(t: &ThemePalette, g: &RiceGeometry) -> String {
     format!(
         "# VapourOS Rice — fuzzel ({title})\n\
          [main]\n\
-         font=JetBrainsMono Nerd Font:size=12\n\
+         font={font}:size={size}\n\
          prompt=\"vapour ❯ \"\n\
          width=44\n\
          lines=10\n\
          terminal=foot\n\n\
          [colors]\n\
-         background={surface}ee\n\
+         background={surface}f2\n\
          text={fg}ff\n\
          prompt={accent}ff\n\
          input={fg}ff\n\
          match={accent}ff\n\
          selection={accent}ff\n\
          selection-text={accent_fg}ff\n\
-         border={border}cc\n\n\
+         border={border}dd\n\n\
          [border]\n\
-         width=2\n\
-         radius=12\n",
+         width={bw}\n\
+         radius={r}\n",
         title = t.title,
+        font = g.font_family,
+        size = g.font_size + 1,
         surface = bare(t.surface),
         fg = bare(t.fg),
         accent = bare(t.accent),
         accent_fg = bare(t.accent_fg),
         border = bare(t.border_focused),
+        bw = g.border_width,
+        r = g.corner_radius,
     )
 }
 
 pub fn render_mako_config(t: &ThemePalette) -> String {
+    render_mako_config_with_geometry(t, &RiceGeometry::default())
+}
+
+pub fn render_mako_config_with_geometry(t: &ThemePalette, g: &RiceGeometry) -> String {
     format!(
         "# VapourOS Rice — mako ({title})\n\
-         font=JetBrainsMono Nerd Font 10\n\
-         background-color={surface}e6\n\
+         font={font} {size}\n\
+         background-color={surface}ee\n\
          text-color={fg}\n\
          border-color={border}\n\
-         border-size=2\n\
-         border-radius=12\n\
-         padding=14\n\
-         margin=12\n\
+         border-size={bw}\n\
+         border-radius={r}\n\
+         padding=12\n\
+         margin={margin}\n\
          default-timeout=4500\n\n\
          [urgency=high]\n\
          border-color={urgent}\n\
          default-timeout=0\n",
         title = t.title,
+        font = g.font_family,
+        size = g.font_size.saturating_sub(1).max(9),
         surface = t.surface,
         fg = t.fg,
         border = t.border_focused,
+        bw = g.border_width,
+        r = g.corner_radius,
+        margin = g.gaps_out.max(8),
         urgent = t.urgent,
     )
 }
@@ -406,17 +549,28 @@ pub fn render_starship_toml(t: &ThemePalette) -> String {
 }
 
 pub fn render_hypr_conf(t: &ThemePalette) -> String {
+    render_hypr_conf_with_geometry(t, &RiceGeometry::default())
+}
+
+pub fn render_hypr_conf_with_geometry(t: &ThemePalette, g: &RiceGeometry) -> String {
     format!(
         "# VapourOS Rice — Hyprland ({title})\n\
          general {{\n\
-             gaps_in = 6\n\
-             gaps_out = 12\n\
-             border_size = 2\n\
+             gaps_in = {gi}\n\
+             gaps_out = {go}\n\
+             border_size = {bw}\n\
              col.active_border = rgb({focused}) rgb({alt}) 45deg\n\
              col.inactive_border = rgb({unfocused})\n\
              layout = dwindle\n\
+         }}\n\
+         decoration {{\n\
+             rounding = {r}\n\
          }}\n",
         title = t.title,
+        gi = g.gaps_in,
+        go = g.gaps_out,
+        bw = g.border_width,
+        r = g.corner_radius,
         focused = bare(t.border_focused),
         alt = bare(t.accent_alt),
         unfocused = bare(t.border_unfocused),
@@ -424,17 +578,28 @@ pub fn render_hypr_conf(t: &ThemePalette) -> String {
 }
 
 pub fn render_niri_kdl(t: &ThemePalette) -> String {
+    render_niri_kdl_with_geometry(t, &RiceGeometry::default())
+}
+
+pub fn render_niri_kdl_with_geometry(t: &ThemePalette, g: &RiceGeometry) -> String {
     format!(
         "// VapourOS Rice — Niri ({title})\n\
          layout {{\n\
-             gaps 12\n\
+             gaps {go}\n\
              focus-ring {{\n\
-                 width 2\n\
+                 width {bw}\n\
                  active-color \"{focused}\"\n\
                  inactive-color \"{unfocused}\"\n\
              }}\n\
+         }}\n\
+         window-rule {{\n\
+             geometry-corner-radius {r}\n\
+             clip-to-geometry true\n\
          }}\n",
         title = t.title,
+        go = g.gaps_out,
+        bw = g.border_width,
+        r = g.corner_radius,
         focused = t.border_focused,
         unfocused = t.border_unfocused,
     )
@@ -466,7 +631,8 @@ pub fn apply_theme_to_config_dir(
     theme: &ThemePalette,
 ) -> Result<Vec<PathBuf>, String> {
     let mode = read_wallpaper_mode(config_dir);
-    apply_theme_with_mode(config_dir, theme, mode)
+    let geom = RiceGeometry::load_or_default(config_dir);
+    apply_theme_full(config_dir, theme, mode, &geom)
 }
 
 pub fn apply_theme_with_mode(
@@ -474,30 +640,56 @@ pub fn apply_theme_with_mode(
     theme: &ThemePalette,
     mode: WallpaperMode,
 ) -> Result<Vec<PathBuf>, String> {
+    let geom = RiceGeometry::load_or_default(config_dir);
+    apply_theme_full(config_dir, theme, mode, &geom)
+}
+
+pub fn apply_theme_full(
+    config_dir: &Path,
+    theme: &ThemePalette,
+    mode: WallpaperMode,
+    geom: &RiceGeometry,
+) -> Result<Vec<PathBuf>, String> {
+    geom.save(config_dir)?;
     let files: Vec<(PathBuf, String)> = vec![
         (config_dir.join("vapour/theme"), format!("{}\n", theme.slug)),
         (
             config_dir.join("vapour/wallpaper.toml"),
             render_wallpaper_toml(theme, mode),
         ),
-        (config_dir.join("foot/foot.ini"), render_foot_ini(theme)),
-        (config_dir.join("gtk-3.0/gtk.css"), render_gtk_css(theme)),
-        (config_dir.join("gtk-4.0/gtk.css"), render_gtk_css(theme)),
+        (
+            config_dir.join("foot/foot.ini"),
+            render_foot_ini_with_geometry(theme, geom),
+        ),
+        (
+            config_dir.join("gtk-3.0/gtk.css"),
+            render_gtk_css_with_geometry(theme, geom),
+        ),
+        (
+            config_dir.join("gtk-4.0/gtk.css"),
+            render_gtk_css_with_geometry(theme, geom),
+        ),
         (config_dir.join("kdeglobals"), render_kdeglobals(theme)),
         (
             config_dir.join("fuzzel/fuzzel.ini"),
-            render_fuzzel_ini(theme),
+            render_fuzzel_ini_with_geometry(theme, geom),
         ),
-        (config_dir.join("mako/config"), render_mako_config(theme)),
+        (
+            config_dir.join("mako/config"),
+            render_mako_config_with_geometry(theme, geom),
+        ),
         (
             config_dir.join("starship.toml"),
             render_starship_toml(theme),
         ),
         (
             config_dir.join("hypr/vapouros.conf"),
-            render_hypr_conf(theme),
+            render_hypr_conf_with_geometry(theme, geom),
         ),
-        (config_dir.join("niri/vapouros.kdl"), render_niri_kdl(theme)),
+        (
+            config_dir.join("niri/vapouros.kdl"),
+            render_niri_kdl_with_geometry(theme, geom),
+        ),
     ];
     let mut written = Vec::with_capacity(files.len());
     for (path, content) in files {
@@ -553,6 +745,7 @@ mod tests {
             assert!(!bgs.contains(&t.bg), "duplicate bg on {}", t.slug);
             bgs.push(t.bg);
             assert!(render_foot_ini(t).contains(bare(t.bg)));
+            assert!(render_foot_ini(t).contains("Noto Color Emoji"));
             assert!(render_foot_ini(t).contains("bright7="));
             assert!(render_gtk_css(t).contains(t.accent));
             assert!(render_kdeglobals(t).contains(t.fg));
@@ -575,6 +768,40 @@ mod tests {
         assert_eq!(written.len(), 11);
         assert_eq!(read_active_theme(&dir).slug, "lilywater");
         assert_eq!(read_wallpaper_mode(&dir), WallpaperMode::Live);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn adjustable_geometry_and_nerd_font_sync_across_configs() {
+        let dir = std::env::temp_dir().join(format!("vapour-geom-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let geom = RiceGeometry {
+            corner_radius: 0,
+            border_width: 2,
+            gaps_in: 2,
+            gaps_out: 6,
+            bar_edge: "bottom".into(),
+            bar_style: "flush".into(),
+            bar_radius: 0,
+            font_family: "FiraCode Nerd Font".into(),
+            font_size: 12,
+            desktop_right_click: true,
+        };
+        apply_theme_full(
+            &dir,
+            theme_or_default("mosslight"),
+            WallpaperMode::Still,
+            &geom,
+        )
+        .unwrap();
+        let reloaded = RiceGeometry::load_or_default(&dir);
+        assert_eq!(reloaded, geom);
+        let hypr = fs::read_to_string(dir.join("hypr/vapouros.conf")).unwrap();
+        assert!(hypr.contains("rounding = 0"));
+        assert!(hypr.contains("border_size = 2"));
+        let foot = fs::read_to_string(dir.join("foot/foot.ini")).unwrap();
+        assert!(foot.contains("FiraCode Nerd Font:size=12"));
+        assert!(foot.contains("Noto Color Emoji"));
         let _ = fs::remove_dir_all(&dir);
     }
 }

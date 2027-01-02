@@ -1,0 +1,60 @@
+# VapourOS Desktop Right-Click Context Menu
+# Wired into Noctalia Shell / vapourwc / Hyprland / Niri desktop surface right-click.
+
+[menu]
+enabled = true
+radius = 4
+border_width = 1
+min_width = 228
+icons = "nerd-font"
+
+[[items]]
+label = "Open Terminal"
+icon = ""
+command = "foot"
+
+[[items]]
+label = "Application Launcher"
+icon = ""
+command = "fuzzel"
+
+[[items]]
+label = "File Manager"
+icon = ""
+command = "thunar"
+
+[[items]]
+separator = true
+
+[[items]]
+label = "Control Centre (YaST2)"
+icon = ""
+command = "foot -a vapour-cc vapour-cc"
+
+[[items]]
+label = "Appearance & Geometry"
+icon = ""
+command = "foot -a vapour-cc vapour-cc --module appearance"
+
+[[items]]
+label = "Toggle Live / Still Wallpaper"
+icon = ""
+command = "vapour-cc wallpaper toggle"
+
+[[items]]
+label = "Display & Monitors"
+icon = "󰍹"
+command = "foot -a vapour-cc vapour-cc --module display"
+
+[[items]]
+separator = true
+
+[[items]]
+label = "Lock Session"
+icon = ""
+command = "swaylock"
+
+[[items]]
+label = "Session Power / UEFI"
+icon = ""
+command = "foot -a vapour-cc vapour-cc --module system"
