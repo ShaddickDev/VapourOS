@@ -68,7 +68,11 @@ After install, **Vapour-Boot (`vprboot`)** transitions continuously from the the
 
 ## Themes (Live & Still)
 
-All **7 themes** ship distinct high-contrast palettes, tailored 16-color ANSI sets, and paired **Still** plates + low-overhead **Live** presets (`pause_on_fullscreen = true` drops rendering to `0 Hz` during games and fullscreen video). Applying any theme syncs **11 desktop targets** (`vapour/theme`, `wallpaper.toml`, `foot`, `gtk-3.0`, `gtk-4.0`, `kdeglobals`, `fuzzel`, `mako`, `starship`, `hypr`, `niri`) plus Noctalia `settings.toml`.
+<p align="center">
+  <img src="docs/look/theme-flyout.png" alt="VapourOS Theme & Wallpaper Flyout Picker with layered feathered phoenix wings" width="100%">
+</p>
+
+All **8 native themes** ship distinct high-contrast palettes, tailored 16-color ANSI sets, and paired **Still** plates + low-overhead **Live** presets (`pause_on_fullscreen = true` drops rendering to `0 Hz` during games and fullscreen video). Applying any theme syncs **11 desktop targets** (`vapour/theme`, `wallpaper.toml`, `foot`, `gtk-3.0`, `gtk-4.0`, `kdeglobals`, `fuzzel`, `mako`, `starship`, `hypr`, `niri`) plus Noctalia `settings.toml` (and `vapour/bar.toml`, `waybar/`, and `cava/` for Dionysus).
 
 | Theme | Mode | Background | Accent | Alt Accent | Still Plate | Live Preset | Rate |
 |---|---|---|---|---|---|---|---|
