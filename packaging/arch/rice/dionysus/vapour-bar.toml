@@ -1,24 +1,25 @@
 # VapourOS Native Bar & Module Preset — Dionysus
-# Same module layout and features as Dionysus, wired to native VapourOS tools.
+# Calm, flat, borderless single-surface bar layout (no boxed-in-box clutter).
 
 [bar]
 theme = "dionysus"
 edge = "top"
-style = "docked"
-height = 34
-spacing = 4
-margin_top = 10
-margin_x = 14
-corner_radius = 2
-border_width = 2
-border_focused = "#61afef"
-border_accent = "#56b6c2"
-border_unfocused = "#3b4252"
-bg = "#282c34"
-surface = "#292d35"
-fg = "#9cdef2"
+style = "flush"
+height = 36
+spacing = 10
+margin_top = 0
+margin_x = 0
+corner_radius = 0
+border_width = 1
+border_bottom = "#3b4252"
+bg = "#21252c"
+surface = "#282c34"
+fg = "#dce4ee"
+accent = "#61afef"
+accent_alt = "#56b6c2"
+muted = "#7d8799"
 urgent = "#e06c75"
-bracket_tiles = true
+bracket_tiles = false
 
 [geometry]
 corner_radius = 2
@@ -27,18 +28,25 @@ gaps_in = 5
 gaps_out = 20
 
 [modules]
-left = ["clock", "power", "network", "bluetooth", "mic", "vpn"]
-center = ["workspaces:1-4", "power-profile"]
-right = ["battery", "volume", "backlight"]
+left = ["brand", "workspaces:1-4"]
+center = ["clock"]
+right = ["power-profile", "network", "bluetooth", "mic", "vpn", "battery", "volume", "backlight", "power"]
 
-[modules.clock]
-format_12h = "%I:%M %p"
-format_alt = "%a, %d %b %Y"
+[modules.brand]
+icon = "/usr/share/vapour/logo-bar-512.png"
 on_click = "vpr menu"
 
-[modules.power]
-on_click = "vpr-lock lock"
-menu = "vpr menu"
+[modules.workspaces]
+persistent = [1, 2, 3, 4]
+style = "pill"
+
+[modules.clock]
+format = "%a %d %b  ·  %H:%M"
+format_alt = "%A, %d %B %Y"
+on_click = "vpr menu"
+
+[modules.power-profile]
+on_click = "foot -a vapour-cc vapour-cc --module gaming"
 
 [modules.network]
 backend = "networkmanager"
@@ -57,13 +65,6 @@ on_click = "pamixer --default-source -t"
 detect_ifaces = ["tun", "wg", "nordlynx"]
 interval_secs = 5
 
-[modules.workspaces]
-persistent = [1, 2, 3, 4]
-style = "numeric"
-
-[modules.power-profile]
-on_click = "foot -a vapour-cc vapour-cc --module gaming"
-
 [modules.battery]
 interval_secs = 10
 
@@ -73,6 +74,10 @@ on_click = "pavucontrol"
 
 [modules.backlight]
 step_percent = 5
+
+[modules.power]
+on_click = "vpr-lock lock"
+menu = "vpr menu"
 
 [visualizer]
 enabled = true

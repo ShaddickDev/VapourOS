@@ -921,7 +921,12 @@ mod tests {
         let wb = fs::read_to_string(dir.join("waybar/config")).unwrap();
         assert!(wb.contains("custom/vpn") && wb.contains("bluetooth") && wb.contains("backlight"));
         let css = fs::read_to_string(dir.join("waybar/style.css")).unwrap();
-        assert!(css.contains("#282c34") && css.contains("#61afef") && css.contains("#9cdef2"));
+        assert!(
+            css.contains("#21252c")
+                && css.contains("#61afef")
+                && css.contains("#dce4ee")
+                && css.contains("#3b4252")
+        );
         assert!(dir.join("cava/config").is_file());
         let g = RiceGeometry::load_or_default(&dir);
         assert_eq!(g.corner_radius, 2);
