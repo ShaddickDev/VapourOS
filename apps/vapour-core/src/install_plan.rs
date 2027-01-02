@@ -57,14 +57,14 @@ impl InstallProfile {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BootloaderKind {
     SystemdBoot,
-    Limine,
+    VprBoot,
 }
 
 impl BootloaderKind {
     pub fn name(self) -> &'static str {
         match self {
             Self::SystemdBoot => "systemd-boot",
-            Self::Limine => "limine (with Btrfs snapshots)",
+            Self::VprBoot => "vprboot (limine-backed, Btrfs snapshots)",
         }
     }
 }
@@ -102,7 +102,7 @@ impl Default for InstallConfig {
             keymap: "us".into(),
             timezone: "UTC".into(),
             luks_encrypt: true,
-            bootloader: BootloaderKind::Limine,
+            bootloader: BootloaderKind::VprBoot,
             dry_run: true,
         }
     }

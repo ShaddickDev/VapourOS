@@ -213,8 +213,8 @@ impl InstallerApp {
             KeyCode::Char('e') => self.cfg.luks_encrypt = !self.cfg.luks_encrypt,
             KeyCode::Char('b') => {
                 self.cfg.bootloader = match self.cfg.bootloader {
-                    BootloaderKind::SystemdBoot => BootloaderKind::Limine,
-                    BootloaderKind::Limine => BootloaderKind::SystemdBoot,
+                    BootloaderKind::SystemdBoot => BootloaderKind::VprBoot,
+                    BootloaderKind::VprBoot => BootloaderKind::SystemdBoot,
                 };
             }
             KeyCode::Char('d') => self.cfg.dry_run = !self.cfg.dry_run,

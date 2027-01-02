@@ -24,7 +24,7 @@ VapourOS moves away from a live-to-disk squashfs `rsync` copier toward an **inde
    Creates a pre-install Snapper snapshot (if Btrfs/Snapper is present), backs up `~/.config` rice targets to `~/.local/state/vapour/backup-<timestamp>`, installs the selected Arch building blocks, deploys VapourOS rice, and enables system services.
 
 2. **Fresh Disk / Dual-Boot (`pacstrap` + Btrfs + optional LUKS2):**
-   Run `vapour-installer` (or `vapour installer --plan --mode disk --profile full`) to partition GPT (2 GiB FAT32 ESP + Btrfs `@`, `@home`, `@snapshots`, `@log`, `@pkg` with `zstd:1`), bootstrap Arch directly from mirrors with `pacstrap`, install `limine` (with snapshot rollback) or `systemd-boot`, and deploy VapourOS rice.
+   Run `vapour-installer` (or `vapour installer --plan --mode disk --profile full`) to partition GPT (2 GiB FAT32 ESP + Btrfs `@`, `@home`, `@snapshots`, `@log`, `@pkg` with `zstd:1`), bootstrap Arch directly from mirrors with `pacstrap`, install `vprboot` (limine-backed, with snapshot rollback) or `systemd-boot`, and deploy VapourOS rice.
 
 ## Arch Building Blocks (`packaging/arch/building-blocks/`)
 

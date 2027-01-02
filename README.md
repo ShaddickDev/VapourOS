@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="packages/vapour-render/logo-readme-512.png" alt="VapourOS mark: silver-gray layered phoenix wings with blood-red tips" width="120" height="120">
+  <img src="packages/vapour-render/logo-readme-512.png" alt="VapourOS mark: silver phoenix wings sweeping through Ship blue, Rust copper, and Blood red tips" width="120" height="120">
 </p>
 
 <h1 align="center">VapourOS</h1>
@@ -40,7 +40,7 @@ bash install.sh --dry-run --profile gaming --theme lilywater --compositor vapour
 bash install.sh --uninstall
 ```
 
-Or launch the independent **VapourOS Installer** (`vapour-installer`) for **Arch Overlay**, **Fresh Disk (`pacstrap` + Btrfs + LUKS2 + Limine)**, or **Dual-Boot Alongside**:
+Or launch the independent **VapourOS Installer** (`vapour-installer`) for **Arch Overlay**, **Fresh Disk (`pacstrap` + Btrfs + LUKS2 + `vprboot`)**, or **Dual-Boot Alongside**:
 
 ```sh
 vapour installer --plan --auto-region --mode disk --profile full --theme stardust

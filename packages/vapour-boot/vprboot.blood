@@ -1,0 +1,59 @@
+namespace vapour_boot
+
+// vprboot — VapourOS bootloader configuration, theme & Btrfs snapshot menu model in Blood.
+// Note: Arch's bare-metal C/ASM firmware binary performs the real-mode/UEFI handoff;
+// vprboot owns VapourOS branding, config, theme, cmdline, validation & snapshot menus.
+
+pub const VPRBOOT_MAX_TIMEOUT_S: u32 = 30
+pub const VPRBOOT_MAX_SNAPSHOTS: u32 = 5
+
+@derive(Copy, Eq, Show)
+pub enum VprBootProtocol {
+    Linux,
+    EfiChainload,
+}
+
+@derive(Copy, Eq)
+pub struct VprBootSpec {
+    pub timeout_s: u32
+    pub default_entry: u32
+    pub snapshot_count: u32
+    pub lockdown_integrity: bool
+    pub max_map_count_gaming: bool
+    pub verbose_boot: bool
+}
+
+pub fn clamp_vprboot_timeout(seconds: u32) -> u32 {
+    if seconds > VPRBOOT_MAX_TIMEOUT_S { VPRBOOT_MAX_TIMEOUT_S } else { seconds }
+}
+
+pub fn clamp_vprboot_snapshots(count: u32) -> u32 {
+    if count > VPRBOOT_MAX_SNAPSHOTS { VPRBOOT_MAX_SNAPSHOTS } else { count }
+}
+
+pub fn vprboot_protocol_name(proto: VprBootProtocol) -> str {
+    match proto {
+        .Linux => "linux",
+        .EfiChainload => "efi_chainload",
+    }
+}
+
+pub fn vprboot_cmdline_base(spec: VprBootSpec) -> str {
+    if spec.lockdown_integrity && spec.max_map_count_gaming {
+        return "quiet splash lockdown=integrity lsm=landlock,lockdown,yama,integrity,bpf,apparmor"
+    }
+    if spec.lockdown_integrity {
+        return "quiet splash lockdown=integrity"
+    }
+    if spec.verbose_boot {
+        return "loglevel=4"
+    }
+    "quiet splash"
+}
+
+pub fn valid_vprboot_spec(spec: VprBootSpec) -> bool {
+    spec.timeout_s <= VPRBOOT_MAX_TIMEOUT_S
+        && spec.snapshot_count <= VPRBOOT_MAX_SNAPSHOTS
+        && spec.default_entry >= 1
+        && spec.default_entry <= (spec.snapshot_count + 1)
+}

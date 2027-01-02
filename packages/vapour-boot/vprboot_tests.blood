@@ -1,0 +1,32 @@
+namespace vapour_boot
+
+test "vprboot clamps timeout and snapshots" {
+    assert clamp_vprboot_timeout(90) == 30
+    assert clamp_vprboot_snapshots(12) == 5
+}
+
+test "vprboot spec validation checks default entry" {
+    let ok = VprBootSpec {
+        timeout_s: 3,
+        default_entry: 1,
+        snapshot_count: 5,
+        lockdown_integrity: true,
+        max_map_count_gaming: true,
+        verbose_boot: false,
+    }
+    let bad = VprBootSpec {
+        timeout_s: 3,
+        default_entry: 9,
+        snapshot_count: 2,
+        lockdown_integrity: false,
+        max_map_count_gaming: false,
+        verbose_boot: false,
+    }
+    assert valid_vprboot_spec(ok)
+    assert !valid_vprboot_spec(bad)
+}
+
+test "vprboot protocol names match conf" {
+    assert vprboot_protocol_name(.Linux) == "linux"
+    assert vprboot_protocol_name(.EfiChainload) == "efi_chainload"
+}
