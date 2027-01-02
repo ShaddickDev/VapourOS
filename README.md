@@ -2,7 +2,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="packages/vapour-render/logo-wordmark-512.png">
     <source media="(prefers-color-scheme: light)" srcset="packages/vapour-render/logo-wordmark-light-512.png">
-    <img src="packages/vapour-render/logo-wordmark-512.png" alt="VapourOS logo: Ship-Rust-Blood phoenix wings above the VapourOS wordmark" width="220">
+    <img src="packages/vapour-render/logo-wordmark-512.png" alt="VapourOS logo: vpr-phoenix Ship-Rust-Blood mark above the VapourOS wordmark" width="240">
   </picture>
 </p>
 
