@@ -37,20 +37,42 @@ fn bar_style_label(s: &str) -> &'static str {
     }
 }
 
+fn wallpaper_mode_label(mode: WallpaperMode) -> &'static str {
+    if mode == WallpaperMode::Live {
+        "Live"
+    } else {
+        "Still"
+    }
+}
+
+fn gpu_label(vendors: &[String]) -> String {
+    if vendors.is_empty() {
+        "Not detected".to_string()
+    } else {
+        vendors.join(", ")
+    }
+}
+
+fn section_heading(title: &'static str, accent: Color) -> Line<'static> {
+    Line::from(title).style(Style::default().fg(accent).add_modifier(Modifier::BOLD))
+}
+
+/// Renders the calm single-divider `VapourOS Settings` interface.
 pub fn render(app: &CcApp, f: &mut Frame) {
-    let pal = &THEMES[app.theme_idx];
+    let pal = THEMES.get(app.theme_idx).unwrap_or(&THEMES[0]);
     let (bg, surface, fg) = (rgb(pal.bg), rgb(pal.surface), rgb(pal.fg));
     let (accent, accent_fg, border) = (
         rgb(pal.accent),
         rgb(pal.accent_fg),
         rgb(pal.border_unfocused),
     );
+    let active_label = SECTIONS.get(app.cat).map(|s| s.label).unwrap_or("Settings");
 
     let outer = Layout::default()
         .direction(Direction::Vertical)
         .constraints([
             Constraint::Length(2),
-            Constraint::Min(14),
+            Constraint::Min(0),
             Constraint::Length(2),
         ])
         .split(f.area());
@@ -61,7 +83,7 @@ pub fn render(app: &CcApp, f: &mut Frame) {
             Style::default().fg(fg).add_modifier(Modifier::BOLD),
         ),
         Span::styled(
-            format!("   ·   {}", SECTIONS[app.cat].label),
+            format!("   ·   {active_label}"),
             Style::default().fg(accent),
         ),
     ]))
@@ -73,9 +95,10 @@ pub fn render(app: &CcApp, f: &mut Frame) {
     );
     f.render_widget(header, outer[0]);
 
+    let sidebar_width = if outer[1].width < 60 { 16 } else { 22 }.min(outer[1].width);
     let body = Layout::default()
         .direction(Direction::Horizontal)
-        .constraints([Constraint::Length(22), Constraint::Min(44)])
+        .constraints([Constraint::Length(sidebar_width), Constraint::Min(0)])
         .split(outer[1]);
 
     let cat_items: Vec<ListItem> = SECTIONS
@@ -101,11 +124,13 @@ pub fn render(app: &CcApp, f: &mut Frame) {
     );
     f.render_widget(sidebar, body[0]);
 
+    let pad_x = 2.min(body[1].width / 2);
+    let pad_y = 1.min(body[1].height / 2);
     let content = Rect {
-        x: body[1].x + 2,
-        y: body[1].y + 1,
-        width: body[1].width.saturating_sub(4),
-        height: body[1].height.saturating_sub(2),
+        x: body[1].x + pad_x,
+        y: body[1].y + pad_y,
+        width: body[1].width.saturating_sub(pad_x * 2),
+        height: body[1].height.saturating_sub(pad_y * 2),
     };
     f.render_widget(Block::default().style(Style::default().bg(bg)), body[1]);
 
@@ -116,7 +141,7 @@ pub fn render(app: &CcApp, f: &mut Frame) {
         3 => render_effects(app, f, content, accent),
         4 => render_display_sound(app, f, content, accent),
         5 => render_input(app, f, content, accent),
-        6 => render_apps(app, f, content, accent),
+        6 => render_apps(app, f, content, fg, accent),
         7 => render_safety(f, content, accent),
         8 => render_gaming(app, f, content, accent),
         _ => render_ai(app, f, content, accent),
@@ -132,6 +157,10 @@ pub fn render(app: &CcApp, f: &mut Frame) {
     f.render_widget(footer, outer[2]);
 }
 
+fn compositor_label(idx: usize) -> &'static str {
+    COMPOSITORS.get(idx).copied().unwrap_or(COMPOSITORS[0])
+}
+
 fn render_system(
     app: &CcApp,
     f: &mut Frame,
@@ -141,7 +170,7 @@ fn render_system(
 ) {
     let total_pkgs: usize = BUILDING_BLOCKS.iter().map(|b| b.packages.len()).sum();
     let lines = vec![
-        Line::from("Your Computer").style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
+        section_heading("Your Computer", accent),
         Line::from(""),
         Line::from(format!("  System         {}", app.dossier.distro)),
         Line::from(format!("  Kernel         {}", app.dossier.kernel)),
@@ -151,7 +180,7 @@ fn render_system(
         )),
         Line::from(format!(
             "  Graphics       {}",
-            app.dossier.gpu_vendors.join(", ")
+            gpu_label(&app.dossier.gpu_vendors)
         )),
         Line::from(format!(
             "  Boot Mode      {}",
@@ -162,20 +191,16 @@ fn render_system(
             }
         )),
         Line::from(""),
-        Line::from("Current Setup").style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
+        section_heading("Current Setup", accent),
         Line::from(""),
         Line::from(format!(
             "  Theme          {} ({})",
             pal.title,
-            if app.wallpaper_mode == WallpaperMode::Live {
-                "Live"
-            } else {
-                "Still"
-            }
+            wallpaper_mode_label(app.wallpaper_mode)
         )),
         Line::from(format!(
             "  Desktop        {}",
-            COMPOSITORS[app.compositor_idx]
+            compositor_label(app.compositor_idx)
         )),
         Line::from(format!(
             "  Bar            {} · {}",
@@ -189,18 +214,17 @@ fn render_system(
 }
 
 fn render_appearance(app: &CcApp, f: &mut Frame, area: Rect, fg: Color, accent: Color) {
+    let list = vapour_core::theme::visible_themes(app.ai.ajax_enabled);
+    let theme_height = (list.len() + 3).min(area.height as usize) as u16;
     let chunks = Layout::default()
         .direction(Direction::Vertical)
-        .constraints([Constraint::Length(10), Constraint::Min(6)])
+        .constraints([Constraint::Length(theme_height), Constraint::Min(0)])
         .split(area);
 
     let mut items = vec![
-        ListItem::new(
-            Line::from("Theme").style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
-        ),
+        ListItem::new(section_heading("Theme", accent)),
         ListItem::new(""),
     ];
-    let list = vapour_core::theme::visible_themes(app.ai.ajax_enabled);
     for (i, t) in list.iter().enumerate() {
         let mark = if i == app.theme_idx { "●" } else { "○" };
         let style = if i == app.theme_idx {
@@ -220,15 +244,11 @@ fn render_appearance(app: &CcApp, f: &mut Frame, area: Rect, fg: Color, accent: 
     f.render_widget(List::new(items), chunks[0]);
 
     let lines = vec![
-        Line::from("Style").style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
+        section_heading("Style", accent),
         Line::from(""),
         Line::from(format!(
             "  Wallpaper      {}   (m)",
-            if app.wallpaper_mode == WallpaperMode::Live {
-                "Live"
-            } else {
-                "Still"
-            }
+            wallpaper_mode_label(app.wallpaper_mode)
         )),
         Line::from(format!(
             "  Corners        {}   (r)",
@@ -248,8 +268,7 @@ fn render_appearance(app: &CcApp, f: &mut Frame, area: Rect, fg: Color, accent: 
 
 fn render_bar_dock(app: &CcApp, f: &mut Frame, area: Rect, accent: Color) {
     let lines = vec![
-        Line::from("Bar & Dock (Noctalia-level)")
-            .style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
+        section_heading("Bar & Dock (Noctalia-level)", accent),
         Line::from(""),
         Line::from(format!("  Bar position   {}   (e)", app.geometry.bar_edge)),
         Line::from(format!(
@@ -286,8 +305,7 @@ fn render_bar_dock(app: &CcApp, f: &mut Frame, area: Rect, accent: Color) {
 
 fn render_effects(app: &CcApp, f: &mut Frame, area: Rect, accent: Color) {
     let lines = vec![
-        Line::from("Windows & Effects (vapourwc)")
-            .style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
+        section_heading("Windows & Effects (vapourwc)", accent),
         Line::from(""),
         Line::from(format!("  Layout         {}   (w)", app.wc.layout)),
         Line::from(format!("  Blur           {}   (b)", on_off(app.wc.blur))),
@@ -308,12 +326,11 @@ fn render_effects(app: &CcApp, f: &mut Frame, area: Rect, accent: Color) {
 
 fn render_display_sound(app: &CcApp, f: &mut Frame, area: Rect, accent: Color) {
     let lines = vec![
-        Line::from("Display & Sound")
-            .style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
+        section_heading("Display & Sound", accent),
         Line::from(""),
         Line::from(format!(
             "  Desktop        {}   (Enter)",
-            COMPOSITORS[app.compositor_idx]
+            compositor_label(app.compositor_idx)
         )),
         Line::from(format!(
             "  Night Light    {}   (n)",
@@ -329,8 +346,7 @@ fn render_display_sound(app: &CcApp, f: &mut Frame, area: Rect, accent: Color) {
 
 fn render_input(app: &CcApp, f: &mut Frame, area: Rect, accent: Color) {
     let lines = vec![
-        Line::from("Mouse, Touchpad & Keyboard")
-            .style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
+        section_heading("Mouse, Touchpad & Keyboard", accent),
         Line::from(""),
         Line::from(format!("  Pointer feel     {}   (a)", app.wc.mouse_accel)),
         Line::from(format!(
@@ -346,19 +362,36 @@ fn render_input(app: &CcApp, f: &mut Frame, area: Rect, accent: Color) {
     f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), area);
 }
 
-fn render_apps(app: &CcApp, f: &mut Frame, area: Rect, accent: Color) {
+fn render_apps(app: &CcApp, f: &mut Frame, area: Rect, fg: Color, accent: Color) {
     let mut lines = vec![
         Line::from(format!("Installed Apps ({} tracked)", app.inventory.len()))
             .style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
         Line::from(""),
     ];
-    let start = app.inv_idx.saturating_sub(5);
-    for (i, item) in app.inventory.iter().enumerate().skip(start).take(10) {
-        let prefix = if i == app.inv_idx { "●" } else { " " };
-        lines.push(Line::from(format!(
-            "  {prefix}  {:<24} {}",
-            item.name, item.version
-        )));
+    if app.inventory.is_empty() {
+        lines.push(Line::from("  No tracked apps found."));
+    } else {
+        let reserved = if app.cached_preview.is_some() { 4 } else { 2 };
+        let visible_rows = area.height.saturating_sub(reserved).clamp(1, 14) as usize;
+        let start = app.inv_idx.saturating_sub(visible_rows / 2);
+        for (i, item) in app
+            .inventory
+            .iter()
+            .enumerate()
+            .skip(start)
+            .take(visible_rows)
+        {
+            let selected = i == app.inv_idx;
+            let prefix = if selected { "●" } else { " " };
+            let style = if selected {
+                Style::default().fg(accent).add_modifier(Modifier::BOLD)
+            } else {
+                Style::default().fg(fg)
+            };
+            lines.push(
+                Line::from(format!("  {prefix}  {:<24} {}", item.name, item.version)).style(style),
+            );
+        }
     }
     if let Some(prev) = &app.cached_preview {
         lines.push(Line::from(""));
@@ -378,8 +411,7 @@ fn render_apps(app: &CcApp, f: &mut Frame, area: Rect, accent: Color) {
 
 fn render_safety(f: &mut Frame, area: Rect, accent: Color) {
     let lines = vec![
-        Line::from("Safety & Backups")
-            .style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
+        section_heading("Safety & Backups", accent),
         Line::from(""),
         Line::from("  Auto backups   Before and after every system update"),
         Line::from("  Home folder    Kept separate so your files stay safe"),
@@ -392,11 +424,11 @@ fn render_safety(f: &mut Frame, area: Rect, accent: Color) {
 
 fn render_gaming(app: &CcApp, f: &mut Frame, area: Rect, accent: Color) {
     let lines = vec![
-        Line::from("Gaming Setup").style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
+        section_heading("Gaming Setup", accent),
         Line::from(""),
         Line::from(format!(
             "  Graphics       {}",
-            app.dossier.gpu_vendors.join(", ")
+            gpu_label(&app.dossier.gpu_vendors)
         )),
         Line::from(format!(
             "  Memory limit   {}  (target: 2147483642)",
@@ -421,9 +453,13 @@ fn render_ai(app: &CcApp, f: &mut Frame, area: Rect, accent: Color) {
     } else {
         "Not set yet"
     };
+    let key_line = if app.ai.sub_api_key_env.trim().is_empty() {
+        format!("  API key        {key_status}")
+    } else {
+        format!("  API key        {key_status} ({})", app.ai.sub_api_key_env)
+    };
     let lines = vec![
-        Line::from("AI Assistant (Local & Cloud)")
-            .style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
+        section_heading("AI Assistant (Local & Cloud)", accent),
         Line::from(""),
         Line::from(format!("  Mode           {}   (m)", app.ai.mode.label())),
         Line::from(format!("  Local engine   {}   (l)", app.ai.local_runtime)),
@@ -446,10 +482,7 @@ fn render_ai(app: &CcApp, f: &mut Frame, area: Rect, accent: Color) {
             "  Cloud / Sub    {} · {}   (p)",
             app.ai.sub_provider, app.ai.sub_model
         )),
-        Line::from(format!(
-            "  API key        {} ({})",
-            key_status, app.ai.sub_api_key_env
-        )),
+        Line::from(key_line),
         Line::from(format!(
             "  Microphone     {} (private by default)",
             on_off(app.ai.voice_mic_enabled)

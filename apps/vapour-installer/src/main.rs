@@ -48,12 +48,12 @@ struct Args {
 }
 
 pub const STEPS: &[&str] = &[
-    "1. Mode",
-    "2. Preflight",
-    "3. Building Blocks",
-    "4. Rice & Shell",
-    "5. System & Boot",
-    "6. Review & Confirm",
+    "Mode",
+    "Preflight",
+    "Packages",
+    "Look & Shell",
+    "System & Boot",
+    "Review & Install",
 ];
 
 const COMPOSITORS: &[&str] = &["vapourwc", "hyprland", "niri"];
@@ -117,7 +117,7 @@ impl InstallerApp {
             doctor_checks,
             disks,
             confirm_buf: String::new(),
-            status_msg: "Independent Arch installer — no live-to-disk rsync. Press Tab/Enter to navigate, q to quit.".into(),
+            status_msg: "Ready · No live-to-disk rsync".into(),
             theme_idx,
             compositor_idx,
         }

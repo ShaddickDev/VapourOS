@@ -1,8 +1,11 @@
 use crate::theme::ThemePalette;
 use serde::{Deserialize, Serialize};
+use std::fmt::Write as _;
 
+/// Maximum number of read-only Btrfs rollback snapshot entries emitted in `vprboot`.
 pub const VPRBOOT_MAX_SNAPSHOTS: usize = 5;
 
+/// A single menu entry in a `vprboot` (`limine.conf`-compatible) bootloader configuration.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct VprBootEntry {
     pub title: String,
@@ -27,8 +30,12 @@ pub struct VprBootConfig {
     pub entries: Vec<VprBootEntry>,
 }
 
+fn non_empty(value: Option<&str>) -> Option<&str> {
+    value.map(str::trim).filter(|s| !s.is_empty())
+}
+
 impl VprBootConfig {
-    /// Generates a VapourOS-themed `vprboot` config (limine.conf compatible) with ucode, optional LUKS2, and Btrfs rollback entries.
+    /// Generates a VapourOS-themed `vprboot` config (limine.conf compatible) with Btrfs rollback entries.
     pub fn for_vapouros(
         theme: &ThemePalette,
         root_subvol: &str,
@@ -38,6 +45,7 @@ impl VprBootConfig {
         Self::for_vapouros_luks(theme, root_subvol, None, None, snapshots, dual_boot_efi)
     }
 
+    /// Generates a VapourOS-themed `vprboot` config with optional LUKS2 root unlock and CPU microcode.
     pub fn for_vapouros_luks(
         theme: &ThemePalette,
         root_subvol: &str,
@@ -48,15 +56,16 @@ impl VprBootConfig {
     ) -> Self {
         let sec_flags =
             "quiet splash lockdown=integrity lsm=landlock,lockdown,yama,integrity,bpf,apparmor";
-        let crypt_part = luks_uuid
+        let crypt_part = non_empty(luks_uuid)
             .map(|u| format!("rd.luks.name={u}=cryptroot "))
             .unwrap_or_default();
+        let ucode = non_empty(ucode_path).map(str::to_string);
 
         let mut entries = vec![VprBootEntry {
             title: "VapourOS (Linux)".into(),
             protocol: "linux".into(),
             kernel_path: "boot():/vmlinuz-linux".into(),
-            ucode_path: ucode_path.map(str::to_string),
+            ucode_path: ucode.clone(),
             initrd_path: Some("boot():/initramfs-linux.img".into()),
             cmdline: Some(format!(
                 "{crypt_part}rootflags=subvol={root_subvol} rw {sec_flags}"
@@ -64,12 +73,17 @@ impl VprBootConfig {
             comment: Some("Default VapourOS boot entry (vprboot)".into()),
         }];
 
-        for snap in snapshots.iter().take(VPRBOOT_MAX_SNAPSHOTS) {
+        for snap in snapshots
+            .iter()
+            .map(|s| s.trim())
+            .filter(|s| !s.is_empty())
+            .take(VPRBOOT_MAX_SNAPSHOTS)
+        {
             entries.push(VprBootEntry {
                 title: format!("VapourOS Snapshot · {snap}"),
                 protocol: "linux".into(),
                 kernel_path: "boot():/vmlinuz-linux".into(),
-                ucode_path: ucode_path.map(str::to_string),
+                ucode_path: ucode.clone(),
                 initrd_path: Some("boot():/initramfs-linux.img".into()),
                 cmdline: Some(format!(
                     "{crypt_part}rootflags=subvol=@snapshots/{snap}/snapshot ro {sec_flags}"
@@ -78,7 +92,7 @@ impl VprBootConfig {
             });
         }
 
-        if let Some(efi) = dual_boot_efi {
+        if let Some(efi) = non_empty(dual_boot_efi) {
             entries.push(VprBootEntry {
                 title: "Other OS (EFI Chainload)".into(),
                 protocol: "efi_chainload".into(),
@@ -102,40 +116,40 @@ impl VprBootConfig {
         }
     }
 
+    /// Renders this configuration in `limine.conf`-compatible text format.
     pub fn render_conf(&self) -> String {
         let mut out = String::new();
         out.push_str("# VapourOS vprboot Configuration (limine.conf compatible)\n");
-        out.push_str(&format!("timeout: {}\n", self.timeout_secs.min(30)));
-        out.push_str(&format!("default_entry: {}\n", self.default_entry.max(1)));
-        out.push_str(&format!("wallpaper: {}\n", self.wallpaper_path));
+        let _ = writeln!(out, "timeout: {}", self.timeout_secs.min(30));
+        let _ = writeln!(out, "default_entry: {}", self.default_entry.max(1));
+        let _ = writeln!(out, "wallpaper: {}", self.wallpaper_path);
         out.push_str("wallpaper_style: stretched\n");
-        out.push_str(&format!("term_background: {}\n", self.bg_hex));
-        out.push_str(&format!("term_foreground: {}\n", self.fg_hex));
+        let _ = writeln!(out, "term_background: {}", self.bg_hex);
+        let _ = writeln!(out, "term_foreground: {}", self.fg_hex);
         out.push_str("interface_branding: VapourOS · vprboot\n");
-        out.push_str(&format!(
-            "interface_branding_color: {}\n\n",
+        let _ = writeln!(
+            out,
+            "interface_branding_color: {}\n",
             self.branding_color_index.min(7)
-        ));
+        );
 
         for entry in &self.entries {
-            out.push_str(&format!("/{}\n", entry.title));
+            let _ = writeln!(out, "/{}", entry.title);
             if let Some(c) = &entry.comment {
-                out.push_str(&format!("    comment: {c}\n"));
+                let _ = writeln!(out, "    comment: {c}");
             }
-            out.push_str(&format!("    protocol: {}\n", entry.protocol));
+            let _ = writeln!(out, "    protocol: {}", entry.protocol);
+            let _ = writeln!(out, "    path: {}", entry.kernel_path);
             if entry.protocol == "linux" {
-                out.push_str(&format!("    path: {}\n", entry.kernel_path));
                 if let Some(ucode) = &entry.ucode_path {
-                    out.push_str(&format!("    module_path: {ucode}\n"));
+                    let _ = writeln!(out, "    module_path: {ucode}");
                 }
                 if let Some(initrd) = &entry.initrd_path {
-                    out.push_str(&format!("    module_path: {initrd}\n"));
+                    let _ = writeln!(out, "    module_path: {initrd}");
                 }
                 if let Some(cmdline) = &entry.cmdline {
-                    out.push_str(&format!("    cmdline: {cmdline}\n"));
+                    let _ = writeln!(out, "    cmdline: {cmdline}");
                 }
-            } else {
-                out.push_str(&format!("    path: {}\n", entry.kernel_path));
             }
             out.push('\n');
         }
@@ -151,8 +165,9 @@ impl VprBootConfig {
             if let Some(rest) = trimmed.strip_prefix("timeout:") {
                 timeout = rest.trim().parse::<u32>().ok();
             } else if let Some(title) = line.strip_prefix('/') {
-                if !title.trim().is_empty() {
-                    titles.push(title.trim().to_string());
+                let title = title.trim();
+                if !title.is_empty() {
+                    titles.push(title.to_string());
                 }
             }
         }

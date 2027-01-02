@@ -1,4 +1,5 @@
 use clap::Parser;
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::thread;
@@ -48,7 +49,13 @@ fn has_bin(bin: &str) -> bool {
     let Some(paths) = std::env::var_os("PATH") else {
         return false;
     };
-    std::env::split_paths(&paths).any(|d| d.join(bin).is_file())
+    std::env::split_paths(&paths)
+        .filter(|d| !d.as_os_str().is_empty())
+        .any(|d| {
+            std::fs::metadata(d.join(bin))
+                .map(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+                .unwrap_or(false)
+        })
 }
 
 fn detect_backend() -> Backend {
@@ -83,34 +90,44 @@ fn apply_wallpaper(backend: Backend, theme: &ThemePalette, mode: WallpaperMode) 
             } else {
                 "fade"
             };
-            let _ = Command::new("swww")
+            let fps = theme.live_hz.to_string();
+            match Command::new("swww")
                 .args([
                     "img",
                     &plate,
                     "--transition-type",
                     transition,
                     "--transition-fps",
-                    &theme.live_hz.to_string(),
+                    &fps,
                     "--transition-duration",
                     "0.6",
                 ])
-                .status();
-            format!("swww applied {} ({})", plate, mode.as_str())
+                .status()
+            {
+                Ok(status) if status.success() => {
+                    format!("swww applied {plate} ({})", mode.as_str())
+                }
+                Ok(status) => format!("swww exited with {status} while applying {plate}"),
+                Err(err) => format!("swww failed to launch for {plate}: {err}"),
+            }
         }
         Backend::Swaybg => {
+            // Best-effort cleanup of any previous swaybg instance; absence is expected.
             let _ = Command::new("pkill").args(["-x", "swaybg"]).status();
-            let _ = Command::new("swaybg")
+            match Command::new("swaybg")
                 .args(["-i", &plate, "-m", "fill"])
-                .spawn();
-            format!("swaybg applied {} (0 Hz idle)", plate)
+                .spawn()
+            {
+                Ok(_) => format!("swaybg applied {plate} (0 Hz idle)"),
+                Err(err) => format!("swaybg failed to launch for {plate}: {err}"),
+            }
         }
         Backend::VapourWc => {
-            format!("vapourwc native plate ready: {} ({})", plate, mode.as_str())
+            format!("vapourwc native plate ready: {plate} ({})", mode.as_str())
         }
         Backend::None => {
             format!(
-                "no Wayland backend on PATH; staged {} ({})",
-                plate,
+                "no Wayland backend on PATH; staged {plate} ({})",
                 mode.as_str()
             )
         }
@@ -129,9 +146,9 @@ fn main() {
     let backend = detect_backend();
     let theme = read_active_theme(&cfg_dir);
     let mode = read_wallpaper_mode(&cfg_dir);
-    let plate = resolve_plate_path(theme);
 
     if args.status {
+        let plate = resolve_plate_path(theme);
         println!("VapourOS Wallpaper Daemon (vapour-walld)");
         println!("  theme:       {} ({})", theme.title, theme.slug);
         println!("  mode:        {}", mode.as_str());

@@ -40,11 +40,15 @@ bash install.sh --dry-run --profile gaming --theme lilywater --compositor vapour
 bash install.sh --uninstall
 ```
 
-Or launch the independent **VapourOS Installer** (`vapour-installer`) for **Arch Overlay**, **Fresh Disk (`pacstrap` + Btrfs + LUKS2 + `vprboot`)**, or **Dual-Boot Alongside**:
+Or launch the independent **VapourOS Installer** (`vapour-installer`) for **Arch Overlay**, **Fresh Disk (`pacstrap` + Btrfs + LUKS2 + `vprboot`)**, or **Dual-Boot Alongside** — featuring a fast-path pipeline (`ParallelDownloads = 16`, single batched `arch-chroot`, `zstd -T0` single-pass `mkinitcpio`, `compress=zstd:1,discard=async` Btrfs):
 
 ```sh
 vapour installer --plan --auto-region --mode disk --profile full --theme stardust
 ```
+
+<p align="center">
+  <img src="docs/look/installer.png" alt="VapourOS Fast-Path ISO Installer" width="100%">
+</p>
 
 ---
 

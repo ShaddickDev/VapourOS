@@ -1,13 +1,173 @@
 use clap::{Parser, Subcommand};
 use std::fs::{self, File, OpenOptions};
-use std::io::{self, Read, Write};
+use std::io::{self, IsTerminal, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::time::Instant;
 
 const DEFAULT_RELEASE_TAG: &str = "v2.0.0";
 const DEFAULT_ISO_SHA256: &str = "3d23b947236d993a833d5dde1f1107b3c00b341c5fdc47f67e71d6e46583cbcf";
 const RELEASE_BASE: &str = "https://github.com/ShaddickDev/VapourOS/releases/download";
 const CHUNK_BYTES: usize = 4 * 1024 * 1024;
+
+// ANSI 256-color accents for the Ship -> Rust -> Blood gradient.
+const ANSI_RESET: &str = "\x1b[0m";
+const ANSI_BOLD: &str = "\x1b[1m";
+const ANSI_DIM: &str = "\x1b[2m";
+const ANSI_SHIP: &str = "\x1b[38;5;110m";
+const ANSI_RUST: &str = "\x1b[38;5;173m";
+const ANSI_BLOOD: &str = "\x1b[38;5;160m";
+const ANSI_OK: &str = "\x1b[38;5;114m";
+
+fn use_color() -> bool {
+    io::stdout().is_terminal() && std::env::var_os("NO_COLOR").is_none()
+}
+
+fn format_banner(subtitle: &str, color: bool) -> String {
+    if color {
+        format!(
+            "{ANSI_BOLD}vpr-media{ANSI_RESET}  {ANSI_SHIP}Ship{ANSI_RESET} → {ANSI_RUST}Rust{ANSI_RESET} → {ANSI_BLOOD}Blood{ANSI_RESET}  {ANSI_DIM}·{ANSI_RESET}  {subtitle}\n\
+             {ANSI_SHIP}━━━━━━{ANSI_RUST}━━━━━━{ANSI_BLOOD}━━━━━━{ANSI_RESET}{ANSI_DIM}──────────────────────────────────────────{ANSI_RESET}"
+        )
+    } else {
+        format!(
+            "vpr-media | Ship -> Rust -> Blood | {subtitle}\n\
+             ------------------------------------------------------------"
+        )
+    }
+}
+
+fn print_banner(subtitle: &str) {
+    println!("{}", format_banner(subtitle, use_color()));
+}
+
+fn print_step(step: usize, total: usize, msg: &str) {
+    if use_color() {
+        println!("{ANSI_SHIP}[{step}/{total}]{ANSI_RESET} {ANSI_BOLD}{msg}{ANSI_RESET}");
+    } else {
+        println!("[{step}/{total}] {msg}");
+    }
+}
+
+fn print_ok(msg: &str) {
+    if use_color() {
+        println!("{ANSI_OK}OK:{ANSI_RESET} {msg}");
+    } else {
+        println!("OK: {msg}");
+    }
+}
+
+fn format_bytes(bytes: u64) -> String {
+    const KIB: f64 = 1024.0;
+    const MIB: f64 = KIB * 1024.0;
+    const GIB: f64 = MIB * 1024.0;
+    let b = bytes as f64;
+    if b >= GIB {
+        format!("{:.2} GiB", b / GIB)
+    } else if b >= MIB {
+        format!("{:.1} MiB", b / MIB)
+    } else if b >= KIB {
+        format!("{:.1} KiB", b / KIB)
+    } else {
+        format!("{bytes} B")
+    }
+}
+
+fn format_eta(seconds: f64) -> String {
+    if !seconds.is_finite() || seconds < 0.0 {
+        return "--:--".to_string();
+    }
+    let total = seconds.round() as u64;
+    let hours = total / 3600;
+    let mins = (total % 3600) / 60;
+    let secs = total % 60;
+    if hours > 0 {
+        format!("{hours}h {mins:02}m")
+    } else {
+        format!("{mins:02}:{secs:02}")
+    }
+}
+
+fn format_progress_line(
+    label: &str,
+    done: u64,
+    total: u64,
+    bytes_per_sec: f64,
+    width: usize,
+    color: bool,
+) -> String {
+    let pct = if total > 0 {
+        ((done as f64 / total as f64) * 100.0).clamp(0.0, 100.0)
+    } else {
+        0.0
+    };
+    let bar_width = width.max(8);
+    let filled = if total > 0 {
+        ((done as f64 / total as f64) * bar_width as f64)
+            .round()
+            .clamp(0.0, bar_width as f64) as usize
+    } else {
+        0
+    };
+    let empty = bar_width.saturating_sub(filled);
+    let (fill_ch, empty_ch) = if color { ('█', '░') } else { ('#', '-') };
+    let bar: String = std::iter::repeat_n(fill_ch, filled)
+        .chain(std::iter::repeat_n(empty_ch, empty))
+        .collect();
+
+    let speed = if bytes_per_sec.is_finite() && bytes_per_sec > 0.0 {
+        format!("{}/s", format_bytes(bytes_per_sec as u64))
+    } else {
+        "--/s".to_string()
+    };
+    let eta = if total > done && bytes_per_sec.is_finite() && bytes_per_sec > 0.0 {
+        format_eta((total - done) as f64 / bytes_per_sec)
+    } else if total > 0 && done >= total {
+        "00:00".to_string()
+    } else {
+        "--:--".to_string()
+    };
+
+    if color {
+        format!(
+            "{ANSI_RUST}{label}{ANSI_RESET} [{ANSI_SHIP}{bar}{ANSI_RESET}] {pct:5.1}%  {} / {}  {ANSI_DIM}{speed}  ETA {eta}{ANSI_RESET}",
+            format_bytes(done),
+            format_bytes(total)
+        )
+    } else {
+        format!(
+            "{label} [{bar}] {pct:5.1}%  {} / {}  {speed}  ETA {eta}",
+            format_bytes(done),
+            format_bytes(total)
+        )
+    }
+}
+
+fn format_next_steps_card(device: &str, color: bool) -> String {
+    if color {
+        format!(
+            "{ANSI_BLOOD}╭─{ANSI_RESET} {ANSI_BOLD}Next Steps{ANSI_RESET} {ANSI_DIM}({device}){ANSI_RESET}\n\
+             {ANSI_BLOOD}│{ANSI_RESET}  {ANSI_SHIP}1. UEFI Boot{ANSI_RESET}     Reboot and open your firmware boot menu (F12/F11/F8/Esc/Del).\n\
+             {ANSI_BLOOD}│{ANSI_RESET}                   Select the USB entry labeled {ANSI_BOLD}UEFI{ANSI_RESET}.\n\
+             {ANSI_BLOOD}│{ANSI_RESET}  {ANSI_RUST}2. Fast Install{ANSI_RESET}  Boot the VapourOS live ISO and launch the guided installer.\n\
+             {ANSI_BLOOD}│{ANSI_RESET}                   Pick your target disk, compositor & theme, then reboot.\n\
+             {ANSI_BLOOD}│{ANSI_RESET}  {ANSI_BLOOD}3. Secure Boot{ANSI_RESET}   After first boot, run: {ANSI_SHIP}vpr-media shim-setup{ANSI_RESET}\n\
+             {ANSI_BLOOD}│{ANSI_RESET}                   Enroll keys with {ANSI_DIM}sbctl enroll-keys --microsoft{ANSI_RESET} (or MOK).\n\
+             {ANSI_BLOOD}╰──────────────────────────────────────────────────────────────{ANSI_RESET}"
+        )
+    } else {
+        format!(
+            "+- Next Steps ({device})\n\
+             |  1. UEFI Boot     Reboot and open your firmware boot menu (F12/F11/F8/Esc/Del).\n\
+             |                   Select the USB entry labeled UEFI.\n\
+             |  2. Fast Install  Boot the VapourOS live ISO and launch the guided installer.\n\
+             |                   Pick your target disk, compositor & theme, then reboot.\n\
+             |  3. Secure Boot   After first boot, run: vpr-media shim-setup\n\
+             |                   Enroll keys with sbctl enroll-keys --microsoft (or MOK).\n\
+             +--------------------------------------------------------------"
+        )
+    }
+}
 
 #[derive(Parser, Debug)]
 #[command(
@@ -230,7 +390,7 @@ fn check_linux_block_safety(device: &str) -> Result<PathBuf, String> {
 }
 
 fn list_devices() {
-    println!("vpr-media — Removable Device Scan");
+    print_banner("Removable Device Scan");
     if cfg!(target_os = "linux") {
         let status = Command::new("lsblk")
             .args(["-d", "-o", "NAME,SIZE,TRAN,RM,RO,MODEL,MOUNTPOINTS"])
@@ -258,6 +418,7 @@ fn download_release(tag: &str, out_dir: &Path, dry_run: bool) -> Result<(), Stri
     if !valid_tag(tag) {
         return Err(format!("invalid release tag `{tag}`"));
     }
+    print_banner(&format!("Download Release {tag}"));
     let iso_name = iso_name_for_tag(tag);
     let iso_url = format!("{RELEASE_BASE}/{tag}/{iso_name}");
     let sum_url = format!("{RELEASE_BASE}/{tag}/SHA256SUMS.txt");
@@ -274,10 +435,22 @@ fn download_release(tag: &str, out_dir: &Path, dry_run: bool) -> Result<(), Stri
 
     fs::create_dir_all(out_dir).map_err(|e| format!("failed to create out dir: {e}"))?;
 
-    for (url, dest) in [(&iso_url, &iso_path), (&sum_url, &sum_path)] {
-        println!("==> Downloading {url}");
-        let status = Command::new("curl")
-            .args(["-fL", "--proto", "=https", "--tlsv1.2", "-o"])
+    let downloads = [
+        (1, "Downloading ISO image", &iso_url, &iso_path),
+        (2, "Downloading SHA256SUMS.txt", &sum_url, &sum_path),
+    ];
+    for (step, label, url, dest) in downloads {
+        print_step(step, 3, &format!("{label}: {url}"));
+        let started = Instant::now();
+        let mut cmd = Command::new("curl");
+        cmd.args(["-fL", "--proto", "=https", "--tlsv1.2"]);
+        if use_color() {
+            cmd.arg("--progress-bar");
+        } else {
+            cmd.args(["--silent", "--show-error"]);
+        }
+        let status = cmd
+            .arg("-o")
             .arg(dest)
             .arg(url)
             .stdout(Stdio::inherit())
@@ -286,6 +459,17 @@ fn download_release(tag: &str, out_dir: &Path, dry_run: bool) -> Result<(), Stri
             .map_err(|e| format!("failed to run curl: {e}"))?;
         if !status.success() {
             return Err(format!("download failed for {url}"));
+        }
+        let elapsed = started.elapsed().as_secs_f64().max(0.001);
+        if let Ok(meta) = fs::metadata(dest) {
+            let rate = meta.len() as f64 / elapsed;
+            print_ok(&format!(
+                "saved {} ({} in {:.1}s, {}/s)",
+                dest.display(),
+                format_bytes(meta.len()),
+                elapsed,
+                format_bytes(rate as u64)
+            ));
         }
     }
 
@@ -297,8 +481,17 @@ fn download_release(tag: &str, out_dir: &Path, dry_run: bool) -> Result<(), Stri
         .and_then(|l| l.split_whitespace().next())
         .ok_or_else(|| format!("SHA256SUMS.txt did not contain an entry for {iso_name}"))?;
 
+    print_step(3, 3, "Verifying SHA-256 checksum...");
+    let verify_start = Instant::now();
     verify_iso_sha256(&iso_path, expected)?;
-    println!("OK: verified {} (SHA-256: {expected})", iso_path.display());
+    let verify_secs = verify_start.elapsed().as_secs_f64().max(0.001);
+    let iso_bytes = fs::metadata(&iso_path).map(|m| m.len()).unwrap_or(0);
+    print_ok(&format!(
+        "verified {} in {:.1}s ({}/s) — SHA-256: {expected}",
+        iso_path.display(),
+        verify_secs,
+        format_bytes((iso_bytes as f64 / verify_secs) as u64)
+    ));
     Ok(())
 }
 
@@ -309,6 +502,7 @@ fn flash_iso(
     sha256: &str,
     dry_run: bool,
 ) -> Result<(), String> {
+    print_banner("Verified USB Flasher");
     if !iso.is_file() {
         return Err(format!("ISO not found: {}", iso.display()));
     }
@@ -318,30 +512,52 @@ fn flash_iso(
         ));
     }
 
-    println!("==> Verifying ISO SHA-256 before writing...");
-    verify_iso_sha256(iso, sha256)?;
-    println!("OK: SHA-256 verified.");
+    let total_bytes = fs::metadata(iso)
+        .map_err(|e| format!("failed to stat ISO: {e}"))?
+        .len();
 
+    print_step(1, 4, "Verifying ISO SHA-256 before writing...");
+    let verify_start = Instant::now();
+    verify_iso_sha256(iso, sha256)?;
+    let verify_secs = verify_start.elapsed().as_secs_f64().max(0.001);
+    print_ok(&format!(
+        "SHA-256 verified ({} in {:.1}s, {}/s)",
+        format_bytes(total_bytes),
+        verify_secs,
+        format_bytes((total_bytes as f64 / verify_secs) as u64)
+    ));
+
+    print_step(2, 4, "Checking block device safety guards...");
     let target_path = if cfg!(target_os = "linux") {
         check_linux_block_safety(device)?
     } else {
         PathBuf::from(device)
     };
-
-    let total_bytes = fs::metadata(iso)
-        .map_err(|e| format!("failed to stat ISO: {e}"))?
-        .len();
+    print_ok(&format!(
+        "target `{}` passed safety checks",
+        target_path.display()
+    ));
 
     if dry_run {
         println!(
-            "[dry-run] SAFE TO FLASH: {} ({:.1} MiB) -> {}",
+            "[dry-run] SAFE TO FLASH: {} ({}) -> {}",
             iso.display(),
-            total_bytes as f64 / (1024.0 * 1024.0),
+            format_bytes(total_bytes),
             target_path.display()
         );
         println!("[dry-run] zero bytes written.");
         return Ok(());
     }
+
+    print_step(
+        3,
+        4,
+        &format!(
+            "Writing {} to {}...",
+            format_bytes(total_bytes),
+            target_path.display()
+        ),
+    );
 
     let mut src = File::open(iso).map_err(|e| format!("failed to open ISO: {e}"))?;
     let mut dst = OpenOptions::new()
@@ -356,6 +572,8 @@ fn flash_iso(
 
     let mut buf = vec![0u8; CHUNK_BYTES];
     let mut written: u64 = 0;
+    let color = use_color();
+    let flash_start = Instant::now();
     loop {
         let n = src.read(&mut buf).map_err(|e| format!("read error: {e}"))?;
         if n == 0 {
@@ -364,28 +582,48 @@ fn flash_iso(
         dst.write_all(&buf[..n])
             .map_err(|e| format!("write error on `{}`: {e}", target_path.display()))?;
         written += n as u64;
-        let pct = (written as f64 / total_bytes.max(1) as f64) * 100.0;
-        print!(
-            "\rFlashing... {:5.1}% ({:.1} / {:.1} MiB)",
-            pct,
-            written as f64 / 1_048_576.0,
-            total_bytes as f64 / 1_048_576.0
-        );
+        let elapsed = flash_start.elapsed().as_secs_f64().max(0.001);
+        let rate = written as f64 / elapsed;
+        let line = format_progress_line("Flashing", written, total_bytes, rate, 22, color);
+        if color {
+            print!("\r{line}");
+        } else if written == total_bytes || (written % (64 * 1024 * 1024) < CHUNK_BYTES as u64) {
+            println!("{line}");
+        }
         let _ = io::stdout().flush();
     }
+    if color {
+        println!();
+    }
+
+    print_step(
+        4,
+        4,
+        &format!("Syncing write buffers to {}...", target_path.display()),
+    );
     dst.sync_all()
         .map_err(|e| format!("failed to flush `{}`: {e}", target_path.display()))?;
-    println!(
-        "\nDone! Flashed {} cleanly to {}.",
+
+    let total_secs = flash_start.elapsed().as_secs_f64().max(0.001);
+    let avg_rate = written as f64 / total_secs;
+    print_ok(&format!(
+        "Flashed {} to {} ({} in {:.1}s, avg {}/s)",
         iso.display(),
-        target_path.display()
+        target_path.display(),
+        format_bytes(written),
+        total_secs,
+        format_bytes(avg_rate as u64)
+    ));
+    println!(
+        "\n{}",
+        format_next_steps_card(&target_path.display().to_string(), color)
     );
     Ok(())
 }
 
 fn shim_setup(apply: bool, dry_run: bool) -> Result<(), String> {
     let efi = Path::new("/sys/firmware/efi").exists();
-    println!("vpr-media — Secure Boot shim & vprboot Setup");
+    print_banner("Secure Boot shim & vprboot Setup");
     println!(
         "  UEFI mode:   {}",
         if efi { "yes" } else { "no (legacy BIOS / VM)" }
@@ -430,7 +668,7 @@ fn shim_setup(apply: bool, dry_run: bool) -> Result<(), String> {
 
 fn print_guide() {
     let iso_name = iso_name_for_tag(DEFAULT_RELEASE_TAG);
-    println!("VapourOS Bootable USB Guide (Any OS -> Live ISO)");
+    print_banner("Bootable USB Guide (Any OS -> Live ISO)");
     println!("1. Download & verify (automatic SHA-256):");
     println!("   vpr-media download --tag {DEFAULT_RELEASE_TAG} --out .");
     println!("2. Find your USB stick:");
@@ -453,9 +691,21 @@ fn main() {
             Ok(())
         }
         Cmd::Download { tag, out, dry_run } => download_release(&tag, &out, dry_run),
-        Cmd::Verify { iso, sha256 } => verify_iso_sha256(&iso, &sha256).map(|()| {
-            println!("OK: SHA-256 verified for {}", iso.display());
-        }),
+        Cmd::Verify { iso, sha256 } => {
+            print_banner("SHA-256 Image Verification");
+            let started = Instant::now();
+            verify_iso_sha256(&iso, &sha256).map(|()| {
+                let secs = started.elapsed().as_secs_f64().max(0.001);
+                let size = fs::metadata(&iso).map(|m| m.len()).unwrap_or(0);
+                print_ok(&format!(
+                    "SHA-256 verified for {} ({} in {:.1}s, {}/s)",
+                    iso.display(),
+                    format_bytes(size),
+                    secs,
+                    format_bytes((size as f64 / secs) as u64)
+                ));
+            })
+        }
         Cmd::Flash {
             iso,
             device,
@@ -497,5 +747,65 @@ mod tests {
         assert!(valid_tag("v2.0.0"));
         assert!(!valid_tag("v2.0.0/../../etc"));
         assert_eq!(iso_name_for_tag("v2.1.0"), "vapouros-2.1.0-x86_64.iso");
+    }
+
+    #[test]
+    fn banner_is_plain_ascii_when_non_tty() {
+        let plain = format_banner("Test Step", false);
+        assert!(plain.is_ascii());
+        assert!(!plain.contains("\x1b["));
+        assert!(plain.contains("Ship -> Rust -> Blood"));
+
+        let styled = format_banner("Test Step", true);
+        assert!(styled.contains("\x1b["));
+        assert!(styled.contains("Ship"));
+        assert!(styled.contains("Rust"));
+        assert!(styled.contains("Blood"));
+    }
+
+    #[test]
+    fn format_bytes_and_eta_are_readable() {
+        assert_eq!(format_bytes(512), "512 B");
+        assert_eq!(format_bytes(2048), "2.0 KiB");
+        assert_eq!(format_bytes(5 * 1024 * 1024), "5.0 MiB");
+        assert_eq!(format_bytes(2 * 1024 * 1024 * 1024), "2.00 GiB");
+
+        assert_eq!(format_eta(-1.0), "--:--");
+        assert_eq!(format_eta(f64::NAN), "--:--");
+        assert_eq!(format_eta(45.2), "00:45");
+        assert_eq!(format_eta(125.0), "02:05");
+        assert_eq!(format_eta(3840.0), "1h 04m");
+    }
+
+    #[test]
+    fn format_progress_line_handles_normal_and_edge_cases() {
+        let line = format_progress_line(
+            "Flashing",
+            512 * 1024 * 1024,
+            1024 * 1024 * 1024,
+            128.0 * 1024.0 * 1024.0,
+            10,
+            false,
+        );
+        assert!(line.contains("[#####-----]"));
+        assert!(line.contains("50.0%"));
+        assert!(line.contains("512.0 MiB / 1.00 GiB"));
+        assert!(line.contains("128.0 MiB/s"));
+        assert!(line.contains("ETA 00:04"));
+
+        let zero = format_progress_line("Flashing", 0, 0, 0.0, 8, false);
+        assert!(zero.contains("--/s"));
+        assert!(zero.contains("ETA --:--"));
+    }
+
+    #[test]
+    fn next_steps_card_covers_uefi_shim_and_install() {
+        let plain = format_next_steps_card("/dev/sdb", false);
+        assert!(plain.is_ascii());
+        assert!(plain.contains("/dev/sdb"));
+        assert!(plain.contains("UEFI Boot"));
+        assert!(plain.contains("Fast Install"));
+        assert!(plain.contains("vpr-media shim-setup"));
+        assert!(plain.contains("sbctl enroll-keys --microsoft"));
     }
 }

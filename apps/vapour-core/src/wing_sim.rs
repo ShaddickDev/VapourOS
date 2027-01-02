@@ -1,8 +1,10 @@
 use serde::{Deserialize, Serialize};
 use std::f32::consts::TAU;
 
+/// Number of trailing primary feather vanes simulated per articulated wing.
 pub const FEATHER_COUNT: usize = 6;
 
+/// Flight kinematics preset controlling stroke period, amplitude, and ember glow.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum FlightMode {
@@ -13,6 +15,7 @@ pub enum FlightMode {
 }
 
 impl FlightMode {
+    /// Duration of one complete wing-stroke cycle, in seconds.
     pub fn period_secs(self) -> f32 {
         match self {
             Self::Idle => 3.6,
@@ -22,6 +25,7 @@ impl FlightMode {
         }
     }
 
+    /// Peak shoulder sweep angle before wind scaling, in degrees.
     pub fn amplitude_deg(self) -> f32 {
         match self {
             Self::Idle => 4.5,
@@ -31,6 +35,7 @@ impl FlightMode {
         }
     }
 
+    /// Baseline ember intensity at the wingtips in `0.0..=1.0`.
     pub fn base_glow(self) -> f32 {
         match self {
             Self::Idle => 0.35,
@@ -41,6 +46,7 @@ impl FlightMode {
     }
 }
 
+/// Instantaneous kinematic state for a single frame of the phoenix wing simulation.
 #[derive(Debug, Clone, PartialEq)]
 pub struct WingFrame {
     pub mode: FlightMode,
@@ -55,10 +61,20 @@ pub struct WingFrame {
 
 /// Evaluates one deterministic frame of the articulated phoenix wing simulation.
 pub fn evaluate_wing(mode: FlightMode, time_secs: f32, wind: f32) -> WingFrame {
+    let time_secs = if time_secs.is_finite() {
+        time_secs
+    } else {
+        0.0
+    };
+    let wind = if wind.is_finite() {
+        wind.clamp(0.0, 2.0)
+    } else {
+        0.0
+    };
     let period = mode.period_secs();
     let phase = (time_secs / period).rem_euclid(1.0);
     let omega = phase * TAU;
-    let amp = mode.amplitude_deg() * (1.0 + wind.clamp(0.0, 2.0) * 0.14);
+    let amp = mode.amplitude_deg() * (1.0 + wind * 0.14);
 
     // Asymmetric stroke: faster downstroke produces positive net lift.
     let stroke = omega.sin() + 0.18 * (2.0 * omega).sin();
