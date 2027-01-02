@@ -327,6 +327,42 @@ fn verify_iso_sha256(iso: &Path, expected: &str) -> Result<(), String> {
     Ok(())
 }
 
+fn parse_sha256_sum(contents: &str, filename: &str) -> Option<String> {
+    contents.lines().find_map(|line| {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            return None;
+        }
+        let mut parts = trimmed.split_whitespace();
+        let hash = parts.next()?.to_ascii_lowercase();
+        let raw_name = parts.next()?;
+        let name = raw_name.strip_prefix('*').unwrap_or(raw_name);
+        if name == filename && is_valid_sha256(&hash) {
+            Some(hash)
+        } else {
+            None
+        }
+    })
+}
+
+fn source_matches_device(src: &str, dev_str: &str, dev_base: &str) -> bool {
+    if src == dev_str {
+        return true;
+    }
+    if dev_base.is_empty() {
+        return false;
+    }
+    let prefix = format!("/dev/{dev_base}");
+    let Some(rest) = src.strip_prefix(&prefix) else {
+        return false;
+    };
+    if rest.is_empty() {
+        return true;
+    }
+    let bytes = rest.as_bytes();
+    bytes[0].is_ascii_digit() || (bytes[0] == b'p' && bytes.len() > 1 && bytes[1].is_ascii_digit())
+}
+
 fn is_mounted_linux(canon_device: &Path) -> bool {
     let Ok(mounts) = fs::read_to_string("/proc/mounts") else {
         return true; // fail closed if /proc/mounts unreadable
@@ -338,12 +374,11 @@ fn is_mounted_linux(canon_device: &Path) -> bool {
         .unwrap_or("");
     mounts.lines().any(|line| {
         let src = line.split_whitespace().next().unwrap_or("");
-        src == dev_str.as_ref()
-            || (!dev_base.is_empty() && src.starts_with(&format!("/dev/{dev_base}")))
+        source_matches_device(src, dev_str.as_ref(), dev_base)
     })
 }
 
-fn check_linux_block_safety(device: &str) -> Result<PathBuf, String> {
+fn check_linux_block_safety(device: &str, min_bytes: u64) -> Result<PathBuf, String> {
     let canon =
         fs::canonicalize(device).map_err(|e| format!("cannot resolve device `{device}`: {e}"))?;
     let base = canon
@@ -351,7 +386,7 @@ fn check_linux_block_safety(device: &str) -> Result<PathBuf, String> {
         .and_then(|s| s.to_str())
         .ok_or_else(|| format!("invalid device path: {}", canon.display()))?;
 
-    // Reject partitions (flash whole removable block device only) and loop/nvme/vd/hd system disks
+    // Reject partitions (flash whole removable block device only) and loop/nvme/dm system disks
     if base.starts_with("loop") || base.starts_with("nvme") || base.starts_with("dm-") {
         return Err(format!(
             "Safety guard blocked protected device `{}`.",
@@ -380,6 +415,24 @@ fn check_linux_block_safety(device: &str) -> Result<PathBuf, String> {
     if read_only {
         return Err(format!("Target device `{}` is read-only.", canon.display()));
     }
+    let size_sectors = fs::read_to_string(sys_dir.join("size"))
+        .ok()
+        .and_then(|s| s.trim().parse::<u64>().ok())
+        .ok_or_else(|| {
+            format!(
+                "Safety guard: cannot read capacity for `{}`.",
+                canon.display()
+            )
+        })?;
+    let device_bytes = size_sectors.saturating_mul(512);
+    if device_bytes < min_bytes {
+        return Err(format!(
+            "Safety guard: `{}` ({}) is smaller than the ISO ({}).",
+            canon.display(),
+            format_bytes(device_bytes),
+            format_bytes(min_bytes)
+        ));
+    }
     if is_mounted_linux(&canon) {
         return Err(format!(
             "Refusing to flash mounted device `{}`. Unmount all partitions first.",
@@ -387,6 +440,115 @@ fn check_linux_block_safety(device: &str) -> Result<PathBuf, String> {
         ));
     }
     Ok(canon)
+}
+
+#[cfg(target_os = "macos")]
+fn check_non_linux_block_safety(device: &str, min_bytes: u64) -> Result<PathBuf, String> {
+    let dev = device.trim();
+    let suffix = dev
+        .strip_prefix("/dev/rdisk")
+        .or_else(|| dev.strip_prefix("/dev/disk"))
+        .ok_or_else(|| {
+            format!("Safety guard: `{dev}` must be a whole macOS disk path like /dev/rdisk2.")
+        })?;
+    if suffix.is_empty() || !suffix.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(format!(
+            "Safety guard: `{dev}` is not a whole disk (do not pass a partition slice like disk2s1)."
+        ));
+    }
+    if suffix == "0" {
+        return Err("Safety guard: refusing to touch internal boot disk 0.".into());
+    }
+    let info_target = format!("/dev/disk{suffix}");
+    let out = Command::new("diskutil")
+        .args(["info", &info_target])
+        .output()
+        .map_err(|e| format!("failed to run diskutil info: {e}"))?;
+    if !out.status.success() {
+        return Err(format!(
+            "Safety guard: diskutil could not inspect `{info_target}`."
+        ));
+    }
+    let text = String::from_utf8_lossy(&out.stdout);
+    let is_external =
+        text.contains("External") || text.contains("Removable Media:           Removable");
+    if !is_external {
+        return Err(format!(
+            "Safety guard: `{info_target}` does not appear to be an external/removable USB disk."
+        ));
+    }
+    if text.contains("Mounted:                   Yes") {
+        return Err(format!(
+            "Refusing to flash mounted disk `{info_target}`. Run `diskutil unmountDisk {info_target}` first."
+        ));
+    }
+    if let Some(bytes_line) = text.lines().find(|l| l.contains("Disk Size:")) {
+        if let Some(idx) = bytes_line.find('(') {
+            let num: String = bytes_line[idx + 1..]
+                .chars()
+                .take_while(|c| c.is_ascii_digit())
+                .collect();
+            if let Ok(cap) = num.parse::<u64>() {
+                if cap < min_bytes {
+                    return Err(format!(
+                        "Safety guard: `{info_target}` ({}) is smaller than the ISO ({}).",
+                        format_bytes(cap),
+                        format_bytes(min_bytes)
+                    ));
+                }
+            }
+        }
+    }
+    Ok(PathBuf::from(dev))
+}
+
+#[cfg(target_os = "windows")]
+fn check_non_linux_block_safety(device: &str, min_bytes: u64) -> Result<PathBuf, String> {
+    let dev = device.trim();
+    let num = dev.strip_prefix("\\\\.\\PhysicalDrive").ok_or_else(|| {
+        format!(
+            "Safety guard: `{dev}` must match \\\\.\\PhysicalDriveN (e.g. \\\\.\\PhysicalDrive1)."
+        )
+    })?;
+    if num.is_empty() || !num.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(format!("Safety guard: invalid Windows disk path `{dev}`."));
+    }
+    if num == "0" {
+        return Err("Safety guard: refusing to touch PhysicalDrive0.".into());
+    }
+    let out = Command::new("powershell")
+        .args([
+            "-NoProfile",
+            "-Command",
+            "$d = Get-Disk -Number ([int]$env:VPR_DISK_NUM) -ErrorAction Stop; if ($d.BusType -ne 'USB' -or $d.IsBoot -or $d.IsSystem) { exit 2 }; Write-Output $d.Size",
+        ])
+        .env("VPR_DISK_NUM", num)
+        .output()
+        .map_err(|e| format!("failed to run PowerShell Get-Disk safety check: {e}"))?;
+    if !out.status.success() {
+        return Err(format!(
+            "Safety guard: `{dev}` is not verified as a non-system USB disk."
+        ));
+    }
+    let size_bytes: u64 = String::from_utf8_lossy(&out.stdout)
+        .trim()
+        .parse()
+        .map_err(|_| format!("Safety guard: cannot read capacity for `{dev}`."))?;
+    if size_bytes < min_bytes {
+        return Err(format!(
+            "Safety guard: `{dev}` ({}) is smaller than the ISO ({}).",
+            format_bytes(size_bytes),
+            format_bytes(min_bytes)
+        ));
+    }
+    Ok(PathBuf::from(dev))
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
+fn check_non_linux_block_safety(device: &str, _min_bytes: u64) -> Result<PathBuf, String> {
+    Err(format!(
+        "Safety guard: raw USB flashing is not verified on this OS for `{device}`."
+    ))
 }
 
 fn list_devices() {
@@ -435,15 +597,29 @@ fn download_release(tag: &str, out_dir: &Path, dry_run: bool) -> Result<(), Stri
 
     fs::create_dir_all(out_dir).map_err(|e| format!("failed to create out dir: {e}"))?;
 
+    let iso_part = out_dir.join(format!("{iso_name}.part"));
+    let sum_part = out_dir.join("SHA256SUMS.txt.part");
     let downloads = [
-        (1, "Downloading ISO image", &iso_url, &iso_path),
-        (2, "Downloading SHA256SUMS.txt", &sum_url, &sum_path),
+        (1, "Downloading ISO image", &iso_url, &iso_part),
+        (2, "Downloading SHA256SUMS.txt", &sum_url, &sum_part),
     ];
     for (step, label, url, dest) in downloads {
         print_step(step, 3, &format!("{label}: {url}"));
         let started = Instant::now();
         let mut cmd = Command::new("curl");
-        cmd.args(["-fL", "--proto", "=https", "--tlsv1.2"]);
+        cmd.args([
+            "-fL",
+            "--proto",
+            "=https",
+            "--tlsv1.2",
+            "--connect-timeout",
+            "15",
+            "--retry",
+            "3",
+            "--retry-delay",
+            "2",
+            "--retry-connrefused",
+        ]);
         if use_color() {
             cmd.arg("--progress-bar");
         } else {
@@ -456,15 +632,21 @@ fn download_release(tag: &str, out_dir: &Path, dry_run: bool) -> Result<(), Stri
             .stdout(Stdio::inherit())
             .stderr(Stdio::inherit())
             .status()
-            .map_err(|e| format!("failed to run curl: {e}"))?;
+            .map_err(|e| {
+                let _ = fs::remove_file(&iso_part);
+                let _ = fs::remove_file(&sum_part);
+                format!("failed to run curl: {e}")
+            })?;
         if !status.success() {
+            let _ = fs::remove_file(&iso_part);
+            let _ = fs::remove_file(&sum_part);
             return Err(format!("download failed for {url}"));
         }
         let elapsed = started.elapsed().as_secs_f64().max(0.001);
         if let Ok(meta) = fs::metadata(dest) {
             let rate = meta.len() as f64 / elapsed;
             print_ok(&format!(
-                "saved {} ({} in {:.1}s, {}/s)",
+                "downloaded {} ({} in {:.1}s, {}/s)",
                 dest.display(),
                 format_bytes(meta.len()),
                 elapsed,
@@ -473,19 +655,40 @@ fn download_release(tag: &str, out_dir: &Path, dry_run: bool) -> Result<(), Stri
         }
     }
 
-    let sums = fs::read_to_string(&sum_path)
-        .map_err(|e| format!("failed to read {}: {e}", sum_path.display()))?;
-    let expected = sums
-        .lines()
-        .find(|l| l.contains(&iso_name))
-        .and_then(|l| l.split_whitespace().next())
-        .ok_or_else(|| format!("SHA256SUMS.txt did not contain an entry for {iso_name}"))?;
+    let sums = fs::read_to_string(&sum_part).map_err(|e| {
+        let _ = fs::remove_file(&iso_part);
+        let _ = fs::remove_file(&sum_part);
+        format!("failed to read {}: {e}", sum_part.display())
+    })?;
+    let expected = parse_sha256_sum(&sums, &iso_name).ok_or_else(|| {
+        let _ = fs::remove_file(&iso_part);
+        let _ = fs::remove_file(&sum_part);
+        format!("SHA256SUMS.txt did not contain an exact entry for {iso_name}")
+    })?;
 
     print_step(3, 3, "Verifying SHA-256 checksum...");
     let verify_start = Instant::now();
-    verify_iso_sha256(&iso_path, expected)?;
+    if let Err(e) = verify_iso_sha256(&iso_part, &expected) {
+        let _ = fs::remove_file(&iso_part);
+        let _ = fs::remove_file(&sum_part);
+        return Err(e);
+    }
     let verify_secs = verify_start.elapsed().as_secs_f64().max(0.001);
-    let iso_bytes = fs::metadata(&iso_path).map(|m| m.len()).unwrap_or(0);
+    let iso_bytes = fs::metadata(&iso_part).map(|m| m.len()).unwrap_or(0);
+    if iso_bytes == 0 {
+        let _ = fs::remove_file(&iso_part);
+        let _ = fs::remove_file(&sum_part);
+        return Err("downloaded ISO is empty (0 bytes)".into());
+    }
+    fs::rename(&iso_part, &iso_path).map_err(|e| {
+        let _ = fs::remove_file(&iso_part);
+        let _ = fs::remove_file(&sum_part);
+        format!("failed to finalize {}: {e}", iso_path.display())
+    })?;
+    fs::rename(&sum_part, &sum_path).map_err(|e| {
+        let _ = fs::remove_file(&sum_part);
+        format!("failed to finalize {}: {e}", sum_path.display())
+    })?;
     print_ok(&format!(
         "verified {} in {:.1}s ({}/s) — SHA-256: {expected}",
         iso_path.display(),
@@ -515,6 +718,9 @@ fn flash_iso(
     let total_bytes = fs::metadata(iso)
         .map_err(|e| format!("failed to stat ISO: {e}"))?
         .len();
+    if total_bytes == 0 {
+        return Err(format!("ISO is empty (0 bytes): {}", iso.display()));
+    }
 
     print_step(1, 4, "Verifying ISO SHA-256 before writing...");
     let verify_start = Instant::now();
@@ -528,11 +734,10 @@ fn flash_iso(
     ));
 
     print_step(2, 4, "Checking block device safety guards...");
-    let target_path = if cfg!(target_os = "linux") {
-        check_linux_block_safety(device)?
-    } else {
-        PathBuf::from(device)
-    };
+    #[cfg(target_os = "linux")]
+    let target_path = check_linux_block_safety(device, total_bytes)?;
+    #[cfg(not(target_os = "linux"))]
+    let target_path = check_non_linux_block_safety(device, total_bytes)?;
     print_ok(&format!(
         "target `{}` passed safety checks",
         target_path.display()
@@ -658,8 +863,12 @@ fn shim_setup(apply: bool, dry_run: bool) -> Result<(), String> {
     println!("  sudo mokutil --import /var/lib/sbctl/keys/db/db.der");
 
     if apply && !dry_run {
-        println!("\nRunning `sbctl status` check...");
-        let _ = Command::new("sbctl").arg("status").status();
+        println!("\nRunning read-only `sbctl status` check (keys are never auto-enrolled)...");
+        match Command::new("sbctl").arg("status").status() {
+            Ok(s) if s.success() => {}
+            Ok(s) => println!("  sbctl status exited with {s}"),
+            Err(_) => println!("  sbctl not installed — install with step 1 above."),
+        }
     } else if dry_run {
         println!("\n[dry-run] no keys created or enrolled.");
     }
@@ -807,5 +1016,42 @@ mod tests {
         assert!(plain.contains("Fast Install"));
         assert!(plain.contains("vpr-media shim-setup"));
         assert!(plain.contains("sbctl enroll-keys --microsoft"));
+    }
+
+    #[test]
+    fn parse_sha256_sum_requires_exact_filename() {
+        let h = DEFAULT_ISO_SHA256;
+        let bad = "0000000000000000000000000000000000000000000000000000000000000000";
+        let sums = format!(
+            "# comment vapouros-2.0.0-x86_64.iso\n\
+             {bad}  vapouros-2.0.0-x86_64.iso.sig\n\
+             {bad}  old-vapouros-2.0.0-x86_64.iso\n\
+             {h} *vapouros-2.0.0-x86_64.iso\n"
+        );
+        assert_eq!(
+            parse_sha256_sum(&sums, "vapouros-2.0.0-x86_64.iso").as_deref(),
+            Some(h)
+        );
+        assert_eq!(parse_sha256_sum(&sums, "missing.iso"), None);
+        assert_eq!(
+            parse_sha256_sum(
+                "not-a-hash  vapouros-2.0.0-x86_64.iso",
+                "vapouros-2.0.0-x86_64.iso"
+            ),
+            None
+        );
+    }
+
+    #[test]
+    fn source_matches_device_avoids_prefix_collisions() {
+        assert!(source_matches_device("/dev/sda", "/dev/sda", "sda"));
+        assert!(source_matches_device("/dev/sda1", "/dev/sda", "sda"));
+        assert!(source_matches_device(
+            "/dev/mmcblk0p1",
+            "/dev/mmcblk0",
+            "mmcblk0"
+        ));
+        assert!(!source_matches_device("/dev/sdaa1", "/dev/sda", "sda"));
+        assert!(!source_matches_device("/dev/sdb1", "/dev/sda", "sda"));
     }
 }
