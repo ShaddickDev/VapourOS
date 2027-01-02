@@ -14,7 +14,7 @@ const RUST_HEX: &str = "#dea584";
 const BLOOD_HEX: &str = "#cf1020";
 const OK_HEX: &str = "#56d364";
 
-const FAST_PATH_PILL: &str = " Fast Install · zstd -T0 · 16x DL ";
+const FAST_PATH_PILL: &str = "zstd -T0 · 16 parallel downloads";
 
 #[derive(Clone, Copy)]
 struct UiPalette {
@@ -424,11 +424,11 @@ fn render_mode(app: &InstallerApp, f: &mut Frame, area: Rect, p: &UiPalette) {
 
     lines.push(Line::from(vec![
         Span::styled(
-            "  Fast-Path: ",
+            "  Method: ",
             Style::default().fg(p.ship).add_modifier(Modifier::BOLD),
         ),
         Span::styled(
-            "Direct Arch pacstrap — zero live-to-disk squashfs rsync.",
+            "Direct pacstrap install — no live squashfs copy.",
             Style::default().fg(p.muted),
         ),
     ]));
@@ -740,7 +740,7 @@ fn render_review(app: &InstallerApp, f: &mut Frame, area: Rect, pal: &ThemePalet
         f,
         area,
         "Review & install",
-        "Check your summary and fast-path speed gains before confirming.",
+        "Review your settings below before starting the install.",
         p,
     );
 
@@ -874,7 +874,7 @@ fn build_telemetry_lines<'a>(app: &InstallerApp, p: &UiPalette, bar_w: usize) ->
         bar_row("Arch manual", arch_manual, p.blood),
         Line::from(""),
         Line::from(Span::styled(
-            "  Fast-Path Optimizations",
+            "  How it stays quick",
             Style::default().fg(p.fg).add_modifier(Modifier::BOLD),
         )),
         Line::from(vec![
