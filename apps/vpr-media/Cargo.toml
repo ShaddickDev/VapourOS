@@ -1,0 +1,12 @@
+[package]
+name = "vpr-media"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "vpr-media"
+path = "src/main.rs"
+
+[dependencies]
+clap = { workspace = true }

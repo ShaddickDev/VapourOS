@@ -166,7 +166,7 @@ run_cmd sudo pacman -Syu --needed --noconfirm "${PKGS[@]}"
 RICE_DIR="${SRC_DIR}/packaging/arch/rice"
 run_cmd mkdir -p "${CONFIG_DIR}/vapour" "${CONFIG_DIR}/foot" "${CONFIG_DIR}/fuzzel" \
   "${CONFIG_DIR}/mako" "${CONFIG_DIR}/noctalia" "${CONFIG_DIR}/hypr" "${CONFIG_DIR}/niri" \
-  "${CONFIG_DIR}/fontconfig/conf.d"
+  "${CONFIG_DIR}/fontconfig/conf.d" "${CONFIG_DIR}/xdg-desktop-portal"
 run_cmd cp -f "${RICE_DIR}/foot/foot.ini" "${CONFIG_DIR}/foot/foot.ini"
 run_cmd cp -f "${RICE_DIR}/fuzzel/fuzzel.ini" "${CONFIG_DIR}/fuzzel/fuzzel.ini"
 run_cmd cp -f "${RICE_DIR}/mako/config" "${CONFIG_DIR}/mako/config"
@@ -176,6 +176,10 @@ run_cmd cp -f "${RICE_DIR}/noctalia/context-menu.toml" "${CONFIG_DIR}/noctalia/c
 run_cmd cp -f "${RICE_DIR}/hypr/vapouros.conf" "${CONFIG_DIR}/hypr/vapouros.conf"
 run_cmd cp -f "${RICE_DIR}/niri/vapouros.kdl" "${CONFIG_DIR}/niri/vapouros.kdl"
 run_cmd cp -f "${RICE_DIR}/fontconfig/99-vapour-fonts.conf" "${CONFIG_DIR}/fontconfig/conf.d/99-vapour-fonts.conf"
+run_cmd cp -f "${RICE_DIR}/xdg-desktop-portal/vapouros-portals.conf" "${CONFIG_DIR}/xdg-desktop-portal/vapouros-portals.conf"
+if command -v fc-cache >/dev/null 2>&1; then
+  run_cmd fc-cache -f || true
+fi
 
 if [ "$DRY_RUN" -eq 0 ]; then
   printf '%s\n' "${THEME}" > "${CONFIG_DIR}/vapour/theme"

@@ -98,7 +98,12 @@ pub fn parse_geo_json(json: &str, source: &str) -> Option<AutoRegion> {
     }
     let (locale, xkb_layout, keymap, default_tz) = map_country_code(&cc);
     let tz = json_str_field(json, "timezone")
-        .filter(|t| t.contains('/'))
+        .filter(|t| {
+            t.contains('/')
+                && !t.contains("..")
+                && t.bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'/' | b'_' | b'-' | b'+'))
+        })
         .unwrap_or_else(|| default_tz.to_string());
     Some(AutoRegion {
         country_code: cc,

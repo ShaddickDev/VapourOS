@@ -150,7 +150,7 @@ cd ship/vapour-rice && ship check apps/vapour-rice -t @live && ship test apps/va
 
 ## Docs & Activity
 
-[Independent Installer](docs/independent-installer.md) · [Progress](docs/progress.md) · [Scope](SCOPE.md) · [Themes](docs/theme-plan.md) · [Control](docs/control-plan.md) · [Boot & EAC](docs/boot-and-eac.md) · [Recovery](docs/recovery.md) · [Security](docs/security-plan.md) · [MIT License](LICENSE)
+[Independent Installer](docs/independent-installer.md) · [Distro Gap Audit](docs/distro-gap-audit.md) · [Progress](docs/progress.md) · [Scope](SCOPE.md) · [Themes](docs/theme-plan.md) · [Control](docs/control-plan.md) · [Boot & EAC](docs/boot-and-eac.md) · [Recovery](docs/recovery.md) · [Security](docs/security-plan.md) · [MIT License](LICENSE)
 
 <p align="center">
   <img src="docs/commit-heatmap.svg" alt="Commit heatmap for VapourOS main" width="380">

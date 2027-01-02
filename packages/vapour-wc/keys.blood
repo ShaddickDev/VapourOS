@@ -64,7 +64,7 @@ priv fn apply_action(mut srv: Server, action: WmAction)
         .MoveWorkspaceNext => { move_focused_to_workspace(mut srv.wm, step_workspace(srv.wm.workspace, 1)); retile_and_focus(mut srv) },
         .CyclePrev => { cycle_focus(mut srv.wm, -1); follow_scroll(mut srv.wm); retile_and_focus(mut srv) },
         .CycleNext => { cycle_focus(mut srv.wm, 1); follow_scroll(mut srv.wm); retile_and_focus(mut srv) },
-        .ExitCompositor => { Wl.display_terminate(srv.display) },
+        .ExitCompositor => { if !srv.locked { Wl.display_terminate(srv.display) } },
     }
 }
 
