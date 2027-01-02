@@ -71,22 +71,25 @@ vapour-cc wallpaper live          # switch to low-overhead live mode (or: still)
 
 ## Control Centre (`vapour-cc`)
 
-Launch **VapourOS Administrator Settings** (YaST2-style two-pane layout) with `vapour-cc`, **`Ctrl+Space`**, or the **desktop right-click menu** (`~/.config/noctalia/context-menu.toml`):
+Launch **VapourOS Settings** with `vapour-cc`, **`Ctrl+Space`**, or the **desktop right-click menu**:
 
-1. **System** — machine dossier, kernel, GPU, memory, UEFI/TPM2, lockdown, region & active desktop geometry
-2. **Appearance** — all **7 themes** (Live/Still via **`m`**), **adjustable corners (`0–12px`)**, **border width (`1–3px`)**, **gaps**, **bar edge (`top|bottom|left|right`)**, **bar style (`flush|docked|segmented`)**, **6 popular Nerd Fonts + Noto Color Emoji**, and desktop right-click toggle
-3. **Hardware** — `vapourwc` (native `wlroots-0.20` + on-demand XWayland), optional Hyprland / Niri, PipeWire, Wi-Fi 5 GHz & BlueZ
-4. **Software** — live `pacman`, AUR, Flatpak, and VapourOS package inventory with reverse-dependency guardrails
-5. **Security** — Btrfs `@`/`@home`/`@snapshots` + `snap-pac`, `nftables`, AppArmor & Reboot-to-UEFI
-6. **Gaming** — `vm.max_map_count`, `/dev/ntsync`, Vulkan ICDs, and `vapourised` status
-7. **Diagnostics** — health checks plus Grok (default) and optional local/cloud AI providers (no keys stored)
+1. **System** — computer summary, active theme, desktop, bar, AI mode & package count
+2. **Appearance** — **7 themes** (Live/Still), corners (`Sharp`/`Crisp`/`Soft`), **6 Nerd Fonts + Noto Color Emoji**, right-click menu
+3. **Bar & Dock** — bar edge (`top|bottom|left|right`), style (`Docked`/`Full width`/`Floating`), auto-hide, bottom dock, 24h clock, OSD, lock blur & clipboard history
+4. **Effects** — Noctalia-level `vapourwc` layout (`dwindle`/`master`/`scrolling`), blur, shadows, inactive dim, animations, gaps & adaptive sync (VRR)
+5. **Display & Sound** — compositor switcher, Night Light, 15 s display rollback, PipeWire, Wi-Fi 5 GHz & BlueZ
+6. **Input** — pointer feel (`flat`/`adaptive`), natural scroll, tap-to-click & key repeat rate
+7. **Apps** — package inventory with protected-component guardrails
+8. **Safety & Backups** — Btrfs snapshots, separate `@home`, boot rollback, `nftables` & AppArmor
+9. **Gaming** — Vulkan, `vm.max_map_count`, `/dev/ntsync` & `vapourised` gaming setup
+10. **AI Setup** — auto-setup **Local** (`Ollama`, `llama.cpp`, `LM Studio` with RAM-matched model pick) and **Subscription/API** (`Grok`, `OpenAI`, `Anthropic`, `Gemini`, `OpenRouter`) — no keys stored in repo
 
 ```sh
-vapour-cc                                                                        # open YaST2 Control Centre
-vapour-cc geometry --radius 0 --border 1 --edge top --bar-style flush            # sharp 0px corners & flush bar
-vapour-cc geometry --font "FiraCode Nerd Font"                                   # switch Nerd Font family
-vapour-cc doctor                                                                 # hardware, Vulkan & gaming checks
-vapour-cc auto-region                                                            # HTTPS locale, timezone & keymap
+vapour-cc                                                              # open VapourOS Settings
+vapour-cc geometry --radius 0 --edge top --bar-style flush             # sharp corners & full-width bar
+vapour-cc wc-sync                                                      # sync vapourwc + geometry + Noctalia
+vapour-cc ai --mode hybrid --local-runtime ollama --provider grok      # auto-setup local & cloud AI
+vapour-cc auto-region                                                  # HTTPS locale, timezone & keymap
 ```
 
 ---

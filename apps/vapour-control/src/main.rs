@@ -9,6 +9,7 @@ use crossterm::ExecutableCommand;
 use ratatui::Terminal;
 use std::io::{self, stdout};
 use std::time::Duration;
+use vapour_core::ai::{AiConfig, AiMode, LOCAL_RUNTIMES, SUB_PROVIDERS};
 use vapour_core::arch::{probe_machine, run_doctor, DoctorCheck, MachineDossier};
 use vapour_core::inventory::{
     confirm_exact_name, preview_removal, scan_inventory, ComponentEntry, RemovalPreview,
@@ -18,15 +19,16 @@ use vapour_core::theme::{
     apply_theme_full, read_active_theme, read_wallpaper_mode, theme_or_default, user_config_dir,
     RiceGeometry, WallpaperMode, BAR_EDGES, BAR_STYLES, NERD_FONTS, THEMES,
 };
+use vapour_core::vapourwc::VapourWcConfig;
 
 #[derive(Parser, Debug)]
 #[command(
     name = "vapour-cc",
     version,
-    about = "VapourOS Administrator Settings — YaST2-style Control Centre"
+    about = "VapourOS Settings — Themes, Bar, vapourwc & AI Auto-Setup"
 )]
 struct Cli {
-    /// Open directly to a specific module (system, appearance, hardware, software, security, gaming, diagnostics)
+    /// Open directly to a section (system, appearance, bar, effects, display, input, apps, safety, gaming, ai)
     #[arg(long)]
     module: Option<String>,
 
@@ -42,8 +44,10 @@ enum Cmd {
     Inventory,
     /// Apply a VapourOS rice theme across GTK3/4, Qt, foot, fuzzel, mako, starship & Noctalia
     ApplyTheme { slug: String },
-    /// Sync Noctalia settings.toml with the active VapourOS theme and geometry
+    /// Sync Noctalia settings.toml with the active VapourOS theme, geometry & vapourwc
     NoctaliaSync,
+    /// Sync vapourwc.toml, geometry.toml, and Noctalia settings together
+    WcSync,
     /// Auto-detect locale, timezone, XKB layout, and console keymap via HTTPS geolocation
     AutoRegion,
     /// Switch active wallpaper mode between still, live, or toggle
@@ -65,57 +69,62 @@ enum Cmd {
         #[arg(long)]
         font: Option<String>,
     },
+    /// Auto-configure Local (Ollama / llama.cpp) and Subscription/API AI providers
+    Ai {
+        #[arg(long)]
+        mode: Option<String>,
+        #[arg(long)]
+        local_runtime: Option<String>,
+        #[arg(long)]
+        provider: Option<String>,
+    },
 }
 
-pub struct YastCategory {
+pub struct SettingsSection {
     pub id: &'static str,
     pub label: &'static str,
-    pub icon: &'static str,
-    pub subtitle: &'static str,
 }
 
-pub const CATEGORIES: &[YastCategory] = &[
-    YastCategory {
+pub const SECTIONS: &[SettingsSection] = &[
+    SettingsSection {
         id: "system",
         label: "System",
-        icon: "⚙",
-        subtitle: "Machine dossier, kernel, locale & services",
     },
-    YastCategory {
+    SettingsSection {
         id: "appearance",
         label: "Appearance",
-        icon: "◧",
-        subtitle: "Themes, corners, bar edge, Nerd Fonts & wallpaper",
     },
-    YastCategory {
-        id: "hardware",
-        label: "Hardware",
-        icon: "⎚",
-        subtitle: "Compositor, display pipeline, audio & radios",
+    SettingsSection {
+        id: "bar",
+        label: "Bar & Dock",
     },
-    YastCategory {
-        id: "software",
-        label: "Software",
-        icon: "◫",
-        subtitle: "Package inventory, Arch blocks & safe removal",
+    SettingsSection {
+        id: "effects",
+        label: "Effects",
     },
-    YastCategory {
-        id: "security",
-        label: "Security",
-        icon: "⛨",
-        subtitle: "Btrfs snapshots, nftables, AppArmor & UEFI",
+    SettingsSection {
+        id: "display",
+        label: "Display & Sound",
     },
-    YastCategory {
+    SettingsSection {
+        id: "input",
+        label: "Input",
+    },
+    SettingsSection {
+        id: "apps",
+        label: "Apps",
+    },
+    SettingsSection {
+        id: "safety",
+        label: "Safety & Backups",
+    },
+    SettingsSection {
         id: "gaming",
         label: "Gaming",
-        icon: "◈",
-        subtitle: "Vulkan, ntsync, EAC readiness & vapourised",
     },
-    YastCategory {
-        id: "diagnostics",
-        label: "Diagnostics",
-        icon: "✦",
-        subtitle: "System Doctor & AI assistant settings",
+    SettingsSection {
+        id: "ai",
+        label: "AI Setup",
     },
 ];
 
@@ -126,6 +135,8 @@ pub struct CcApp {
     pub theme_idx: usize,
     pub wallpaper_mode: WallpaperMode,
     pub geometry: RiceGeometry,
+    pub wc: VapourWcConfig,
+    pub ai: AiConfig,
     pub compositor_idx: usize,
     pub dossier: MachineDossier,
     pub doctor_checks: Vec<DoctorCheck>,
@@ -144,12 +155,18 @@ impl CcApp {
         let active = read_active_theme(&cfg_dir);
         let wallpaper_mode = read_wallpaper_mode(&cfg_dir);
         let geometry = RiceGeometry::load_or_default(&cfg_dir);
+        let wc = VapourWcConfig::load_or_default(&cfg_dir);
+        let ai = AiConfig::load_or_default(&cfg_dir);
         let theme_idx = THEMES
             .iter()
             .position(|t| t.slug == active.slug)
             .unwrap_or(0);
         let mut noctalia = NoctaliaConfig::load_or_default(&cfg_dir, active);
         noctalia.sync_geometry(&geometry);
+        noctalia.dock.enabled = wc.dock_enabled;
+        noctalia.osd.enabled = wc.osd_enabled;
+        noctalia.lock_screen.blur = wc.lock_blur;
+        noctalia.clipboard.history_limit = wc.clipboard_history;
         let dossier = probe_machine();
         let doctor_checks = run_doctor(&dossier);
         let inventory = scan_inventory();
@@ -157,17 +174,16 @@ impl CcApp {
         let cat = initial_module
             .and_then(|m| {
                 let m = m.to_ascii_lowercase();
-                if m == "display" {
-                    return Some(2);
-                }
-                CATEGORIES.iter().position(|c| c.id == m)
+                SECTIONS.iter().position(|c| c.id == m)
             })
-            .unwrap_or(0);
+            .unwrap_or(1);
         Self {
             cat,
             theme_idx,
             wallpaper_mode,
             geometry,
+            wc,
+            ai,
             compositor_idx: 0,
             dossier,
             doctor_checks,
@@ -185,30 +201,33 @@ impl CcApp {
         self.cached_preview = self.inventory.get(self.inv_idx).map(preview_removal);
     }
 
-    fn apply_rice_and_geometry(&mut self, note: &str) {
+    fn sync_all(&mut self, note: &str) {
         let pal = &THEMES[self.theme_idx];
         let dir = user_config_dir();
         self.noctalia.sync_theme(pal);
         self.noctalia.sync_geometry(&self.geometry);
+        self.noctalia.dock.enabled = self.wc.dock_enabled;
+        self.noctalia.osd.enabled = self.wc.osd_enabled;
+        self.noctalia.lock_screen.blur = self.wc.lock_blur;
+        self.noctalia.clipboard.history_limit = self.wc.clipboard_history;
+        let _ = self.wc.save(&dir);
+        let _ = self.noctalia.save(&dir);
         match apply_theme_full(&dir, pal, self.wallpaper_mode, &self.geometry) {
-            Ok(files) => {
-                let _ = self.noctalia.save(&dir);
-                self.status = format!(
-                    "{note}  ·  {} ({}, r={}px, edge={}, font={}) -> {} configs",
-                    pal.title,
-                    self.wallpaper_mode.as_str(),
-                    self.geometry.corner_radius,
-                    self.geometry.bar_edge,
-                    self.geometry.font_family,
-                    files.len()
-                );
-            }
-            Err(e) => self.status = format!("Apply error: {e}"),
+            Ok(_) => self.status = format!("{note} (saved to ~/.config/vapour/)"),
+            Err(e) => self.status = format!("Save error: {e}"),
+        }
+    }
+
+    fn save_ai(&mut self, note: &str) {
+        let dir = user_config_dir();
+        match self.ai.save(&dir) {
+            Ok(_) => self.status = format!("{note} (saved to ~/.config/vapour/ai.toml)"),
+            Err(e) => self.status = format!("AI save error: {e}"),
         }
     }
 
     fn handle_key(&mut self, code: KeyCode) -> bool {
-        if self.removing && self.cat == 3 {
+        if self.removing && self.cat == 6 {
             match code {
                 KeyCode::Esc => {
                     self.removing = false;
@@ -239,14 +258,11 @@ impl CcApp {
 
         match code {
             KeyCode::Char('q') | KeyCode::Esc => return true,
-            KeyCode::Tab => self.cat = (self.cat + 1) % CATEGORIES.len(),
-            KeyCode::BackTab => self.cat = (self.cat + CATEGORIES.len() - 1) % CATEGORIES.len(),
-            KeyCode::Char(c) if ('1'..='7').contains(&c) => {
-                self.cat = (c as usize) - ('1' as usize);
-            }
+            KeyCode::Tab => self.cat = (self.cat + 1) % SECTIONS.len(),
+            KeyCode::BackTab => self.cat = (self.cat + SECTIONS.len() - 1) % SECTIONS.len(),
             KeyCode::Down | KeyCode::Char('j') => match self.cat {
                 1 => self.theme_idx = (self.theme_idx + 1) % THEMES.len(),
-                3 if !self.inventory.is_empty() => {
+                6 if !self.inventory.is_empty() => {
                     self.inv_idx = (self.inv_idx + 1) % self.inventory.len();
                     self.refresh_preview();
                 }
@@ -254,68 +270,152 @@ impl CcApp {
             },
             KeyCode::Up | KeyCode::Char('k') => match self.cat {
                 1 => self.theme_idx = (self.theme_idx + THEMES.len() - 1) % THEMES.len(),
-                3 if !self.inventory.is_empty() => {
+                6 if !self.inventory.is_empty() => {
                     self.inv_idx = (self.inv_idx + self.inventory.len() - 1) % self.inventory.len();
                     self.refresh_preview();
                 }
                 _ => {}
             },
             KeyCode::Enter => match self.cat {
-                1 => self.apply_rice_and_geometry("Applied theme & geometry"),
-                2 => {
+                1 => self.sync_all(&format!("Applied {}", THEMES[self.theme_idx].title)),
+                4 => {
                     self.compositor_idx = (self.compositor_idx + 1) % COMPOSITORS.len();
-                    self.status =
-                        format!("Compositor selected: {}", COMPOSITORS[self.compositor_idx]);
+                    self.status = format!("Desktop set to {}", COMPOSITORS[self.compositor_idx]);
+                }
+                9 => {
+                    self.ai = AiConfig::auto_setup(&self.dossier, None);
+                    self.save_ai(&format!(
+                        "AI auto-setup: {} · {}",
+                        self.ai.mode.label(),
+                        self.ai.local_model
+                    ));
                 }
                 _ => {}
             },
+            // Appearance (cat 1)
             KeyCode::Char('m') if self.cat == 1 => {
                 self.wallpaper_mode = self.wallpaper_mode.toggle();
-                self.apply_rice_and_geometry("Toggled wallpaper mode");
+                self.sync_all("Switched wallpaper mode");
             }
             KeyCode::Char('r') if self.cat == 1 => {
                 self.geometry.cycle_corner_radius();
-                self.apply_rice_and_geometry("Updated corner radius");
-            }
-            KeyCode::Char('b') if self.cat == 1 => {
-                self.geometry.cycle_border_width();
-                self.apply_rice_and_geometry("Updated border width");
-            }
-            KeyCode::Char('e') if self.cat == 1 => {
-                self.geometry.cycle_bar_edge();
-                self.apply_rice_and_geometry("Moved bar edge");
-            }
-            KeyCode::Char('s') if self.cat == 1 => {
-                self.geometry.cycle_bar_style();
-                self.apply_rice_and_geometry("Switched bar style");
+                self.sync_all("Updated corner style");
             }
             KeyCode::Char('f') if self.cat == 1 => {
                 self.geometry.cycle_font_family();
-                self.apply_rice_and_geometry("Updated Nerd Font");
-            }
-            KeyCode::Char('g') if self.cat == 1 => {
-                (self.geometry.gaps_in, self.geometry.gaps_out) = match self.geometry.gaps_in {
-                    0 => (4, 8),
-                    4 => (6, 12),
-                    6 => (8, 16),
-                    _ => (0, 0),
-                };
-                self.apply_rice_and_geometry("Updated window gaps");
+                self.sync_all("Updated font");
             }
             KeyCode::Char('c') if self.cat == 1 => {
                 self.geometry.desktop_right_click = !self.geometry.desktop_right_click;
-                self.apply_rice_and_geometry("Toggled desktop right-click menu");
+                self.sync_all("Toggled desktop right-click menu");
             }
-            KeyCode::Char('x') if self.cat == 3 => {
+            // Bar & Dock (cat 2)
+            KeyCode::Char('e') if self.cat == 2 => {
+                self.geometry.cycle_bar_edge();
+                self.sync_all("Moved bar edge");
+            }
+            KeyCode::Char('s') if self.cat == 2 => {
+                self.geometry.cycle_bar_style();
+                self.sync_all("Updated bar style");
+            }
+            KeyCode::Char('h') if self.cat == 2 => {
+                self.wc.bar_auto_hide = !self.wc.bar_auto_hide;
+                self.sync_all("Toggled bar auto-hide");
+            }
+            KeyCode::Char('d') if self.cat == 2 => {
+                self.wc.dock_enabled = !self.wc.dock_enabled;
+                self.sync_all("Toggled bottom dock");
+            }
+            KeyCode::Char('t') if self.cat == 2 => {
+                self.wc.clock_24h = !self.wc.clock_24h;
+                self.sync_all("Switched clock format");
+            }
+            KeyCode::Char('o') if self.cat == 2 => {
+                self.wc.osd_enabled = !self.wc.osd_enabled;
+                self.sync_all("Toggled pop-up indicators");
+            }
+            KeyCode::Char('l') if self.cat == 2 => {
+                self.wc.lock_blur = !self.wc.lock_blur;
+                self.sync_all("Toggled lock screen blur");
+            }
+            // Effects (cat 3)
+            KeyCode::Char('w') if self.cat == 3 => {
+                self.wc.cycle_layout();
+                self.sync_all("Updated window layout");
+            }
+            KeyCode::Char('b') if self.cat == 3 => {
+                self.wc.blur = !self.wc.blur;
+                self.sync_all("Toggled background blur");
+            }
+            KeyCode::Char('s') if self.cat == 3 => {
+                self.wc.shadows = !self.wc.shadows;
+                self.sync_all("Toggled window shadows");
+            }
+            KeyCode::Char('d') if self.cat == 3 => {
+                self.wc.dim_inactive = !self.wc.dim_inactive;
+                self.sync_all("Toggled inactive window dim");
+            }
+            KeyCode::Char('a') if self.cat == 3 => {
+                self.wc.cycle_animations();
+                self.sync_all("Updated animation speed");
+            }
+            KeyCode::Char('g') if self.cat == 3 => {
+                (self.geometry.gaps_in, self.geometry.gaps_out) = match self.geometry.gaps_in {
+                    0 => (4, 8),
+                    4 => (6, 12),
+                    _ => (0, 0),
+                };
+                self.sync_all("Updated window gaps");
+            }
+            KeyCode::Char('v') if self.cat == 3 => {
+                self.wc.cycle_vrr();
+                self.sync_all("Updated adaptive sync (VRR)");
+            }
+            // Display & Sound (cat 4)
+            KeyCode::Char('n') if self.cat == 4 => {
+                self.wc.cycle_night_light();
+                self.sync_all("Updated Night Light");
+            }
+            // Input (cat 5)
+            KeyCode::Char('a') if self.cat == 5 => {
+                self.wc.toggle_mouse_accel();
+                self.sync_all("Updated pointer feel");
+            }
+            KeyCode::Char('n') if self.cat == 5 => {
+                self.wc.natural_scroll = !self.wc.natural_scroll;
+                self.sync_all("Toggled natural scrolling");
+            }
+            KeyCode::Char('t') if self.cat == 5 => {
+                self.wc.tap_to_click = !self.wc.tap_to_click;
+                self.sync_all("Toggled tap to click");
+            }
+            // Apps safe removal (cat 6)
+            KeyCode::Char('x') if self.cat == 6 => {
                 if let Some(prev) = &self.cached_preview {
                     if prev.blocked {
-                        self.status =
-                            "Removal blocked by guardrail (dependents or inspection-only).".into();
+                        self.status = "Protected: required by the system.".into();
                     } else {
                         self.removing = true;
                         self.remove_confirm.clear();
                     }
                 }
+            }
+            // AI Setup (cat 9)
+            KeyCode::Char('m') if self.cat == 9 => {
+                self.ai.mode = self.ai.mode.cycle();
+                self.save_ai(&format!("AI mode set to {}", self.ai.mode.label()));
+            }
+            KeyCode::Char('l') if self.cat == 9 => {
+                self.ai.cycle_local_runtime();
+                self.save_ai(&format!("Local runtime set to {}", self.ai.local_runtime));
+            }
+            KeyCode::Char('p') if self.cat == 9 => {
+                self.ai.cycle_sub_provider();
+                self.save_ai(&format!("Cloud provider set to {}", self.ai.sub_provider));
+            }
+            KeyCode::Char('a') if self.cat == 9 => {
+                self.ai = AiConfig::auto_setup(&self.dossier, None);
+                self.save_ai("Auto-configured local & cloud AI");
             }
             _ => {}
         }
@@ -353,7 +453,7 @@ fn main() {
     match cli.cmd {
         Some(Cmd::Doctor) => {
             let d = probe_machine();
-            println!("VapourOS Doctor ({})", d.hostname);
+            println!("VapourOS Health Check ({})", d.hostname);
             for c in run_doctor(&d) {
                 println!(
                     "  [{}] {:24} {}",
@@ -365,7 +465,7 @@ fn main() {
         }
         Some(Cmd::Inventory) => {
             let items = scan_inventory();
-            println!("VapourOS Component Inventory ({} items):", items.len());
+            println!("VapourOS Apps Inventory ({} items):", items.len());
             for item in items.iter().take(40) {
                 println!(
                     "  [{:7}] {:24} {}",
@@ -387,13 +487,10 @@ fn main() {
                     n.sync_geometry(&geom);
                     let _ = n.save(&dir);
                     println!(
-                        "Applied VapourOS `{}` ({}, r={}px, edge={}, {} files + Noctalia) in {}",
+                        "Applied `{}` ({}, {} files + Noctalia)",
                         pal.title,
                         mode.as_str(),
-                        geom.corner_radius,
-                        geom.bar_edge,
-                        files.len(),
-                        dir.display()
+                        files.len()
                     );
                 }
                 Err(e) => {
@@ -402,15 +499,25 @@ fn main() {
                 }
             }
         }
-        Some(Cmd::NoctaliaSync) => {
+        Some(Cmd::NoctaliaSync) | Some(Cmd::WcSync) => {
             let dir = user_config_dir();
             let active = read_active_theme(&dir);
             let geom = RiceGeometry::load_or_default(&dir);
+            let wc = VapourWcConfig::load_or_default(&dir);
+            let _ = wc.save(&dir);
             let mut n = NoctaliaConfig::load_or_default(&dir, active);
             n.sync_theme(active);
             n.sync_geometry(&geom);
+            n.dock.enabled = wc.dock_enabled;
+            n.osd.enabled = wc.osd_enabled;
+            n.lock_screen.blur = wc.lock_blur;
+            n.clipboard.history_limit = wc.clipboard_history;
             match n.save(&dir) {
-                Ok(p) => println!("Synced Noctalia ({}) -> {}", active.title, p.display()),
+                Ok(p) => println!(
+                    "Synced vapourwc + geometry + Noctalia ({}) -> {}",
+                    active.title,
+                    p.display()
+                ),
                 Err(e) => {
                     eprintln!("error: {e}");
                     std::process::exit(1);
@@ -420,8 +527,8 @@ fn main() {
         Some(Cmd::AutoRegion) => {
             let r = vapour_core::geo::detect_region_online();
             println!(
-                "VapourOS Auto Region (source: {})\n  country:    {}\n  locale:     {}\n  xkb_layout: {}\n  keymap:     {}\n  timezone:   {}",
-                r.source, r.country_code, r.locale, r.xkb_layout, r.keymap, r.timezone
+                "Region ({}): {} · {} · {} · {}",
+                r.source, r.country_code, r.locale, r.xkb_layout, r.timezone
             );
         }
         Some(Cmd::Wallpaper { mode }) => {
@@ -435,11 +542,9 @@ fn main() {
             };
             match apply_theme_full(&dir, active, wp_mode, &geom) {
                 Ok(_) => println!(
-                    "VapourOS wallpaper set to `{}` for `{}` (preset={}, {} Hz, pause_on_fullscreen=true)",
+                    "Wallpaper set to `{}` for `{}`",
                     wp_mode.as_str(),
-                    active.title,
-                    active.live_preset,
-                    active.live_hz
+                    active.title
                 ),
                 Err(e) => {
                     eprintln!("error: {e}");
@@ -508,6 +613,63 @@ fn main() {
                         geom.bar_style,
                         geom.font_family
                     );
+                }
+                Err(e) => {
+                    eprintln!("error: {e}");
+                    std::process::exit(1);
+                }
+            }
+        }
+        Some(Cmd::Ai {
+            mode,
+            local_runtime,
+            provider,
+        }) => {
+            let dir = user_config_dir();
+            let d = probe_machine();
+            let parsed_mode = mode.as_deref().map(AiMode::from_slug);
+            let mut cfg = AiConfig::auto_setup(&d, parsed_mode);
+            if let Some(rt) = local_runtime {
+                if let Some((name, ep)) = LOCAL_RUNTIMES
+                    .iter()
+                    .find(|(n, _)| n.eq_ignore_ascii_case(&rt))
+                {
+                    cfg.local_runtime = (*name).into();
+                    cfg.local_endpoint = (*ep).into();
+                }
+            }
+            if let Some(p) = provider {
+                if let Some((name, env_key, model)) = SUB_PROVIDERS
+                    .iter()
+                    .find(|(n, _, _)| n.eq_ignore_ascii_case(&p))
+                {
+                    cfg.sub_provider = (*name).into();
+                    cfg.sub_api_key_env = (*env_key).into();
+                    cfg.sub_model = (*model).into();
+                }
+            }
+            match cfg.save(&dir) {
+                Ok(path) => {
+                    println!("VapourOS AI Auto-Setup saved -> {}", path.display());
+                    println!("  Mode:          {}", cfg.mode.label());
+                    println!(
+                        "  Local model:   {} via {} ({})",
+                        cfg.local_model, cfg.local_runtime, cfg.local_endpoint
+                    );
+                    println!(
+                        "  Cloud / Sub:   {} ({}, key env: {}, present: {})",
+                        cfg.sub_provider,
+                        cfg.sub_model,
+                        cfg.sub_api_key_env,
+                        cfg.sub_key_present()
+                    );
+                    let cmds = cfg.setup_commands();
+                    if !cmds.is_empty() {
+                        println!("  Next steps:");
+                        for c in cmds {
+                            println!("    {c}");
+                        }
+                    }
                 }
                 Err(e) => {
                     eprintln!("error: {e}");

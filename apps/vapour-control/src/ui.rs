@@ -4,13 +4,21 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, List, ListItem, Paragraph, Wrap};
 use ratatui::Frame;
 use vapour_core::arch::BUILDING_BLOCKS;
-use vapour_core::theme::{hex_to_rgb, THEMES};
+use vapour_core::theme::{hex_to_rgb, WallpaperMode, THEMES};
 
-use crate::{CcApp, CATEGORIES, COMPOSITORS};
+use crate::{CcApp, COMPOSITORS, SECTIONS};
 
 fn rgb(hex: &str) -> Color {
     let (r, g, b) = hex_to_rgb(hex);
     Color::Rgb(r, g, b)
+}
+
+fn on_off(v: bool) -> &'static str {
+    if v {
+        "On"
+    } else {
+        "Off"
+    }
 }
 
 fn corner_label(r: u16) -> &'static str {
@@ -47,14 +55,13 @@ pub fn render(app: &CcApp, f: &mut Frame) {
         ])
         .split(f.area());
 
-    // Clean, calm header — no ALL CAPS or technical readout clutter
     let header = Paragraph::new(Line::from(vec![
         Span::styled(
             "  VapourOS Settings",
             Style::default().fg(fg).add_modifier(Modifier::BOLD),
         ),
         Span::styled(
-            format!("   ·   {}", CATEGORIES[app.cat].label),
+            format!("   ·   {}", SECTIONS[app.cat].label),
             Style::default().fg(accent),
         ),
     ]))
@@ -66,13 +73,12 @@ pub fn render(app: &CcApp, f: &mut Frame) {
     );
     f.render_widget(header, outer[0]);
 
-    // Single crisp vertical divider between sidebar and content (no nested boxes)
     let body = Layout::default()
         .direction(Direction::Horizontal)
         .constraints([Constraint::Length(22), Constraint::Min(44)])
         .split(outer[1]);
 
-    let cat_items: Vec<ListItem> = CATEGORIES
+    let cat_items: Vec<ListItem> = SECTIONS
         .iter()
         .enumerate()
         .map(|(i, c)| {
@@ -95,7 +101,7 @@ pub fn render(app: &CcApp, f: &mut Frame) {
     );
     f.render_widget(sidebar, body[0]);
 
-    let content_area = Rect {
+    let content = Rect {
         x: body[1].x + 2,
         y: body[1].y + 1,
         width: body[1].width.saturating_sub(4),
@@ -104,13 +110,16 @@ pub fn render(app: &CcApp, f: &mut Frame) {
     f.render_widget(Block::default().style(Style::default().bg(bg)), body[1]);
 
     match app.cat {
-        0 => render_system(app, f, content_area, pal, accent),
-        1 => render_appearance(app, f, content_area, fg, accent),
-        2 => render_hardware(app, f, content_area, accent),
-        3 => render_software(app, f, content_area, accent),
-        4 => render_security(f, content_area, accent),
-        5 => render_gaming(app, f, content_area, accent),
-        _ => render_diagnostics(app, f, content_area, accent),
+        0 => render_system(app, f, content, pal, accent),
+        1 => render_appearance(app, f, content, fg, accent),
+        2 => render_bar_dock(app, f, content, accent),
+        3 => render_effects(app, f, content, accent),
+        4 => render_display_sound(app, f, content, accent),
+        5 => render_input(app, f, content, accent),
+        6 => render_apps(app, f, content, accent),
+        7 => render_safety(f, content, accent),
+        8 => render_gaming(app, f, content, accent),
+        _ => render_ai(app, f, content, accent),
     }
 
     let footer = Paragraph::new(format!("  {}", app.status))
@@ -145,35 +154,35 @@ fn render_system(
             app.dossier.gpu_vendors.join(", ")
         )),
         Line::from(format!(
-            "  Secure Boot    {}",
+            "  Boot Mode      {}",
             if app.dossier.uefi {
-                "UEFI ready"
+                "UEFI"
             } else {
                 "Legacy BIOS"
             }
         )),
         Line::from(""),
-        Line::from("Current Desktop")
-            .style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
+        Line::from("Current Setup").style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
         Line::from(""),
         Line::from(format!(
             "  Theme          {} ({})",
             pal.title,
-            if app.wallpaper_mode == vapour_core::theme::WallpaperMode::Live {
-                "Live wallpaper"
+            if app.wallpaper_mode == WallpaperMode::Live {
+                "Live"
             } else {
-                "Still wallpaper"
+                "Still"
             }
         )),
         Line::from(format!(
-            "  Bar position   {} · {}",
+            "  Desktop        {}",
+            COMPOSITORS[app.compositor_idx]
+        )),
+        Line::from(format!(
+            "  Bar            {} · {}",
             app.geometry.bar_edge,
             bar_style_label(&app.geometry.bar_style)
         )),
-        Line::from(format!(
-            "  Corners        {}",
-            corner_label(app.geometry.corner_radius)
-        )),
+        Line::from(format!("  AI Mode        {}", app.ai.mode.label())),
         Line::from(format!("  Packages       {total_pkgs} curated system apps")),
     ];
     f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), area);
@@ -182,14 +191,15 @@ fn render_system(
 fn render_appearance(app: &CcApp, f: &mut Frame, area: Rect, fg: Color, accent: Color) {
     let chunks = Layout::default()
         .direction(Direction::Vertical)
-        .constraints([Constraint::Length(10), Constraint::Min(8)])
+        .constraints([Constraint::Length(10), Constraint::Min(6)])
         .split(area);
 
-    let mut theme_items = vec![ListItem::new(
-        Line::from("Choose a Theme")
-            .style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
-    )];
-    theme_items.push(ListItem::new(""));
+    let mut items = vec![
+        ListItem::new(
+            Line::from("Theme").style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
+        ),
+        ListItem::new(""),
+    ];
     for (i, t) in THEMES.iter().enumerate() {
         let mark = if i == app.theme_idx { "●" } else { "○" };
         let style = if i == app.theme_idx {
@@ -197,7 +207,7 @@ fn render_appearance(app: &CcApp, f: &mut Frame, area: Rect, fg: Color, accent: 
         } else {
             Style::default().fg(fg)
         };
-        theme_items.push(
+        items.push(
             ListItem::new(format!(
                 "  {mark}  {:<12}  {}",
                 t.title,
@@ -206,62 +216,136 @@ fn render_appearance(app: &CcApp, f: &mut Frame, area: Rect, fg: Color, accent: 
             .style(style),
         );
     }
-    f.render_widget(List::new(theme_items), chunks[0]);
+    f.render_widget(List::new(items), chunks[0]);
 
-    let g = &app.geometry;
     let lines = vec![
-        Line::from("Desktop Style").style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
+        Line::from("Style").style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
         Line::from(""),
         Line::from(format!(
-            "  Wallpaper      {}   (press m to switch)",
-            if app.wallpaper_mode == vapour_core::theme::WallpaperMode::Live {
+            "  Wallpaper      {}   (m)",
+            if app.wallpaper_mode == WallpaperMode::Live {
                 "Live"
             } else {
                 "Still"
             }
         )),
         Line::from(format!(
-            "  Corners        {}   (press r to change)",
-            corner_label(g.corner_radius)
+            "  Corners        {}   (r)",
+            corner_label(app.geometry.corner_radius)
         )),
         Line::from(format!(
-            "  Bar position   {}   (press e to move)",
-            g.bar_edge
+            "  Font           {}   (f)",
+            app.geometry.font_family
         )),
         Line::from(format!(
-            "  Bar style      {}   (press s to change)",
-            bar_style_label(&g.bar_style)
-        )),
-        Line::from(format!(
-            "  Font           {}   (press f to change)",
-            g.font_family
-        )),
-        Line::from(format!(
-            "  Right-click    {}   (press c to toggle)",
-            if g.desktop_right_click { "On" } else { "Off" }
+            "  Right-click    {}   (c)",
+            on_off(app.geometry.desktop_right_click)
         )),
     ];
     f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), chunks[1]);
 }
 
-fn render_hardware(app: &CcApp, f: &mut Frame, area: Rect, accent: Color) {
+fn render_bar_dock(app: &CcApp, f: &mut Frame, area: Rect, accent: Color) {
+    let lines = vec![
+        Line::from("Bar & Dock (Noctalia-level)")
+            .style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
+        Line::from(""),
+        Line::from(format!("  Bar position   {}   (e)", app.geometry.bar_edge)),
+        Line::from(format!(
+            "  Bar style      {}   (s)",
+            bar_style_label(&app.geometry.bar_style)
+        )),
+        Line::from(format!(
+            "  Auto-hide bar  {}   (h)",
+            on_off(app.wc.bar_auto_hide)
+        )),
+        Line::from(format!(
+            "  Bottom dock    {}   (d)",
+            on_off(app.wc.dock_enabled)
+        )),
+        Line::from(format!(
+            "  24-hour clock  {}   (t)",
+            on_off(app.wc.clock_24h)
+        )),
+        Line::from(format!(
+            "  Pop-up OSD     {}   (o)",
+            on_off(app.wc.osd_enabled)
+        )),
+        Line::from(format!(
+            "  Lock blur      {}   (l)",
+            on_off(app.wc.lock_blur)
+        )),
+        Line::from(format!(
+            "  Clipboard      Last {} items",
+            app.wc.clipboard_history
+        )),
+    ];
+    f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), area);
+}
+
+fn render_effects(app: &CcApp, f: &mut Frame, area: Rect, accent: Color) {
+    let lines = vec![
+        Line::from("Windows & Effects (vapourwc)")
+            .style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
+        Line::from(""),
+        Line::from(format!("  Layout         {}   (w)", app.wc.layout)),
+        Line::from(format!("  Blur           {}   (b)", on_off(app.wc.blur))),
+        Line::from(format!("  Shadows        {}   (s)", on_off(app.wc.shadows))),
+        Line::from(format!(
+            "  Dim inactive   {}   (d)",
+            on_off(app.wc.dim_inactive)
+        )),
+        Line::from(format!("  Animations     {}   (a)", app.wc.animations)),
+        Line::from(format!(
+            "  Window gaps    {} / {} px   (g)",
+            app.geometry.gaps_in, app.geometry.gaps_out
+        )),
+        Line::from(format!("  Adaptive sync  {}   (v)", app.wc.vrr)),
+    ];
+    f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), area);
+}
+
+fn render_display_sound(app: &CcApp, f: &mut Frame, area: Rect, accent: Color) {
     let lines = vec![
         Line::from("Display & Sound")
             .style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
         Line::from(""),
         Line::from(format!(
-            "  Desktop        {}   (Enter to switch)",
+            "  Desktop        {}   (Enter)",
             COMPOSITORS[app.compositor_idx]
         )),
-        Line::from("  Display safety Automatically reverts bad resolutions after 15 s"),
-        Line::from("  Sound          PipeWire (speakers, headphones & Bluetooth)"),
+        Line::from(format!(
+            "  Night Light    {}   (n)",
+            app.wc.night_light_label()
+        )),
+        Line::from("  Display safety Reverts untested changes after 15 s"),
+        Line::from("  Sound          PipeWire (speakers, headset & Bluetooth)"),
         Line::from("  Wi-Fi          NetworkManager (prefers 5 GHz)"),
         Line::from("  Bluetooth      BlueZ ready"),
     ];
     f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), area);
 }
 
-fn render_software(app: &CcApp, f: &mut Frame, area: Rect, accent: Color) {
+fn render_input(app: &CcApp, f: &mut Frame, area: Rect, accent: Color) {
+    let lines = vec![
+        Line::from("Mouse, Touchpad & Keyboard")
+            .style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
+        Line::from(""),
+        Line::from(format!("  Pointer feel     {}   (a)", app.wc.mouse_accel)),
+        Line::from(format!(
+            "  Natural scroll   {}   (n)",
+            on_off(app.wc.natural_scroll)
+        )),
+        Line::from(format!(
+            "  Tap to click     {}   (t)",
+            on_off(app.wc.tap_to_click)
+        )),
+        Line::from(format!("  Key repeat rate  {} / sec", app.wc.repeat_rate)),
+    ];
+    f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), area);
+}
+
+fn render_apps(app: &CcApp, f: &mut Frame, area: Rect, accent: Color) {
     let mut lines = vec![
         Line::from(format!("Installed Apps ({} tracked)", app.inventory.len()))
             .style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
@@ -278,9 +362,7 @@ fn render_software(app: &CcApp, f: &mut Frame, area: Rect, accent: Color) {
     if let Some(prev) = &app.cached_preview {
         lines.push(Line::from(""));
         if prev.blocked {
-            lines.push(Line::from(
-                "  Protected: required by the system and cannot be removed here.",
-            ));
+            lines.push(Line::from("  Protected: required by the system."));
         } else if app.removing {
             lines.push(Line::from(format!(
                 "  Type `{}` and press Enter to confirm: {}_",
@@ -293,15 +375,15 @@ fn render_software(app: &CcApp, f: &mut Frame, area: Rect, accent: Color) {
     f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), area);
 }
 
-fn render_security(f: &mut Frame, area: Rect, accent: Color) {
+fn render_safety(f: &mut Frame, area: Rect, accent: Color) {
     let lines = vec![
         Line::from("Safety & Backups")
             .style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
         Line::from(""),
-        Line::from("  Auto backups   Created before and after every system update"),
+        Line::from("  Auto backups   Before and after every system update"),
         Line::from("  Home folder    Kept separate so your files stay safe"),
         Line::from("  Boot rollback  Pick any recent snapshot from the boot menu"),
-        Line::from("  Firewall       On by default (allows Steam LAN play)"),
+        Line::from("  Firewall       On by default (Steam LAN allowed)"),
         Line::from("  AppArmor       Active"),
     ];
     f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), area);
@@ -316,7 +398,7 @@ fn render_gaming(app: &CcApp, f: &mut Frame, area: Rect, accent: Color) {
             app.dossier.gpu_vendors.join(", ")
         )),
         Line::from(format!(
-            "  Memory limit   {}  (recommended: 2147483642)",
+            "  Memory limit   {}  (target: 2147483642)",
             app.dossier.max_map_count
         )),
         Line::from(format!(
@@ -332,18 +414,33 @@ fn render_gaming(app: &CcApp, f: &mut Frame, area: Rect, accent: Color) {
     f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), area);
 }
 
-fn render_diagnostics(app: &CcApp, f: &mut Frame, area: Rect, accent: Color) {
-    let mut lines = vec![
-        Line::from("Health Check").style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
+fn render_ai(app: &CcApp, f: &mut Frame, area: Rect, accent: Color) {
+    let key_status = if app.ai.sub_key_present() {
+        "Connected"
+    } else {
+        "Not set yet"
+    };
+    let lines = vec![
+        Line::from("AI Assistant (Local & Cloud)")
+            .style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
         Line::from(""),
+        Line::from(format!("  Mode           {}   (m)", app.ai.mode.label())),
+        Line::from(format!("  Local engine   {}   (l)", app.ai.local_runtime)),
+        Line::from(format!("  Local model    {}", app.ai.local_model)),
+        Line::from(format!(
+            "  Cloud / Sub    {} · {}   (p)",
+            app.ai.sub_provider, app.ai.sub_model
+        )),
+        Line::from(format!(
+            "  API key        {} ({})",
+            key_status, app.ai.sub_api_key_env
+        )),
+        Line::from(format!(
+            "  Microphone     {} (private by default)",
+            on_off(app.ai.voice_mic_enabled)
+        )),
+        Line::from(""),
+        Line::from("  Press Enter or a to auto-pick the best local & cloud setup."),
     ];
-    for c in &app.doctor_checks {
-        let mark = if c.ok { "✓" } else { "!" };
-        lines.push(Line::from(format!("  {mark}  {:<22} {}", c.name, c.detail)));
-    }
-    lines.push(Line::from(""));
-    lines.push(Line::from(
-        "  AI Assistant: Grok by default · optional local models",
-    ));
     f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), area);
 }

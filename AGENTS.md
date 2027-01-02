@@ -20,3 +20,5 @@
    BLOOD_TOOLCHAIN=local BLOOD_OFFLINE=1 blood test --guard
    ```
    `blood lint` must report `ok: 0 lint findings`.
+7. **README preview sync:** Whenever any **theme**, **bar** (`settings.toml` / icons / geometry), or **app** (`vapour-control`, `vapourwc`, etc.) changes, redraw `docs/look/desktop.png` (using real vector icons — no ASCII labels like `BT`/`Vol`/`PWR`), update `README.md` to match, visually inspect the rendered PNG, and keep `README.md` clean and beginner-friendly.
+
