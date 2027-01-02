@@ -4,13 +4,29 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, List, ListItem, Paragraph, Wrap};
 use ratatui::Frame;
 use vapour_core::arch::BUILDING_BLOCKS;
-use vapour_core::theme::{hex_to_rgb, NERD_FONTS, THEMES};
+use vapour_core::theme::{hex_to_rgb, THEMES};
 
 use crate::{CcApp, CATEGORIES, COMPOSITORS};
 
 fn rgb(hex: &str) -> Color {
     let (r, g, b) = hex_to_rgb(hex);
     Color::Rgb(r, g, b)
+}
+
+fn corner_label(r: u16) -> &'static str {
+    match r {
+        0 => "Sharp",
+        1..=4 => "Crisp",
+        _ => "Soft",
+    }
+}
+
+fn bar_style_label(s: &str) -> &'static str {
+    match s {
+        "flush" => "Full width",
+        "segmented" => "Floating",
+        _ => "Docked",
+    }
 }
 
 pub fn render(app: &CcApp, f: &mut Frame) {
@@ -25,45 +41,35 @@ pub fn render(app: &CcApp, f: &mut Frame) {
     let outer = Layout::default()
         .direction(Direction::Vertical)
         .constraints([
-            Constraint::Length(3),
+            Constraint::Length(2),
             Constraint::Min(14),
-            Constraint::Length(3),
+            Constraint::Length(2),
         ])
         .split(f.area());
 
-    // YaST2-style crisp header bar
+    // Clean, calm header — no ALL CAPS or technical readout clutter
     let header = Paragraph::new(Line::from(vec![
         Span::styled(
-            "  VAPOUROS ADMINISTRATOR SETTINGS  ",
-            Style::default()
-                .bg(accent)
-                .fg(accent_fg)
-                .add_modifier(Modifier::BOLD),
+            "  VapourOS Settings",
+            Style::default().fg(fg).add_modifier(Modifier::BOLD),
         ),
         Span::styled(
-            format!(
-                "  {}  |  {} · r={}px · {}  |  {}",
-                app.dossier.hostname,
-                pal.title,
-                app.geometry.corner_radius,
-                app.geometry.bar_edge,
-                app.geometry.font_family
-            ),
-            Style::default().fg(fg),
+            format!("   ·   {}", CATEGORIES[app.cat].label),
+            Style::default().fg(accent),
         ),
     ]))
-    .style(Style::default().bg(bg))
+    .style(Style::default().bg(surface))
     .block(
         Block::default()
-            .borders(Borders::ALL)
+            .borders(Borders::BOTTOM)
             .border_style(Style::default().fg(border)),
     );
     f.render_widget(header, outer[0]);
 
-    // Classic YaST2 split: left Categories list, right structured module workspace
+    // Single crisp vertical divider between sidebar and content (no nested boxes)
     let body = Layout::default()
         .direction(Direction::Horizontal)
-        .constraints([Constraint::Length(24), Constraint::Min(48)])
+        .constraints([Constraint::Length(22), Constraint::Min(44)])
         .split(outer[1]);
 
     let cat_items: Vec<ListItem> = CATEGORIES
@@ -78,40 +84,40 @@ pub fn render(app: &CcApp, f: &mut Frame) {
             } else {
                 Style::default().fg(fg)
             };
-            ListItem::new(format!(" {}  {}", c.icon, c.label)).style(style)
+            ListItem::new(format!("  {} ", c.label)).style(style)
         })
         .collect();
     let sidebar = List::new(cat_items).block(
         Block::default()
-            .title(" Categories ")
-            .borders(Borders::ALL)
+            .borders(Borders::RIGHT)
             .style(Style::default().bg(surface).fg(fg))
             .border_style(Style::default().fg(border)),
     );
     f.render_widget(sidebar, body[0]);
 
-    let active_cat = &CATEGORIES[app.cat];
-    let panel = Block::default()
-        .title(format!(" {} — {} ", active_cat.label, active_cat.subtitle))
-        .borders(Borders::ALL)
-        .style(Style::default().bg(bg).fg(fg))
-        .border_style(Style::default().fg(accent));
+    let content_area = Rect {
+        x: body[1].x + 2,
+        y: body[1].y + 1,
+        width: body[1].width.saturating_sub(4),
+        height: body[1].height.saturating_sub(2),
+    };
+    f.render_widget(Block::default().style(Style::default().bg(bg)), body[1]);
 
     match app.cat {
-        0 => render_system(app, f, body[1], panel, pal, accent),
-        1 => render_appearance(app, f, body[1], panel, fg, accent),
-        2 => render_hardware(app, f, body[1], panel, accent),
-        3 => render_software(app, f, body[1], panel, accent),
-        4 => render_security(f, body[1], panel, accent),
-        5 => render_gaming(app, f, body[1], panel, accent),
-        _ => render_diagnostics(app, f, body[1], panel, accent),
+        0 => render_system(app, f, content_area, pal, accent),
+        1 => render_appearance(app, f, content_area, fg, accent),
+        2 => render_hardware(app, f, content_area, accent),
+        3 => render_software(app, f, content_area, accent),
+        4 => render_security(f, content_area, accent),
+        5 => render_gaming(app, f, content_area, accent),
+        _ => render_diagnostics(app, f, content_area, accent),
     }
 
     let footer = Paragraph::new(format!("  {}", app.status))
         .style(Style::default().bg(surface).fg(fg))
         .block(
             Block::default()
-                .borders(Borders::ALL)
+                .borders(Borders::TOP)
                 .border_style(Style::default().fg(border)),
         );
     f.render_widget(footer, outer[2]);
@@ -121,312 +127,223 @@ fn render_system(
     app: &CcApp,
     f: &mut Frame,
     area: Rect,
-    panel: Block<'_>,
     pal: &vapour_core::theme::ThemePalette,
     accent: Color,
 ) {
     let total_pkgs: usize = BUILDING_BLOCKS.iter().map(|b| b.packages.len()).sum();
     let lines = vec![
-        Line::from("  System Summary")
-            .style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
-        Line::from(format!("  Distribution:       {}", app.dossier.distro)),
-        Line::from(format!("  Kernel:             {}", app.dossier.kernel)),
+        Line::from("Your Computer").style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
+        Line::from(""),
+        Line::from(format!("  System         {}", app.dossier.distro)),
+        Line::from(format!("  Kernel         {}", app.dossier.kernel)),
         Line::from(format!(
-            "  Memory:             {} MiB",
+            "  Memory         {} MiB",
             app.dossier.total_mem_mib
         )),
         Line::from(format!(
-            "  Firmware / TPM2:    UEFI={} · TPM2={}",
-            app.dossier.uefi, app.dossier.tpm2
-        )),
-        Line::from(format!("  Kernel Lockdown:    {}", app.dossier.lockdown)),
-        Line::from(format!(
-            "  GPUs:               {}",
+            "  Graphics       {}",
             app.dossier.gpu_vendors.join(", ")
         )),
-        Line::from(""),
-        Line::from("  Desktop & Administration")
-            .style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
         Line::from(format!(
-            "  Theme & Wallpaper:  {} ({}) · {}",
-            pal.title,
-            pal.slug,
-            app.wallpaper_mode.as_str()
-        )),
-        Line::from(format!(
-            "  Geometry:           corners={}px · border={}px · gaps={}/{}px · bar={}/{}",
-            app.geometry.corner_radius,
-            app.geometry.border_width,
-            app.geometry.gaps_in,
-            app.geometry.gaps_out,
-            app.geometry.bar_edge,
-            app.geometry.bar_style
-        )),
-        Line::from(format!(
-            "  Typography:         {} {}pt + Symbols NF + Noto Color Emoji",
-            app.geometry.font_family, app.geometry.font_size
-        )),
-        Line::from(format!(
-            "  Desktop Right-Click: {}",
-            if app.geometry.desktop_right_click {
-                "enabled (~/.config/noctalia/context-menu.toml)"
+            "  Secure Boot    {}",
+            if app.dossier.uefi {
+                "UEFI ready"
             } else {
-                "disabled"
+                "Legacy BIOS"
+            }
+        )),
+        Line::from(""),
+        Line::from("Current Desktop")
+            .style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
+        Line::from(""),
+        Line::from(format!(
+            "  Theme          {} ({})",
+            pal.title,
+            if app.wallpaper_mode == vapour_core::theme::WallpaperMode::Live {
+                "Live wallpaper"
+            } else {
+                "Still wallpaper"
             }
         )),
         Line::from(format!(
-            "  Arch Building Blocks: {} groups ({total_pkgs} curated packages)",
-            BUILDING_BLOCKS.len()
+            "  Bar position   {} · {}",
+            app.geometry.bar_edge,
+            bar_style_label(&app.geometry.bar_style)
         )),
+        Line::from(format!(
+            "  Corners        {}",
+            corner_label(app.geometry.corner_radius)
+        )),
+        Line::from(format!("  Packages       {total_pkgs} curated system apps")),
     ];
-    f.render_widget(
-        Paragraph::new(lines)
-            .block(panel)
-            .wrap(Wrap { trim: false }),
-        area,
-    );
+    f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), area);
 }
 
-fn render_appearance(
-    app: &CcApp,
-    f: &mut Frame,
-    area: Rect,
-    panel: Block<'_>,
-    fg: Color,
-    accent: Color,
-) {
-    let inner = panel.inner(area);
-    f.render_widget(panel, area);
+fn render_appearance(app: &CcApp, f: &mut Frame, area: Rect, fg: Color, accent: Color) {
+    let chunks = Layout::default()
+        .direction(Direction::Vertical)
+        .constraints([Constraint::Length(10), Constraint::Min(8)])
+        .split(area);
 
-    let cols = Layout::default()
-        .direction(Direction::Horizontal)
-        .constraints([Constraint::Percentage(52), Constraint::Percentage(48)])
-        .split(inner);
-
-    let theme_items: Vec<ListItem> = THEMES
-        .iter()
-        .enumerate()
-        .map(|(i, t)| {
-            let mark = if i == app.theme_idx { "▸" } else { " " };
-            let style = if i == app.theme_idx {
-                Style::default().fg(accent).add_modifier(Modifier::BOLD)
-            } else {
-                Style::default().fg(fg)
-            };
+    let mut theme_items = vec![ListItem::new(
+        Line::from("Choose a Theme")
+            .style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
+    )];
+    theme_items.push(ListItem::new(""));
+    for (i, t) in THEMES.iter().enumerate() {
+        let mark = if i == app.theme_idx { "●" } else { "○" };
+        let style = if i == app.theme_idx {
+            Style::default().fg(accent).add_modifier(Modifier::BOLD)
+        } else {
+            Style::default().fg(fg)
+        };
+        theme_items.push(
             ListItem::new(format!(
-                " {mark} {:11} {:5}  {}  {}  [{}]",
+                "  {mark}  {:<12}  {}",
                 t.title,
-                if t.is_dark { "dark" } else { "light" },
-                t.bg,
-                t.accent,
-                app.wallpaper_mode.as_str()
+                if t.is_dark { "Dark" } else { "Light" }
             ))
-            .style(style)
-        })
-        .collect();
-    let theme_list = List::new(theme_items).block(
-        Block::default()
-            .title(" Themes [j/k, Enter=Apply, m=Live/Still] ")
-            .borders(Borders::ALL)
-            .border_style(Style::default().fg(accent)),
-    );
-    f.render_widget(theme_list, cols[0]);
+            .style(style),
+        );
+    }
+    f.render_widget(List::new(theme_items), chunks[0]);
 
     let g = &app.geometry;
-    let geom_lines = vec![
-        Line::from("  Adjustable Corners & Edges")
-            .style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
+    let lines = vec![
+        Line::from("Desktop Style").style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
+        Line::from(""),
         Line::from(format!(
-            "  [r] Corner Radius:      {}px ({})",
-            g.corner_radius,
-            if g.corner_radius == 0 {
-                "sharp"
-            } else if g.corner_radius <= 4 {
-                "crisp"
+            "  Wallpaper      {}   (press m to switch)",
+            if app.wallpaper_mode == vapour_core::theme::WallpaperMode::Live {
+                "Live"
             } else {
-                "soft"
+                "Still"
             }
         )),
-        Line::from(format!("  [b] Border Width:       {}px", g.border_width)),
         Line::from(format!(
-            "  [g] Window Gaps:        {}px in / {}px out",
-            g.gaps_in, g.gaps_out
+            "  Corners        {}   (press r to change)",
+            corner_label(g.corner_radius)
         )),
-        Line::from(format!("  [e] Bar Screen Edge:    {}", g.bar_edge)),
-        Line::from(format!("  [s] Bar Geometry Style: {}", g.bar_style)),
         Line::from(format!(
-            "  [c] Desktop Right-Click: {}",
-            if g.desktop_right_click { "on" } else { "off" }
+            "  Bar position   {}   (press e to move)",
+            g.bar_edge
         )),
-        Line::from(""),
-        Line::from("  Nerd Fonts & Emoji")
-            .style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
-        Line::from(format!("  [f] Font Family:        {}", g.font_family)),
         Line::from(format!(
-            "  Installed Nerd Fonts:   {} families",
-            NERD_FONTS.len()
+            "  Bar style      {}   (press s to change)",
+            bar_style_label(&g.bar_style)
         )),
-        Line::from("  Fallbacks:              Symbols Nerd Font + Noto Color Emoji"),
-        Line::from("  Glyph Sample:           󰣇      󰖩  󰕾  ⚡ 🌿 🌌"),
+        Line::from(format!(
+            "  Font           {}   (press f to change)",
+            g.font_family
+        )),
+        Line::from(format!(
+            "  Right-click    {}   (press c to toggle)",
+            if g.desktop_right_click { "On" } else { "Off" }
+        )),
     ];
-    f.render_widget(
-        Paragraph::new(geom_lines)
-            .block(
-                Block::default()
-                    .title(" Geometry & Typography ")
-                    .borders(Borders::ALL),
-            )
-            .wrap(Wrap { trim: false }),
-        cols[1],
-    );
+    f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), chunks[1]);
 }
 
-fn render_hardware(app: &CcApp, f: &mut Frame, area: Rect, panel: Block<'_>, accent: Color) {
+fn render_hardware(app: &CcApp, f: &mut Frame, area: Rect, accent: Color) {
     let lines = vec![
-        Line::from(format!(
-            "  Wayland Compositor [Enter to cycle]: {}",
-            COMPOSITORS[app.compositor_idx]
-        ))
-        .style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
-        Line::from("  vapourwc:      Native compositor (wlroots 0.20, XWayland on-demand)"),
-        Line::from("  hyprland/niri: Optional compositors synced with vapour/geometry.toml"),
-        Line::from("  Color:         wp_color_manager_v1 (203 cd/m² SDR ref; sRGB UI)"),
-        Line::from("  Safety:        15-second rollback on untested display mode changes"),
-        Line::from(""),
-        Line::from("  Audio & Radios")
+        Line::from("Display & Sound")
             .style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
-        Line::from("  Audio:         PipeWire + WirePlumber + ALSA/Pulse/JACK"),
-        Line::from("  Wi-Fi:         NetworkManager + iwd backend (5 GHz preference)"),
-        Line::from("  Bluetooth:     BlueZ + bluez-utils"),
+        Line::from(""),
+        Line::from(format!(
+            "  Desktop        {}   (Enter to switch)",
+            COMPOSITORS[app.compositor_idx]
+        )),
+        Line::from("  Display safety Automatically reverts bad resolutions after 15 s"),
+        Line::from("  Sound          PipeWire (speakers, headphones & Bluetooth)"),
+        Line::from("  Wi-Fi          NetworkManager (prefers 5 GHz)"),
+        Line::from("  Bluetooth      BlueZ ready"),
     ];
-    f.render_widget(
-        Paragraph::new(lines)
-            .block(panel)
-            .wrap(Wrap { trim: false }),
-        area,
-    );
+    f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), area);
 }
 
-fn render_software(app: &CcApp, f: &mut Frame, area: Rect, panel: Block<'_>, accent: Color) {
-    let mut lines = vec![Line::from(format!(
-        "  Component Inventory ({} items) — [j/k] select, [x] safe removal preview",
-        app.inventory.len()
-    ))
-    .style(Style::default().fg(accent).add_modifier(Modifier::BOLD))];
-    let start = app.inv_idx.saturating_sub(6);
-    for (i, item) in app.inventory.iter().enumerate().skip(start).take(12) {
-        let prefix = if i == app.inv_idx { "▸" } else { " " };
+fn render_software(app: &CcApp, f: &mut Frame, area: Rect, accent: Color) {
+    let mut lines = vec![
+        Line::from(format!("Installed Apps ({} tracked)", app.inventory.len()))
+            .style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
+        Line::from(""),
+    ];
+    let start = app.inv_idx.saturating_sub(5);
+    for (i, item) in app.inventory.iter().enumerate().skip(start).take(10) {
+        let prefix = if i == app.inv_idx { "●" } else { " " };
         lines.push(Line::from(format!(
-            "  {prefix} [{:7}] {:24} {}",
-            item.source.badge(),
-            item.name,
-            item.version
+            "  {prefix}  {:<24} {}",
+            item.name, item.version
         )));
     }
     if let Some(prev) = &app.cached_preview {
         lines.push(Line::from(""));
-        lines.push(Line::from(format!(
-            "  Preview: {} (root={})",
-            prev.command, prev.needs_root
-        )));
         if prev.blocked {
-            lines.push(Line::from(format!(
-                "  GUARDRAIL BLOCKED: {}",
-                if prev.dependents.is_empty() {
-                    "inspection-only component".into()
-                } else {
-                    format!("required by: {}", prev.dependents.join(", "))
-                }
-            )));
+            lines.push(Line::from(
+                "  Protected: required by the system and cannot be removed here.",
+            ));
         } else if app.removing {
             lines.push(Line::from(format!(
-                "  Type exact name `{}` and Enter: {}_",
+                "  Type `{}` and press Enter to confirm: {}_",
                 prev.component, app.remove_confirm
             )));
+        } else {
+            lines.push(Line::from("  Press x to preview safe removal."));
         }
     }
-    f.render_widget(
-        Paragraph::new(lines)
-            .block(panel)
-            .wrap(Wrap { trim: false }),
-        area,
-    );
+    f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), area);
 }
 
-fn render_security(f: &mut Frame, area: Rect, panel: Block<'_>, accent: Color) {
+fn render_security(f: &mut Frame, area: Rect, accent: Color) {
     let lines = vec![
-        Line::from("  Btrfs Snapshots & System Rollback")
+        Line::from("Safety & Backups")
             .style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
-        Line::from("  Subvolumes:   @, @home (preserved), @snapshots, @log, @pkg"),
-        Line::from("  Pacman Hook:  snap-pac pre/post snapshots on every system update"),
-        Line::from("  Boot Menu:    Limine / systemd-boot snapshot entries (newest 5 kept)"),
-        Line::from("  Rice Backup:  install.sh --uninstall restores ~/.local/state/vapour/"),
         Line::from(""),
-        Line::from("  Firewall, MAC & Firmware")
-            .style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
-        Line::from("  Firewall:     nftables (default-drop inbound, Steam LAN ports)"),
-        Line::from("  MAC:          AppArmor (complain/enforce profiles)"),
-        Line::from("  UEFI Action:  systemctl reboot --firmware-setup"),
+        Line::from("  Auto backups   Created before and after every system update"),
+        Line::from("  Home folder    Kept separate so your files stay safe"),
+        Line::from("  Boot rollback  Pick any recent snapshot from the boot menu"),
+        Line::from("  Firewall       On by default (allows Steam LAN play)"),
+        Line::from("  AppArmor       Active"),
     ];
-    f.render_widget(
-        Paragraph::new(lines)
-            .block(panel)
-            .wrap(Wrap { trim: false }),
-        area,
-    );
+    f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), area);
 }
 
-fn render_gaming(app: &CcApp, f: &mut Frame, area: Rect, panel: Block<'_>, accent: Color) {
+fn render_gaming(app: &CcApp, f: &mut Frame, area: Rect, accent: Color) {
     let lines = vec![
-        Line::from("  Gaming, Vulkan & Anti-Cheat Readiness")
-            .style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
+        Line::from("Gaming Setup").style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
+        Line::from(""),
         Line::from(format!(
-            "  GPUs:              {}",
+            "  Graphics       {}",
             app.dossier.gpu_vendors.join(", ")
         )),
         Line::from(format!(
-            "  vm.max_map_count:  {} (target 2147483642)",
+            "  Memory limit   {}  (recommended: 2147483642)",
             app.dossier.max_map_count
         )),
         Line::from(format!(
-            "  /dev/ntsync:       {}",
-            app.dossier.ntsync_present
+            "  Fast sync      {}",
+            if app.dossier.ntsync_present {
+                "Ready (ntsync)"
+            } else {
+                "Not detected"
+            }
         )),
-        Line::from(format!("  Kernel lockdown:   {}", app.dossier.lockdown)),
-        Line::from("  Online Setup:      vapourised --on-connect --profile gaming"),
-        Line::from(
-            "  Note: Fortnite Linux EAC enablement is controlled server-side by Epic Games.",
-        ),
+        Line::from("  One-step setup vapourised --on-connect --profile gaming"),
     ];
-    f.render_widget(
-        Paragraph::new(lines)
-            .block(panel)
-            .wrap(Wrap { trim: false }),
-        area,
-    );
+    f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), area);
 }
 
-fn render_diagnostics(app: &CcApp, f: &mut Frame, area: Rect, panel: Block<'_>, accent: Color) {
-    let mut lines = vec![Line::from("  VapourOS Doctor & AI Assistant")
-        .style(Style::default().fg(accent).add_modifier(Modifier::BOLD))];
+fn render_diagnostics(app: &CcApp, f: &mut Frame, area: Rect, accent: Color) {
+    let mut lines = vec![
+        Line::from("Health Check").style(Style::default().fg(accent).add_modifier(Modifier::BOLD)),
+        Line::from(""),
+    ];
     for c in &app.doctor_checks {
-        let badge = if c.ok { "[OK]" } else { "[WARN]" };
-        lines.push(Line::from(format!(
-            "  {badge:6} {:24} {}",
-            c.name, c.detail
-        )));
+        let mark = if c.ok { "✓" } else { "!" };
+        lines.push(Line::from(format!("  {mark}  {:<22} {}", c.name, c.detail)));
     }
     lines.push(Line::from(""));
     lines.push(Line::from(
-        "  AI Assistant: Grok (default) · Optional: Ollama, llama.cpp, OpenAI, Anthropic, Gemini",
+        "  AI Assistant: Grok by default · optional local models",
     ));
-    lines.push(Line::from(
-        "  Privacy:      No API keys stored in repo; microphone stays off by default.",
-    ));
-    f.render_widget(
-        Paragraph::new(lines)
-            .block(panel)
-            .wrap(Wrap { trim: false }),
-        area,
-    );
+    f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), area);
 }

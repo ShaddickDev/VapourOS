@@ -177,7 +177,7 @@ impl CcApp {
             cached_preview,
             remove_confirm: String::new(),
             removing: false,
-            status: "VapourOS Administrator Settings  ·  [1-7/Tab] Category  [j/k] Select  [r/b/e/s/f/g/m] Adjust  [Enter] Apply  [q] Quit".into(),
+            status: "↑/↓ Move   ·   Enter Apply   ·   Tab Switch section   ·   Esc Close".into(),
         }
     }
 
