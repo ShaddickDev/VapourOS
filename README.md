@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="packages/vapour-render/logo-readme-512.png" alt="VapourOS mark: silver phoenix wings sweeping through Ship blue, Rust copper, and Blood red tips" width="120" height="120">
+  <img src="packages/vapour-render/logo-readme-512.png" alt="VapourOS mark: layered phoenix wings sweeping from Ship blue through Rust copper to Blood red tips" width="120" height="120">
 </p>
 
 <h1 align="center">VapourOS</h1>
