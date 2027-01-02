@@ -69,7 +69,7 @@ enum Cmd {
         #[arg(long)]
         font: Option<String>,
     },
-    /// Auto-configure Local (Ollama / llama.cpp) and Subscription/API AI providers
+    /// Auto-configure Local (Ollama / llama.cpp / Odysseus + Ajax) and Subscription/API AI providers
     Ai {
         #[arg(long)]
         mode: Option<String>,
@@ -77,6 +77,15 @@ enum Cmd {
         local_runtime: Option<String>,
         #[arg(long)]
         provider: Option<String>,
+        /// Wire the self-hosted Odysseus local AI workspace
+        #[arg(long)]
+        odysseus: bool,
+        /// Pair with the local Ajax 9B agent model
+        #[arg(long)]
+        ajax: bool,
+        /// Code execution mode: confirm, sandbox, or direct
+        #[arg(long)]
+        exec: Option<String>,
     },
 }
 
@@ -266,6 +275,17 @@ impl CcApp {
                     self.inv_idx = (self.inv_idx + 1) % self.inventory.len();
                     self.refresh_preview();
                 }
+                9 if code == KeyCode::Char('j') => {
+                    self.ai.ajax_enabled = !self.ai.ajax_enabled;
+                    self.save_ai(&format!(
+                        "Ajax local model {}",
+                        if self.ai.ajax_enabled {
+                            "enabled"
+                        } else {
+                            "disabled"
+                        }
+                    ));
+                }
                 _ => {}
             },
             KeyCode::Up | KeyCode::Char('k') => match self.cat {
@@ -416,6 +436,21 @@ impl CcApp {
             KeyCode::Char('a') if self.cat == 9 => {
                 self.ai = AiConfig::auto_setup(&self.dossier, None);
                 self.save_ai("Auto-configured local & cloud AI");
+            }
+            KeyCode::Char('o') if self.cat == 9 => {
+                self.ai.odysseus_enabled = !self.ai.odysseus_enabled;
+                self.save_ai(&format!(
+                    "Odysseus workspace {}",
+                    if self.ai.odysseus_enabled {
+                        "enabled"
+                    } else {
+                        "disabled"
+                    }
+                ));
+            }
+            KeyCode::Char('x') if self.cat == 9 => {
+                self.ai.cycle_exec_mode();
+                self.save_ai(&format!("Code execution: {}", self.ai.exec_mode_label()));
             }
             _ => {}
         }
@@ -624,6 +659,9 @@ fn main() {
             mode,
             local_runtime,
             provider,
+            odysseus,
+            ajax,
+            exec,
         }) => {
             let dir = user_config_dir();
             let d = probe_machine();
@@ -636,6 +674,20 @@ fn main() {
                 {
                     cfg.local_runtime = (*name).into();
                     cfg.local_endpoint = (*ep).into();
+                    if *name == "odysseus" {
+                        cfg.odysseus_enabled = true;
+                    }
+                }
+            }
+            if odysseus {
+                cfg.odysseus_enabled = true;
+            }
+            if ajax {
+                cfg.ajax_enabled = true;
+            }
+            if let Some(em) = exec {
+                if vapour_core::ai::EXEC_MODES.contains(&em.as_str()) {
+                    cfg.code_exec_mode = em;
                 }
             }
             if let Some(p) = provider {
@@ -656,6 +708,17 @@ fn main() {
                         "  Local model:   {} via {} ({})",
                         cfg.local_model, cfg.local_runtime, cfg.local_endpoint
                     );
+                    println!(
+                        "  Odysseus:      {} ({})",
+                        if cfg.odysseus_enabled { "on" } else { "off" },
+                        cfg.odysseus_endpoint
+                    );
+                    println!(
+                        "  Ajax model:    {} ({})",
+                        if cfg.ajax_enabled { "on" } else { "off" },
+                        cfg.ajax_model
+                    );
+                    println!("  Run code:      {}", cfg.exec_mode_label());
                     println!(
                         "  Cloud / Sub:   {} ({}, key env: {}, present: {})",
                         cfg.sub_provider,

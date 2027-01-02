@@ -82,13 +82,13 @@ Launch **VapourOS Settings** with `vapour-cc`, **`Ctrl+Space`**, or the **deskto
 7. **Apps** — package inventory with protected-component guardrails
 8. **Safety & Backups** — Btrfs snapshots, separate `@home`, boot rollback, `nftables` & AppArmor
 9. **Gaming** — Vulkan, `vm.max_map_count`, `/dev/ntsync` & `vapourised` gaming setup
-10. **AI Setup** — auto-setup **Local** (`Ollama`, `llama.cpp`, `LM Studio` with RAM-matched model pick) and **Subscription/API** (`Grok`, `OpenAI`, `Anthropic`, `Gemini`, `OpenRouter`) — no keys stored in repo
+10. **AI Setup** — auto-setup **Local** (`Ollama`, `llama.cpp`, `LM Studio`, **Odysseus** workspace + **Ajax** 9B local model with easy code execution: `confirm`/`sandbox`/`direct`) and **Subscription/API** (`Grok`, `OpenAI`, `Anthropic`, `Gemini`, `OpenRouter`) — no keys stored in repo
 
 ```sh
 vapour-cc                                                              # open VapourOS Settings
 vapour-cc geometry --radius 0 --edge top --bar-style flush             # sharp corners & full-width bar
 vapour-cc wc-sync                                                      # sync vapourwc + geometry + Noctalia
-vapour-cc ai --mode hybrid --local-runtime ollama --provider grok      # auto-setup local & cloud AI
+vapour-cc ai --mode local --odysseus --ajax --exec confirm             # wire Odysseus + Ajax + easy code exec
 vapour-cc auto-region                                                  # HTTPS locale, timezone & keymap
 ```
 

@@ -428,6 +428,20 @@ fn render_ai(app: &CcApp, f: &mut Frame, area: Rect, accent: Color) {
         Line::from(format!("  Local engine   {}   (l)", app.ai.local_runtime)),
         Line::from(format!("  Local model    {}", app.ai.local_model)),
         Line::from(format!(
+            "  Odysseus       {} · {}   (o)",
+            on_off(app.ai.odysseus_enabled),
+            app.ai.odysseus_endpoint
+        )),
+        Line::from(format!(
+            "  Ajax model     {} · {}   (j)",
+            on_off(app.ai.ajax_enabled),
+            app.ai.ajax_model
+        )),
+        Line::from(format!(
+            "  Run code       {}   (x)",
+            app.ai.exec_mode_label()
+        )),
+        Line::from(format!(
             "  Cloud / Sub    {} · {}   (p)",
             app.ai.sub_provider, app.ai.sub_model
         )),
