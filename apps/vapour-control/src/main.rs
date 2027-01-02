@@ -19,9 +19,9 @@ use vapour_core::omarchy_theme::{
     apply_imported_theme, install_omarchy_theme, list_installed_omarchy_themes, AgentKind,
 };
 use vapour_core::theme::{
-    apply_theme_full, find_theme, read_active_theme, read_wallpaper_mode, theme_or_default,
-    user_config_dir, visible_themes, RiceGeometry, WallpaperMode, BAR_EDGES, BAR_STYLES,
-    NERD_FONTS, THEMES,
+    apply_theme_full, discover_cursor_themes, find_theme, read_active_theme, read_wallpaper_mode,
+    theme_or_default, user_config_dir, visible_themes, CursorConfig, RiceGeometry, WallpaperMode,
+    BAR_EDGES, BAR_STYLES, BIBATA_VARIANTS, NERD_FONTS, THEMES,
 };
 use vapour_core::vapourwc::VapourWcConfig;
 
@@ -105,6 +105,17 @@ enum Cmd {
         /// Code execution mode: confirm, sandbox, or direct
         #[arg(long)]
         exec: Option<String>,
+    },
+    /// View, list, or change the cursor theme (defaults to Bibata-Modern-Ice)
+    Cursor {
+        /// Action: list, get, or set
+        #[arg(default_value = "get")]
+        action: String,
+        /// Cursor theme name (required for `set`)
+        theme: Option<String>,
+        /// Cursor size in pixels (12..=96)
+        #[arg(long)]
+        size: Option<u16>,
     },
 }
 
@@ -904,6 +915,74 @@ fn main() {
                 ),
                 Err(e) => {
                     eprintln!("error: {e}");
+                    std::process::exit(1);
+                }
+            }
+        }
+        Some(Cmd::Cursor {
+            action,
+            theme,
+            size,
+        }) => {
+            let dir = user_config_dir();
+            let home = std::env::var_os("HOME")
+                .map(std::path::PathBuf::from)
+                .unwrap_or_else(|| dir.parent().unwrap_or(&dir).to_path_buf());
+            match action.to_ascii_lowercase().as_str() {
+                "get" | "show" => {
+                    let cfg = CursorConfig::load_or_default(&dir);
+                    println!("{} ({}px)", cfg.theme, cfg.size);
+                }
+                "list" => {
+                    let sys = std::path::Path::new("/usr/share/icons");
+                    let local = home.join(".local/share/icons");
+                    let dot = home.join(".icons");
+                    let installed = discover_cursor_themes(&[sys, &local, &dot]);
+                    let active = CursorConfig::load_or_default(&dir);
+                    println!("Active: {} ({}px)", active.theme, active.size);
+                    println!("\nBibata presets (vpr -S bibata-cursor-theme-bin):");
+                    for b in BIBATA_VARIANTS {
+                        let mark = if *b == active.theme { "*" } else { " " };
+                        println!("  {mark} {b}");
+                    }
+                    if !installed.is_empty() {
+                        println!("\nInstalled cursor themes:");
+                        for t in installed {
+                            let mark = if t == active.theme { "*" } else { " " };
+                            println!("  {mark} {t}");
+                        }
+                    }
+                }
+                "set" => {
+                    let current = CursorConfig::load_or_default(&dir);
+                    let target = match theme {
+                        Some(t) => t,
+                        None => {
+                            eprintln!("error: usage: vapour-cc cursor set <theme> [--size <px>]");
+                            std::process::exit(1);
+                        }
+                    };
+                    let px = size.unwrap_or(current.size);
+                    match CursorConfig::sanitized(&target, px)
+                        .and_then(|c| c.apply_to_dirs(&dir, &home).map(|w| (c, w)))
+                    {
+                        Ok((cfg, written)) => {
+                            cfg.apply_live();
+                            println!(
+                                "Cursor set to {} ({}px) across {} files",
+                                cfg.theme,
+                                cfg.size,
+                                written.len()
+                            );
+                        }
+                        Err(e) => {
+                            eprintln!("error: {e}");
+                            std::process::exit(1);
+                        }
+                    }
+                }
+                other => {
+                    eprintln!("error: unknown cursor action '{other}' (use list, get, or set)");
                     std::process::exit(1);
                 }
             }

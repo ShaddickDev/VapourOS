@@ -1,0 +1,5 @@
+# VapourOS Default Cursor Theme
+# Install Bibata via AUR: vpr -S bibata-cursor-theme-bin
+# Change anytime via: vapour-cc cursor list | vapour-cc cursor set <theme> [--size <px>]
+theme = "Bibata-Modern-Ice"
+size = 24

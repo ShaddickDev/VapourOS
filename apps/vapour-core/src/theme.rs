@@ -827,6 +827,186 @@ pub fn read_wallpaper_mode(config_dir: &Path) -> WallpaperMode {
     WallpaperMode::Still
 }
 
+/// Default VapourOS cursor theme (provided by AUR package `bibata-cursor-theme-bin`).
+pub const DEFAULT_CURSOR_THEME: &str = "Bibata-Modern-Ice";
+pub const DEFAULT_CURSOR_SIZE: u16 = 24;
+pub const CURSOR_SIZES: &[u16] = &[16, 20, 24, 28, 32, 36, 48];
+
+/// Common Bibata cursor variants available from `bibata-cursor-theme-bin`.
+pub const BIBATA_VARIANTS: &[&str] = &[
+    "Bibata-Modern-Ice",
+    "Bibata-Modern-Classic",
+    "Bibata-Modern-Amber",
+    "Bibata-Original-Ice",
+    "Bibata-Original-Classic",
+    "Bibata-Original-Amber",
+];
+
+/// Persistent VapourOS cursor configuration synced across XCursor, Hyprcursor, GTK3/4, and `~/.icons/default`.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct CursorConfig {
+    pub theme: String,
+    pub size: u16,
+}
+
+impl Default for CursorConfig {
+    fn default() -> Self {
+        Self {
+            theme: DEFAULT_CURSOR_THEME.to_string(),
+            size: DEFAULT_CURSOR_SIZE,
+        }
+    }
+}
+
+impl CursorConfig {
+    pub fn sanitized(theme: &str, size: u16) -> Result<Self, String> {
+        let trimmed = theme.trim();
+        if trimmed.is_empty() {
+            return Err("cursor theme name cannot be empty".into());
+        }
+        if !trimmed
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+        {
+            return Err(format!(
+                "invalid cursor theme name '{trimmed}' (use letters, digits, '-', '_', or '.')"
+            ));
+        }
+        let clamped_size = size.clamp(12, 96);
+        Ok(Self {
+            theme: trimmed.to_string(),
+            size: clamped_size,
+        })
+    }
+
+    pub fn load_or_default(config_dir: &Path) -> Self {
+        let p = config_dir.join("vapour/cursor.toml");
+        if let Ok(raw) = fs::read_to_string(p) {
+            if let Ok(cfg) = toml::from_str::<Self>(&raw) {
+                if let Ok(clean) = Self::sanitized(&cfg.theme, cfg.size) {
+                    return clean;
+                }
+            }
+        }
+        Self::default()
+    }
+
+    pub fn save(&self, config_dir: &Path) -> Result<PathBuf, String> {
+        let p = config_dir.join("vapour/cursor.toml");
+        if let Some(parent) = p.parent() {
+            fs::create_dir_all(parent)
+                .map_err(|e| format!("failed to create {}: {e}", parent.display()))?;
+        }
+        let body = toml::to_string_pretty(self).map_err(|e| format!("toml encode failed: {e}"))?;
+        fs::write(
+            &p,
+            format!(
+                "# VapourOS Cursor Theme (default: Bibata via `vpr -S bibata-cursor-theme-bin`)\n{body}"
+            ),
+        )
+        .map_err(|e| format!("failed to write {}: {e}", p.display()))?;
+        Ok(p)
+    }
+
+    /// Writes cursor settings across VapourOS, `~/.icons/default`, GTK3/4, `environment.d`, and Hyprland.
+    pub fn apply_to_dirs(&self, config_dir: &Path, home_dir: &Path) -> Result<Vec<PathBuf>, String> {
+        let clean = Self::sanitized(&self.theme, self.size)?;
+        let mut written = Vec::new();
+        written.push(clean.save(config_dir)?);
+
+        let files: Vec<(PathBuf, String)> = vec![
+            (
+                home_dir.join(".icons/default/index.theme"),
+                format!(
+                    "[Icon Theme]\nName=Default\nComment=VapourOS Default Cursor\nInherits={}\n",
+                    clean.theme
+                ),
+            ),
+            (
+                config_dir.join("gtk-3.0/settings.ini"),
+                format!(
+                    "[Settings]\ngtk-cursor-theme-name={}\ngtk-cursor-theme-size={}\n",
+                    clean.theme, clean.size
+                ),
+            ),
+            (
+                config_dir.join("gtk-4.0/settings.ini"),
+                format!(
+                    "[Settings]\ngtk-cursor-theme-name={}\ngtk-cursor-theme-size={}\n",
+                    clean.theme, clean.size
+                ),
+            ),
+            (
+                config_dir.join("environment.d/vapour-cursor.conf"),
+                format!(
+                    "XCURSOR_THEME={}\nXCURSOR_SIZE={}\nHYPRCURSOR_THEME={}\nHYPRCURSOR_SIZE={}\n",
+                    clean.theme, clean.size, clean.theme, clean.size
+                ),
+            ),
+            (
+                config_dir.join("hypr/vapour-cursor.conf"),
+                format!(
+                    "# VapourOS cursor config (auto-managed by vapour-cc cursor)\n\
+                     env = XCURSOR_THEME,{}\n\
+                     env = XCURSOR_SIZE,{}\n\
+                     env = HYPRCURSOR_THEME,{}\n\
+                     env = HYPRCURSOR_SIZE,{}\n",
+                    clean.theme, clean.size, clean.theme, clean.size
+                ),
+            ),
+        ];
+
+        for (path, body) in files {
+            if let Some(parent) = path.parent() {
+                fs::create_dir_all(parent)
+                    .map_err(|e| format!("failed to create {}: {e}", parent.display()))?;
+            }
+            fs::write(&path, body)
+                .map_err(|e| format!("failed to write {}: {e}", path.display()))?;
+            written.push(path);
+        }
+        Ok(written)
+    }
+
+    /// Best-effort live reload on the active Wayland / GTK session.
+    pub fn apply_live(&self) {
+        let size_s = self.size.to_string();
+        let _ = std::process::Command::new("hyprctl")
+            .args(["setcursor", &self.theme, &size_s])
+            .status();
+        let _ = std::process::Command::new("gsettings")
+            .args(["set", "org.gnome.desktop.interface", "cursor-theme", &self.theme])
+            .status();
+        let _ = std::process::Command::new("gsettings")
+            .args(["set", "org.gnome.desktop.interface", "cursor-size", &size_s])
+            .status();
+    }
+}
+
+/// Discovers installed cursor themes (directories containing a `cursors/` subdirectory)
+/// across `/usr/share/icons`, `~/.local/share/icons`, and `~/.icons`.
+pub fn discover_cursor_themes(extra_roots: &[&Path]) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    let mut seen = std::collections::BTreeSet::new();
+    for root in extra_roots {
+        let Ok(entries) = fs::read_dir(root) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.join("cursors").is_dir() {
+                if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
+                    if name != "default" && seen.insert(name.to_string()) {
+                        found.push(name.to_string());
+                    }
+                }
+            }
+        }
+    }
+    found.sort();
+    found
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -933,5 +1113,53 @@ mod tests {
         assert_eq!(g.border_width, 2);
         assert_eq!(g.gaps_out, 20);
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn cursor_defaults_to_bibata_and_applies_custom_theme() {
+        let def = CursorConfig::default();
+        assert_eq!(def.theme, "Bibata-Modern-Ice");
+        assert_eq!(def.size, 24);
+        assert!(BIBATA_VARIANTS.contains(&def.theme.as_str()));
+        assert!(CursorConfig::sanitized("../bad", 24).is_err());
+
+        let base = std::env::temp_dir().join(format!("vapour-cursor-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let cfg_dir = base.join(".config");
+        let home_dir = base.clone();
+
+        let custom = CursorConfig::sanitized("Adwaita", 32).unwrap();
+        let written = custom.apply_to_dirs(&cfg_dir, &home_dir).unwrap();
+        assert_eq!(written.len(), 6);
+
+        let loaded = CursorConfig::load_or_default(&cfg_dir);
+        assert_eq!(loaded, custom);
+        assert!(fs::read_to_string(home_dir.join(".icons/default/index.theme"))
+            .unwrap()
+            .contains("Inherits=Adwaita"));
+        assert!(fs::read_to_string(cfg_dir.join("gtk-3.0/settings.ini"))
+            .unwrap()
+            .contains("gtk-cursor-theme-name=Adwaita"));
+        assert!(fs::read_to_string(cfg_dir.join("environment.d/vapour-cursor.conf"))
+            .unwrap()
+            .contains("HYPRCURSOR_SIZE=32"));
+
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn discover_cursor_themes_finds_valid_cursor_dirs() {
+        let base =
+            std::env::temp_dir().join(format!("vapour-cursor-discover-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(base.join("Bibata-Modern-Ice/cursors")).unwrap();
+        fs::create_dir_all(base.join("Breeze_Snow/cursors")).unwrap();
+        fs::create_dir_all(base.join("default/cursors")).unwrap();
+        fs::create_dir_all(base.join("Papirus")).unwrap(); // no cursors/ subdir
+
+        let found = discover_cursor_themes(&[base.as_path()]);
+        assert_eq!(found, vec!["Bibata-Modern-Ice", "Breeze_Snow"]);
+
+        let _ = fs::remove_dir_all(&base);
     }
 }
