@@ -92,48 +92,59 @@ enum Cmd {
 pub struct SettingsSection {
     pub id: &'static str,
     pub label: &'static str,
+    pub keywords: &'static str,
 }
 
 pub const SECTIONS: &[SettingsSection] = &[
     SettingsSection {
         id: "system",
         label: "System",
+        keywords: "kernel memory gpu uefi bios distro packages hardware",
     },
     SettingsSection {
         id: "appearance",
         label: "Appearance",
+        keywords: "theme wallpaper still live corners font right-click dionysus dark light",
     },
     SettingsSection {
         id: "bar",
         label: "Bar & Dock",
+        keywords: "waybar noctalia dock auto-hide clock osd lock blur clipboard position style",
     },
     SettingsSection {
         id: "effects",
         label: "Effects",
+        keywords: "vapourwc layout blur shadows dim animations gaps vrr adaptive sync",
     },
     SettingsSection {
         id: "display",
         label: "Display & Sound",
+        keywords: "compositor night light gamma pipewire audio wifi bluetooth network",
     },
     SettingsSection {
         id: "input",
         label: "Input",
+        keywords: "mouse touchpad keyboard pointer accel natural scroll tap repeat",
     },
     SettingsSection {
         id: "apps",
         label: "Apps",
+        keywords: "packages inventory remove uninstall flatpak pacman aur",
     },
     SettingsSection {
         id: "safety",
         label: "Safety & Backups",
+        keywords: "snapshots snapper rollback firewall nftables apparmor vprboot installer",
     },
     SettingsSection {
         id: "gaming",
         label: "Gaming",
+        keywords: "steam proton ntsync max_map_count graphics vulkan vapourised",
     },
     SettingsSection {
         id: "ai",
         label: "AI Setup",
+        keywords: "ollama llama odysseus ajax local cloud api key microphone exec",
     },
 ];
 
@@ -155,6 +166,8 @@ pub struct CcApp {
     pub cached_preview: Option<RemovalPreview>,
     pub remove_confirm: String,
     pub removing: bool,
+    pub searching: bool,
+    pub search_query: String,
     pub status: String,
 }
 
@@ -202,8 +215,28 @@ impl CcApp {
             cached_preview,
             remove_confirm: String::new(),
             removing: false,
-            status: "↑/↓ Move   ·   Enter Apply   ·   Tab Switch section   ·   Esc Close".into(),
+            searching: false,
+            search_query: String::new(),
+            status: "↑/↓ Move   ·   Enter Apply   ·   Tab Section   ·   / Search   ·   Esc Close"
+                .into(),
         }
+    }
+
+    pub fn filtered_sections(&self) -> Vec<usize> {
+        let q = self.search_query.trim().to_ascii_lowercase();
+        if q.is_empty() {
+            return (0..SECTIONS.len()).collect();
+        }
+        SECTIONS
+            .iter()
+            .enumerate()
+            .filter(|(_, s)| {
+                s.label.to_ascii_lowercase().contains(&q)
+                    || s.id.contains(&q)
+                    || s.keywords.contains(&q)
+            })
+            .map(|(i, _)| i)
+            .collect()
     }
 
     fn refresh_preview(&mut self) {
@@ -265,10 +298,73 @@ impl CcApp {
             return false;
         }
 
+        if self.searching {
+            match code {
+                KeyCode::Esc => {
+                    self.searching = false;
+                    self.search_query.clear();
+                    self.status = "Search cleared".into();
+                }
+                KeyCode::Enter => {
+                    self.searching = false;
+                    let matches = self.filtered_sections();
+                    self.status = if matches.is_empty() {
+                        "No matching sections — press / to search again".into()
+                    } else {
+                        format!(
+                            "Showing {} matching section(s) — Esc or / to adjust",
+                            matches.len()
+                        )
+                    };
+                }
+                KeyCode::Backspace => {
+                    self.search_query.pop();
+                    if let Some(&first) = self.filtered_sections().first() {
+                        self.cat = first;
+                    }
+                }
+                KeyCode::Char(c) => {
+                    self.search_query.push(c);
+                    if let Some(&first) = self.filtered_sections().first() {
+                        self.cat = first;
+                    }
+                }
+                _ => {}
+            }
+            return false;
+        }
+
         match code {
-            KeyCode::Char('q') | KeyCode::Esc => return true,
-            KeyCode::Tab => self.cat = (self.cat + 1) % SECTIONS.len(),
-            KeyCode::BackTab => self.cat = (self.cat + SECTIONS.len() - 1) % SECTIONS.len(),
+            KeyCode::Char('q') => return true,
+            KeyCode::Esc => {
+                if !self.search_query.is_empty() {
+                    self.search_query.clear();
+                    self.status = "Search cleared".into();
+                    return false;
+                }
+                return true;
+            }
+            KeyCode::Char('/') => {
+                self.searching = true;
+                self.status = "Type to filter sections · Enter done · Esc clear".into();
+                return false;
+            }
+            KeyCode::Tab => {
+                let vis = self.filtered_sections();
+                if let Some(pos) = vis.iter().position(|&i| i == self.cat) {
+                    self.cat = vis[(pos + 1) % vis.len()];
+                } else if let Some(&first) = vis.first() {
+                    self.cat = first;
+                }
+            }
+            KeyCode::BackTab => {
+                let vis = self.filtered_sections();
+                if let Some(pos) = vis.iter().position(|&i| i == self.cat) {
+                    self.cat = vis[(pos + vis.len() - 1) % vis.len()];
+                } else if let Some(&last) = vis.last() {
+                    self.cat = last;
+                }
+            }
             KeyCode::Down | KeyCode::Char('j') => match self.cat {
                 1 => {
                     let count = visible_themes(self.ai.ajax_enabled).len();
