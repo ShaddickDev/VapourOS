@@ -1,0 +1,125 @@
+namespace vapour_boot
+
+// Native, Plymouth-independent vpr-boot / vpr-splash theme manager model in Blood.
+// Mirrors apps/vapour-core/src/vprboot.rs and ship/vapour-rice/apps/vapour-rice/vpr-boot-theme.sexp.
+
+pub const VPR_ISO_PLATES_DIR: str = "/usr/share/vapour/plates"
+pub const VPR_SPLASH_THEMES_DIR: str = "/usr/share/vapour/boot/themes"
+pub const VPR_SPLASH_INITIAL_VEIL_PERMILLE: u64 = 550
+pub const VPR_SPLASH_EMBLEM_FADE_START_PERMILLE: u64 = 720
+
+@derive(Copy, Eq, Show)
+pub enum VprComponent {
+    Vpr,
+    VprBoot,
+    VprSplash,
+    VprLock,
+    VprShot,
+    VprClip,
+    VprNotify,
+    VprPolkit,
+    VprPortal,
+    VprMedia,
+    VprPhoenix,
+    VprWc,
+    VprCc,
+    VprWall,
+}
+
+@derive(Copy, Eq, Show)
+pub enum VprBootStage {
+    BootMenu,
+    LuksUnlock,
+    SplashReveal,
+    DesktopHandoff,
+}
+
+@derive(Copy, Eq)
+pub struct VprSplashSpec {
+    pub initial_veil_permille: u64
+    pub emblem_fade_start_permille: u64
+    pub retain_frame: bool
+    pub loop_animation: bool
+    pub plymouth_independent: bool
+}
+
+pub fn default_vpr_splash_spec() -> VprSplashSpec {
+    VprSplashSpec {
+        initial_veil_permille: VPR_SPLASH_INITIAL_VEIL_PERMILLE,
+        emblem_fade_start_permille: VPR_SPLASH_EMBLEM_FADE_START_PERMILLE,
+        retain_frame: true,
+        loop_animation: false,
+        plymouth_independent: true,
+    }
+}
+
+pub fn vpr_component_name(comp: VprComponent) -> str {
+    match comp {
+        .Vpr => "vpr",
+        .VprBoot => "vpr-boot",
+        .VprSplash => "vpr-splash",
+        .VprLock => "vpr-lock",
+        .VprShot => "vpr-shot",
+        .VprClip => "vpr-clip",
+        .VprNotify => "vpr-notify",
+        .VprPolkit => "vpr-polkit",
+        .VprPortal => "vpr-portal",
+        .VprMedia => "vpr-media",
+        .VprPhoenix => "vpr-phoenix",
+        .VprWc => "vpr-wc",
+        .VprCc => "vpr-cc",
+        .VprWall => "vpr-wall",
+    }
+}
+
+pub fn vpr_boot_stage_index(stage: VprBootStage) -> u32 {
+    match stage {
+        .BootMenu => 1,
+        .LuksUnlock => 2,
+        .SplashReveal => 3,
+        .DesktopHandoff => 4,
+    }
+}
+
+pub fn vpr_boot_stage_label(stage: VprBootStage) -> str {
+    match stage {
+        .BootMenu => "vpr-boot",
+        .LuksUnlock => "LUKS unlock",
+        .SplashReveal => "vpr-splash reveal",
+        .DesktopHandoff => "Desktop",
+    }
+}
+
+pub fn clamp_progress_permille(progress_permille: u64) -> u64 {
+    if progress_permille > 1000 { 1000 } else { progress_permille }
+}
+
+pub fn veil_opacity_permille(progress_permille: u64) -> u64 {
+    let p: u64 = clamp_progress_permille(progress_permille)
+    let inv: u64 = 1000 - p
+    let inv_cubed: u64 = inv * inv * inv
+    (VPR_SPLASH_INITIAL_VEIL_PERMILLE * inv_cubed) / 1000000000
+}
+
+pub fn emblem_opacity_permille(progress_permille: u64) -> u64 {
+    let p: u64 = clamp_progress_permille(progress_permille)
+    if p <= VPR_SPLASH_EMBLEM_FADE_START_PERMILLE {
+        return 1000
+    }
+    if p >= 1000 {
+        return 0
+    }
+    let span: u64 = 1000 - VPR_SPLASH_EMBLEM_FADE_START_PERMILLE
+    let rem: u64 = 1000 - p
+    let rem_cubed: u64 = rem * rem * rem
+    let span_cubed: u64 = span * span * span
+    (1000 * rem_cubed) / span_cubed
+}
+
+pub fn valid_vpr_splash_spec(spec: VprSplashSpec) -> bool {
+    spec.plymouth_independent
+        && spec.retain_frame
+        && !spec.loop_animation
+        && spec.initial_veil_permille <= 1000
+        && spec.emblem_fade_start_permille < 1000
+}

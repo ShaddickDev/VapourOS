@@ -1,0 +1,37 @@
+namespace vapour_boot
+
+test "universal vpr component names match Rust and Ship" {
+    assert vpr_component_name(.Vpr) == "vpr"
+    assert vpr_component_name(.VprBoot) == "vpr-boot"
+    assert vpr_component_name(.VprSplash) == "vpr-splash"
+    assert vpr_component_name(.VprLock) == "vpr-lock"
+    assert vpr_component_name(.VprWc) == "vpr-wc"
+    assert vpr_component_name(.VprCc) == "vpr-cc"
+    assert vpr_component_name(.VprPhoenix) == "vpr-phoenix"
+}
+
+test "vpr boot stages are ordered 1 to 4 without Plymouth" {
+    assert vpr_boot_stage_index(.BootMenu) == 1
+    assert vpr_boot_stage_index(.LuksUnlock) == 2
+    assert vpr_boot_stage_index(.SplashReveal) == 3
+    assert vpr_boot_stage_index(.DesktopHandoff) == 4
+    assert vpr_boot_stage_label(.SplashReveal) == "vpr-splash reveal"
+}
+
+test "vpr splash spec is Plymouth-independent and single-pass" {
+    let spec = default_vpr_splash_spec()
+    assert valid_vpr_splash_spec(spec)
+    assert VPR_ISO_PLATES_DIR == "/usr/share/vapour/plates"
+    assert VPR_SPLASH_THEMES_DIR == "/usr/share/vapour/boot/themes"
+}
+
+test "vpr splash reveal math matches Rust kernel" {
+    assert veil_opacity_permille(0) == 550
+    assert veil_opacity_permille(500) == 68
+    assert veil_opacity_permille(1000) == 0
+    assert veil_opacity_permille(1400) == 0
+    assert emblem_opacity_permille(0) == 1000
+    assert emblem_opacity_permille(720) == 1000
+    assert emblem_opacity_permille(860) < 200
+    assert emblem_opacity_permille(1000) == 0
+}
