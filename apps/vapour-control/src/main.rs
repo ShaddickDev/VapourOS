@@ -15,9 +15,13 @@ use vapour_core::inventory::{
     confirm_exact_name, preview_removal, scan_inventory, ComponentEntry, RemovalPreview,
 };
 use vapour_core::noctalia::NoctaliaConfig;
+use vapour_core::omarchy_theme::{
+    apply_imported_theme, install_omarchy_theme, list_installed_omarchy_themes, AgentKind,
+};
 use vapour_core::theme::{
-    apply_theme_full, read_active_theme, read_wallpaper_mode, theme_or_default, user_config_dir,
-    visible_themes, RiceGeometry, WallpaperMode, BAR_EDGES, BAR_STYLES, NERD_FONTS, THEMES,
+    apply_theme_full, find_theme, read_active_theme, read_wallpaper_mode, theme_or_default,
+    user_config_dir, visible_themes, RiceGeometry, WallpaperMode, BAR_EDGES, BAR_STYLES,
+    NERD_FONTS, THEMES,
 };
 use vapour_core::vapourwc::VapourWcConfig;
 
@@ -44,6 +48,21 @@ enum Cmd {
     Inventory,
     /// Apply a VapourOS rice theme across GTK3/4, Qt, foot, fuzzel, mako, starship & Noctalia
     ApplyTheme { slug: String },
+    /// Import any Omarchy theme (local dir, owner/repo, or https://github.com/...) with optional AI agent enrichment
+    ImportOmarchy {
+        source: String,
+        #[arg(long, default_value = "auto")]
+        agent: String,
+        #[arg(
+            long,
+            default_value_t = true,
+            num_args = 0..=1,
+            default_missing_value = "true"
+        )]
+        apply: bool,
+    },
+    /// List all built-in VapourOS themes and imported Omarchy themes
+    ListThemes,
     /// Sync Noctalia settings.toml with the active VapourOS theme, geometry & vapourwc
     NoctaliaSync,
     /// Sync vapourwc.toml, geometry.toml, and Noctalia settings together
@@ -618,26 +637,154 @@ fn main() {
             }
         }
         Some(Cmd::ApplyTheme { slug }) => {
-            let pal = theme_or_default(&slug);
             let dir = user_config_dir();
-            let mode = read_wallpaper_mode(&dir);
-            let geom = RiceGeometry::load_or_default(&dir);
-            match apply_theme_full(&dir, pal, mode, &geom) {
-                Ok(files) => {
-                    let mut n = NoctaliaConfig::load_or_default(&dir, pal);
-                    n.sync_theme(pal);
-                    n.sync_geometry(&geom);
-                    let _ = n.save(&dir);
+            if let Some(pal) = find_theme(&slug) {
+                let mode = read_wallpaper_mode(&dir);
+                let geom = RiceGeometry::load_or_default(&dir);
+                match apply_theme_full(&dir, pal, mode, &geom) {
+                    Ok(files) => {
+                        let mut n = NoctaliaConfig::load_or_default(&dir, pal);
+                        n.sync_theme(pal);
+                        n.sync_geometry(&geom);
+                        let _ = n.save(&dir);
+                        println!(
+                            "Applied `{}` ({}, {} files + Noctalia)",
+                            pal.title,
+                            mode.as_str(),
+                            files.len()
+                        );
+                    }
+                    Err(e) => {
+                        eprintln!("error: {e}");
+                        std::process::exit(1);
+                    }
+                }
+            } else if let Some(imported) = list_installed_omarchy_themes(&dir)
+                .into_iter()
+                .find(|t| t.slug.eq_ignore_ascii_case(&slug))
+            {
+                match apply_imported_theme(&dir, &imported) {
+                    Ok(files) => {
+                        println!(
+                            "Applied Omarchy theme `{}` ({}, {} files + Noctalia)",
+                            imported.title,
+                            imported.slug,
+                            files.len()
+                        );
+                    }
+                    Err(e) => {
+                        eprintln!("error: {e}");
+                        std::process::exit(1);
+                    }
+                }
+            } else {
+                let pal = theme_or_default(&slug);
+                let mode = read_wallpaper_mode(&dir);
+                let geom = RiceGeometry::load_or_default(&dir);
+                match apply_theme_full(&dir, pal, mode, &geom) {
+                    Ok(files) => {
+                        let mut n = NoctaliaConfig::load_or_default(&dir, pal);
+                        n.sync_theme(pal);
+                        n.sync_geometry(&geom);
+                        let _ = n.save(&dir);
+                        println!(
+                            "Applied `{}` ({}, {} files + Noctalia)",
+                            pal.title,
+                            mode.as_str(),
+                            files.len()
+                        );
+                    }
+                    Err(e) => {
+                        eprintln!("error: {e}");
+                        std::process::exit(1);
+                    }
+                }
+            }
+        }
+        Some(Cmd::ImportOmarchy {
+            source,
+            agent,
+            apply,
+        }) => {
+            let dir = user_config_dir();
+            let agent_kind = AgentKind::parse(&agent);
+            match install_omarchy_theme(&source, &dir, agent_kind, apply) {
+                Ok(theme) => {
                     println!(
-                        "Applied `{}` ({}, {} files + Noctalia)",
-                        pal.title,
-                        mode.as_str(),
-                        files.len()
+                        "Imported Omarchy theme `{}` ({}) via {} agent",
+                        theme.title, theme.slug, theme.agent_used
+                    );
+                    println!(
+                        "  Palette:   bg={} surface={} fg={} accent={} alt={} urgent={}",
+                        theme.bg,
+                        theme.surface,
+                        theme.fg,
+                        theme.accent,
+                        theme.accent_alt,
+                        theme.urgent
+                    );
+                    if let Some(wp) = &theme.wallpaper_path {
+                        println!("  Wallpaper: {wp}");
+                    }
+                    if theme.waybar_css.is_some() {
+                        println!("  Waybar:    bundled style.css detected");
+                    }
+                    println!(
+                        "  Status:    {}",
+                        if apply {
+                            "saved and applied across VapourOS desktop targets"
+                        } else {
+                            "saved to ~/.config/vapour/themes/"
+                        }
                     );
                 }
                 Err(e) => {
                     eprintln!("error: {e}");
                     std::process::exit(1);
+                }
+            }
+        }
+        Some(Cmd::ListThemes) => {
+            let dir = user_config_dir();
+            let active_slug = std::fs::read_to_string(dir.join("vapour/theme"))
+                .map(|s| s.trim().to_string())
+                .unwrap_or_else(|_| read_active_theme(&dir).slug.to_string());
+            println!("Built-in VapourOS Themes:");
+            for t in THEMES {
+                let marker = if t.slug.eq_ignore_ascii_case(&active_slug) {
+                    "*"
+                } else {
+                    " "
+                };
+                println!(
+                    "  {marker} {:18} {:14} {}  bg={} accent={}",
+                    t.slug,
+                    t.title,
+                    if t.is_dark { "dark " } else { "light" },
+                    t.bg,
+                    t.accent
+                );
+            }
+            let imported = list_installed_omarchy_themes(&dir);
+            println!("\nImported Omarchy Themes ({}):", imported.len());
+            if imported.is_empty() {
+                println!("  (none — install with `vapour-cc import-omarchy <owner/repo|path>`)");
+            } else {
+                for t in imported {
+                    let marker = if t.slug.eq_ignore_ascii_case(&active_slug) {
+                        "*"
+                    } else {
+                        " "
+                    };
+                    println!(
+                        "  {marker} {:18} {:14} {}  bg={} accent={}  [agent: {}]",
+                        t.slug,
+                        t.title,
+                        if t.is_dark { "dark " } else { "light" },
+                        t.bg,
+                        t.accent,
+                        t.agent_used
+                    );
                 }
             }
         }

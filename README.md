@@ -1,8 +1,10 @@
 <p align="center">
-  <img src="packages/vapour-render/logo-readme-512.png" alt="VapourOS mark: layered phoenix wings sweeping from Ship blue through Rust copper to Blood red tips" width="120" height="120">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="packages/vapour-render/logo-wordmark-512.png">
+    <source media="(prefers-color-scheme: light)" srcset="packages/vapour-render/logo-wordmark-light-512.png">
+    <img src="packages/vapour-render/logo-wordmark-512.png" alt="VapourOS logo: Ship-Rust-Blood phoenix wings above the VapourOS wordmark" width="220">
+  </picture>
 </p>
-
-<h1 align="center">VapourOS</h1>
 
 <p align="center">
   <strong>Opinionated Arch Linux <code>x86_64</code> desktop, standalone Control Centre &amp; independent installer.</strong>
@@ -80,9 +82,11 @@ All **7 themes** ship distinct high-contrast palettes, tailored 16-color ANSI se
 | **Dionysus** *(Ajax)* | Dark | `#282c34` | `#61afef` | `#56b6c2` | `stardust.jpg` | `nebula-drift` | 24 Hz |
 
 ```sh
-vapour-cc apply-theme lilywater   # sync all 11 rice targets + Noctalia
-vapour-cc apply-theme dionysus    # apply PewDiePie Dionysus palette, bracketed Waybar & Cava
-vapour-cc wallpaper live          # switch to low-overhead live mode (or: still)
+vapour-cc apply-theme lilywater                      # sync all 11 rice targets + Noctalia
+vapour-cc apply-theme dionysus                       # apply PewDiePie Dionysus palette, bracketed Waybar & Cava
+vapour-cc import-omarchy owner/omarchy-theme --agent auto  # import any Omarchy theme via AI agent (odysseus|ollama|claude|codex|none)
+vapour-cc list-themes                                # list built-in & imported Omarchy themes
+vapour-cc wallpaper live                             # switch to low-overhead live mode (or: still)
 ```
 
 ---
