@@ -9,7 +9,9 @@
 </p>
 
 <p align="center">
-  <a href="#architecture"><img src="https://img.shields.io/badge/VapourOS-v2.0.0-cf1020?style=flat-square" alt="VapourOS"></a>
+  <a href="#architecture"><img src="https://img.shields.io/badge/Blood-90.3%25%20(483%20files)-cf1020?style=flat-square" alt="Blood 90.3%"></a>
+  <a href="apps/"><img src="https://img.shields.io/badge/Rust-8.7%25%20(12%20files)-dea584?style=flat-square&logo=rust&logoColor=white" alt="Rust 8.7%"></a>
+  <a href="ship/vapour-rice/"><img src="https://img.shields.io/badge/Ship-vapour--rice-58a6ff?style=flat-square" alt="Ship"></a>
   <a href="#themes-live--still"><img src="https://img.shields.io/badge/Themes-7%20Live%20%2B%20Still-e2b46b?style=flat-square" alt="7 Live & Still Themes"></a>
   <a href="#control-centre-vapour-cc"><img src="https://img.shields.io/badge/Control%20Centre-vapour--cc-69c9c4?style=flat-square" alt="Control Centre"></a>
   <a href="#install"><img src="https://img.shields.io/badge/Arch%20Linux-x86__64-1793d1?style=flat-square" alt="Arch Linux"></a>
