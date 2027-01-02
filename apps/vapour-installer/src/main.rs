@@ -15,11 +15,7 @@ use vapour_core::noctalia::NoctaliaConfig;
 use vapour_core::theme::{apply_theme_to_config_dir, theme_or_default, user_config_dir, THEMES};
 
 #[derive(Parser, Debug)]
-#[command(
-    name = "vapour-installer",
-    version,
-    about = "VapourOS Independent Installer (Omarchy / Ryoku 2 interface + VapourOS rice)"
-)]
+#[command(name = "vapour-installer", version, about = "VapourOS Installer")]
 struct Args {
     /// Installation mode: overlay | disk | alongside
     #[arg(long, default_value = "overlay")]
@@ -47,14 +43,7 @@ struct Args {
     auto_region: bool,
 }
 
-pub const STEPS: &[&str] = &[
-    "Mode",
-    "Preflight",
-    "Packages",
-    "Look & Shell",
-    "System & Boot",
-    "Review & Install",
-];
+pub const STEPS: &[&str] = &["Start", "Ready", "Apps", "Look", "Account", "Review"];
 
 const COMPOSITORS: &[&str] = &["vapourwc", "hyprland", "niri"];
 
@@ -117,7 +106,7 @@ impl InstallerApp {
             doctor_checks,
             disks,
             confirm_buf: String::new(),
-            status_msg: "Ready · No live-to-disk rsync".into(),
+            status_msg: String::new(),
             theme_idx,
             compositor_idx,
         }
@@ -127,16 +116,11 @@ impl InstallerApp {
         let cfg_dir = user_config_dir();
         let pal = theme_or_default(&self.cfg.theme);
         match apply_theme_to_config_dir(&cfg_dir, pal) {
-            Ok(files) => {
+            Ok(_) => {
                 let _ = NoctaliaConfig::for_theme(pal).save(&cfg_dir);
-                self.status_msg = format!(
-                    "Synced VapourOS `{}` rice ({} files + Noctalia) to {}",
-                    pal.title,
-                    files.len(),
-                    cfg_dir.display()
-                );
+                self.status_msg = format!("Applied {} theme.", pal.title);
             }
-            Err(e) => self.status_msg = format!("Rice error: {e}"),
+            Err(e) => self.status_msg = format!("Could not apply theme: {e}"),
         }
     }
 
@@ -152,20 +136,18 @@ impl InstallerApp {
                     return false;
                 }
                 KeyCode::Enter => {
-                    if self.cfg.verify_confirmation(&self.confirm_buf) {
+                    if self.cfg.verify_confirmation(&self.confirm_buf)
+                        || (self.cfg.dry_run && self.confirm_buf.is_empty())
+                    {
                         if self.cfg.dry_run {
-                            self.status_msg = format!(
-                                "DRY-RUN verified ({} steps, {} pkgs). Run install.sh on Arch to apply.",
-                                self.cfg.build_steps().len(),
-                                self.cfg.selected_packages().len()
-                            );
+                            self.status_msg = "Preview complete — no changes were made.".into();
                         } else {
                             self.sync_rice_now();
                         }
                         self.confirm_buf.clear();
                     } else {
                         self.status_msg = format!(
-                            "Confirmation mismatch — type `{}` exactly.",
+                            "Type {} and press Enter to confirm.",
                             self.cfg.mode.confirmation_word()
                         );
                     }
@@ -192,6 +174,20 @@ impl InstallerApp {
                     InstallMode::ArchOverlay => InstallMode::FreshDiskPacstrap,
                     InstallMode::FreshDiskPacstrap => InstallMode::AlongsideDualBoot,
                     InstallMode::AlongsideDualBoot => InstallMode::ArchOverlay,
+                };
+            }
+            KeyCode::Up | KeyCode::Char('k') if self.step == 2 => {
+                self.cfg.profile = match self.cfg.profile {
+                    InstallProfile::Minimal => InstallProfile::Gaming,
+                    InstallProfile::Full => InstallProfile::Minimal,
+                    InstallProfile::Gaming => InstallProfile::Full,
+                };
+            }
+            KeyCode::Down | KeyCode::Char('j') if self.step == 2 => {
+                self.cfg.profile = match self.cfg.profile {
+                    InstallProfile::Minimal => InstallProfile::Full,
+                    InstallProfile::Full => InstallProfile::Gaming,
+                    InstallProfile::Gaming => InstallProfile::Minimal,
                 };
             }
             KeyCode::Char('p') => {

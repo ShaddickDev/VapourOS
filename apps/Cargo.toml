@@ -6,6 +6,7 @@ members = [
     "vapour-control",
     "vapour-walld",
     "vpr-media",
+    "vapour-welcome",
 ]
 
 [workspace.package]

@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=VapourOS Cinematic
+Description=Continuous, non-looping Vapour-Boot to desktop wallpaper handoff
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/vapour-cinematic
+ScriptFile=/usr/share/plymouth/themes/vapour-cinematic/vapour-cinematic.script

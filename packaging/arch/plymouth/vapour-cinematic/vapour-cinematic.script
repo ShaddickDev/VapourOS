@@ -1,0 +1,107 @@
+// VapourOS Cinematic Plymouth Theme (Stardust / stardust)
+// Continuous, single-pass, non-looping transition from vprboot plate to pure desktop wallpaper.
+// Hand off with: plymouth quit --retain-splash
+
+Window.SetBackgroundTopColor(0.0431, 0.0510, 0.0784);
+Window.SetBackgroundBottomColor(0.0431, 0.0510, 0.0784);
+
+screen_w = Window.GetWidth();
+screen_h = Window.GetHeight();
+
+wallpaper_img = Image("wallpaper.jpg");
+wallpaper_sprite = NULL;
+if (wallpaper_img) {
+    wallpaper_scaled = wallpaper_img.Scale(screen_w, screen_h);
+    wallpaper_sprite = Sprite(wallpaper_scaled);
+    wallpaper_sprite.SetPosition(0, 0, 0);
+    wallpaper_sprite.SetOpacity(1.0);
+}
+
+veil_img = Image("veil.png");
+veil_sprite = NULL;
+if (veil_img) {
+    veil_sprite = Sprite(veil_img.Scale(screen_w, screen_h));
+    veil_sprite.SetPosition(0, 0, 10);
+    veil_sprite.SetOpacity(0.55);
+} else if (wallpaper_sprite) {
+    wallpaper_sprite.SetOpacity(0.45);
+}
+
+emblem_img = Image("emblem.png");
+emblem_sprite = NULL;
+if (emblem_img) {
+    emblem_sprite = Sprite(emblem_img);
+    emblem_sprite.SetPosition(
+        (screen_w - emblem_img.GetWidth()) / 2,
+        (screen_h - emblem_img.GetHeight()) / 2,
+        20
+    );
+    emblem_sprite.SetOpacity(1.0);
+}
+
+// Monotonic non-looping progress state: 0.0 -> 1.0, locked at 1.0 once reached.
+clamped = 0.0;
+
+fun advance_progress(target) {
+    if (target < 0.0) target = 0.0;
+    if (target > 1.0) target = 1.0;
+    if (target > clamped) {
+        clamped = target;
+    }
+    if (clamped >= 1.0) {
+        clamped = 1.0;
+    }
+}
+
+fun render_frame() {
+    inv = 1.0 - clamped;
+    ease_out = 1.0 - (inv * inv * inv);
+    veil_opacity = 0.55 * (1.0 - ease_out);
+    if (clamped >= 1.0) {
+        veil_opacity = 0.0;
+    }
+
+    if (clamped <= 0.72) {
+        emblem_opacity = 1.0;
+    } else {
+        phase = (clamped - 0.72) / 0.28;
+        if (phase > 1.0) phase = 1.0;
+        phase_inv = 1.0 - phase;
+        phase_ease = 1.0 - (phase_inv * phase_inv * phase_inv);
+        emblem_opacity = 1.0 - phase_ease;
+    }
+    if (clamped >= 1.0) {
+        emblem_opacity = 0.0;
+    }
+
+    if (veil_sprite) {
+        veil_sprite.SetOpacity(veil_opacity);
+    } else if (wallpaper_sprite) {
+        wallpaper_sprite.SetOpacity(1.0 - veil_opacity);
+    }
+    if (emblem_sprite) {
+        emblem_sprite.SetOpacity(emblem_opacity);
+    }
+}
+
+fun boot_progress_callback(duration, progress) {
+    advance_progress(progress);
+    render_frame();
+}
+
+fun refresh_callback() {
+    if (clamped < 1.0) {
+        advance_progress(clamped + 0.008);
+        render_frame();
+    }
+}
+
+fun quit_callback() {
+    clamped = 1.0;
+    render_frame();
+}
+
+Plymouth.SetBootProgressFunction(boot_progress_callback);
+Plymouth.SetRefreshFunction(refresh_callback);
+Plymouth.SetQuitFunction(quit_callback);
+render_frame();

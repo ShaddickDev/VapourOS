@@ -733,6 +733,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "vapour-welcome"
+version = "2.1.0"
+dependencies = [
+ "clap",
+ "crossterm",
+ "ratatui",
+ "vapour-core",
+]
+
+[[package]]
 name = "vpr-media"
 version = "2.1.0"
 dependencies = [

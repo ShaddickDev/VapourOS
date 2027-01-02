@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Welcome to VapourOS
+Comment=First-time setup and quick tour for VapourOS
+Exec=foot -T "Welcome to VapourOS" vapour-welcome
+Icon=preferences-desktop
+Terminal=false
+Categories=System;Utility;
+X-GNOME-Autostart-enabled=true

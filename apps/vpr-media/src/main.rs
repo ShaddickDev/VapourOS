@@ -173,15 +173,24 @@ fn format_next_steps_card(device: &str, color: bool) -> String {
 #[command(
     name = "vpr-media",
     version,
-    about = "VapourOS Bootable Media Creator — download, verify SHA-256, flash USB safely & set up Secure Boot shim"
+    about = "Create a bootable VapourOS USB drive"
 )]
 struct Cli {
     #[command(subcommand)]
-    cmd: Cmd,
+    cmd: Option<Cmd>,
 }
 
 #[derive(Subcommand, Debug)]
 enum Cmd {
+    /// Guided setup: find a USB drive, download VapourOS, and write it safely (default)
+    Auto {
+        #[arg(long, default_value = DEFAULT_RELEASE_TAG)]
+        tag: String,
+        #[arg(long, default_value = ".")]
+        out: PathBuf,
+        #[arg(long)]
+        dry_run: bool,
+    },
     /// List removable USB/block devices detected on this machine
     List,
     /// Download the official VapourOS ISO + SHA256SUMS.txt over HTTPS and verify checksum
@@ -875,9 +884,431 @@ fn shim_setup(apply: bool, dry_run: bool) -> Result<(), String> {
     Ok(())
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct UsbDrive {
+    device: String,
+    name: String,
+    size_bytes: u64,
+}
+
+#[allow(dead_code)]
+fn parse_lsblk_usb_lines(output: &str) -> Vec<UsbDrive> {
+    let mut drives = Vec::new();
+    for line in output.lines() {
+        let tokens: Vec<&str> = line.split_whitespace().collect();
+        if tokens.len() < 4 {
+            continue;
+        }
+        let dev_name = tokens[0];
+        if dev_name.starts_with("loop")
+            || dev_name.starts_with("nvme")
+            || dev_name.starts_with("dm-")
+        {
+            continue;
+        }
+        let Ok(size_bytes) = tokens[1].parse::<u64>() else {
+            continue;
+        };
+        if size_bytes == 0 {
+            continue;
+        }
+        // `lsblk -dn -b -o NAME,SIZE,TRAN,RM,RO,MODEL` may leave TRAN blank on some devices.
+        let (rm, ro, model_tokens) = if tokens.len() >= 5
+            && matches!(tokens[3], "0" | "1")
+            && matches!(tokens[4], "0" | "1")
+            && !matches!(tokens[2], "0" | "1")
+        {
+            (tokens[3], tokens[4], &tokens[5..])
+        } else if matches!(tokens[2], "0" | "1") && matches!(tokens[3], "0" | "1") {
+            (tokens[2], tokens[3], &tokens[4..])
+        } else {
+            continue;
+        };
+        if rm != "1" || ro != "0" {
+            continue;
+        }
+        let model = model_tokens.join(" ");
+        let name = if model.trim().is_empty() {
+            "USB Drive".to_string()
+        } else {
+            model.trim().to_string()
+        };
+        drives.push(UsbDrive {
+            device: format!("/dev/{dev_name}"),
+            name,
+            size_bytes,
+        });
+    }
+    drives
+}
+
+#[allow(dead_code)]
+fn parse_windows_usb_lines(output: &str) -> Vec<UsbDrive> {
+    let mut drives = Vec::new();
+    for line in output.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let mut parts = trimmed.splitn(3, '|');
+        let Some(num) = parts.next().map(str::trim) else {
+            continue;
+        };
+        let Some(size_str) = parts.next().map(str::trim) else {
+            continue;
+        };
+        let friendly = parts.next().map(str::trim).unwrap_or("");
+        if num.is_empty() || !num.bytes().all(|b| b.is_ascii_digit()) || num == "0" {
+            continue;
+        }
+        let Ok(size_bytes) = size_str.parse::<u64>() else {
+            continue;
+        };
+        if size_bytes == 0 {
+            continue;
+        }
+        let name = if friendly.is_empty() {
+            "USB Drive".to_string()
+        } else {
+            friendly.to_string()
+        };
+        drives.push(UsbDrive {
+            device: format!("\\\\.\\PhysicalDrive{num}"),
+            name,
+            size_bytes,
+        });
+    }
+    drives
+}
+
+#[cfg(target_os = "linux")]
+fn detect_usb_drives() -> Result<Vec<UsbDrive>, String> {
+    let out = Command::new("lsblk")
+        .args(["-dn", "-b", "-o", "NAME,SIZE,TRAN,RM,RO,MODEL"])
+        .output()
+        .map_err(|e| format!("Could not scan for USB drives: {e}"))?;
+    if !out.status.success() {
+        return Err("Could not scan for USB drives on this system.".into());
+    }
+    Ok(parse_lsblk_usb_lines(&String::from_utf8_lossy(&out.stdout)))
+}
+
+#[cfg(target_os = "windows")]
+fn detect_usb_drives() -> Result<Vec<UsbDrive>, String> {
+    let out = Command::new("powershell")
+        .args([
+            "-NoProfile",
+            "-Command",
+            "Get-Disk | Where-Object {$_.BusType -eq 'USB' -and -not $_.IsBoot -and -not $_.IsSystem} | ForEach-Object { \"$($_.Number)|$($_.Size)|$($_.FriendlyName)\" }",
+        ])
+        .output()
+        .map_err(|e| format!("Could not scan for USB drives: {e}"))?;
+    if !out.status.success() {
+        return Err("Could not scan for USB drives on this system.".into());
+    }
+    Ok(parse_windows_usb_lines(&String::from_utf8_lossy(
+        &out.stdout,
+    )))
+}
+
+#[cfg(target_os = "macos")]
+fn detect_usb_drives() -> Result<Vec<UsbDrive>, String> {
+    let out = Command::new("diskutil")
+        .args(["list", "external", "physical"])
+        .output()
+        .map_err(|e| format!("Could not scan for USB drives: {e}"))?;
+    if !out.status.success() {
+        return Err("Could not scan for USB drives on this system.".into());
+    }
+    let mut drives = Vec::new();
+    for line in String::from_utf8_lossy(&out.stdout).lines() {
+        let trimmed = line.trim();
+        let Some(rest) = trimmed.strip_prefix("/dev/disk") else {
+            continue;
+        };
+        let suffix: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+        if suffix.is_empty() || suffix == "0" {
+            continue;
+        }
+        let info_target = format!("/dev/disk{suffix}");
+        let Ok(info) = Command::new("diskutil")
+            .args(["info", &info_target])
+            .output()
+        else {
+            continue;
+        };
+        if !info.status.success() {
+            continue;
+        }
+        let text = String::from_utf8_lossy(&info.stdout);
+        let name = text
+            .lines()
+            .find_map(|l| l.split_once("Device / Media Name:"))
+            .map(|(_, v)| v.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| "USB Drive".to_string());
+        let size_bytes = text
+            .lines()
+            .find(|l| l.contains("Disk Size:"))
+            .and_then(|l| l.find('(').map(|idx| &l[idx + 1..]))
+            .map(|s| {
+                s.chars()
+                    .take_while(|c| c.is_ascii_digit())
+                    .collect::<String>()
+            })
+            .and_then(|num| num.parse::<u64>().ok())
+            .unwrap_or(0);
+        if size_bytes > 0 {
+            drives.push(UsbDrive {
+                device: format!("/dev/rdisk{suffix}"),
+                name,
+                size_bytes,
+            });
+        }
+    }
+    Ok(drives)
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]
+fn detect_usb_drives() -> Result<Vec<UsbDrive>, String> {
+    Ok(Vec::new())
+}
+
+#[cfg(target_os = "linux")]
+fn mounted_sources_for_device(canon_device: &Path) -> Result<Vec<String>, String> {
+    let mounts = fs::read_to_string("/proc/mounts")
+        .map_err(|_| "Could not check whether the USB drive is currently in use.".to_string())?;
+    let dev_str = canon_device.to_string_lossy();
+    let dev_base = canon_device
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("");
+    let mut sources = Vec::new();
+    for line in mounts.lines() {
+        let src = line.split_whitespace().next().unwrap_or("");
+        if source_matches_device(src, dev_str.as_ref(), dev_base)
+            && !sources.iter().any(|s| s == src)
+        {
+            sources.push(src.to_string());
+        }
+    }
+    Ok(sources)
+}
+
+#[cfg(target_os = "linux")]
+fn prepare_drive_for_write(device: &str) -> Result<(), String> {
+    let canon =
+        fs::canonicalize(device).map_err(|e| format!("Could not locate `{device}`: {e}"))?;
+    let mounted = mounted_sources_for_device(&canon)?;
+    if mounted.is_empty() {
+        return Ok(());
+    }
+    println!("Unmounting {} before writing...", canon.display());
+    for src in &mounted {
+        let status = Command::new("umount").arg(src).status();
+        match status {
+            Ok(s) if s.success() => {}
+            _ => {
+                return Err(format!(
+                    "Could not unmount `{src}`. Close any open files or file manager windows using this USB drive, or run again with sudo."
+                ));
+            }
+        }
+    }
+    if is_mounted_linux(&canon) {
+        return Err(format!(
+            "`{}` is still in use. Close any open files using this USB drive and try again.",
+            canon.display()
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "macos")]
+fn prepare_drive_for_write(device: &str) -> Result<(), String> {
+    let suffix = device
+        .trim()
+        .strip_prefix("/dev/rdisk")
+        .or_else(|| device.trim().strip_prefix("/dev/disk"));
+    if let Some(num) = suffix {
+        let target = format!("/dev/disk{num}");
+        println!("Unmounting {target} before writing...");
+        let status = Command::new("diskutil")
+            .args(["unmountDisk", &target])
+            .status();
+        match status {
+            Ok(s) if s.success() => {}
+            _ => {
+                return Err(format!(
+                    "Could not unmount `{target}`. Close any Finder windows using this USB drive and try again."
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+fn prepare_drive_for_write(_device: &str) -> Result<(), String> {
+    // On Windows, never auto-force Clear-Disk or offline without explicit user action;
+    // fail-closed safety checks in flash_iso remain enforced.
+    Ok(())
+}
+
+fn prompt_line(prompt: &str) -> Result<String, String> {
+    print!("{prompt}");
+    io::stdout()
+        .flush()
+        .map_err(|e| format!("Could not display prompt: {e}"))?;
+    let mut input = String::new();
+    let n = io::stdin()
+        .read_line(&mut input)
+        .map_err(|e| format!("Could not read response: {e}"))?;
+    if n == 0 {
+        return Err("Cancelled (no input received).".into());
+    }
+    Ok(input.trim().to_string())
+}
+
+fn auto_create(tag: &str, out_dir: &Path, dry_run: bool) -> Result<(), String> {
+    if !valid_tag(tag) {
+        return Err(format!("invalid release tag `{tag}`"));
+    }
+    print_banner("USB Media Creator");
+
+    print_step(1, 5, "Looking for connected USB drives...");
+    let drives = detect_usb_drives()?;
+    if drives.is_empty() {
+        println!("No removable USB drives were found.");
+        println!("Plug in a USB drive (at least 4 GiB) and run `vpr-media` again.");
+        return Ok(());
+    }
+
+    print_step(2, 5, "Choose your USB drive");
+    for (i, d) in drives.iter().enumerate() {
+        println!(
+            "  {}. {} ({})  [{}]",
+            i + 1,
+            d.name,
+            format_bytes(d.size_bytes),
+            d.device
+        );
+    }
+    let choice_str = prompt_line(&format!(
+        "Select a drive [1-{}] (or press Enter to cancel): ",
+        drives.len()
+    ))?;
+    if choice_str.is_empty() {
+        println!("Cancelled. No changes were made.");
+        return Ok(());
+    }
+    let choice_idx: usize = choice_str
+        .parse()
+        .ok()
+        .filter(|&n| n >= 1 && n <= drives.len())
+        .ok_or_else(|| "Invalid selection. No changes were made.".to_string())?;
+    let chosen = &drives[choice_idx - 1];
+    print_ok(&format!(
+        "Selected {} ({}) [{}]",
+        chosen.name,
+        format_bytes(chosen.size_bytes),
+        chosen.device
+    ));
+
+    print_step(3, 5, &format!("Preparing VapourOS {tag}..."));
+    let iso_name = iso_name_for_tag(tag);
+    let iso_path = out_dir.join(&iso_name);
+    let sum_path = out_dir.join("SHA256SUMS.txt");
+
+    let mut expected_sha = sum_path
+        .is_file()
+        .then(|| fs::read_to_string(&sum_path).ok())
+        .flatten()
+        .and_then(|sums| parse_sha256_sum(&sums, &iso_name))
+        .or_else(|| {
+            if tag == DEFAULT_RELEASE_TAG {
+                Some(DEFAULT_ISO_SHA256.to_string())
+            } else {
+                None
+            }
+        });
+
+    let iso_already_verified = if iso_path.is_file() {
+        if let Some(ref sha) = expected_sha {
+            verify_iso_sha256(&iso_path, sha).is_ok()
+        } else {
+            false
+        }
+    } else {
+        false
+    };
+
+    if iso_already_verified {
+        print_ok(&format!(
+            "Using verified image already at {} (download skipped)",
+            iso_path.display()
+        ));
+    } else {
+        download_release(tag, out_dir, dry_run)?;
+        if !dry_run {
+            let sums = fs::read_to_string(&sum_path)
+                .map_err(|e| format!("Could not read {}: {e}", sum_path.display()))?;
+            expected_sha = Some(parse_sha256_sum(&sums, &iso_name).ok_or_else(|| {
+                format!("SHA256SUMS.txt did not contain an exact entry for {iso_name}")
+            })?);
+        }
+    }
+
+    print_step(4, 5, "Confirm target USB drive");
+    println!(
+        "Everything on {} ({}) [{}] will be erased.",
+        chosen.name,
+        format_bytes(chosen.size_bytes),
+        chosen.device
+    );
+    let confirm = prompt_line(&format!(
+        "Type `{}` to continue (or press Enter to cancel): ",
+        chosen.device
+    ))?;
+    if confirm.is_empty() {
+        println!("Cancelled. No changes were made.");
+        return Ok(());
+    }
+    if !confirm_exact_device(&chosen.device, &confirm) {
+        return Err(format!(
+            "Confirmation did not match `{}`. No changes were made.",
+            chosen.device
+        ));
+    }
+
+    print_step(5, 5, &format!("Writing VapourOS to {}...", chosen.name));
+    if dry_run && !iso_path.is_file() {
+        println!(
+            "[dry-run] Would write {} to {} ({}). No files were downloaded or written.",
+            iso_path.display(),
+            chosen.name,
+            chosen.device
+        );
+        return Ok(());
+    }
+
+    if !dry_run {
+        prepare_drive_for_write(&chosen.device)?;
+    }
+
+    let sha = expected_sha
+        .as_deref()
+        .ok_or_else(|| "Missing expected checksum for VapourOS image.".to_string())?;
+    flash_iso(&iso_path, &chosen.device, &confirm, sha, dry_run)
+}
+
 fn print_guide() {
     let iso_name = iso_name_for_tag(DEFAULT_RELEASE_TAG);
     print_banner("Bootable USB Guide (Any OS -> Live ISO)");
+    println!("Guided mode (recommended — Linux, macOS, or Windows):");
+    println!("   vpr-media");
+    println!();
+    println!("Manual steps:");
     println!("1. Download & verify (automatic SHA-256):");
     println!("   vpr-media download --tag {DEFAULT_RELEASE_TAG} --out .");
     println!("2. Find your USB stick:");
@@ -895,12 +1326,14 @@ fn print_guide() {
 fn main() {
     let cli = Cli::parse();
     let res = match cli.cmd {
-        Cmd::List => {
+        None => auto_create(DEFAULT_RELEASE_TAG, Path::new("."), false),
+        Some(Cmd::Auto { tag, out, dry_run }) => auto_create(&tag, &out, dry_run),
+        Some(Cmd::List) => {
             list_devices();
             Ok(())
         }
-        Cmd::Download { tag, out, dry_run } => download_release(&tag, &out, dry_run),
-        Cmd::Verify { iso, sha256 } => {
+        Some(Cmd::Download { tag, out, dry_run }) => download_release(&tag, &out, dry_run),
+        Some(Cmd::Verify { iso, sha256 }) => {
             print_banner("SHA-256 Image Verification");
             let started = Instant::now();
             verify_iso_sha256(&iso, &sha256).map(|()| {
@@ -915,15 +1348,15 @@ fn main() {
                 ));
             })
         }
-        Cmd::Flash {
+        Some(Cmd::Flash {
             iso,
             device,
             confirm,
             sha256,
             dry_run,
-        } => flash_iso(&iso, &device, &confirm, &sha256, dry_run),
-        Cmd::ShimSetup { apply, dry_run } => shim_setup(apply, dry_run),
-        Cmd::Guide => {
+        }) => flash_iso(&iso, &device, &confirm, &sha256, dry_run),
+        Some(Cmd::ShimSetup { apply, dry_run }) => shim_setup(apply, dry_run),
+        Some(Cmd::Guide) => {
             print_guide();
             Ok(())
         }
@@ -1053,5 +1486,80 @@ mod tests {
         ));
         assert!(!source_matches_device("/dev/sdaa1", "/dev/sda", "sda"));
         assert!(!source_matches_device("/dev/sdb1", "/dev/sda", "sda"));
+    }
+
+    #[test]
+    fn parse_lsblk_usb_lines_filters_removable_writable_usb_drives() {
+        let sample = "\
+sda     500107862016 sata 0 0 Samsung SSD 870
+sdb      31029460992 usb  1 0 SanDisk Ultra
+sdc      16000000000 usb  1 1 Locked USB
+sdd      64000000000 usb  1 0
+nvme0n1 1000204886016 nvme 0 0 WD Black
+loop0     1073741824      1 0
+dm-0    500000000000      1 0
+mmcblk0  32000000000      1 0 SD Card
+";
+        let drives = parse_lsblk_usb_lines(sample);
+        assert_eq!(
+            drives,
+            vec![
+                UsbDrive {
+                    device: "/dev/sdb".into(),
+                    name: "SanDisk Ultra".into(),
+                    size_bytes: 31_029_460_992,
+                },
+                UsbDrive {
+                    device: "/dev/sdd".into(),
+                    name: "USB Drive".into(),
+                    size_bytes: 64_000_000_000,
+                },
+                UsbDrive {
+                    device: "/dev/mmcblk0".into(),
+                    name: "SD Card".into(),
+                    size_bytes: 32_000_000_000,
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn parse_windows_usb_lines_maps_physical_drive_and_skips_drive_zero() {
+        let sample = "\
+0|512110190592|Internal Boot Disk\r
+1|31029460992|SanDisk Ultra USB 3.0\r
+2|64000000000|\r
+bad|line
+3|0|Zero Size
+abc|16000000000|Invalid Number
+";
+        let drives = parse_windows_usb_lines(sample);
+        assert_eq!(
+            drives,
+            vec![
+                UsbDrive {
+                    device: "\\\\.\\PhysicalDrive1".into(),
+                    name: "SanDisk Ultra USB 3.0".into(),
+                    size_bytes: 31_029_460_992,
+                },
+                UsbDrive {
+                    device: "\\\\.\\PhysicalDrive2".into(),
+                    name: "USB Drive".into(),
+                    size_bytes: 64_000_000_000,
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn cli_without_subcommand_defaults_to_auto() {
+        let cli = Cli::try_parse_from(["vpr-media"]).expect("parse bare vpr-media");
+        assert!(cli.cmd.is_none());
+
+        let cli_auto = Cli::try_parse_from(["vpr-media", "auto", "--dry-run"]).expect("parse auto");
+        assert!(matches!(
+            cli_auto.cmd,
+            Some(Cmd::Auto { dry_run: true, .. })
+        ));
     }
 }

@@ -40,14 +40,26 @@ bash install.sh --dry-run --profile gaming --theme lilywater --compositor vapour
 bash install.sh --uninstall
 ```
 
-Or launch the independent **VapourOS Installer** (`vapour-installer`) for **Arch Overlay**, **Fresh Disk (`pacstrap` + Btrfs + LUKS2 + `vprboot`)**, or **Dual-Boot Alongside** — featuring a fast-path pipeline (`ParallelDownloads = 16`, single batched `arch-chroot`, `zstd -T0` single-pass `mkinitcpio`, `compress=zstd:1,discard=async` Btrfs):
+Create a verified USB stick from **Linux or Windows** with one command (`vpr-media` detects removable drives, downloads & SHA-256 verifies the ISO, and writes safely):
+
+```sh
+vpr-media                                 # guided Linux & Windows USB creator
+```
+
+Or launch the **VapourOS Installer** (`vapour-installer`) for **Arch Overlay**, **Fresh Disk**, or **Dual-Boot Alongside**:
 
 ```sh
 vapour installer --plan --auto-region --mode disk --profile full --theme stardust
 ```
 
 <p align="center">
-  <img src="docs/look/installer.png" alt="VapourOS Fast-Path ISO Installer" width="100%">
+  <img src="docs/look/installer.png" alt="VapourOS Hero Installer" width="100%">
+</p>
+
+After install, **Vapour-Boot (`vprboot`)** transitions continuously from the theme plate through a single-pass, non-looping Plymouth reveal directly onto the exact desktop background (`plymouth quit --retain-splash`), followed by the optional **Welcome to VapourOS** (`vapour-welcome`) hero app covering `run0` + `sudo` and optional AI setup:
+
+<p align="center">
+  <img src="docs/look/welcome.png" alt="Welcome to VapourOS — run0, sudo & AI Setup" width="100%">
 </p>
 
 ---
@@ -105,7 +117,7 @@ vapour-cc auto-region                                                  # HTTPS l
 | Component | Path | Role |
 |---|---|---|
 | **Core OS & Compositor** | `packages/vapour-*` | `vapour` CLI, `vapourwc` compositor, `vapour-desk`, `vapour-render`, `vapourised`, `vapouros-boot`, `vapour-sign`, `vapour-github`, pure `caps: []` planners |
-| **Installer & Control Centre** | `apps/` | `vapour-core`, `vapour-installer`, `vapour-control` (`vapour-cc`), `vapour-walld` |
+| **Apps & Installer** | `apps/` | `vpr-media`, `vapour-installer`, `vapour-welcome`, `vapour-control` (`vapour-cc`), `vapour-walld`, `vapour-core` |
 | **Rice Manifest Engine** | `ship/vapour-rice/` | Canonical VapourOS palette & compositor validator |
 | **Arch Packaging & Config** | `packaging/arch/` | `install.sh`, `building-blocks/*.pkgs` (160 pkgs incl. 6 Nerd Fonts + Noto Emoji), `rice/*`, `PKGBUILD`, systemd, `nftables`, AppArmor, polkit |
 
