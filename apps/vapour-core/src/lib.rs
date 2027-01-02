@@ -1,5 +1,6 @@
 pub mod ai;
 pub mod arch;
+pub mod feather_anatomy;
 pub mod geo;
 pub mod install_plan;
 pub mod inventory;

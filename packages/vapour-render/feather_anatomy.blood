@@ -1,0 +1,184 @@
+namespace vapour_render
+
+// Anatomically grounded avian feather & phoenix wing topology (Blood v0.0.29).
+// Based on USFWS Feather Atlas, Cornell Lab Bird Academy, and HawkWatch International.
+// Uses integer permille (0..=1000) and millidegrees so simulations stay deterministic.
+
+pub const PRIMARY_COUNT: u32 = 10
+pub const SECONDARY_COUNT: u32 = 12
+pub const TERTIAL_COUNT: u32 = 4
+pub const ALULA_COUNT: u32 = 3
+pub const COVERT_COUNT: u32 = 18
+pub const RECTRIX_COUNT: u32 = 12
+
+@derive(Copy, Eq, Show)
+pub enum FeatherTract {
+    Primary,
+    Secondary,
+    Tertial,
+    Alula,
+    Covert,
+    Rectrix,
+}
+
+@derive(Copy, Eq)
+pub struct FeatherSpec {
+    pub tract: FeatherTract
+    pub index: u32
+    pub length_mm: u32
+    pub calamus_permille: u32
+    pub anterior_vane_mm: u32
+    pub posterior_vane_mm: u32
+    pub emargination_permille: u32
+    pub camber_mdeg: i32
+    pub barbs_per_side: u32
+}
+
+pub fn tract_count(tract: FeatherTract) -> u32 {
+    match tract {
+        .Primary => PRIMARY_COUNT,
+        .Secondary => SECONDARY_COUNT,
+        .Tertial => TERTIAL_COUNT,
+        .Alula => ALULA_COUNT,
+        .Covert => COVERT_COUNT,
+        .Rectrix => RECTRIX_COUNT,
+    }
+}
+
+pub fn total_wing_feathers() -> u32 {
+    PRIMARY_COUNT + SECONDARY_COUNT + TERTIAL_COUNT + ALULA_COUNT + COVERT_COUNT
+}
+
+// Total feathers on the simulated phoenix (both wings + 12 tail rectrices).
+pub fn total_phoenix_feathers() -> u32 {
+    (total_wing_feathers() * 2) + RECTRIX_COUNT
+}
+
+// Outer primaries (P7..=P10, zero-based idx 6..=9) show raptor-finger emargination.
+pub fn primary_emargination_permille(idx: u32) -> u32 {
+    if idx < 6 {
+        return 0
+    }
+    if idx == 6 {
+        return 220
+    }
+    if idx == 7 {
+        return 420
+    }
+    if idx == 8 {
+        return 560
+    }
+    640
+}
+
+pub fn feather_spec(tract: FeatherTract, raw_idx: u32) -> FeatherSpec {
+    let max_n = tract_count(tract)
+    let idx = if raw_idx >= max_n { max_n - 1 } else { raw_idx }
+    match tract {
+        .Primary => FeatherSpec {
+            tract: .Primary,
+            index: idx,
+            length_mm: 240 + (idx * 22),
+            calamus_permille: 160,
+            anterior_vane_mm: 9 + (idx / 3),
+            posterior_vane_mm: 24 - (idx / 2),
+            emargination_permille: primary_emargination_permille(idx),
+            camber_mdeg: -4500 - (idx.to_i32() * 600),
+            barbs_per_side: 36 + (idx * 2),
+        },
+        .Secondary => FeatherSpec {
+            tract: .Secondary,
+            index: idx,
+            length_mm: 210 - (idx * 4),
+            calamus_permille: 145,
+            anterior_vane_mm: 12,
+            posterior_vane_mm: 28,
+            emargination_permille: 0,
+            camber_mdeg: -6200,
+            barbs_per_side: 30,
+        },
+        .Tertial => FeatherSpec {
+            tract: .Tertial,
+            index: idx,
+            length_mm: 145 - (idx * 12),
+            calamus_permille: 140,
+            anterior_vane_mm: 13,
+            posterior_vane_mm: 22,
+            emargination_permille: 0,
+            camber_mdeg: -3500,
+            barbs_per_side: 22,
+        },
+        .Alula => FeatherSpec {
+            tract: .Alula,
+            index: idx,
+            length_mm: 52 + (idx * 14),
+            calamus_permille: 190,
+            anterior_vane_mm: 5,
+            posterior_vane_mm: 11,
+            emargination_permille: 180,
+            camber_mdeg: -2800,
+            barbs_per_side: 14,
+        },
+        .Covert => FeatherSpec {
+            tract: .Covert,
+            index: idx,
+            length_mm: 48 + ((idx % 6) * 10),
+            calamus_permille: 150,
+            anterior_vane_mm: 10,
+            posterior_vane_mm: 15,
+            emargination_permille: 0,
+            camber_mdeg: -2000,
+            barbs_per_side: 14,
+        },
+        .Rectrix => {
+            // Central pair (idx 5 and 6) extend into graceful phoenix tail streamers.
+            let is_streamer = idx == 5 || idx == 6
+            let len = if is_streamer { 540 } else { 290 + ((idx % 4) * 24) }
+            FeatherSpec {
+                tract: .Rectrix,
+                index: idx,
+                length_mm: len,
+                calamus_permille: 130,
+                anterior_vane_mm: 11,
+                posterior_vane_mm: 20,
+                emargination_permille: 0,
+                camber_mdeg: -1800,
+                barbs_per_side: if is_streamer { 48 } else { 28 },
+            }
+        },
+    }
+}
+
+// Alula deploys upward during Hover/Flap to prevent airflow stall (in millidegrees).
+pub fn alula_deploy_mdeg(mode: FlightMode) -> i32 {
+    match mode {
+        .Idle => 2000,
+        .Soar => 4000,
+        .Hover => 28000,
+        .Flap => 19000,
+    }
+}
+
+// Asymmetric vane check: posterior (trailing) vane must be wider than anterior (leading).
+pub fn has_aerodynamic_asymmetry(spec: FeatherSpec) -> bool {
+    spec.posterior_vane_mm > spec.anterior_vane_mm
+}
+
+// Computes tip deflection in millidegrees for a given feather during a wing frame.
+pub fn feather_deflect_mdeg(state: WingState, spec: FeatherSpec) -> i32 {
+    let lag = ((spec.index * 38) % 1000)
+    let wave = tri_wave((state.phase_permille + 1000 - lag) % 1000)
+    let stiffness = match spec.tract {
+        .Primary => 2200 + (spec.index.to_i32() * 900),
+        .Secondary => 1800,
+        .Tertial => 1200,
+        .Alula => 900,
+        .Covert => 600,
+        .Rectrix => 3100,
+    }
+    let base = match spec.tract {
+        .Alula => alula_deploy_mdeg(state.mode),
+        _ => state.wrist_mdeg / 3,
+    }
+    base + spec.camber_mdeg + ((wave * stiffness) / 1000)
+}

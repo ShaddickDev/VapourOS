@@ -1,0 +1,40 @@
+namespace vapour_render
+
+test "feather anatomy counts match avian wing and phoenix totals" {
+    assert total_wing_feathers() == 47
+    assert total_phoenix_feathers() == 106
+    assert tract_count(.Primary) == 10
+    assert tract_count(.Secondary) == 12
+    assert tract_count(.Tertial) == 4
+    assert tract_count(.Alula) == 3
+    assert tract_count(.Rectrix) == 12
+}
+
+test "outer primaries are emarginated and vanes are asymmetric" {
+    let inner = feather_spec(.Primary, 2)
+    let outer = feather_spec(.Primary, 9)
+    assert inner.emargination_permille == 0
+    assert outer.emargination_permille > 500
+    assert outer.length_mm > inner.length_mm
+    assert has_aerodynamic_asymmetry(inner)
+    assert has_aerodynamic_asymmetry(outer)
+    assert has_aerodynamic_asymmetry(feather_spec(.Secondary, 0))
+    assert has_aerodynamic_asymmetry(feather_spec(.Alula, 1))
+}
+
+test "central rectrices extend into phoenix streamers and alula deploys in hover" {
+    let edge_tail = feather_spec(.Rectrix, 0)
+    let streamer = feather_spec(.Rectrix, 5)
+    assert streamer.length_mm > edge_tail.length_mm
+    assert alula_deploy_mdeg(.Hover) > alula_deploy_mdeg(.Soar)
+    assert alula_deploy_mdeg(.Flap) > alula_deploy_mdeg(.Idle)
+}
+
+test "feather deflection propagates cleanly across tracts" {
+    let st = step_wing(.Flap, 180, 780)
+    let p0 = feather_deflect_mdeg(st, feather_spec(.Primary, 0))
+    let p9 = feather_deflect_mdeg(st, feather_spec(.Primary, 9))
+    let alula = feather_deflect_mdeg(st, feather_spec(.Alula, 2))
+    assert p0 != p9
+    assert alula > 0
+}
