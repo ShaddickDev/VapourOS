@@ -1,0 +1,32 @@
+namespace vapour_boot
+
+test "limine clamps timeout and snapshots" {
+    assert clamp_limine_timeout(90) == 30
+    assert clamp_limine_snapshots(12) == 5
+}
+
+test "limine spec validation checks default entry" {
+    let ok = LimineMenuSpec {
+        timeout_s: 3,
+        default_entry: 1,
+        snapshot_count: 5,
+        lockdown_integrity: true,
+        max_map_count_gaming: true,
+        verbose_boot: false,
+    }
+    let bad = LimineMenuSpec {
+        timeout_s: 3,
+        default_entry: 9,
+        snapshot_count: 2,
+        lockdown_integrity: false,
+        max_map_count_gaming: false,
+        verbose_boot: false,
+    }
+    assert valid_limine_spec(ok)
+    assert !valid_limine_spec(bad)
+}
+
+test "limine protocol names match limine conf" {
+    assert limine_protocol_name(.Linux) == "linux"
+    assert limine_protocol_name(.EfiChainload) == "efi_chainload"
+}

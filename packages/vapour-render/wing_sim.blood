@@ -1,0 +1,86 @@
+namespace vapour_render
+
+// Deterministic multi-joint wing simulation kernel for the VapourOS phoenix mark.
+// Uses integer millidegrees and permille (0..=1000) so boot/render stay reproducible.
+
+pub const FEATHER_COUNT: u32 = 6
+
+@derive(Copy, Eq, Show)
+pub enum FlightMode {
+    Idle,
+    Hover,
+    Soar,
+    Flap,
+}
+
+@derive(Copy, Eq)
+pub struct WingState {
+    pub mode: FlightMode
+    pub phase_permille: u32
+    pub shoulder_mdeg: i32
+    pub wrist_mdeg: i32
+    pub tip_glow_permille: u32
+    pub lift_permille: i32
+    pub drag_permille: i32
+}
+
+// Fast triangle-wave oscillator returning -1000..=1000 for phase 0..=1000.
+pub fn tri_wave(phase_permille: u32) -> i32 {
+    let p = phase_permille % 1000
+    if p < 250 {
+        return (p * 4).to_i32()
+    }
+    if p < 750 {
+        return 1000 - ((p - 250) * 4).to_i32()
+    }
+    ((p - 750) * 4).to_i32() - 1000
+}
+
+pub fn wing_amplitude_mdeg(mode: FlightMode) -> i32 {
+    match mode {
+        .Idle => 4500,
+        .Hover => 18000,
+        .Soar => 9000,
+        .Flap => 26000,
+    }
+}
+
+pub fn step_wing(mode: FlightMode, tick_ms: u32, period_ms: u32) -> WingState {
+    let safe_period = if period_ms < 200 { 200 } else { period_ms }
+    let phase = ((tick_ms % safe_period) * 1000) / safe_period
+    let amp = wing_amplitude_mdeg(mode)
+    let wave = tri_wave(phase)
+    let lag_wave = tri_wave((phase + 840) % 1000)
+    let shoulder = (wave * amp) / 1000
+    let wrist = (lag_wave * (amp * 6 / 10)) / 1000
+    let downstroke = wave < 0
+    let lift = if downstroke { ((-wave) * 900) / 1000 } else { (wave * 180) / 1000 }
+    let drag = if downstroke { ((-wave) * 320) / 1000 } else { (wave * 120) / 1000 }
+    let base_glow: u32 = match mode {
+        .Idle => 350,
+        .Hover => 650,
+        .Soar => 500,
+        .Flap => 900,
+    }
+    let pulse_i = if wave > 0 { wave / 10 } else { (-wave) / 10 }
+    let pulse = pulse_i.to_u32()
+    let glow = if base_glow + pulse > 1000 { 1000 } else { base_glow + pulse }
+    WingState {
+        mode: mode,
+        phase_permille: phase,
+        shoulder_mdeg: shoulder,
+        wrist_mdeg: wrist,
+        tip_glow_permille: glow,
+        lift_permille: lift,
+        drag_permille: drag,
+    }
+}
+
+// Per-feather angular offset in millidegrees (index 0 = innermost, 5 = primary tip).
+pub fn feather_mdeg(state: WingState, feather_idx: u32) -> i32 {
+    let idx = if feather_idx >= FEATHER_COUNT { FEATHER_COUNT - 1 } else { feather_idx }
+    let lag = (idx * 55) % 1000
+    let w = tri_wave((state.phase_permille + 1000 - lag) % 1000)
+    let scale = (idx.to_i32() + 2) * 1800
+    (state.wrist_mdeg / 2) + ((w * scale) / 1000)
+}

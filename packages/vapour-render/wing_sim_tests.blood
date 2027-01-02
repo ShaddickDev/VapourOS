@@ -1,0 +1,23 @@
+namespace vapour_render
+
+test "wing tri_wave bounds" {
+    assert tri_wave(0) == 0
+    assert tri_wave(250) == 1000
+    assert tri_wave(500) == 0
+    assert tri_wave(750) == -1000
+}
+
+test "wing flap stronger than idle" {
+    let idle = step_wing(.Idle, 600, 2400)
+    let flap = step_wing(.Flap, 600, 2400)
+    assert flap.shoulder_mdeg > idle.shoulder_mdeg
+    assert flap.tip_glow_permille > idle.tip_glow_permille
+}
+
+test "wing feather cascade is bounded" {
+    let s = step_wing(.Hover, 450, 1800)
+    let f0 = feather_mdeg(s, 0)
+    let f5 = feather_mdeg(s, 5)
+    assert f0 != f5
+    assert s.tip_glow_permille <= 1000
+}
