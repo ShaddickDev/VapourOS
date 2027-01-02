@@ -7,7 +7,8 @@ use crossterm::terminal::{
 };
 use crossterm::ExecutableCommand;
 use ratatui::Terminal;
-use std::io::{self, stdout};
+use std::io::{self, stdout, Write};
+use std::process::{Command, Stdio};
 use std::time::Duration;
 use vapour_core::arch::{list_block_disks, probe_machine, run_doctor, DoctorCheck, MachineDossier};
 use vapour_core::install_plan::{BootloaderKind, InstallConfig, InstallMode, InstallProfile};
@@ -41,6 +42,9 @@ struct Args {
     /// Auto-detect locale, timezone, and keyboard layout via HTTPS IP geolocation
     #[arg(long)]
     auto_region: bool,
+    /// Execute the generated install script (requires root and exact confirmation word)
+    #[arg(long)]
+    execute: bool,
 }
 
 pub const STEPS: &[&str] = &["Start", "Ready", "Apps", "Look", "Account", "Review"];
@@ -57,6 +61,7 @@ pub struct InstallerApp {
     pub status_msg: String,
     theme_idx: usize,
     compositor_idx: usize,
+    execute: bool,
 }
 
 impl InstallerApp {
@@ -109,6 +114,7 @@ impl InstallerApp {
             status_msg: String::new(),
             theme_idx,
             compositor_idx,
+            execute: args.execute,
         }
     }
 
@@ -141,6 +147,16 @@ impl InstallerApp {
                     {
                         if self.cfg.dry_run {
                             self.status_msg = "Preview complete — no changes were made.".into();
+                        } else if self.execute {
+                            match execute_install_script(&self.cfg, &self.confirm_buf) {
+                                Ok(()) => {
+                                    self.sync_rice_now();
+                                    self.status_msg = "Installation script finished.".into();
+                                }
+                                Err(e) => {
+                                    self.status_msg = format!("Execution refused/failed: {e}");
+                                }
+                            }
                         } else {
                             self.sync_rice_now();
                         }
@@ -246,6 +262,55 @@ fn run_tui(app: &mut InstallerApp) -> io::Result<()> {
     res
 }
 
+fn is_root() -> bool {
+    let Ok(status) = std::fs::read_to_string("/proc/self/status") else {
+        return false;
+    };
+    for line in status.lines() {
+        if let Some(rest) = line.strip_prefix("Uid:") {
+            // Format: Uid:\treal\teffective\tsaved\tfs
+            return rest.split_whitespace().nth(1) == Some("0");
+        }
+    }
+    false
+}
+
+fn execute_install_script(cfg: &InstallConfig, confirm: &str) -> Result<(), String> {
+    if cfg.dry_run {
+        return Err("refusing to execute while --dry-run is active".into());
+    }
+    if !cfg.verify_confirmation(confirm) {
+        return Err(format!(
+            "exact confirmation word `{}` is required",
+            cfg.mode.confirmation_word()
+        ));
+    }
+    if !is_root() {
+        return Err("root privileges (euid 0) are required to execute install script".into());
+    }
+
+    let script = cfg.render_install_script();
+    let mut child = Command::new("bash")
+        .args(["-euo", "pipefail"])
+        .stdin(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("failed to spawn bash: {e}"))?;
+
+    if let Some(mut stdin) = child.stdin.take() {
+        stdin
+            .write_all(script.as_bytes())
+            .map_err(|e| format!("failed to pipe install script to bash: {e}"))?;
+    }
+
+    let status = child
+        .wait()
+        .map_err(|e| format!("failed to wait on bash: {e}"))?;
+    if !status.success() {
+        return Err(format!("install script exited with status {status}"));
+    }
+    Ok(())
+}
+
 fn main() {
     let args = Args::parse();
     let mut app = InstallerApp::from_args(&args);
@@ -293,6 +358,36 @@ fn main() {
         for (i, step) in app.cfg.build_steps().iter().enumerate() {
             println!("  {}. {step}", i + 1);
         }
+        return;
+    }
+
+    if args.execute {
+        if app.cfg.dry_run {
+            eprintln!("error: --execute cannot be combined with --dry-run");
+            std::process::exit(1);
+        }
+        if !is_root() {
+            eprintln!("error: --execute requires root privileges (euid 0)");
+            std::process::exit(1);
+        }
+        let word = app.cfg.mode.confirmation_word();
+        println!(
+            "About to execute VapourOS {} install targeting `{}`.",
+            app.cfg.mode.title(),
+            app.cfg.target_disk
+        );
+        print!("Type `{word}` to confirm: ");
+        let _ = io::stdout().flush();
+        let mut line = String::new();
+        if let Err(e) = io::stdin().read_line(&mut line) {
+            eprintln!("error reading confirmation: {e}");
+            std::process::exit(1);
+        }
+        if let Err(e) = execute_install_script(&app.cfg, &line) {
+            eprintln!("error: {e}");
+            std::process::exit(1);
+        }
+        println!("VapourOS installation completed successfully.");
         return;
     }
 

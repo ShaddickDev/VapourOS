@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "VapourOS Companion",
+  "version": "0.1.0",
+  "description": "Built-in ad and tracker blocking, media and file downloading, and VapourOS desktop theme sync.",
+  "permissions": [
+    "declarativeNetRequest",
+    "declarativeNetRequestFeedback",
+    "storage",
+    "downloads",
+    "scripting",
+    "tabs"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "VapourOS",
+    "default_popup": "popup.html"
+  },
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "vapour_adblock",
+        "enabled": true,
+        "path": "rules/adblock.json"
+      }
+    ]
+  }
+}

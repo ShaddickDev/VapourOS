@@ -120,10 +120,11 @@ vapour-cc auto-region                                                  # HTTPS l
 
 | Component | Path | Role |
 |---|---|---|
-| **Core OS & Compositor** | `packages/vapour-*` | `vapour` CLI, `vapourwc` compositor, `vapour-desk`, `vapour-render`, `vapourised`, `vapouros-boot`, `vapour-sign`, `vapour-github`, pure `caps: []` planners |
-| **Apps & Installer** | `apps/` | `vpr-media`, `vapour-installer`, `vapour-welcome`, `vapour-control` (`vapour-cc`), `vapour-walld`, `vapour-core` |
+| **Core OS & Compositor** | `packages/vapour-*` | `vapour` CLI, `vapourwc` compositor + `protocols.blood` (`ext-session-lock-v1`, `ext-idle-notify-v1`, `wlr-screencopy`, `wlr-data-control`, `BTN_RIGHT`), `vapour-desk`, `vapour-render`, `vapourised`, `vapouros-boot`, `vapour-sign`, `vapour-github` |
+| **Apps & Native Stack** | `apps/` | `vpr` (`-S`/`-Syu`/`update`/`menu`/`keys`/`keyring`), `vpr-utils` (`vpr-shot`, `vpr-clip`, `vpr-notify`, `vpr-polkit`, `vpr-portal`, `vpr-lock`), `vpr-media`, `vapour-installer` (`--execute`), `vapour-welcome`, `vapour-control` (`vapour-cc`), `vapour-walld`, `vapour-core` |
+| **Chrome Integration** | `extensions/vapour-chrome/` | Built-in MV3 ad blocker (`declarativeNetRequest`), media/file downloader & 8-theme live sync |
 | **Rice Manifest Engine** | `ship/vapour-rice/` | Canonical VapourOS palette & compositor validator |
-| **Arch Packaging & Config** | `packaging/arch/` | `install.sh`, `building-blocks/*.pkgs` (160 pkgs incl. 6 Nerd Fonts + Noto Emoji), `rice/*`, `PKGBUILD`, systemd, `nftables`, AppArmor, polkit |
+| **Arch Packaging & Security** | `packaging/arch/` | `vpr-lock` PAM + LUKS keyring unlock (no `greetd`), `50-vpr-luks.rules` Polkit, `95-vprboot-sbctl.hook`, `plymouth/vapour-cinematic/`, `chrome/vapouros-policy.json`, `building-blocks/*.pkgs`, `rice/*` |
 
 ---
 

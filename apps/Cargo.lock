@@ -743,10 +743,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "vpr"
+version = "2.1.0"
+dependencies = [
+ "serde",
+ "toml",
+]
+
+[[package]]
 name = "vpr-media"
 version = "2.1.0"
 dependencies = [
  "clap",
+]
+
+[[package]]
+name = "vpr-utils"
+version = "2.1.0"
+dependencies = [
+ "clap",
+ "vapour-core",
 ]
 
 [[package]]

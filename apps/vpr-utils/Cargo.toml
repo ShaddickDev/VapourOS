@@ -1,0 +1,13 @@
+[package]
+name = "vpr-utils"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "vpr-utils"
+path = "src/main.rs"
+
+[dependencies]
+vapour-core = { path = "../vapour-core" }
+clap = { workspace = true }

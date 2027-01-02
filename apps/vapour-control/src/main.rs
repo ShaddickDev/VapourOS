@@ -169,6 +169,56 @@ pub const SECTIONS: &[SettingsSection] = &[
 
 pub const COMPOSITORS: &[&str] = &["vapourwc (native)", "hyprland", "niri"];
 
+fn compositor_slug(label: &str) -> &'static str {
+    let lower = label.to_ascii_lowercase();
+    if lower.starts_with("hyprland") {
+        "hyprland"
+    } else if lower.starts_with("niri") {
+        "niri"
+    } else {
+        "vapourwc"
+    }
+}
+
+fn read_compositor_idx(cfg_dir: &std::path::Path) -> usize {
+    let Ok(raw) = std::fs::read_to_string(cfg_dir.join("vapour/compositor")) else {
+        return 0;
+    };
+    let slug = raw.trim().to_ascii_lowercase();
+    COMPOSITORS
+        .iter()
+        .position(|c| compositor_slug(c) == slug)
+        .unwrap_or(0)
+}
+
+fn persist_compositor(cfg_dir: &std::path::Path, label: &str) -> io::Result<()> {
+    let path = cfg_dir.join("vapour/compositor");
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    std::fs::write(path, format!("{}\n", compositor_slug(label)))
+}
+
+fn trigger_live_reload() {
+    use std::process::{Command, Stdio};
+
+    let cmds: &[(&str, &[&str])] = &[
+        ("hyprctl", &["reload"]),
+        ("niri", &["msg", "action", "load-config-file"]),
+        ("pkill", &["-USR2", "waybar"]),
+        ("makoctl", &["reload"]),
+    ];
+
+    for (bin, args) in cmds {
+        let _ = Command::new(bin)
+            .args(*args)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn();
+    }
+}
+
 pub struct CcApp {
     pub cat: usize,
     pub theme_idx: usize,
@@ -218,6 +268,7 @@ impl CcApp {
                 SECTIONS.iter().position(|c| c.id == m)
             })
             .unwrap_or(1);
+        let compositor_idx = read_compositor_idx(&cfg_dir);
         Self {
             cat,
             theme_idx,
@@ -225,7 +276,7 @@ impl CcApp {
             geometry,
             wc,
             ai,
-            compositor_idx: 0,
+            compositor_idx,
             dossier,
             doctor_checks,
             noctalia,
@@ -274,7 +325,10 @@ impl CcApp {
         let _ = self.wc.save(&dir);
         let _ = self.noctalia.save(&dir);
         match apply_theme_full(&dir, pal, self.wallpaper_mode, &self.geometry) {
-            Ok(_) => self.status = format!("{note} (saved to ~/.config/vapour/)"),
+            Ok(_) => {
+                trigger_live_reload();
+                self.status = format!("{note} (saved to ~/.config/vapour/)");
+            }
             Err(e) => self.status = format!("Save error: {e}"),
         }
     }
@@ -426,7 +480,20 @@ impl CcApp {
                 1 => self.sync_all(&format!("Applied {}", THEMES[self.theme_idx].title)),
                 4 => {
                     self.compositor_idx = (self.compositor_idx + 1) % COMPOSITORS.len();
-                    self.status = format!("Desktop set to {}", COMPOSITORS[self.compositor_idx]);
+                    let label = COMPOSITORS[self.compositor_idx];
+                    let dir = user_config_dir();
+                    match persist_compositor(&dir, label) {
+                        Ok(()) => {
+                            trigger_live_reload();
+                            self.status = format!(
+                                "Desktop set to {} (saved to ~/.config/vapour/compositor)",
+                                label
+                            );
+                        }
+                        Err(e) => {
+                            self.status = format!("Desktop set to {label} (save error: {e})");
+                        }
+                    }
                 }
                 9 => {
                     self.ai = AiConfig::auto_setup(&self.dossier, None);

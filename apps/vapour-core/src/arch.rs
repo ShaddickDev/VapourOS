@@ -228,6 +228,9 @@ pub const BUILDING_BLOCKS: &[BuildingBlock] = &[
             "man-db",
             "man-pages",
             "flatpak",
+            "mise",
+            "docker",
+            "lazydocker",
         ],
     },
     BuildingBlock {

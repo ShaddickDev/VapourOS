@@ -1,0 +1,16 @@
+{
+  "_comment": "VapourOS managed Chrome/Chromium policy template. Install to /etc/opt/chrome/policies/managed/vapouros-policy.json (or /etc/chromium/policies/managed/).",
+  "HttpsOnlyMode": "force_balanced_enabled",
+  "EnableDoNotTrack": true,
+  "BlockThirdPartyCookies": true,
+  "PrivacySandboxAdMeasurementEnabled": false,
+  "PrivacySandboxAdTopicsEnabled": false,
+  "PrivacySandboxSiteEnabledAdsEnabled": false,
+  "SafeBrowsingProtectionLevel": 1,
+  "MetricsReportingEnabled": false,
+  "UrlKeyedAnonymizedDataCollectionEnabled": false,
+  "SpellCheckServiceEnabled": false,
+  "SearchSuggestEnabled": true,
+  "DefaultPopupsSetting": 2,
+  "_comment_extension": "To force-install a packaged VapourOS Companion CRX, add ExtensionInstallForcelist: [\"<extension_id>;file:///usr/share/vapour/chrome/vapour-chrome-updates.xml\"]. For local unpacked dev/live ISO builds, load /usr/share/vapour/chrome-extension via --load-extension."
+}

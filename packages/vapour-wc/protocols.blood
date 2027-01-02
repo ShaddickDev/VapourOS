@@ -1,0 +1,400 @@
+namespace vapour_wc
+
+// Pure Wayland protocol state & dispatch models for vpr-wc.
+// Zero unsafe/FFI dependencies so this compiles and tests on headless hosts
+// without libwlroots-0.20.
+//
+// Models:
+//   - ext-session-lock-v1 (lock/unlock guard, refuse exit while locked, vpr-lock handoff)
+//   - ext-idle-notify-v1 (timeout tracker, pause on inhibit/fullscreen, dim/lock transitions)
+//   - wlr-screencopy-manager-v1 (vpr-shot validation for full/region/output, fail-closed while locked)
+//   - wlr-data-control-manager-v1 (vpr-clip seat offer tracking, bounded size check, clear on lock)
+//   - BTN_RIGHT desktop context menu (toggle, hit-test, action string dispatch)
+
+// ---- ext-session-lock-v1 ----
+
+@derive(Copy, Eq)
+pub enum LockState {
+    Unlocked
+    Locking
+    Locked
+    Unlocking
+}
+
+@derive(Copy, Eq)
+pub struct SessionLock {
+    pub state: LockState
+    pub client_id: u32
+    pub surface_count: u32
+    pub unlock_token_ready: bool
+    pub vpr_lock_handoff: bool
+}
+
+pub fn fresh_session_lock() -> SessionLock {
+    SessionLock {
+        state: .Unlocked,
+        client_id: 0,
+        surface_count: 0,
+        unlock_token_ready: false,
+        vpr_lock_handoff: false,
+    }
+}
+
+pub fn is_session_locked(lock: SessionLock) -> bool {
+    !(lock.state is .Unlocked)
+}
+
+pub fn can_exit_compositor(lock: SessionLock) -> bool {
+    lock.state is .Unlocked
+}
+
+pub fn lock_handoff_client(lock: SessionLock) -> str {
+    if lock.vpr_lock_handoff && is_session_locked(lock) { "vpr-lock" } else { "" }
+}
+
+pub fn begin_session_lock(mut lock: SessionLock, client_id: u32) -> bool {
+    if is_session_locked(lock) { return false }
+    lock.state = .Locking
+    lock.client_id = client_id
+    lock.surface_count = 0
+    lock.unlock_token_ready = false
+    lock.vpr_lock_handoff = true
+    true
+}
+
+pub fn mark_lock_surface_ready(mut lock: SessionLock, client_id: u32) -> bool {
+    if !is_session_locked(lock) || lock.client_id != client_id { return false }
+    lock.surface_count = lock.surface_count + 1
+    if lock.state is .Locking { lock.state = .Locked }
+    true
+}
+
+pub fn grant_unlock_token(mut lock: SessionLock, client_id: u32) -> bool {
+    if !is_session_locked(lock) || lock.client_id != client_id { return false }
+    lock.unlock_token_ready = true
+    lock.state = .Unlocking
+    true
+}
+
+pub fn finish_session_unlock(mut lock: SessionLock, has_unlock_token: bool) -> bool {
+    if lock.state is .Unlocked { return false }
+    let allowed = has_unlock_token || lock.unlock_token_ready
+    if !allowed { return false }
+    lock.state = .Unlocked
+    lock.client_id = 0
+    lock.surface_count = 0
+    lock.unlock_token_ready = false
+    lock.vpr_lock_handoff = false
+    true
+}
+
+// ---- ext-idle-notify-v1 ----
+
+@derive(Copy, Eq)
+pub enum IdleStage {
+    Active
+    Dimmed
+    Locked
+}
+
+@derive(Copy, Eq)
+pub enum IdleAction {
+    None
+    Dim
+    Lock
+    Resume
+}
+
+@derive(Copy, Eq)
+pub struct IdleTracker {
+    pub dim_timeout_ms: u64
+    pub lock_timeout_ms: u64
+    pub elapsed_ms: u64
+    pub inhibited: bool
+    pub fullscreen: bool
+    pub stage: IdleStage
+}
+
+pub fn fresh_idle_tracker(dim_timeout_ms: u64, lock_timeout_ms: u64) -> IdleTracker {
+    IdleTracker {
+        dim_timeout_ms: dim_timeout_ms,
+        lock_timeout_ms: lock_timeout_ms,
+        elapsed_ms: 0,
+        inhibited: false,
+        fullscreen: false,
+        stage: .Active,
+    }
+}
+
+pub fn idle_paused(idle: IdleTracker) -> bool {
+    idle.inhibited || idle.fullscreen
+}
+
+pub fn set_idle_inhibit(mut idle: IdleTracker, inhibited: bool) {
+    idle.inhibited = inhibited
+}
+
+pub fn set_idle_fullscreen(mut idle: IdleTracker, fullscreen: bool) {
+    idle.fullscreen = fullscreen
+}
+
+pub fn reset_idle_activity(mut idle: IdleTracker) -> IdleAction {
+    let was_idle = !(idle.stage is .Active)
+    idle.elapsed_ms = 0
+    idle.stage = .Active
+    if was_idle { .Resume } else { .None }
+}
+
+pub fn tick_idle(mut idle: IdleTracker, delta_ms: u64) -> IdleAction {
+    if idle_paused(idle) { return .None }
+    idle.elapsed_ms = idle.elapsed_ms + delta_ms
+    if idle.lock_timeout_ms > 0 && idle.elapsed_ms >= idle.lock_timeout_ms {
+        if !(idle.stage is .Locked) {
+            idle.stage = .Locked
+            return .Lock
+        }
+        return .None
+    }
+    if idle.dim_timeout_ms > 0 && idle.elapsed_ms >= idle.dim_timeout_ms {
+        if idle.stage is .Active {
+            idle.stage = .Dimmed
+            return .Dim
+        }
+    }
+    .None
+}
+
+// ---- wlr-screencopy-manager-v1 ----
+
+@derive(Copy, Eq)
+pub enum ScreencopyMode {
+    Full
+    Region
+    Output
+}
+
+@derive(Copy, Eq)
+pub enum ScreencopyResult {
+    Allowed
+    DeniedLocked
+    DeniedInvalidBounds
+    DeniedInvalidOutput
+    DeniedEmptyRegion
+}
+
+@derive(Copy, Eq)
+pub struct ScreencopyReq {
+    pub mode: ScreencopyMode
+    pub output_id: u32
+    pub x: i32
+    pub y: i32
+    pub w: i32
+    pub h: i32
+    pub output_w: i32
+    pub output_h: i32
+}
+
+pub fn validate_screencopy(lock: SessionLock, req: ScreencopyReq) -> ScreencopyResult {
+    if is_session_locked(lock) { return .DeniedLocked }
+    if req.output_w <= 0 || req.output_h <= 0 { return .DeniedInvalidBounds }
+    match req.mode {
+        .Full => .Allowed,
+        .Output => {
+            if req.output_id == 0 { .DeniedInvalidOutput } else { .Allowed }
+        },
+        .Region => {
+            if req.w <= 0 || req.h <= 0 { return .DeniedEmptyRegion }
+            if req.x < 0 || req.y < 0 { return .DeniedInvalidBounds }
+            if req.x >= req.output_w || req.y >= req.output_h { return .DeniedInvalidBounds }
+            if req.w > req.output_w - req.x || req.h > req.output_h - req.y { return .DeniedInvalidBounds }
+            .Allowed
+        },
+    }
+}
+
+pub fn screencopy_cli_target(req: ScreencopyReq) -> str {
+    match req.mode {
+        .Full => "full",
+        .Region => "region",
+        .Output => "output",
+    }
+}
+
+// ---- wlr-data-control-manager-v1 ----
+
+pub const MAX_CLIP_BYTES: u64 = 16777216
+
+@derive(Copy, Eq)
+pub enum ClipResult {
+    Accepted
+    RejectedEmpty
+    RejectedTooLarge
+    RejectedLocked
+}
+
+@derive(Copy, Eq)
+pub struct DataControlState {
+    pub seat_id: u32
+    pub offer_seq: u64
+    pub offer_bytes: u64
+    pub mime_kind: u32
+    pub clear_on_lock: bool
+    pub has_offer: bool
+}
+
+pub fn fresh_data_control(seat_id: u32, clear_on_lock: bool) -> DataControlState {
+    DataControlState {
+        seat_id: seat_id,
+        offer_seq: 0,
+        offer_bytes: 0,
+        mime_kind: 0,
+        clear_on_lock: clear_on_lock,
+        has_offer: false,
+    }
+}
+
+pub fn clipboard_client_tag() -> str {
+    "vpr-clip"
+}
+
+pub fn set_clipboard_offer(mut dc: DataControlState, lock: SessionLock, bytes: u64, mime_kind: u32) -> ClipResult {
+    if is_session_locked(lock) { return .RejectedLocked }
+    if bytes == 0 { return .RejectedEmpty }
+    if bytes > MAX_CLIP_BYTES { return .RejectedTooLarge }
+    dc.offer_seq = dc.offer_seq + 1
+    dc.offer_bytes = bytes
+    dc.mime_kind = mime_kind
+    dc.has_offer = true
+    .Accepted
+}
+
+pub fn clear_clipboard(mut dc: DataControlState) {
+    dc.offer_bytes = 0
+    dc.mime_kind = 0
+    dc.has_offer = false
+}
+
+pub fn on_session_lock_data_control(mut dc: DataControlState) {
+    if dc.clear_on_lock {
+        clear_clipboard(mut dc)
+    }
+}
+
+// ---- BTN_RIGHT desktop context menu ----
+
+pub const BTN_RIGHT: u32 = 273
+pub const MENU_ITEM_COUNT: i32 = 5
+pub const MENU_ITEM_HEIGHT: i32 = 28
+pub const MENU_WIDTH: i32 = 180
+
+@derive(Copy, Eq)
+pub enum ContextMenuAction {
+    None
+    Terminal
+    Settings
+    Theme
+    Lock
+    Screenshot
+}
+
+@derive(Copy, Eq)
+pub struct ContextMenu {
+    pub open: bool
+    pub x: i32
+    pub y: i32
+    pub w: i32
+    pub h: i32
+    pub hovered_index: i32
+}
+
+pub fn fresh_context_menu() -> ContextMenu {
+    ContextMenu {
+        open: false,
+        x: 0,
+        y: 0,
+        w: MENU_WIDTH,
+        h: MENU_ITEM_COUNT * MENU_ITEM_HEIGHT,
+        hovered_index: -1,
+    }
+}
+
+priv fn clamp_origin(pos: i32, size: i32, limit: i32) -> i32 {
+    if pos < 0 { return 0 }
+    if limit > size && pos > limit - size { return limit - size }
+    if limit <= size { return 0 }
+    pos
+}
+
+pub fn close_context_menu(mut menu: ContextMenu) {
+    menu.open = false
+    menu.hovered_index = -1
+}
+
+pub fn toggle_context_menu(
+    mut menu: ContextMenu,
+    lock: SessionLock,
+    x: i32,
+    y: i32,
+    screen_w: i32,
+    screen_h: i32,
+) -> bool {
+    if is_session_locked(lock) {
+        close_context_menu(mut menu)
+        return false
+    }
+    if menu.open {
+        close_context_menu(mut menu)
+        return false
+    }
+    menu.w = MENU_WIDTH
+    menu.h = MENU_ITEM_COUNT * MENU_ITEM_HEIGHT
+    menu.x = clamp_origin(x, menu.w, screen_w)
+    menu.y = clamp_origin(y, menu.h, screen_h)
+    menu.hovered_index = -1
+    menu.open = true
+    true
+}
+
+pub fn hit_test_context_menu(menu: ContextMenu, px: i32, py: i32) -> i32 {
+    if !menu.open { return -1 }
+    if px < menu.x || px >= menu.x + menu.w { return -1 }
+    if py < menu.y || py >= menu.y + menu.h { return -1 }
+    let rel_y = py - menu.y
+    let idx = rel_y / MENU_ITEM_HEIGHT
+    if idx < 0 || idx >= MENU_ITEM_COUNT { return -1 }
+    idx
+}
+
+pub fn context_menu_action_for_index(idx: i32) -> ContextMenuAction {
+    if idx == 0 { return .Terminal }
+    if idx == 1 { return .Settings }
+    if idx == 2 { return .Theme }
+    if idx == 3 { return .Lock }
+    if idx == 4 { return .Screenshot }
+    .None
+}
+
+pub fn context_menu_action_at(menu: ContextMenu, px: i32, py: i32) -> ContextMenuAction {
+    context_menu_action_for_index(hit_test_context_menu(menu, px, py))
+}
+
+pub fn context_menu_action_name(action: ContextMenuAction) -> str {
+    match action {
+        .Terminal => "terminal",
+        .Settings => "settings",
+        .Theme => "theme",
+        .Lock => "lock",
+        .Screenshot => "screenshot",
+        .None => "",
+    }
+}
+
+pub fn dispatch_context_menu_click(mut menu: ContextMenu, lock: SessionLock, px: i32, py: i32) -> str {
+    if !menu.open || is_session_locked(lock) {
+        close_context_menu(mut menu)
+        return ""
+    }
+    let action = context_menu_action_at(menu, px, py)
+    close_context_menu(mut menu)
+    context_menu_action_name(action)
+}

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VapourOS Companion</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="header">
+    <div class="brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <h1 class="brand-title">VapourOS</h1>
+    </div>
+    <span id="active-theme-label" class="theme-chip">Stardust</span>
+  </header>
+
+  <main>
+    <section class="section" aria-labelledby="shield-heading">
+      <div class="row-between">
+        <div>
+          <h2 id="shield-heading" class="section-title">Ad Blocker</h2>
+          <p class="section-meta">
+            <span id="shield-status">Active</span> ·
+            <span id="blocked-count" class="tabular">0</span> blocked
+          </p>
+        </div>
+        <div class="shield-controls">
+          <button id="reset-count-btn" type="button" class="btn-ghost" title="Reset blocked counter">
+            Reset
+          </button>
+          <button
+            id="adblock-toggle"
+            type="button"
+            class="switch"
+            role="switch"
+            aria-checked="true"
+            aria-label="Toggle ad blocker"
+          >
+            <span class="switch-thumb" aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="download-heading">
+      <div class="row-between section-head">
+        <h2 id="download-heading" class="section-title">Media &amp; Files</h2>
+        <button id="scan-tab-btn" type="button" class="btn-secondary">Scan tab</button>
+      </div>
+
+      <form id="url-download-form" class="url-form" novalidate>
+        <input
+          id="download-url-input"
+          type="url"
+          class="text-input"
+          placeholder="https://example.com/file.mp4"
+          autocomplete="off"
+          spellcheck="false"
+          aria-label="Direct HTTPS or HTTP file URL"
+        >
+        <button type="submit" class="btn-primary">Get</button>
+      </form>
+
+      <p id="download-status" class="status-line" role="status" aria-live="polite"></p>
+      <ul id="media-list" class="media-list" aria-label="Detected downloadable items"></ul>
+    </section>
+
+    <section class="section" aria-labelledby="theme-heading">
+      <div class="row-between section-head">
+        <h2 id="theme-heading" class="section-title">Theme</h2>
+        <button id="sync-theme-btn" type="button" class="btn-ghost">Sync desktop</button>
+      </div>
+      <div id="theme-grid" class="theme-grid" role="group" aria-label="VapourOS theme selector"></div>
+      <p id="theme-status" class="status-line" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <script src="popup.js"></script>
+</body>
+</html>

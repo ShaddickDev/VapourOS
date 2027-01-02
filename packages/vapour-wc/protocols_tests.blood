@@ -1,0 +1,174 @@
+namespace vapour_wc
+
+test "ext-session-lock-v1 guards exit, handoff, and unlock token" {
+    let lock = fresh_session_lock()
+    assert !is_session_locked(lock)
+    assert can_exit_compositor(lock)
+    assert lock_handoff_client(lock) == ""
+
+    assert begin_session_lock(mut lock, 42)
+    assert !begin_session_lock(mut lock, 43)
+    assert is_session_locked(lock)
+    assert !can_exit_compositor(lock)
+    assert lock.state is .Locking
+    assert lock_handoff_client(lock) == "vpr-lock"
+
+    assert !mark_lock_surface_ready(mut lock, 99)
+    assert mark_lock_surface_ready(mut lock, 42)
+    assert lock.state is .Locked
+    assert lock.surface_count == 1
+    assert !can_exit_compositor(lock)
+
+    assert !finish_session_unlock(mut lock, false)
+    assert is_session_locked(lock)
+
+    assert grant_unlock_token(mut lock, 42)
+    assert lock.state is .Unlocking
+    assert !can_exit_compositor(lock)
+
+    assert finish_session_unlock(mut lock, false)
+    assert !is_session_locked(lock)
+    assert can_exit_compositor(lock)
+    assert lock_handoff_client(lock) == ""
+}
+
+test "ext-idle-notify-v1 transitions and pauses on inhibit or fullscreen" {
+    let idle = fresh_idle_tracker(30000, 60000)
+    assert idle.stage is .Active
+    assert tick_idle(mut idle, 15000) is .None
+    assert idle.elapsed_ms == 15000
+
+    set_idle_inhibit(mut idle, true)
+    assert tick_idle(mut idle, 100000) is .None
+    assert idle.elapsed_ms == 15000
+    assert idle.stage is .Active
+
+    set_idle_inhibit(mut idle, false)
+    set_idle_fullscreen(mut idle, true)
+    assert tick_idle(mut idle, 100000) is .None
+    assert idle.elapsed_ms == 15000
+
+    set_idle_fullscreen(mut idle, false)
+    assert tick_idle(mut idle, 20000) is .Dim
+    assert idle.stage is .Dimmed
+    assert tick_idle(mut idle, 5000) is .None
+
+    assert tick_idle(mut idle, 25000) is .Lock
+    assert idle.stage is .Locked
+    assert tick_idle(mut idle, 10000) is .None
+
+    assert reset_idle_activity(mut idle) is .Resume
+    assert idle.stage is .Active
+    assert idle.elapsed_ms == 0
+    assert reset_idle_activity(mut idle) is .None
+}
+
+test "wlr-screencopy-manager-v1 fails closed while locked and validates bounds" {
+    let lock = fresh_session_lock()
+    let full = ScreencopyReq {
+        mode: .Full, output_id: 1, x: 0, y: 0, w: 0, h: 0, output_w: 1920, output_h: 1080,
+    }
+    assert validate_screencopy(lock, full) is .Allowed
+    assert screencopy_cli_target(full) == "full"
+
+    let bad_out = ScreencopyReq {
+        mode: .Output, output_id: 0, x: 0, y: 0, w: 0, h: 0, output_w: 1920, output_h: 1080,
+    }
+    assert validate_screencopy(lock, bad_out) is .DeniedInvalidOutput
+    let good_out = ScreencopyReq {
+        mode: .Output, output_id: 2, x: 0, y: 0, w: 0, h: 0, output_w: 1920, output_h: 1080,
+    }
+    assert validate_screencopy(lock, good_out) is .Allowed
+    assert screencopy_cli_target(good_out) == "output"
+
+    let region_ok = ScreencopyReq {
+        mode: .Region, output_id: 1, x: 100, y: 200, w: 400, h: 300, output_w: 1920, output_h: 1080,
+    }
+    assert validate_screencopy(lock, region_ok) is .Allowed
+    assert screencopy_cli_target(region_ok) == "region"
+
+    let region_empty = ScreencopyReq {
+        mode: .Region, output_id: 1, x: 10, y: 10, w: 0, h: 50, output_w: 1920, output_h: 1080,
+    }
+    assert validate_screencopy(lock, region_empty) is .DeniedEmptyRegion
+
+    let region_oob = ScreencopyReq {
+        mode: .Region, output_id: 1, x: 1800, y: 200, w: 200, h: 200, output_w: 1920, output_h: 1080,
+    }
+    assert validate_screencopy(lock, region_oob) is .DeniedInvalidBounds
+
+    let region_neg = ScreencopyReq {
+        mode: .Region, output_id: 1, x: -5, y: 0, w: 100, h: 100, output_w: 1920, output_h: 1080,
+    }
+    assert validate_screencopy(lock, region_neg) is .DeniedInvalidBounds
+
+    assert begin_session_lock(mut lock, 7)
+    assert validate_screencopy(lock, full) is .DeniedLocked
+    assert validate_screencopy(lock, good_out) is .DeniedLocked
+    assert validate_screencopy(lock, region_ok) is .DeniedLocked
+}
+
+test "wlr-data-control-manager-v1 bounds offer size and clears on lock" {
+    let lock = fresh_session_lock()
+    let dc = fresh_data_control(1, true)
+    assert clipboard_client_tag() == "vpr-clip"
+    assert !dc.has_offer
+
+    assert set_clipboard_offer(mut dc, lock, 0, 1) is .RejectedEmpty
+    assert set_clipboard_offer(mut dc, lock, MAX_CLIP_BYTES + 1, 1) is .RejectedTooLarge
+    assert set_clipboard_offer(mut dc, lock, 1024, 1) is .Accepted
+    assert dc.has_offer && dc.offer_seq == 1 && dc.offer_bytes == 1024
+
+    assert begin_session_lock(mut lock, 11)
+    assert set_clipboard_offer(mut dc, lock, 64, 1) is .RejectedLocked
+    on_session_lock_data_control(mut dc)
+    assert !dc.has_offer && dc.offer_bytes == 0
+
+    let keep_dc = fresh_data_control(2, false)
+    assert finish_session_unlock(mut lock, true)
+    assert set_clipboard_offer(mut keep_dc, lock, 512, 2) is .Accepted
+    on_session_lock_data_control(mut keep_dc)
+    assert keep_dc.has_offer && keep_dc.offer_bytes == 512
+}
+
+test "BTN_RIGHT context menu toggles, clamps, hit-tests, and dispatches" {
+    let lock = fresh_session_lock()
+    let menu = fresh_context_menu()
+    assert BTN_RIGHT == 273
+    assert !menu.open
+
+    assert toggle_context_menu(mut menu, lock, 1900, 1050, 1920, 1080)
+    assert menu.open
+    assert menu.x == 1920 - MENU_WIDTH
+    assert menu.y == 1080 - (MENU_ITEM_COUNT * MENU_ITEM_HEIGHT)
+
+    assert hit_test_context_menu(menu, menu.x - 1, menu.y + 5) == -1
+    assert hit_test_context_menu(menu, menu.x + 10, menu.y + 2) == 0
+    assert hit_test_context_menu(menu, menu.x + 10, menu.y + MENU_ITEM_HEIGHT + 2) == 1
+    assert hit_test_context_menu(menu, menu.x + 10, menu.y + (MENU_ITEM_HEIGHT * 4) + 2) == 4
+
+    let mx = menu.x
+    let my = menu.y
+    assert dispatch_context_menu_click(mut menu, lock, mx + 10, my + 2) == "terminal"
+    assert !menu.open
+
+    assert toggle_context_menu(mut menu, lock, 100, 100, 1920, 1080)
+    assert dispatch_context_menu_click(mut menu, lock, 110, 100 + MENU_ITEM_HEIGHT + 2) == "settings"
+
+    assert toggle_context_menu(mut menu, lock, 100, 100, 1920, 1080)
+    assert dispatch_context_menu_click(mut menu, lock, 110, 100 + (MENU_ITEM_HEIGHT * 2) + 2) == "theme"
+
+    assert toggle_context_menu(mut menu, lock, 100, 100, 1920, 1080)
+    assert dispatch_context_menu_click(mut menu, lock, 110, 100 + (MENU_ITEM_HEIGHT * 3) + 2) == "lock"
+
+    assert toggle_context_menu(mut menu, lock, 100, 100, 1920, 1080)
+    assert dispatch_context_menu_click(mut menu, lock, 110, 100 + (MENU_ITEM_HEIGHT * 4) + 2) == "screenshot"
+
+    assert toggle_context_menu(mut menu, lock, 100, 100, 1920, 1080)
+    assert !toggle_context_menu(mut menu, lock, 100, 100, 1920, 1080)
+    assert !menu.open
+
+    assert begin_session_lock(mut lock, 9)
+    assert !toggle_context_menu(mut menu, lock, 100, 100, 1920, 1080)
+    assert !menu.open
+}

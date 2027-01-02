@@ -1,0 +1,17 @@
+#%PAM-1.0
+# VapourOS lock screen PAM stack (vpr-lock, NO greetd).
+# Authenticates the local user, unlocks the default login/gnome-keyring,
+# and triggers vpr-luks-keyring.sh to unlock any extra keyrings under
+# ~/.local/share/vpr-keyrings/ and refresh /run/user/$UID/vpr-luks-ready.
+
+auth       include      system-local-login
+auth       optional     pam_gnome_keyring.so
+
+account    include      system-local-login
+
+password   include      system-local-login
+password   optional     pam_gnome_keyring.so use_authtok
+
+session    include      system-local-login
+session    optional     pam_gnome_keyring.so auto_start
+session    optional     pam_exec.so quiet /usr/lib/vapouros/vpr-luks-keyring.sh

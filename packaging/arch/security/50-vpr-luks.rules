@@ -1,0 +1,40 @@
+// VapourOS Polkit rule hooked into the LUKS-unlocked session.
+// Allows wheel-group users with an active, local, LUKS-unlocked session
+// to manage VapourOS keyrings and updates smoothly while keeping fail-closed
+// admin protection for unknown, inactive, remote, or unverified callers.
+
+polkit.addRule(function(action, subject) {
+    var vprKeyringOrUpdate = (
+        action.id === "org.vapouros.keyring.manage" ||
+        action.id === "org.vapouros.keyring.unlock" ||
+        action.id === "org.vapouros.update.apply" ||
+        action.id === "org.vapouros.update.check" ||
+        action.id === "org.freedesktop.secrets.unlock"
+    );
+
+    if (!vprKeyringOrUpdate) {
+        // Keep fail-closed default behavior for all other actions (including
+        // Secure Boot signing and unknown privileged operations).
+        return polkit.Result.NOT_HANDLED;
+    }
+
+    // Fail closed for inactive, remote, or non-wheel callers.
+    if (!subject.active || !subject.local || !subject.isInGroup("wheel")) {
+        return polkit.Result.NO;
+    }
+
+    // Require an active unlocked LUKS session marker created by vpr-luks-keyring.sh
+    // (or verified systemd cryptsetup state). If verification fails, require admin auth.
+    var uid = subject.user;
+    if (subject.env && subject.env("VPR_LUKS_READY") === "1") {
+        return polkit.Result.YES;
+    }
+
+    if (action.lookup && action.lookup("vpr_luks_verified") === "true" && uid) {
+        return polkit.Result.YES;
+    }
+
+    // Default to admin authentication rather than silent elevation when the
+    // LUKS session state cannot be positively verified.
+    return polkit.Result.AUTH_ADMIN_KEEP;
+});

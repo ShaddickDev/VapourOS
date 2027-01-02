@@ -1,0 +1,20 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = linux
+Target = linux-lts
+Target = linux-zen
+Target = linux-vapour
+Target = linux-cachyos-eac
+Target = mkinitcpio
+Target = systemd
+Target = shim
+Target = sbctl
+Target = vprboot
+
+[Action]
+Description = Re-signing kernels, UKIs, and bootloaders with sbctl (VapourOS Secure Boot)...
+When = PostTransaction
+Exec = /bin/sh -c 'if [ -x /usr/bin/sbctl ]; then /usr/bin/sbctl sign-all; fi'
+Depends = sbctl
