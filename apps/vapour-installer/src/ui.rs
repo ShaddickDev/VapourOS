@@ -567,12 +567,6 @@ fn render_account(app: &InstallerApp, f: &mut Frame, area: Rect, p: &UiPalette) 
         BootloaderKind::VprBoot => "Vapour Boot",
         BootloaderKind::SystemdBoot => "Standard",
     };
-    let preview_text = if app.cfg.dry_run {
-        "Preview only (no changes will be made)".to_string()
-    } else {
-        "Live install".to_string()
-    };
-
     let lines = vec![
         kv_row(
             "User",
@@ -593,7 +587,6 @@ fn render_account(app: &InstallerApp, f: &mut Frame, area: Rect, p: &UiPalette) 
         Line::from(""),
         kv_row("Encryption", enc_text, Some("e"), p),
         kv_row("Boot menu", boot_text.to_string(), Some("b"), p),
-        kv_row("Install mode", preview_text, Some("d"), p),
     ];
 
     f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), body);
@@ -652,9 +645,7 @@ fn render_review(app: &InstallerApp, f: &mut Frame, area: Rect, pal: &ThemePalet
 
 fn render_confirm_box(app: &InstallerApp, f: &mut Frame, area: Rect, p: &UiPalette) {
     let word = app.cfg.mode.confirmation_word();
-    let border_color = if app.cfg.dry_run {
-        p.border
-    } else if app.cfg.mode == InstallMode::FreshDiskPacstrap {
+    let border_color = if app.cfg.mode == InstallMode::FreshDiskPacstrap {
         p.warn
     } else {
         p.accent
@@ -676,21 +667,7 @@ fn render_confirm_box(app: &InstallerApp, f: &mut Frame, area: Rect, p: &UiPalet
         return;
     }
 
-    let prompt_line = if app.cfg.dry_run {
-        Line::from(vec![
-            Span::styled("  Preview mode — press ", Style::default().fg(p.muted)),
-            Span::styled(
-                "Enter",
-                Style::default().fg(p.fg).add_modifier(Modifier::BOLD),
-            ),
-            Span::styled(" (or type ", Style::default().fg(p.muted)),
-            Span::styled(
-                word,
-                Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
-            ),
-            Span::styled(") to test.", Style::default().fg(p.muted)),
-        ])
-    } else if app.cfg.mode == InstallMode::FreshDiskPacstrap {
+    let prompt_line = if app.cfg.mode == InstallMode::FreshDiskPacstrap {
         Line::from(vec![
             Span::styled("  This will erase ", Style::default().fg(p.warn)),
             Span::styled(

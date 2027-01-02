@@ -229,7 +229,6 @@ impl InstallerApp {
                     BootloaderKind::VprBoot => BootloaderKind::SystemdBoot,
                 };
             }
-            KeyCode::Char('d') => self.cfg.dry_run = !self.cfg.dry_run,
             KeyCode::Char('r') => self.sync_rice_now(),
             _ => {}
         }

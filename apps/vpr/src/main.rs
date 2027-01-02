@@ -248,19 +248,26 @@ fn has_binary(name: &str) -> bool {
     false
 }
 
-fn privilege_cmd_with<F>(has_bin: F) -> &'static str
+fn privilege_cmd_with<F>(has_bin: F, pref: Option<&str>) -> &'static str
 where
     F: Fn(&str) -> bool,
 {
-    if has_bin("run0") {
-        "run0"
-    } else {
-        "sudo"
+    match pref.map(|s| s.trim().to_ascii_lowercase()).as_deref() {
+        Some("sudo") if has_bin("sudo") => "sudo",
+        Some("run0") if has_bin("run0") => "run0",
+        _ => {
+            if has_bin("run0") {
+                "run0"
+            } else {
+                "sudo"
+            }
+        }
     }
 }
 
 fn privilege_cmd() -> &'static str {
-    privilege_cmd_with(has_binary)
+    let pref = std::env::var("VPR_PRIVILEGE").ok();
+    privilege_cmd_with(has_binary, pref.as_deref())
 }
 
 fn parse_args(args: &[String]) -> Result<CliCommand, String> {
@@ -1006,9 +1013,21 @@ mod tests {
     }
 
     #[test]
-    fn privilege_cmd_prefers_run0_then_sudo() {
-        assert_eq!(privilege_cmd_with(|bin| bin == "run0"), "run0");
-        assert_eq!(privilege_cmd_with(|_| false), "sudo");
+    fn privilege_cmd_supports_dual_run0_and_sudo() {
+        assert_eq!(privilege_cmd_with(|bin| bin == "run0", None), "run0");
+        assert_eq!(
+            privilege_cmd_with(|bin| bin == "sudo", Some("sudo")),
+            "sudo"
+        );
+        assert_eq!(
+            privilege_cmd_with(|bin| bin == "run0" || bin == "sudo", Some("sudo")),
+            "sudo"
+        );
+        assert_eq!(
+            privilege_cmd_with(|bin| bin == "run0" || bin == "sudo", Some("run0")),
+            "run0"
+        );
+        assert_eq!(privilege_cmd_with(|_| false, None), "sudo");
     }
 
     #[test]

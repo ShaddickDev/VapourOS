@@ -1,0 +1,5 @@
+# VapourOS dual privilege setup: sudo works side-by-side with run0 (Polkit).
+# Both commands are installed and enabled out of the box for wheel users.
+Defaults passwd_tries=3
+Defaults timestamp_timeout=15
+%wheel ALL=(ALL:ALL) ALL
