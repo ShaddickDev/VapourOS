@@ -36,22 +36,32 @@
       (if (< progress 0) 0
         (if (> progress 1000) 1000 progress)))
 
+    (fn cube
+      (doc "Returns x^3 for integer permille easing.")
+      ((x Int)) (returns Int) (effects) (errors)
+      (* (* x x) x))
+
+    (fn veil_opacity_from_clamped
+      (doc "Helper computing cubic ease-out veil opacity from a clamped 0..=1000 progress value.")
+      ((p Int)) (returns Int) (effects) (errors)
+      (/ (* (initial_veil_permille) (cube (- 1000 p))) 1000000000))
+
     (fn veil_opacity_permille
       (doc "Cubic ease-out veil opacity (550 -> 0 permille). Matches Rust and Blood kernels.")
       ((progress Int)) (returns Int) (effects) (errors)
-      (let p (clamp_progress_permille progress))
-      (let inv (- 1000 p))
-      (/ (* (initial_veil_permille) (* (* inv inv) inv)) 1000000000))
+      (veil_opacity_from_clamped (clamp_progress_permille progress)))
+
+    (fn emblem_fade_from_clamped
+      (doc "Helper computing emblem opacity from a clamped 0..=1000 progress value.")
+      ((p Int)) (returns Int) (effects) (errors)
+      (if (<= p (emblem_fade_start_permille)) 1000
+        (if (>= p 1000) 0
+          (/ (* 1000 (cube (- 1000 p))) (cube (- 1000 (emblem_fade_start_permille)))))))
 
     (fn emblem_opacity_permille
       (doc "Emblem opacity (1000 until 720, then cubic ease-out to 0). Matches Rust and Blood kernels.")
       ((progress Int)) (returns Int) (effects) (errors)
-      (let p (clamp_progress_permille progress))
-      (if (<= p (emblem_fade_start_permille)) 1000
-        (if (>= p 1000) 0
-          (let span (- 1000 (emblem_fade_start_permille)))
-          (let rem (- 1000 p))
-          (/ (* 1000 (* (* rem rem) rem)) (* (* span span) span)))))
+      (emblem_fade_from_clamped (clamp_progress_permille progress)))
 
     (test "boot reveal starts at 550 permille veil and ends at 0"
       (#expect (== (veil_opacity_permille 0) 550)))
