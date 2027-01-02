@@ -597,118 +597,128 @@ fn render_review(app: &InstallerApp, f: &mut Frame, area: Rect, pal: &ThemePalet
         f,
         area,
         "Ready to install VapourOS",
-        "Check your choices below, then confirm to begin.",
+        "Everything is set — review your setup and begin when ready.",
         p,
     );
 
-    let confirm_h = 5;
     let parts = Layout::default()
         .direction(Direction::Vertical)
-        .constraints([Constraint::Min(6), Constraint::Length(confirm_h)])
+        .constraints([
+            Constraint::Length(6),
+            Constraint::Length(1),
+            Constraint::Length(3),
+            Constraint::Min(0),
+        ])
         .split(body);
 
     let where_text = match app.cfg.mode {
-        InstallMode::ArchOverlay => "Add to existing Linux".to_string(),
-        InstallMode::FreshDiskPacstrap => format!("Fresh install on {}", app.cfg.target_disk),
-        InstallMode::AlongsideDualBoot => format!("Alongside other OS on {}", app.cfg.target_disk),
+        InstallMode::ArchOverlay => "Existing Linux".to_string(),
+        InstallMode::FreshDiskPacstrap => app.cfg.target_disk.clone(),
+        InstallMode::AlongsideDualBoot => format!("{} (dual boot)", app.cfg.target_disk),
     };
     let look_text = if app.cfg.include_noctalia {
-        format!("{} · Dock & bar on", pal.title)
+        format!("{} · Dock & bar", pal.title)
     } else {
         pal.title.to_string()
     };
 
-    let summary_lines = vec![
-        kv_row("Where", where_text, None, p),
-        kv_row("Apps", profile_label(app.cfg.profile).to_string(), None, p),
-        kv_row("Look", look_text, None, p),
-        kv_row(
-            "Region",
-            format!("{} · {}", app.cfg.timezone, app.cfg.locale),
-            None,
-            p,
-        ),
-        kv_row(
-            "User",
-            format!("{} on {}", app.cfg.username, app.cfg.hostname),
-            None,
-            p,
-        ),
-    ];
-    f.render_widget(
-        Paragraph::new(summary_lines).wrap(Wrap { trim: false }),
-        parts[0],
-    );
+    // Hero 2-column editorial summary surface (calm, borderless tint)
+    let card = Block::default()
+        .borders(Borders::ALL)
+        .border_type(BorderType::Rounded)
+        .border_style(Style::default().fg(p.border))
+        .style(Style::default().bg(p.surface));
+    let card_inner = card.inner(parts[0]);
+    f.render_widget(card, parts[0]);
 
-    render_confirm_box(app, f, parts[1], p);
+    let cols = Layout::default()
+        .direction(Direction::Horizontal)
+        .constraints([
+            Constraint::Percentage(34),
+            Constraint::Percentage(33),
+            Constraint::Percentage(33),
+        ])
+        .split(card_inner);
+
+    let cell = |label: &'static str, value: String| -> Vec<Line<'static>> {
+        vec![
+            Line::from(Span::styled(
+                format!("  {label}"),
+                Style::default().fg(p.muted),
+            )),
+            Line::from(Span::styled(
+                format!("  {value}"),
+                Style::default().fg(p.fg).add_modifier(Modifier::BOLD),
+            )),
+        ]
+    };
+
+    let mut c0 = cell("DISK", where_text);
+    c0.push(Line::raw(""));
+    c0.extend(cell(
+        "REGION",
+        format!("{} · {}", app.cfg.timezone, app.cfg.locale),
+    ));
+
+    let mut c1 = cell("APPS", profile_label(app.cfg.profile).to_string());
+    c1.push(Line::raw(""));
+    c1.extend(cell("ACCOUNT", format!("{} @ {}", app.cfg.username, app.cfg.hostname)));
+
+    let mut c2 = cell("THEME", look_text);
+    c2.push(Line::raw(""));
+    c2.extend(cell("BOOT", "vpr-boot · vpr-splash".to_string()));
+
+    f.render_widget(Paragraph::new(c0), cols[0]);
+    f.render_widget(Paragraph::new(c1), cols[1]);
+    f.render_widget(Paragraph::new(c2), cols[2]);
+
+    render_confirm_box(app, f, parts[2], p);
 }
 
 fn render_confirm_box(app: &InstallerApp, f: &mut Frame, area: Rect, p: &UiPalette) {
     let word = app.cfg.mode.confirmation_word();
-    let border_color = if app.cfg.mode == InstallMode::FreshDiskPacstrap {
-        p.warn
-    } else {
-        p.accent
-    };
+    let ready = app.confirm_buf == word;
+    let cta_bg = if ready { p.accent } else { p.surface };
+    let cta_fg = if ready { p.bg } else { p.fg };
 
-    let block = Block::default()
-        .title(Span::styled(
-            " Confirm ",
-            Style::default().fg(p.fg).add_modifier(Modifier::BOLD),
-        ))
-        .borders(Borders::ALL)
-        .border_type(BorderType::Rounded)
-        .border_style(Style::default().fg(border_color))
-        .style(Style::default().bg(p.surface));
-    let inner = block.inner(area);
-    f.render_widget(block, area);
-
-    if inner.width < 8 || inner.height == 0 {
-        return;
-    }
-
-    let prompt_line = if app.cfg.mode == InstallMode::FreshDiskPacstrap {
-        Line::from(vec![
-            Span::styled("  This will erase ", Style::default().fg(p.warn)),
-            Span::styled(
-                app.cfg.target_disk.as_str(),
-                Style::default().fg(p.fg).add_modifier(Modifier::BOLD),
-            ),
-            Span::styled(". Type ", Style::default().fg(p.muted)),
-            Span::styled(
-                word,
-                Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
-            ),
-            Span::styled(" and press Enter.", Style::default().fg(p.muted)),
-        ])
-    } else {
-        Line::from(vec![
-            Span::styled("  Type ", Style::default().fg(p.muted)),
-            Span::styled(
-                word,
-                Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
-            ),
-            Span::styled(" and press Enter to begin.", Style::default().fg(p.muted)),
-        ])
-    };
-
-    let input_line = Line::from(vec![
-        Span::styled("  > ", Style::default().fg(p.accent)),
+    let line = Line::from(vec![
+        Span::styled(
+            "  Install VapourOS  ",
+            Style::default()
+                .bg(cta_bg)
+                .fg(cta_fg)
+                .add_modifier(Modifier::BOLD),
+        ),
+        Span::raw("   "),
+        Span::styled("Type ", Style::default().fg(p.muted)),
+        Span::styled(
+            word,
+            Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
+        ),
+        Span::styled(" to confirm: ", Style::default().fg(p.muted)),
         Span::styled(
             format!(" {}_ ", app.confirm_buf),
             Style::default()
-                .bg(p.bg)
+                .bg(p.surface)
                 .fg(p.fg)
                 .add_modifier(Modifier::BOLD),
         ),
     ]);
 
-    let lines = if inner.height >= 2 {
-        vec![prompt_line, input_line]
+    let footnote = Line::from(vec![Span::styled(
+        format!(
+            "  Writes to {}  ·  Btrfs snapshots enabled  ·  Esc Go back",
+            app.cfg.target_disk
+        ),
+        Style::default().fg(p.muted),
+    )]);
+
+    let lines = if area.height >= 2 {
+        vec![line, Line::raw(""), footnote]
     } else {
-        vec![input_line]
+        vec![line]
     };
-    f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), inner);
+    f.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), area);
 }
 
 fn render_footer(app: &InstallerApp, f: &mut Frame, area: Rect, p: &UiPalette) {
