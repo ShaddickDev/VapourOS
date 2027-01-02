@@ -17,7 +17,7 @@ use vapour_core::inventory::{
 use vapour_core::noctalia::NoctaliaConfig;
 use vapour_core::theme::{
     apply_theme_full, read_active_theme, read_wallpaper_mode, theme_or_default, user_config_dir,
-    RiceGeometry, WallpaperMode, BAR_EDGES, BAR_STYLES, NERD_FONTS, THEMES,
+    visible_themes, RiceGeometry, WallpaperMode, BAR_EDGES, BAR_STYLES, NERD_FONTS, THEMES,
 };
 use vapour_core::vapourwc::VapourWcConfig;
 
@@ -270,26 +270,37 @@ impl CcApp {
             KeyCode::Tab => self.cat = (self.cat + 1) % SECTIONS.len(),
             KeyCode::BackTab => self.cat = (self.cat + SECTIONS.len() - 1) % SECTIONS.len(),
             KeyCode::Down | KeyCode::Char('j') => match self.cat {
-                1 => self.theme_idx = (self.theme_idx + 1) % THEMES.len(),
+                1 => {
+                    let count = visible_themes(self.ai.ajax_enabled).len();
+                    self.theme_idx = (self.theme_idx + 1) % count;
+                }
                 6 if !self.inventory.is_empty() => {
                     self.inv_idx = (self.inv_idx + 1) % self.inventory.len();
                     self.refresh_preview();
                 }
                 9 if code == KeyCode::Char('j') => {
                     self.ai.ajax_enabled = !self.ai.ajax_enabled;
+                    let count = visible_themes(self.ai.ajax_enabled).len();
+                    if self.theme_idx >= count {
+                        self.theme_idx = 0;
+                    }
                     self.save_ai(&format!(
-                        "Ajax local model {}",
+                        "Ajax local model {}{}",
                         if self.ai.ajax_enabled {
-                            "enabled"
+                            "enabled — Dionysus theme unlocked!"
                         } else {
                             "disabled"
-                        }
+                        },
+                        ""
                     ));
                 }
                 _ => {}
             },
             KeyCode::Up | KeyCode::Char('k') => match self.cat {
-                1 => self.theme_idx = (self.theme_idx + THEMES.len() - 1) % THEMES.len(),
+                1 => {
+                    let count = visible_themes(self.ai.ajax_enabled).len();
+                    self.theme_idx = (self.theme_idx + count - 1) % count;
+                }
                 6 if !self.inventory.is_empty() => {
                     self.inv_idx = (self.inv_idx + self.inventory.len() - 1) % self.inventory.len();
                     self.refresh_preview();

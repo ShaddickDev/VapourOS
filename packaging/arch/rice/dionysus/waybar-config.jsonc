@@ -1,0 +1,109 @@
+// VapourOS Dionysus Bar Config (inspired by pewdiepie-archdaemon/dionysus)
+// Portable: no hardcoded /home/pewds/ paths; works on vapourwc, Hyprland & Niri.
+{
+  "layer": "top",
+  "position": "top",
+  "margin-top": 10,
+  "margin-left": 14,
+  "margin-right": 14,
+  "height": 34,
+  "spacing": 4,
+
+  "modules-left": [
+    "clock",
+    "custom/power",
+    "network",
+    "bluetooth",
+    "pulseaudio#mic",
+    "custom/vpn"
+  ],
+
+  "modules-center": [
+    "hyprland/workspaces",
+    "custom/profile"
+  ],
+
+  "modules-right": [
+    "battery",
+    "pulseaudio",
+    "backlight"
+  ],
+
+  "clock": {
+    "format": "[   {:%I:%M %p} ]",
+    "format-alt": "[   {:%a, %d %b %Y} ]",
+    "tooltip-format": "{calendar}"
+  },
+
+  "custom/power": {
+    "format": "[ 󰐥 ]",
+    "tooltip-format": "Session Power",
+    "on-click": "foot -a vapour-cc vapour-cc --module safety"
+  },
+
+  "network": {
+    "format-wifi": "[ {icon} ]",
+    "format-icons": ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"],
+    "format-ethernet": "[ 󰀂 ]",
+    "format-disconnected": "[ 󰖪 ]",
+    "tooltip-format-wifi": "{essid} ({signalStrength}%)\n⇣{bandwidthDownBytes}  ⇡{bandwidthUpBytes}",
+    "on-click": "nm-connection-editor",
+    "interval": 5
+  },
+
+  "bluetooth": {
+    "format-on": "[  ]",
+    "format-off": "[ 󰂲 ]",
+    "format-connected": "[ 󰂱 ]",
+    "tooltip-format": "Bluetooth: {status}",
+    "on-click": "bluetoothctl power toggle",
+    "interval": 5
+  },
+
+  "pulseaudio#mic": {
+    "format": "[ {format_source} ]",
+    "format-source": "󰍬",
+    "format-source-muted": "󰍭",
+    "on-click": "pamixer --default-source -t",
+    "tooltip": false
+  },
+
+  "custom/vpn": {
+    "exec": "sh -c 'ip link show | grep -qE \"(tun|wg|nordlynx)\" && echo \"[ 󰒃 ]\" || echo \"[ 󰦞 ]\"'",
+    "interval": 5,
+    "tooltip-format": "VPN Status"
+  },
+
+  "hyprland/workspaces": {
+    "format": "{id}",
+    "on-click": "activate",
+    "persistent-workspaces": { "*": 4 }
+  },
+
+  "custom/profile": {
+    "exec": "sh -c 'command -v powerprofilesctl >/dev/null && powerprofilesctl get | awk \"{print \\\"[ 󰓅 \\\" toupper(substr(\\$1,1,1)) substr(\\$1,2) \\\" ]\\\"}\" || echo \"[ 󰓅 Balanced ]\"'",
+    "interval": 5,
+    "on-click": "foot -a vapour-cc vapour-cc --module gaming",
+    "tooltip-format": "Power / Performance Profile"
+  },
+
+  "battery": {
+    "format": "[ {icon} {capacity}% ]",
+    "format-charging": "[ 󰂄 {capacity}% ]",
+    "format-icons": ["󰁺", "󰁼", "󰁾", "󰂀", "󰁹"],
+    "interval": 10
+  },
+
+  "pulseaudio": {
+    "format": "[ {icon} {volume}% ]",
+    "format-muted": "[ 󰖁 Mute ]",
+    "format-icons": ["󰕿", "󰖀", "󰕾"],
+    "on-click": "pavucontrol"
+  },
+
+  "backlight": {
+    "format": "[ 󰃠 {percent}% ]",
+    "on-scroll-up": "brightnessctl set +5%",
+    "on-scroll-down": "brightnessctl set 5%-"
+  }
+}

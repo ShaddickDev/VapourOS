@@ -200,21 +200,22 @@ fn render_appearance(app: &CcApp, f: &mut Frame, area: Rect, fg: Color, accent: 
         ),
         ListItem::new(""),
     ];
-    for (i, t) in THEMES.iter().enumerate() {
+    let list = vapour_core::theme::visible_themes(app.ai.ajax_enabled);
+    for (i, t) in list.iter().enumerate() {
         let mark = if i == app.theme_idx { "●" } else { "○" };
         let style = if i == app.theme_idx {
             Style::default().fg(accent).add_modifier(Modifier::BOLD)
         } else {
             Style::default().fg(fg)
         };
-        items.push(
-            ListItem::new(format!(
-                "  {mark}  {:<12}  {}",
-                t.title,
-                if t.is_dark { "Dark" } else { "Light" }
-            ))
-            .style(style),
-        );
+        let suffix = if t.slug == "dionysus" {
+            "Dark · Ajax"
+        } else if t.is_dark {
+            "Dark"
+        } else {
+            "Light"
+        };
+        items.push(ListItem::new(format!("  {mark}  {:<12}  {suffix}", t.title)).style(style));
     }
     f.render_widget(List::new(items), chunks[0]);
 

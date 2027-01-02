@@ -1,0 +1,76 @@
+/* VapourOS Dionysus Bar Style (from pewdiepie-archdaemon/dionysus) */
+
+* {
+  font-family: "JetBrainsMono Nerd Font", "Symbols Nerd Font Mono", monospace;
+  font-size: 13px;
+  min-height: 0;
+}
+
+window#waybar {
+  background: #282c34;
+  color: #9cdef2;
+  border: 2px solid #61afef;
+  border-left: 2px solid #56b6c2;
+  border-right: 2px solid #56b6c2;
+  border-radius: 2px;
+  opacity: 0.96;
+}
+
+#workspaces button {
+  all: initial;
+  padding: 4px 10px;
+  margin: 4px 3px;
+  background-color: #2e3440;
+  color: #56b6c2;
+  border: 1px solid #3b4252;
+  border-radius: 2px;
+}
+
+#workspaces button.active {
+  color: #282c34;
+  background-color: #56b6c2;
+  border-color: #61afef;
+  font-weight: bold;
+}
+
+#workspaces button:hover {
+  color: #282c34;
+  background-color: #9cdef2;
+}
+
+#clock,
+#custom-power,
+#network,
+#bluetooth,
+#pulseaudio,
+#pulseaudio-mic,
+#custom-vpn,
+#custom-profile,
+#battery,
+#backlight {
+  padding: 4px 10px;
+  margin: 4px 4px;
+  background-color: #292d35;
+  color: #9cdef2;
+  border: 1px solid #61afef;
+  border-radius: 2px;
+}
+
+#custom-power {
+  color: #e06c75;
+  border-color: #e06c75;
+}
+
+#pulseaudio.muted {
+  color: #e06c75;
+}
+
+#battery.warning {
+  color: #e5c07b;
+  border-color: #e5c07b;
+}
+
+#battery.critical {
+  color: #e06c75;
+  border-color: #e06c75;
+}

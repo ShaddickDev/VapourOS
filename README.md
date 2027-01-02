@@ -61,9 +61,11 @@ All **7 themes** ship distinct high-contrast palettes, tailored 16-color ANSI se
 | **Starlight** | Dark | `#120f20` | `#b79aff` | `#f0a6d4` | `starlight.jpg` | `star-parallax` | 24 Hz |
 | **Lily** | Light | `#f2f6f4` | `#2d7360` | `#4a7c9b` | `lily.jpg` | `petal-shimmer` | 15 Hz |
 | **Stormglow** | Dark | `#0f1218` | `#f0a943` | `#6ea8e5` | `stormglow.jpg` | `storm-squall` | 30 Hz |
+| **Dionysus** *(Ajax)* | Dark | `#282c34` | `#61afef` | `#56b6c2` | `stardust.jpg` | `nebula-drift` | 24 Hz |
 
 ```sh
 vapour-cc apply-theme lilywater   # sync all 11 rice targets + Noctalia
+vapour-cc apply-theme dionysus    # apply PewDiePie Dionysus palette, bracketed Waybar & Cava
 vapour-cc wallpaper live          # switch to low-overhead live mode (or: still)
 ```
 

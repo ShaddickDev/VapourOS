@@ -206,7 +206,37 @@ pub const THEMES: &[ThemePalette] = &[
         ansi_reg: ["e86f73", "7ec896", "f0a943", "6ea8e5", "b494e0", "64bcca"],
         ansi_bright: ["f58e91", "9ee0b3", "ffc26b", "92c2f5", "ccb2f0", "88d5e2"],
     },
+    // Unlocked automatically when Ajax is enabled (from pewdiepie-archdaemon/dionysus).
+    ThemePalette {
+        slug: "dionysus",
+        title: "Dionysus",
+        is_dark: true,
+        listed: false,
+        bg: "#282c34",
+        surface: "#292d35",
+        fg: "#9cdef2",
+        accent: "#61afef",
+        accent_alt: "#56b6c2",
+        accent_fg: "#282c34",
+        border_focused: "#61afef",
+        border_unfocused: "#3b4252",
+        urgent: "#e06c75",
+        plate: "/usr/share/vapour/plates/stardust.jpg",
+        live_preset: "nebula-drift",
+        live_hz: 24,
+        scrim_percent: 38,
+        ansi_reg: ["e06c75", "56b6c2", "e5c07b", "61afef", "c678dd", "9cdef2"],
+        ansi_bright: ["e88a92", "72cfd9", "f0d396", "7fc0f5", "d496e6", "b5e9f8"],
+    },
 ];
+
+/// Returns themes visible in VapourOS Settings (includes `Dionysus` when Ajax is enabled).
+pub fn visible_themes(ajax_enabled: bool) -> Vec<&'static ThemePalette> {
+    THEMES
+        .iter()
+        .filter(|t| t.slug != "dionysus" || ajax_enabled)
+        .collect()
+}
 
 pub fn find_theme(slug: &str) -> Option<&'static ThemePalette> {
     THEMES.iter().find(|t| t.slug.eq_ignore_ascii_case(slug))
@@ -274,6 +304,44 @@ impl Default for RiceGeometry {
             desktop_right_click: true,
         }
     }
+}
+
+/// Exact geometry from `pewdiepie-archdaemon/dionysus` (`rounding=1..2`, `border=2`, `gaps=5/20`).
+pub fn dionysus_geometry() -> RiceGeometry {
+    RiceGeometry {
+        corner_radius: 2,
+        border_width: 2,
+        gaps_in: 5,
+        gaps_out: 20,
+        bar_edge: "top".into(),
+        bar_style: "docked".into(),
+        bar_radius: 2,
+        font_family: NERD_FONTS[0].into(),
+        font_size: 11,
+        desktop_right_click: true,
+    }
+}
+
+pub fn render_dionysus_cava() -> &'static str {
+    "# VapourOS Dionysus Cava Config (Nord Cyan gradient)\n\
+     [general]\n\
+     framerate = 60\n\
+     autosens = 1\n\
+     bars = 28\n\n\
+     [color]\n\
+     gradient = 1\n\
+     gradient_count = 3\n\
+     gradient_color_1 = '#08c0d0'\n\
+     gradient_color_2 = '#56b6c2'\n\
+     gradient_color_3 = '#61afef'\n"
+}
+
+pub fn render_dionysus_waybar_style() -> &'static str {
+    include_str!("../../../packaging/arch/rice/dionysus/waybar-style.css")
+}
+
+pub fn render_dionysus_waybar_config() -> &'static str {
+    include_str!("../../../packaging/arch/rice/dionysus/waybar-config.jsonc")
 }
 
 impl RiceGeometry {
@@ -650,8 +718,14 @@ pub fn apply_theme_full(
     mode: WallpaperMode,
     geom: &RiceGeometry,
 ) -> Result<Vec<PathBuf>, String> {
-    geom.save(config_dir)?;
-    let files: Vec<(PathBuf, String)> = vec![
+    let effective_geom = if theme.slug == "dionysus" {
+        dionysus_geometry()
+    } else {
+        geom.clone()
+    };
+    effective_geom.save(config_dir)?;
+    let geom = &effective_geom;
+    let mut files: Vec<(PathBuf, String)> = vec![
         (config_dir.join("vapour/theme"), format!("{}\n", theme.slug)),
         (
             config_dir.join("vapour/wallpaper.toml"),
@@ -691,6 +765,20 @@ pub fn apply_theme_full(
             render_niri_kdl_with_geometry(theme, geom),
         ),
     ];
+    if theme.slug == "dionysus" {
+        files.push((
+            config_dir.join("waybar/config"),
+            render_dionysus_waybar_config().to_string(),
+        ));
+        files.push((
+            config_dir.join("waybar/style.css"),
+            render_dionysus_waybar_style().to_string(),
+        ));
+        files.push((
+            config_dir.join("cava/config"),
+            render_dionysus_cava().to_string(),
+        ));
+    }
     let mut written = Vec::with_capacity(files.len());
     for (path, content) in files {
         if let Some(parent) = path.parent() {
@@ -802,6 +890,28 @@ mod tests {
         let foot = fs::read_to_string(dir.join("foot/foot.ini")).unwrap();
         assert!(foot.contains("FiraCode Nerd Font:size=12"));
         assert!(foot.contains("Noto Color Emoji"));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn dionysus_unlocks_with_ajax_and_deploys_bar_and_cava() {
+        assert!(!visible_themes(false).iter().any(|t| t.slug == "dionysus"));
+        assert!(visible_themes(true).iter().any(|t| t.slug == "dionysus"));
+        let dir = std::env::temp_dir().join(format!("vapour-dionysus-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let written =
+            apply_theme_with_mode(&dir, theme_or_default("dionysus"), WallpaperMode::Still)
+                .unwrap();
+        assert_eq!(written.len(), 14);
+        let wb = fs::read_to_string(dir.join("waybar/config")).unwrap();
+        assert!(wb.contains("custom/vpn") && wb.contains("bluetooth") && wb.contains("backlight"));
+        let css = fs::read_to_string(dir.join("waybar/style.css")).unwrap();
+        assert!(css.contains("#282c34") && css.contains("#61afef") && css.contains("#9cdef2"));
+        assert!(dir.join("cava/config").is_file());
+        let g = RiceGeometry::load_or_default(&dir);
+        assert_eq!(g.corner_radius, 2);
+        assert_eq!(g.border_width, 2);
+        assert_eq!(g.gaps_out, 20);
         let _ = fs::remove_dir_all(&dir);
     }
 }
