@@ -4,6 +4,7 @@
 [general]
 profile = "vapouros"
 theme = "stardust"
+icon_theme = "Papirus-Dark"
 font_family = "JetBrainsMono Nerd Font"
 font_size = 11
 animations = true
@@ -35,6 +36,18 @@ desktop_context_menu = true
 left = ["logo", "workspaces"]
 center = ["clock"]
 right = ["tray", "network", "bluetooth", "audio", "battery", "power"]
+
+[bar.icons]
+style = "nerd-font-md"
+wallpaper_still = "󰋩"
+wallpaper_live = "󰐊"
+wifi = "󰖩"
+bluetooth = "󰂯"
+audio = "󰕾"
+audio_muted = "󰖁"
+battery = "󰁹"
+battery_charging = "󰂄"
+power = "󰐥"
 
 [dock]
 enabled = false
