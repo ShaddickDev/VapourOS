@@ -37,8 +37,9 @@
 
   "custom/power": {
     "format": "[ 󰐥 ]",
-    "tooltip-format": "Session Power",
-    "on-click": "foot -a vapour-cc vapour-cc --module safety"
+    "tooltip-format": "Lock (vpr-lock) · Right-click: Menu (vpr menu)",
+    "on-click": "vpr-lock lock",
+    "on-click-right": "vpr menu"
   },
 
   "network": {

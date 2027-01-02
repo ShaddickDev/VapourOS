@@ -1,0 +1,91 @@
+# VapourOS Native Bar & Module Preset — Dionysus
+# Same module layout and features as Dionysus, wired to native VapourOS tools.
+
+[bar]
+theme = "dionysus"
+edge = "top"
+style = "docked"
+height = 34
+spacing = 4
+margin_top = 10
+margin_x = 14
+corner_radius = 2
+border_width = 2
+border_focused = "#61afef"
+border_accent = "#56b6c2"
+border_unfocused = "#3b4252"
+bg = "#282c34"
+surface = "#292d35"
+fg = "#9cdef2"
+urgent = "#e06c75"
+bracket_tiles = true
+
+[geometry]
+corner_radius = 2
+border_width = 2
+gaps_in = 5
+gaps_out = 20
+
+[modules]
+left = ["clock", "power", "network", "bluetooth", "mic", "vpn"]
+center = ["workspaces:1-4", "power-profile"]
+right = ["battery", "volume", "backlight"]
+
+[modules.clock]
+format_12h = "%I:%M %p"
+format_alt = "%a, %d %b %Y"
+on_click = "vpr menu"
+
+[modules.power]
+on_click = "vpr-lock lock"
+menu = "vpr menu"
+
+[modules.network]
+backend = "networkmanager"
+show_signal = true
+on_click = "nm-connection-editor"
+
+[modules.bluetooth]
+backend = "bluez"
+on_click = "bluetoothctl power toggle"
+
+[modules.mic]
+backend = "pipewire"
+on_click = "pamixer --default-source -t"
+
+[modules.vpn]
+detect_ifaces = ["tun", "wg", "nordlynx"]
+interval_secs = 5
+
+[modules.workspaces]
+persistent = [1, 2, 3, 4]
+style = "numeric"
+
+[modules.power-profile]
+on_click = "foot -a vapour-cc vapour-cc --module gaming"
+
+[modules.battery]
+interval_secs = 10
+
+[modules.volume]
+backend = "pipewire"
+on_click = "pavucontrol"
+
+[modules.backlight]
+step_percent = 5
+
+[visualizer]
+enabled = true
+engine = "cava"
+fps = 60
+bars = 28
+gradient = ["#08c0d0", "#56b6c2", "#61afef"]
+
+[actions]
+launcher = "vpr menu"
+hotkeys = "vpr keys"
+settings = "vapour-cc"
+screenshot = "vpr-shot region --copy"
+clipboard = "vpr-clip history"
+lock = "vpr-lock lock"
+notify = "vpr-notify daemon"

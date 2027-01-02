@@ -206,12 +206,12 @@ pub const THEMES: &[ThemePalette] = &[
         ansi_reg: ["e86f73", "7ec896", "f0a943", "6ea8e5", "b494e0", "64bcca"],
         ansi_bright: ["f58e91", "9ee0b3", "ffc26b", "92c2f5", "ccb2f0", "88d5e2"],
     },
-    // Unlocked automatically when Ajax is enabled (from pewdiepie-archdaemon/dionysus).
+    // Native VapourOS theme adapted from pewdiepie-archdaemon/dionysus.
     ThemePalette {
         slug: "dionysus",
         title: "Dionysus",
         is_dark: true,
-        listed: false,
+        listed: true,
         bg: "#282c34",
         surface: "#292d35",
         fg: "#9cdef2",
@@ -221,8 +221,8 @@ pub const THEMES: &[ThemePalette] = &[
         border_focused: "#61afef",
         border_unfocused: "#3b4252",
         urgent: "#e06c75",
-        plate: "/usr/share/vapour/plates/stardust.jpg",
-        live_preset: "nebula-drift",
+        plate: "/usr/share/vapour/plates/dionysus.jpg",
+        live_preset: "nord-pulse",
         live_hz: 24,
         scrim_percent: 38,
         ansi_reg: ["e06c75", "56b6c2", "e5c07b", "61afef", "c678dd", "9cdef2"],
@@ -230,12 +230,9 @@ pub const THEMES: &[ThemePalette] = &[
     },
 ];
 
-/// Returns themes visible in VapourOS Settings (includes `Dionysus` when Ajax is enabled).
-pub fn visible_themes(ajax_enabled: bool) -> Vec<&'static ThemePalette> {
-    THEMES
-        .iter()
-        .filter(|t| t.slug != "dionysus" || ajax_enabled)
-        .collect()
+/// Returns all native themes visible in VapourOS Settings.
+pub fn visible_themes(_ajax_enabled: bool) -> Vec<&'static ThemePalette> {
+    THEMES.iter().filter(|t| t.listed).collect()
 }
 
 pub fn find_theme(slug: &str) -> Option<&'static ThemePalette> {
@@ -334,6 +331,10 @@ pub fn render_dionysus_cava() -> &'static str {
      gradient_color_1 = '#08c0d0'\n\
      gradient_color_2 = '#56b6c2'\n\
      gradient_color_3 = '#61afef'\n"
+}
+
+pub fn render_dionysus_native_bar() -> &'static str {
+    include_str!("../../../packaging/arch/rice/dionysus/vapour-bar.toml")
 }
 
 pub fn render_dionysus_waybar_style() -> &'static str {
@@ -767,6 +768,10 @@ pub fn apply_theme_full(
     ];
     if theme.slug == "dionysus" {
         files.push((
+            config_dir.join("vapour/bar.toml"),
+            render_dionysus_native_bar().to_string(),
+        ));
+        files.push((
             config_dir.join("waybar/config"),
             render_dionysus_waybar_config().to_string(),
         ));
@@ -894,15 +899,25 @@ mod tests {
     }
 
     #[test]
-    fn dionysus_unlocks_with_ajax_and_deploys_bar_and_cava() {
-        assert!(!visible_themes(false).iter().any(|t| t.slug == "dionysus"));
+    fn dionysus_is_native_theme_with_bar_modules_and_cava() {
+        assert!(visible_themes(false).iter().any(|t| t.slug == "dionysus"));
         assert!(visible_themes(true).iter().any(|t| t.slug == "dionysus"));
+        let theme = theme_or_default("dionysus");
+        assert!(theme.listed);
+        assert!(theme.plate.ends_with("dionysus.jpg"));
+        assert_eq!(theme.live_preset, "nord-pulse");
         let dir = std::env::temp_dir().join(format!("vapour-dionysus-test-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
-        let written =
-            apply_theme_with_mode(&dir, theme_or_default("dionysus"), WallpaperMode::Still)
-                .unwrap();
-        assert_eq!(written.len(), 14);
+        let written = apply_theme_with_mode(&dir, theme, WallpaperMode::Still).unwrap();
+        assert_eq!(written.len(), 15);
+        let bar = fs::read_to_string(dir.join("vapour/bar.toml")).unwrap();
+        assert!(
+            bar.contains("vpn")
+                && bar.contains("bluetooth")
+                && bar.contains("backlight")
+                && bar.contains("vpr-lock")
+                && bar.contains("vpr menu")
+        );
         let wb = fs::read_to_string(dir.join("waybar/config")).unwrap();
         assert!(wb.contains("custom/vpn") && wb.contains("bluetooth") && wb.contains("backlight"));
         let css = fs::read_to_string(dir.join("waybar/style.css")).unwrap();

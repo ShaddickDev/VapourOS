@@ -358,13 +358,7 @@ fn render_appearance(app: &CcApp, f: &mut Frame, area: Rect, c: UiColors) {
         } else {
             Style::default().fg(c.fg)
         };
-        let suffix = if t.slug == "dionysus" {
-            "Dark · Ajax"
-        } else if t.is_dark {
-            "Dark"
-        } else {
-            "Light"
-        };
+        let suffix = if t.is_dark { "Dark" } else { "Light" };
         items.push(ListItem::new(format!("  {mark}  {:<12}  {suffix}", t.title)).style(style));
     }
     f.render_widget(List::new(items), chunks[0]);
