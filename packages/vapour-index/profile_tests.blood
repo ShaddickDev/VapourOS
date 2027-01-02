@@ -34,7 +34,7 @@ test "the preset and the iso profile share the image plan names" {
         assert std.sys.Fs.exists("packaging/arch/iso/airootfs/etc/systemd/system/sysinit.target.wants/apparmor.service") ?? false
         let nft = std.sys.Fs.read_text("packaging/arch/iso/airootfs/etc/nftables.conf")?
         assert nft.contains("table inet vapour") && nft.contains("policy drop") && nft.contains("policy accept")
-        assert nft.contains("tcp dport 80") && nft.contains("tcp dport 443") && nft.contains("tcp dport 22")
+        assert !nft.contains("tcp dport 80") && !nft.contains("tcp dport 443") && nft.contains("tcp dport 22")
         assert nft.contains("12/minute") && nft.contains("timeout 30s") && nft.contains("udp dport 68")
         assert nft.contains("27036-27037") && nft.contains("192.168.0.0/16")
         let live_user = std.sys.Fs.read_text("packaging/arch/iso/airootfs/usr/lib/systemd/system/vapour-live-user.service")?
